@@ -1,0 +1,30 @@
+---
+id: version-card
+title: "mne::viz::VersionCard"
+sidebar_label: VersionCard
+sidebar_position: 303
+---
+
+# VersionCard
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/workbench_shell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/workbench_shell.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/workbench_shell.h>`
+
+```cpp
+struct mne::viz::VersionCard
+```
+
+The version of the application after its name in the top bar, with the channel as a badge, and the popover that opens from it: the version and the build, the channel and the last update check, what is new, the update check.
+
+---
+
+## Example
+
+No example of its own: Shown by ApplicationFrame::refresh_version() in the top bar of every application; test_viz_application opens and closes the popover and checks its version and channel, and the doc shots of the applications draw it.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

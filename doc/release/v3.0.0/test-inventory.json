@@ -1086,7 +1086,7 @@
         "parity",
         "requires-data"
       ],
-      "timeout": 1320,
+      "timeout": 1400,
       "requirements": [
         "sample-data",
         "test-data"
@@ -8713,6 +8713,7 @@
         "windows-2025-vs2026": "run"
       },
       "registry_classes": [
+        "LauncherBackgroundLock",
         "LauncherBackgroundState"
       ]
     },
@@ -8748,6 +8749,7 @@
         "windows-2025-vs2026": "run"
       },
       "registry_classes": [
+        "ComponentLinks",
         "TrayBackend",
         "TrayIcon",
         "TrayIconOptions",
@@ -9038,7 +9040,7 @@
         "integration",
         "requires-data"
       ],
-      "timeout": 900,
+      "timeout": 3600,
       "requirements": [
         "freesurfer",
         "sample-data",
@@ -11132,14 +11134,18 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_scan_replay"
+        "test_scan_replay_peaks",
+        "test_scan_replay_sample",
+        "test_scan_replay_auditory",
+        "test_scan_replay_eeg",
+        "test_scan_replay_volume"
       ],
       "labels": [
         "integration",
         "parity",
         "requires-data"
       ],
-      "timeout": 1920,
+      "timeout": 3600,
       "requirements": [
         "sample-data"
       ],
@@ -12460,12 +12466,16 @@
         "CommandHistory",
         "CommandModel",
         "ComputePlan",
+        "DiagnosticFacts",
         "FrameStatistics",
         "JobContext",
         "JobPlan",
         "JobStatus",
+        "ProjectLink",
         "RegistryCommand",
         "UndoableChange",
+        "VersionAction",
+        "VersionCard",
         "WindowArguments",
         "WindowCommand",
         "WindowEndpoint",

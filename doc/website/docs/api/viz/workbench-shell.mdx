@@ -163,6 +163,42 @@ its icon, instead of the drawn wave mark.
 
 ---
 
+### set_version_card(card)
+
+Sets the version after the application's name in the top bar and the popover it opens ("version.open"; Escape, a click elsewhere or "version.close" close it; a button reports its command and closes it).
+
+**Parameters:**
+
+- **card** : *[VersionCard](/docs/api/viz/version-card)*
+  The version, its badge and the popover's content.
+
+---
+
+### version_card()
+
+**Returns:**
+
+- *const [VersionCard](/docs/api/viz/version-card) &* — The version of the top bar and its popover.
+
+---
+
+### set_version_popover_open(open)
+
+**Parameters:**
+
+- **open** : *bool*
+  Whether the version popover is open (only with a version).
+
+---
+
+### version_popover_open()
+
+**Returns:**
+
+- *bool* — Whether the version popover is open.
+
+---
+
 ### set_steps(steps)
 
 Sets the workflow steps.
@@ -797,6 +833,14 @@ Sets the alerts of the alert centre.
 
 - **alerts** : *std::vector&lt; [AlertEntry](/docs/api/viz/alert-entry) &gt;*
   The alerts.
+
+---
+
+### alerts()
+
+**Returns:**
+
+- *const std::vector&lt; [AlertEntry](/docs/api/viz/alert-entry) &gt; &* — The alerts of the alert centre, as acknowledged: an application adds one to them.
 
 ---
 

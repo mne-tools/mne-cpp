@@ -13,7 +13,7 @@ Coverage from `89ad82849` (https://github.com/chdinh/mne-cpp/actions/runs/502435
 | G2 | Applications >= 70.0% line | 89.78% | met |
 | G2 | Tools >= 85.0% line | 92.94% | met |
 | G2 | Libraries >= 70.0% branch | 72.01% | met |
-| G3 | Eligible APIs have an executable example | 100.0% of 659; 716 snippets | met |
+| G3 | Eligible APIs have an executable example | 100.0% of 659; 718 snippets | met |
 | G3 | Exported API is registered | 0 exported classes unregistered | met |
 | G4 | Documentation images generated in CI | 134 referenced, 0 without producer, placeholders in 0 workflows | met |
 | G4 | Visual regression compares to goldens | 2 golden comparisons | met |

@@ -1,0 +1,97 @@
+---
+id: launcher-background-lock
+title: "mne::LauncherBackgroundLock"
+sidebar_label: LauncherBackgroundLock
+sidebar_position: 289
+---
+
+# LauncherBackgroundLock
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/launcher/launcher_background.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/launcher/launcher_background.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/launcher/launcher_background.h>`
+
+```cpp
+class mne::LauncherBackgroundLock
+```
+
+The lock of the background process, &lt;state&gt;/background.lock, held for as long as the process lives: one background process per person and folder of records, however it was started (at login, by a window that closed, by hand).
+
+The operating system releases it when the process ends, also after a crash.
+
+---
+
+## Public Methods
+
+### ~LauncherBackgroundLock()
+
+---
+
+### LauncherBackgroundLock()
+
+---
+
+### operator=()
+
+---
+
+### LauncherBackgroundLock()
+
+---
+
+### operator=()
+
+---
+
+## Static Methods
+
+### file_of(layout)
+
+**Parameters:**
+
+- **layout** : *const [InstallLayout](/docs/api/engine/install-layout) &*
+  The person's folders.
+
+**Returns:**
+
+- *std::filesystem::path* — &lt;state&gt;/background.lock.
+
+---
+
+### acquire(file)
+
+Takes the lock unless another process holds it; the lock is not inherited by the programs this one starts.
+
+**Parameters:**
+
+- **file** : *const std::filesystem::path &*
+  The lock file (`file_of()`); its folder is made.
+
+**Returns:**
+
+- *std::unique_ptr&lt; LauncherBackgroundLock &gt;* — The lock, held until it is destroyed; nullptr if another process holds it or the file cannot be made.
+
+---
+
+### held(file)
+
+**Parameters:**
+
+- **file** : *const std::filesystem::path &*
+  The lock file.
+
+**Returns:**
+
+- *bool* — Whether a process holds it now.
+
+---
+
+## Example
+
+No example of its own: Holds a lock file of the background process of MNE Launcher, so a standalone example would compete with the person's own background process; test_launcher_background starts a second one in a folder of the test and checks that it ends.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

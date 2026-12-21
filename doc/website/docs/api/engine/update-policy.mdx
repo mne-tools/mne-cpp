@@ -17,7 +17,7 @@ Minimal include: `#include <mne/engine/update_check.h>`
 struct mne::UpdatePolicy
 ```
 
-The update policy in effect: whether to check, at startup and on request, the pin and a mirror.
+The update policy in effect: whether to check, at startup and on request, the channel, the pin and a mirror.
 
 ---
 
@@ -27,7 +27,7 @@ The update policy in effect: whether to check, at startup and on request, the pi
 
 **Returns:**
 
-- *[JSONObject](/docs/api/base/json-object)* — \{"check_allowed", "check_at_startup", "channel", "channel_managed", "pin", "url", "startup_interval_hours", "managed", "source", "policy_file"\}.
+- *[JSONObject](/docs/api/base/json-object)* — \{"check_allowed", "check_at_startup", "channel", "channel_managed", "pin", "manifest_url", "startup_interval_hours", "managed", "source", "policy_file"\}.
 
 ---
 

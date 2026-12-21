@@ -159,11 +159,11 @@ Switches the check at startup on or off in the person's settings (updates.check_
 
 ### set_channel(channel)
 
-Chooses the channel to follow in the person's settings (updates.channel).
+Chooses the channel to follow in the person's settings: launcher.channel, the one MNE [`Launcher`](/docs/api/engine/launcher) follows.
 
 **Parameters:**
 
-- **channel** : *std::optional&lt; UpdateChannel &gt;*
+- **channel** : *std::optional&lt; LauncherChannel &gt;*
   The channel; nothing: the installation's.
 
 **Returns:**
@@ -174,7 +174,7 @@ Chooses the channel to follow in the person's settings (updates.channel).
 
 ### check()
 
-Checks now and waits: refused while the lockout says no (LockedOut) and when the policy forbids checks (Disabled); otherwise reads the channel's Updates.xml or the latest release and compares the versions.
+Checks now and waits: refused while the lockout says no (LockedOut) and when the policy forbids checks (Disabled); otherwise reads the channel's catalog (`update_feed_url()`) and compares the version of its runtime with the installed one.
 
 **Returns:**
 

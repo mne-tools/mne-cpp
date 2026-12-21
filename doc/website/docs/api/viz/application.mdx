@@ -227,6 +227,27 @@ Registers the common commands.
 
 ---
 
+### diagnostic_facts()
+
+**Returns:**
+
+- *[DiagnosticFacts](/docs/api/engine/diagnostic-facts)* — What a person tells about this build when asking for help: the application, version, commit, build time, platform, window backend, MNE [`Launcher`](/docs/api/engine/launcher)'s channel, the installation and its folder (app.diagnostics, Copy diagnostic info, [`Report`](/docs/api/viz/report) an issue).
+
+---
+
+### link_url(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A link, e.g. "forum", "report_issue" or "manual".
+
+**Returns:**
+
+- *std::string* — The address the link opens: the project's (`project_links()`), the issue prefilled with `diagnostic_facts()` for "report_issue", the application's manual for "manual"; empty for an unknown id.
+
+---
+
 ### add_command(entry)
 
 Adds a command of the application; its handler runs on the application's thread.

@@ -1,0 +1,32 @@
+---
+id: version-action
+title: "mne::viz::VersionAction"
+sidebar_label: VersionAction
+sidebar_position: 304
+---
+
+# VersionAction
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/workbench_shell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/workbench_shell.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/workbench_shell.h>`
+
+```cpp
+struct mne::viz::VersionAction
+```
+
+A button of the version popover: a command the shell reports, e.g.
+
+"app.update.check".
+
+---
+
+## Example
+
+No example of its own: Part of VersionCard; the buttons of the frame's popover run app.update.check, app.diagnostics and app.link.release_notes, which test_viz_application runs.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

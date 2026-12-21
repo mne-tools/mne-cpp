@@ -747,7 +747,11 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/launcher-background-state',
         'api/engine/launcher-background-control',
         'api/engine/control-caller',
-        'api/engine/agent-grant'
+        'api/engine/agent-grant',
+        'api/engine/project-link',
+        'api/engine/component-links',
+        'api/engine/diagnostic-facts',
+        'api/engine/launcher-background-lock'
       ],
     },
     {
@@ -1017,7 +1021,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/trace-overview',
         'api/viz/trace-overview-envelope',
         'api/viz/source-color-limits',
-        'api/viz/shell-banner'
+        'api/viz/shell-banner',
+        'api/viz/version-card',
+        'api/viz/version-action'
       ],
     },
     {

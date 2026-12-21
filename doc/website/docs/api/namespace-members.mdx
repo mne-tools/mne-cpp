@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 840 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 846 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -81,11 +81,13 @@ min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spa
 - **build_date_time** `[fn]` in [mne](/docs/api/core/) — Returns build date and time.
 - **build_hash** `[fn]` in [mne](/docs/api/core/) — Returns abbreviated build git hash.
 - **build_hash_long** `[fn]` in [mne](/docs/api/core/) — Returns full build git hash.
+- **build_platform** `[fn]` in [mne](/docs/api/core/)
 - **byte_swap** `[fn]` in [mne](/docs/api/core/)
 - **byte_swap_in_place** `[fn]` in [mne](/docs/api/core/) — Reverses the bytes of every element of `data`.
 - **bytes_per_sample** `[fn]` in [mne](/docs/api/core/)
 - **CborByteArray** `[type]` in [mne](/docs/api/core/) — A CBOR byte string.
 - **channel_index** `[fn]` in [mne](/docs/api/core/)
+- **channel_manifest_url** `[fn]` in [mne](/docs/api/core/)
 - **channel_names_python_json** `[fn]` in [mne](/docs/api/core/)
 - **check_json_schema** `[fn]` in [mne](/docs/api/core/) — Validates a value against a schema of the subset described in `command_schema.h`.
 - **check_parameter_value** `[fn]` in [mne](/docs/api/core/) — Checks a value against a parameter's description and brings it into the parameter's type: an integer for a Double parameter becomes a double, a whole double for an Int parameter an integer.
@@ -159,7 +161,6 @@ stop, picks, mode, average, strict): the first sample of the window with the lar
 - **deface_mri** `[fn]` in [mne](/docs/api/core/) — Blacks out the voxels in front of a nearly vertical plane through the nasion, as mne_bids.deface_mri(image,
 landmarks, offset, theta): in the RAS axes of the image (mm), centred on the nasion moved by `offset` mm along the anterior axis, the voxels in front of the plane tilted by `theta` degrees from the vertical are set to zero, so that a surface made of the MRI has no face.
 - **default_stim_channel** `[fn]` in [mne](/docs/api/core/)
-- **default_update_repository** `[fn]` in [mne](/docs/api/core/)
 - **defaultConstMatrixXd** `[fn]` in [mne](/docs/api/core/)
 - **defaultCov** `[var]` in [mne](/docs/api/core/)
 - **defaultD** `[var]` in [mne](/docs/api/core/)
@@ -183,6 +184,7 @@ landmarks, offset, theta): in the RAS axes of the image (mm), centred on the nas
 - **DeviceControlEventKind** `[enum]` in [mne](/docs/api/core/) — What a [`DeviceControlEvent`](/docs/api/acq/device-control-event) reports.
 - **DeviceControlKind** `[enum]` in [mne](/docs/api/core/) — What a control is.
 - **DeviceState** `[enum]` in [mne](/docs/api/core/) — State of a source.
+- **diagnostic_text** `[fn]` in [mne](/docs/api/core/)
 - **DigitizationPhase** `[enum]` in [mne](/docs/api/core/) — Where a digitization stands: what its next point belongs to.
 - **DigitizedPointKind** `[enum]` in [mne](/docs/api/core/) — Logical category of a captured point.
 - **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for dipoleFitFuncsRec, used throughout the dipole fitting module.
@@ -276,9 +278,11 @@ landmarks, offset, theta): in the RAS axes of the image (mm), centred on the nas
 - **FilterWindow** `[enum]` in [mne](/docs/api/core/) — The window of a windowed FIR design (fir_window of MNE-Python, the window of scipy.signal.firwin).
 - **find_bad_channels_lof** `[fn]` in [mne](/docs/api/core/) — Finds bad channels with the Local Outlier Factor as mne.preprocessing.find_bad_channels_lof.
 - **find_blinks** `[fn]` in [mne](/docs/api/core/) — Finds the blinks of eye-tracking data as mne.preprocessing.eyetracking.find_blinks(raw, chs_src, method="dropout", dropout_value, description, chs_dest): the samples at which any source channel holds the dropout value, merged over the channels, one annotation per run from its first sample to the sample after it (to the last sample for a run at the end), for the destination channels.
+- **find_component_links** `[fn]` in [mne](/docs/api/core/)
 - **find_head_surface** `[fn]` in [mne](/docs/api/core/) — Finds the head surface of a subject as MNE-Python's coregistration does: the high-resolution one is bem/&lt;subject&gt;-head-dense.fif, surf/lh.seghead or surf/lh.smseghead, the low-resolution one bem/outer_skin.surf, bem/&lt;subject&gt;-head-sparse.fif or bem/&lt;subject&gt;-head.fif, the first that exists.
 - **find_instances** `[fn]` in [mne](/docs/api/core/) — Reads the instance files of running applications, newest first; removes files whose process no longer runs and skips files that cannot be read.
 - **find_mri_fiducials** `[fn]` in [mne](/docs/api/core/)
+- **find_project_link** `[fn]` in [mne](/docs/api/core/)
 - **find_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose change from the previous sample reaches a threshold, into caller-owned storage; allocates nothing.
 - **find_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose value reaches a threshold, into caller-owned storage; allocates nothing.
 - **fir_filter_causal** `[fn]` in [mne](/docs/api/core/) — Filters every row of `data` causally with `coefficients` over the whole recording, starting at rest: y[n] = sum over k of h[k] x[n - k], with x[n] = 0 before the first sample.
@@ -383,6 +387,7 @@ h_freq): the QRS detector of find_ecg_events on the source band-passed `l_freq` 
 - **json_schema_hint** `[fn]` in [mne](/docs/api/core/) — Says what a schema allows where a value does not match it, for the hint of a refused invocation: for every value `check_json_schema()` finds a problem with, its JSON pointer and what it may be ("spacing: one of 'oct4', 'oct6'", "snr: a number from 0.1 to 100", "count: give it, an integer from 1 to 10", "the properties are 'a', 'b'").
 - **kaiser_attenuation** `[fn]` in [mne](/docs/api/core/)
 - **kaiser_beta** `[fn]` in [mne](/docs/api/core/)
+- **kChannelManifestUrl** `[var]` in [mne](/docs/api/core/) — Where MNE-CPP publishes the catalog of each channel; "\{channel\}" stands for the channel's name.
 - **kMcpServerName** `[var]` in [mne](/docs/api/core/) — The name of the server MNE-CPP writes into the clients.
 - **KMeansDistance** `[enum]` in [mne](/docs/api/core/) — Distance metric for K-Means clustering.
 - **KMeansEmptyAction** `[enum]` in [mne](/docs/api/core/) — Action to take when a K-Means cluster becomes empty.
@@ -482,6 +487,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **names_to_json** `[fn]` in [mne](/docs/api/core/)
 - **nearest_sources_on_surface** `[fn]` in [mne](/docs/api/core/) — The nearest source of every vertex of a surface along its edges: Dijkstra from all sources at once, as scipy.sparse.csgraph.dijkstra(min_only=True) on mne.surface.mesh_dist does in add_source_space_distances.
 - **needs_eeg_average_ref_proj** `[fn]` in [mne](/docs/api/core/) — Whether inverse modelling of `info` needs an average reference projector first, as MNE-Python's _needs_eeg_average_ref_proj: no custom reference is applied (info.custom_ref_applied) and it has good electrode channels (EEG, ECoG, sEEG, DBS) but no average reference projector of them.
+- **new_issue_url** `[fn]` in [mne](/docs/api/core/)
 - **next_fast_len** `[fn]` in [mne](/docs/api/core/)
 - **node_parameter_schema** `[fn]` in [mne](/docs/api/core/)
 - **node_policy_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a policy from the JSON of a setup document: degradation_level, essential, overload ("skip", "decimate"), decimation, budget_us, overrun_limit, overrun ("report", "bypass", "stop"), hang_timeout_us, isolated, confidence_threshold; for outputs to a person amplitude_limit, energy_limit, energy_window_ms, on_fault, on_deadline, on_confidence, on_limit ("silence", "hold", "continue", "handler"), resume ("manual", "automatic") and hold_on_underrun.
@@ -495,6 +501,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **numa_node_cpus** `[fn]` in [mne](/docs/api/core/)
 - **oas_covariance** `[fn]` in [mne](/docs/api/core/) — Oracle Approximating Shrinkage of Chen, Wiesel, Eldar & Hero (2010), with scikit-learn's correction of the coefficient, as scikit-learn's `OAS`(assume_centered=True) computes it.
 - **open_raw** `[fn]` in [mne](/docs/api/core/) — Opens a file with a reader and returns its raw data, read lazily through a [`RawReaderSource`](/docs/api/io/raw-reader-source).
+- **open_web_page** `[fn]` in [mne](/docs/api/core/) — Opens a web page in the person's web browser (`open` on macOS, `explorer` on Windows, `xdg-open` elsewhere), started detached.
 - **open_with_default_application** `[fn]` in [mne](/docs/api/core/) — Opens a file or directory with the application the desktop associates with it, a directory in the file manager, like QDesktopServices::openUrl(QUrl::fromLocalFile(path)): with `open` on macOS, `explorer` on Windows and `xdg-open` elsewhere, started detached.
 - **OperationAttributeType** `[enum]` in [mne](/docs/api/core/) — Value type of an operation attribute, as named in op registries.
 - **operator!=** `[fn]` in [mne](/docs/api/core/) — Compares two [`FIFFTime`](/docs/api/io/fiff-time) instances for inequality.
@@ -526,7 +533,6 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **parse_launcher_channel** `[fn]` in [mne](/docs/api/core/)
 - **parse_mcp_client** `[fn]` in [mne](/docs/api/core/)
 - **parse_progress_line** `[fn]` in [mne](/docs/api/core/) — Parses a progress line of the form `"[progress] 42.5%"` or `"[progress] 42.5% message"` (case-insensitive tag, surrounding whitespace ignored).
-- **parse_update_channel** `[fn]` in [mne](/docs/api/core/)
 - **parse_xml** `[fn]` in [mne](/docs/api/core/) — Parses an XML document.
 - **path_from_utf8** `[fn]` in [mne](/docs/api/core/)
 - **peak_finder** `[fn]` in [mne](/docs/api/core/) — Find peaks in a 1D signal.
@@ -550,6 +556,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **process_cpu_time** `[fn]` in [mne](/docs/api/core/) — The CPU time, user and system, a process used since it started: of this process or another of the same user (proc_pidinfo on macOS, /proc/&lt;pid&gt;/stat on Linux, GetProcessTimes on Windows).
 - **process_running** `[fn]` in [mne](/docs/api/core/)
 - **ProcessChannel** `[enum]` in [mne](/docs/api/core/) — The output streams of a child process.
+- **project_links** `[fn]` in [mne](/docs/api/core/)
 - **ProjectFileRole** `[enum]` in [mne](/docs/api/core/) — Describes the role a file plays within an MNA project.
 - **projections_from_h5io** `[fn]` in [mne](/docs/api/core/)
 - **PythonChannel** `[enum]` in [mne](/docs/api/core/) — Output stream of the child process a line came from.
@@ -790,16 +797,15 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **token_ids** `[fn]` in [mne](/docs/api/core/) — Extract just the integer token IDs from a token sequence (discarding continuous values).
 - **token_values** `[fn]` in [mne](/docs/api/core/) — Extract just the continuous values from a token sequence (discarding IDs).
 - **tokenize** `[fn]` in [mne](/docs/api/core/) — Serialise an [`SourceEstimate`](/docs/api/inv/source-estimate) into a flat token sequence.
+- **transfer_error** `[fn]` in [mne](/docs/api/core/) — Says why curl could not read or download a URL, in words for people: a file the server does not have (HTTP 404 or 410), another answer of the server, no network or an unknown name, no connection, no answer in time, a failed secure connection; curl's own words only for anything else.
 - **TriggerEdgeDirection** `[enum]` in [mne](/docs/api/core/) — Which flanks the gradient detector finds.
 - **trimmed** `[fn]` in [mne](/docs/api/core/)
 - **trusted_key_from_hex** `[fn]` in [mne](/docs/api/core/)
 - **UnderrunFill** `[enum]` in [mne](/docs/api/core/) — What an output device emits when the writer has not committed the sample it has to play.
 - **UniversalBrainDevice** `[enum]` in [mne](/docs/api/core/) — The device whose input layer of the Universal Brain Model reads a recording.
 - **update_channel** `[fn]` in [mne](/docs/api/core/)
-- **update_channel_name** `[fn]` in [mne](/docs/api/core/)
 - **update_feed_url** `[fn]` in [mne](/docs/api/core/)
 - **update_state_name** `[fn]` in [mne](/docs/api/core/)
-- **UpdateChannel** `[enum]` in [mne](/docs/api/core/) — The release channels of MNE-CPP: stable (tags v*), preview (weekly from staging), dev (every staging build).
 - **UpdateState** `[enum]` in [mne](/docs/api/core/) — The states of an update check.
 - **user_cache_dir** `[fn]` in [mne](/docs/api/core/) — The per-user folder of what MNE-CPP programs cache and can make again, e.g.
 - **user_settings_dir** `[fn]` in [mne](/docs/api/core/) — The per-user folder of MNE-CPP's settings and run-time files (instance files of running applications): the variable MNE_CPP_SETTINGS_DIR if it is set (tests point it at a temporary folder), else APPDATA%\MNE-CPP on Windows, ~/Library/Application Support/MNE-CPP on macOS and $XDG_CONFIG_HOME/mne-cpp (default ~/.config/mne-cpp) elsewhere.

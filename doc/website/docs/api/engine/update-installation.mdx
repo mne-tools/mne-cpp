@@ -17,7 +17,7 @@ Minimal include: `#include <mne/engine/update_check.h>`
 struct mne::UpdateInstallation
 ```
 
-The installation a program runs from: how it was installed, its version and channel, and where updates are looked for.
+The installation a program runs from: how it was installed, its version and the channel it came from.
 
 ---
 
@@ -27,7 +27,7 @@ The installation a program runs from: how it was installed, its version and chan
 
 **Returns:**
 
-- *[JSONObject](/docs/api/base/json-object)* — \{"kind", "root", "version", "channel", "repositories", "releases_url", "release_notes_url", "maintenance_tool"\}.
+- *[JSONObject](/docs/api/base/json-object)* — \{"kind", "root", "version", "channel", "release_notes_url", "maintenance_tool"\}.
 
 ---
 
@@ -35,9 +35,9 @@ The installation a program runs from: how it was installed, its version and chan
 
 ### detect(build_version, program_dir)
 
-Finds the installation above `program_dir:` resources/installation.json (written by the installer, the .deb, the .rpm and the AppImage: \{"kind", "channel", "version", "repositories": \{"stable", "preview", "dev"\}, "releases", "release_notes"\}, every key optional) and, for the installer, components.xml and the maintenance tool.
+Finds the installation above `program_dir:` a version folder of MNE [`Launcher`](/docs/api/engine/launcher) (its parent holds the record component.json), else resources/installation.json (written by the .deb, the .rpm, the AppImage and the former installer: \{"kind", "channel" (stable, beta or nightly), "version", "release_notes"\}, every key optional) and, for the installer, components.xml and the maintenance tool.
 
-Without installation.json the build is portable (an AppImage if the variable APPIMAGE is set). A channel without a repository gets MNE-CPP's (`default_update_repository()`).
+Without either the build is portable (an AppImage if the variable APPIMAGE is set).
 
 **Parameters:**
 

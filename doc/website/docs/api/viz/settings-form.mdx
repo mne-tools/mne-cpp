@@ -272,6 +272,30 @@ Adds an Action field, a button that triggers listeners.
 
 ---
 
+### add_link(key, label, group, tooltip)
+
+Adds a link: an action drawn as a compact "label ↗" button; the links of a group follow each other in a row.
+
+**Parameters:**
+
+- **key** : *const std::string &*
+  Unique key, reported to the listeners when clicked.
+
+- **label** : *const std::string &*
+  E.g. "Website".
+
+- **group** : *const std::string &*
+  Title of its group.
+
+- **tooltip** : *const std::string &*
+  The address, shown on hover.
+
+**Returns:**
+
+- *const [SettingField](/docs/api/viz/setting-field) &* — The field.
+
+---
+
 ### add_custom(key, label, group)
 
 Adds a Custom field the host fills with its own widget.

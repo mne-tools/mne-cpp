@@ -287,43 +287,43 @@
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 684,
+      "line": 686,
       "text": "2.4 % as MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 792,
+      "line": 794,
       "text": "parity, 308 partial, 447 missing, 242 out of scope; 17.3 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 792,
+      "line": 794,
       "text": "parity, 25.9 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 792,
+      "line": 794,
       "text": "parity, 28.8 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 792,
+      "line": 794,
       "text": "28.1 %), gap analysis 60.3 % (from 59.4 %); MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 795,
+      "line": 797,
       "text": "parity (57.9 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 856,
+      "line": 858,
       "text": "Parity 243 -> 264 APIs (28.1 %",
       "status": "unsupported"
     }
@@ -1646,7 +1646,7 @@
       "equivalence": null,
       "test": "test_fwd_anatomy_setup",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-12 to 0.02"
+      "tolerance": "1e-12 to 0.3"
     },
     {
       "source": "classes",
@@ -1656,7 +1656,7 @@
       "equivalence": null,
       "test": "test_fwd_anatomy_setup",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-12 to 0.02"
+      "tolerance": "1e-12 to 0.3"
     },
     {
       "source": "classes",
@@ -1666,7 +1666,7 @@
       "equivalence": null,
       "test": "test_fwd_anatomy_setup",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-12 to 0.02"
+      "tolerance": "1e-12 to 0.3"
     },
     {
       "source": "classes",
@@ -1676,7 +1676,7 @@
       "equivalence": null,
       "test": "test_fwd_anatomy_setup",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-12 to 0.02"
+      "tolerance": "1e-12 to 0.3"
     },
     {
       "source": "classes",

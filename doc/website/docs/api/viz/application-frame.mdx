@@ -165,6 +165,71 @@ Shows a short message in the window.
 
 ---
 
+### refresh_version()
+
+Shows the version of MNE-CPP after the application's name in the top bar, with MNE [`Launcher`](/docs/api/engine/launcher)'s channel as a badge, and fills its popover: the version and build, the channel and the last update check, what is new, Check for updates and Copy diagnostic info.
+
+The frame calls it when it starts and after every update check.
+
+---
+
+### set_version_editor(editor)
+
+Lets the application complete the version popover before it is shown, e.g.
+
+MNE [`Launcher`](/docs/api/engine/launcher) its catalog's check.
+
+**Parameters:**
+
+- **editor** : *std::function&lt; void([VersionCard](/docs/api/viz/version-card) &card)&gt;*
+  Changes the card; empty for none.
+
+---
+
+### add_about(form, what, extra)
+
+Fills an About panel as every application shows it: what the application does, its version and build, MNE [`Launcher`](/docs/api/engine/launcher)'s channel, how and where it is installed (Show in the file manager), the licence and the third-party licences, the links of MNE-CPP as "… ↗" buttons and Copy diagnostic info.
+
+Its buttons run the commands app.link.*, app.reveal_installation and app.diagnostics.
+
+**Parameters:**
+
+- **form** : *[SettingsForm](/docs/api/viz/settings-form) &*
+  The form, e.g. of the application's Help panel.
+
+- **what** : *const std::string &*
+  One or two sentences about the application.
+
+- **extra** : *const std::function&lt; void([SettingsForm](/docs/api/viz/settings-form) &form)&gt; &*
+  Adds the application's own rows after the version, before the build; empty for none.
+
+---
+
+### host_name()
+
+**Returns:**
+
+- *const std::string &* — The window's host, e.g. "qt", "sdl" or "headless" (`Options::host`).
+
+---
+
+### copy_to_clipboard(text)
+
+Puts text on the system clipboard, e.g.
+
+the diagnostic facts of the build.
+
+**Parameters:**
+
+- **text** : *const std::string &*
+  The text.
+
+**Returns:**
+
+- *bool* — Whether a window's clipboard took it (not headless, not before the window is shown).
+
+---
+
 ### set_chrome_handler(handler)
 
 **Parameters:**

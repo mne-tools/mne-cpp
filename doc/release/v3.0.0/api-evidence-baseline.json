@@ -3,23 +3,23 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 626,
-    "exported_free_functions": 584,
-    "registered_classes": 925,
+    "exported_classes": 627,
+    "exported_free_functions": 590,
+    "registered_classes": 931,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
-    "registered_header_only": 286,
+    "registered_header_only": 291,
     "registered_stale": 0,
-    "registered_with_test": 837,
+    "registered_with_test": 843,
     "registered_test_unresolved": 0,
     "registered_with_example": 662,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 163,
     "registered_without_api_page": 10,
-    "with_snippet": 716,
-    "public_api_units": 925,
+    "with_snippet": 718,
+    "public_api_units": 931,
     "example_eligible": 659,
-    "example_exempt": 266,
+    "example_exempt": 272,
     "eligible_backed_by_registry_example": 659,
     "eligible_used_by_some_example": 31,
     "examples_on_disk": 95,
@@ -81,9 +81,9 @@
       "with_snippet": 80
     },
     "engine": {
-      "public": 114,
-      "registered": 114,
-      "with_test": 114,
+      "public": 118,
+      "registered": 118,
+      "with_test": 118,
       "eligible": 78,
       "eligible_with_registry_example": 78,
       "eligible_used_by_example": 0,
@@ -189,13 +189,13 @@
       "with_snippet": 13
     },
     "viz": {
-      "public": 278,
-      "registered": 278,
-      "with_test": 277,
+      "public": 280,
+      "registered": 280,
+      "with_test": 279,
       "eligible": 142,
       "eligible_with_registry_example": 142,
       "eligible_used_by_example": 4,
-      "with_snippet": 166
+      "with_snippet": 168
     }
   },
   "exported_free_functions": [
@@ -806,6 +806,11 @@
     },
     {
       "name": "open_with_default_application",
+      "header": "base/process.h",
+      "library": "base"
+    },
+    {
+      "name": "open_web_page",
       "header": "base/process.h",
       "library": "base"
     },
@@ -1790,6 +1795,11 @@
       "library": "engine"
     },
     {
+      "name": "channel_manifest_url",
+      "header": "engine/launcher/component_manifest.h",
+      "library": "engine"
+    },
+    {
       "name": "component_kind_name",
       "header": "engine/launcher/component_manifest.h",
       "library": "engine"
@@ -2030,13 +2040,33 @@
       "library": "engine"
     },
     {
-      "name": "update_channel_name",
-      "header": "engine/update_check.h",
+      "name": "project_links",
+      "header": "engine/project_links.h",
       "library": "engine"
     },
     {
-      "name": "parse_update_channel",
-      "header": "engine/update_check.h",
+      "name": "find_project_link",
+      "header": "engine/project_links.h",
+      "library": "engine"
+    },
+    {
+      "name": "find_component_links",
+      "header": "engine/project_links.h",
+      "library": "engine"
+    },
+    {
+      "name": "build_platform",
+      "header": "engine/project_links.h",
+      "library": "engine"
+    },
+    {
+      "name": "diagnostic_text",
+      "header": "engine/project_links.h",
+      "library": "engine"
+    },
+    {
+      "name": "new_issue_url",
+      "header": "engine/project_links.h",
       "library": "engine"
     },
     {
@@ -2060,17 +2090,17 @@
       "library": "engine"
     },
     {
-      "name": "default_update_repository",
-      "header": "engine/update_check.h",
-      "library": "engine"
-    },
-    {
       "name": "update_channel",
       "header": "engine/update_check.h",
       "library": "engine"
     },
     {
       "name": "update_feed_url",
+      "header": "engine/update_check.h",
+      "library": "engine"
+    },
+    {
+      "name": "transfer_error",
       "header": "engine/update_check.h",
       "library": "engine"
     },
@@ -10354,6 +10384,25 @@
       "exempt_reason": "registry: Registers a program at the person's login, switches and stops a background process and downloads software into the person's folders, so a standalone example would change the computer; mne_launcher (background on|off|status) and mne_launcher_gui --background are its programs, and test_engine_launcher, test_mne_launcher and test_launcher_background exercise it in folders of the test with a root and a dry run."
     },
     {
+      "name": "LauncherBackgroundLock",
+      "header": "engine/launcher/launcher_background.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_launcher_background",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/launcher-background-lock.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Holds a lock file of the background process of MNE Launcher, so a standalone example would compete with the person's own background process; test_launcher_background starts a second one in a folder of the test and checks that it ends."
+    },
+    {
       "name": "LauncherBackgroundSettings",
       "header": "engine/launcher/launcher_background.h",
       "library": "engine",
@@ -11795,6 +11844,63 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "ComponentLinks",
+      "header": "engine/project_links.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_launcher_window",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/component-links.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: A table of web addresses that every application on the shared frame shows (Help menu, About, the version popover) and MNE Launcher in its menus and cards; test_viz_application runs every app.link.* command without opening a browser and checks the addresses, test_launcher_window the component links."
+    },
+    {
+      "name": "DiagnosticFacts",
+      "header": "engine/project_links.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_application",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/diagnostic-facts.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Filled by viz::Application::diagnostic_facts() for app.diagnostics, About and Report an issue; test_viz_application checks the text and the prefilled issue address."
+    },
+    {
+      "name": "ProjectLink",
+      "header": "engine/project_links.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_application",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/project-link.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: A table of web addresses that every application on the shared frame shows (Help menu, About, the version popover) and MNE Launcher in its menus and cards; test_viz_application runs every app.link.* command without opening a browser and checks the addresses, test_launcher_window the component links."
     },
     {
       "name": "RegistryLoader",
@@ -23331,6 +23437,80 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "VersionAction",
+      "header": "viz/workbench/workbench_shell.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_application",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/version-action.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Part of VersionCard; the buttons of the frame's popover run app.update.check, app.diagnostics and app.link.release_notes, which test_viz_application runs."
+    },
+    {
+      "name": "VersionCard",
+      "header": "viz/workbench/workbench_shell.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_application",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage",
+        "ex_viz_workbench/main.cpp#workbench_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/version-card.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Shown by ApplicationFrame::refresh_version() in the top bar of every application; test_viz_application opens and closes the popover and checks its version and channel, and the doc shots of the applications draw it."
     },
     {
       "name": "WelcomeContent",
