@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "window_layout.h"
+#include "panel_dock.h"
 #include "tile_workspace.h"
 #include <mne/base/byte_stream.h>
 

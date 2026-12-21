@@ -32,6 +32,7 @@
 #include <mne/viz/forms/settings_form.h>
 #include <mne/viz/host/render_surface.h>
 #include <mne/viz/views/input_event.h>
+#include <mne/viz/workbench/panel_dock.h>
 #include <mne/viz/workbench/popup_menu.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/tool_registry.h>

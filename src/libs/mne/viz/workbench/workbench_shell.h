@@ -23,7 +23,6 @@
 #include "command_palette.h"
 #include "hit_regions.h"
 #include "icons.h"
-#include "panel_dock.h"
 #include "popup_menu.h"
 #include "surface_compositor.h"
 #include "tile_workspace.h"
@@ -55,6 +54,8 @@ namespace mne::viz
 {
 
 class Canvas;
+class PanelDock;
+struct DockGroupSlot;
 
 //=============================================================================================================
 /**
@@ -728,10 +729,7 @@ public:
     bool show_panel(const std::string& id);
 
     /** @return The dock: its groups, their tabs and its width. @since 3.0.0 */
-    [[nodiscard]] const PanelDock& dock() const noexcept
-    {
-        return m_dock;
-    }
+    [[nodiscard]] const PanelDock& dock() const noexcept;
 
     //=========================================================================================================
     /**
@@ -1323,7 +1321,7 @@ private:
     HitRegions m_arrangeRegions;
     Rect m_arrangeButton;
     double m_inspectorScroll = 0.0;
-    PanelDock m_dock;
+    std::unique_ptr<PanelDock> m_dock; /**< The dock of panels; its header is opt-in for the consumers. */
     std::map<std::string, Panel> m_panels;
     DockDrag m_dockDrag;
     std::map<std::string, Rect> m_dockTabs; // Where each tab was drawn

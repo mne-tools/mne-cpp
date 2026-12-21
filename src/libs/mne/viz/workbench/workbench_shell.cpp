@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "workbench_shell.h"
+#include "panel_dock.h"
 #include <mne/viz/figures/canvas.h>
 
 //=============================================================================================================
@@ -363,6 +364,7 @@ std::optional<InspectorMode> mne::viz::inspector_mode_from_name(std::string_view
 WorkbenchShell::WorkbenchShell(TileWorkspace& workspace, Theme theme)
 : m_workspace(workspace)
 , m_theme(std::move(theme))
+, m_dock(std::make_unique<PanelDock>())
 {
     m_workspace.set_theme(m_theme);
     set_child("workspace", &m_workspace);
@@ -373,7 +375,7 @@ WorkbenchShell::WorkbenchShell(TileWorkspace& workspace, Theme theme)
         invalidate("context");
     });
     // The panels in one dock at the right: the step's panel with the application's above the inspector
-    m_dock.set_default({DockGroup{{"step"}, "step", false, 1.0}, DockGroup{{"inspector"}, "inspector", false, 1.0}});
+    m_dock->set_default({DockGroup{{"step"}, "step", false, 1.0}, DockGroup{{"inspector"}, "inspector", false, 1.0}});
     // An option set or a button pressed acts on the focused view, which shows what it did in the options again
     m_tools.set_option_handler([this](const std::string& tool, const std::string& key, const std::optional<SettingValue>& value) {
         if (m_routingToolOption) {
@@ -579,8 +581,8 @@ void WorkbenchShell::set_rail(std::vector<RailEntry> entries, std::string active
         panel.title = entry.label;
         panel.icon = entry.icon;
         panel.badge = entry.badge;
-        if (m_dock.group_of(entry.id) < 0) {
-            m_dock.add(entry.id, 0);
+        if (m_dock->group_of(entry.id) < 0) {
+            m_dock->add(entry.id, 0);
             changed = true;
         }
     }
@@ -595,7 +597,7 @@ void WorkbenchShell::set_rail(std::vector<RailEntry> entries, std::string active
     }
     // The entry the application names active shows its panel when that changes, as a click on it did before
     if (active != m_railActive && ids.contains(active)) {
-        m_dock.show(active);
+        m_dock->show(active);
     }
     m_railActive = std::move(active);
     invalidate("rail");
@@ -624,7 +626,7 @@ const std::string& WorkbenchShell::rail_active() const
 void WorkbenchShell::set_side_panel(std::string title, RenderSurfaceClient* client, bool animate)
 {
     // A step chosen shows its panel in the dock, also behind another tab of its group
-    if (client != nullptr && (m_focusStep || title != m_sideTitle) && m_dock.show("step")) {
+    if (client != nullptr && (m_focusStep || title != m_sideTitle) && m_dock->show("step")) {
         dock_changed(false);
     }
     if (client != nullptr) {
@@ -987,7 +989,7 @@ WorkbenchShell::Areas WorkbenchShell::areas() const
     // Every panel in the dock at the right: the step's panel and the inspector are the content of the groups showing them
     const double dock = dock_width();
     a.dock = Rect{m_width - dock, bodyTop, dock, bodyBottom - bodyTop};
-    if (!m_dock.strip()) {
+    if (!m_dock->strip()) {
         for (const DockGroupSlot& slot : dock_slots(a.dock)) {
             if (slot.collapsed || slot.content.height < 1.0) {
                 continue;
@@ -1163,7 +1165,7 @@ void WorkbenchShell::layout_children(double ratio)
         }
     }
     // The application's panels shown in the dock
-    if (!m_dock.strip()) {
+    if (!m_dock->strip()) {
         for (const DockGroupSlot& slot : dock_slots(a.dock)) {
             if (!slot.collapsed && slot.content.height >= 1.0) {
                 if (const auto it = m_children.find("panel:" + slot.active); it != m_children.end()) {
@@ -1176,7 +1178,7 @@ void WorkbenchShell::layout_children(double ratio)
     // itself (only the inspector scrolls) and leaves no gap
     bool resized = false;
     for (InspectorSection& section : m_sections) {
-        if (const double preferred = section.client != nullptr ? section.client->preferred_height(std::max(a.inspector.width, m_dock.width()) - 1.0) : 0.0;
+        if (const double preferred = section.client != nullptr ? section.client->preferred_height(std::max(a.inspector.width, m_dock->width()) - 1.0) : 0.0;
             preferred > 0.0 && std::abs(preferred - section.client_height) > 0.25) {
             section.client_height = preferred;
             resized = true;
@@ -1374,7 +1376,7 @@ void WorkbenchShell::trigger(const std::string& command)
             set_inspector_shown(open);
         }
         report_command(step ? "arrange.side_panel" : "arrange.inspector");
-        if (open && m_dock.show(panel)) {
+        if (open && m_dock->show(panel)) {
             dock_changed(false);
         }
         return;
@@ -2377,7 +2379,7 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
     if (togglesRoom > 0.0) {
         const Rect dockButton{right - 32.0, cy - 16.0, 32.0, 32.0};
         ControlState s = control_state("panel.dock", !dock_panels().empty());
-        s.active = !m_dock.strip() && !dock_panels().empty();
+        s.active = !m_dock->strip() && !dock_panels().empty();
         painter.icon_button(dockButton, Icon::PanelRight, s);
         if (m_inspectorUnseen && m_inspectorTarget <= 0.0) {
             canvas.set_pen(Pen{t.chrome, 2.0});

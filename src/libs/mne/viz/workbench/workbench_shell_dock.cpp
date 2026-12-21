@@ -16,6 +16,7 @@
 //=============================================================================================================
 
 #include "workbench_shell.h"
+#include "panel_dock.h"
 #include <mne/viz/figures/canvas.h>
 
 //=============================================================================================================
@@ -66,6 +67,13 @@ double badge_width(const ChromePainter& painter, int count)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
+const PanelDock& WorkbenchShell::dock() const noexcept
+{
+    return *m_dock;
+}
+
+//=============================================================================================================
+
 void WorkbenchShell::set_panel(const std::string& id, std::string title, RenderSurfaceClient* client, std::optional<Icon> icon)
 {
     if (id.empty() || id == "step" || id == "inspector") {
@@ -86,9 +94,9 @@ void WorkbenchShell::set_panel(const std::string& id, std::string title, RenderS
         panel.requested = false;
     }
     // A panel the dock does not have yet comes into its top group and shows, e.g. Help opened from the rail
-    if (m_dock.group_of(id) < 0) {
-        m_dock.add(id, 0);
-        m_dock.show(id);
+    if (m_dock->group_of(id) < 0) {
+        m_dock->add(id, 0);
+        m_dock->show(id);
         dock_changed(false);
         notify_panels();
     }
@@ -117,7 +125,7 @@ void WorkbenchShell::remove_panel(const std::string& id)
     }
     set_child("panel:" + id, nullptr);
     m_panels.erase(it);
-    m_dock.remove(id);
+    m_dock->remove(id);
     dock_changed(false);
     notify_panels();
 }
@@ -155,10 +163,10 @@ bool WorkbenchShell::show_panel(const std::string& id)
     } else if (!m_panels.contains(id)) {
         return false;
     }
-    if (m_dock.group_of(id) < 0) {
-        m_dock.add(id, 0);
+    if (m_dock->group_of(id) < 0) {
+        m_dock->add(id, 0);
     }
-    if (m_dock.show(id)) {
+    if (m_dock->show(id)) {
         dock_changed(false);
     }
     invalidate("dock");
@@ -170,7 +178,7 @@ bool WorkbenchShell::show_panel(const std::string& id)
 
 bool WorkbenchShell::arrange_dock(const std::function<bool(PanelDock&)>& change)
 {
-    if (!change || !change(m_dock)) {
+    if (!change || !change(*m_dock)) {
         return false;
     }
     dock_changed(true);
@@ -181,11 +189,11 @@ bool WorkbenchShell::arrange_dock(const std::function<bool(PanelDock&)>& change)
 
 void WorkbenchShell::set_dock_arrangement(const JSONObject& json)
 {
-    if (m_dock.from_json(json)) {
+    if (m_dock->from_json(json)) {
         // The panels of the rail it does not name come into the top group
         for (const auto& [id, panel] : m_panels) {
             if (panel.rail) {
-                m_dock.add(id, 0);
+                m_dock->add(id, 0);
             }
         }
         invalidate_all();
@@ -199,7 +207,7 @@ void WorkbenchShell::set_dock_arrangement(const JSONObject& json)
 std::vector<std::string> WorkbenchShell::dock_panels() const
 {
     std::vector<std::string> panels;
-    for (const DockGroup& group : m_dock.groups()) {
+    for (const DockGroup& group : m_dock->groups()) {
         for (const std::string& panel : group.panels) {
             if (panel_available(panel)) {
                 panels.push_back(panel);
@@ -253,10 +261,10 @@ RenderSurfaceClient* WorkbenchShell::panel_client(const std::string& id) const
 bool WorkbenchShell::panel_shown(const std::string& id) const
 {
     // In front of its open group, whatever the size of the window
-    if (m_dock.strip() || !panel_available(id)) {
+    if (m_dock->strip() || !panel_available(id)) {
         return false;
     }
-    const std::vector<DockGroupSlot> slots = m_dock.arrange(Rect{0.0, 0.0, PanelDock::default_width, 1000.0}, [this](const std::string& panel) { return panel_available(panel); });
+    const std::vector<DockGroupSlot> slots = m_dock->arrange(Rect{0.0, 0.0, PanelDock::default_width, 1000.0}, [this](const std::string& panel) { return panel_available(panel); });
     return std::ranges::any_of(slots, [&id](const DockGroupSlot& slot) { return slot.active == id && !slot.collapsed; });
 }
 
@@ -319,28 +327,28 @@ bool WorkbenchShell::panel_available(const std::string& id) const
 
 double WorkbenchShell::dock_width() const
 {
-    const bool any = std::ranges::any_of(m_dock.groups(), [this](const DockGroup& group) {
+    const bool any = std::ranges::any_of(m_dock->groups(), [this](const DockGroup& group) {
         return std::ranges::any_of(group.panels, [this](const std::string& panel) { return panel_available(panel); });
     });
     if (!any) {
         return 0.0;
     }
-    if (m_dock.strip()) {
+    if (m_dock->strip()) {
         return PanelDock::strip_width;
     }
     // Never more than half the window: the views keep their room
-    return std::min(m_dock.width(), std::max(PanelDock::minimum_width, std::floor(m_width * 0.5)));
+    return std::min(m_dock->width(), std::max(PanelDock::minimum_width, std::floor(m_width * 0.5)));
 }
 
 //=============================================================================================================
 
 std::vector<DockGroupSlot> WorkbenchShell::dock_slots(const Rect& dock) const
 {
-    if (dock.width < 2.0 || m_dock.strip()) {
+    if (dock.width < 2.0 || m_dock->strip()) {
         return {};
     }
     // Right of the dock's left border
-    return m_dock.arrange(Rect{dock.x + 1.0, dock.y, dock.width - 1.0, dock.height}, [this](const std::string& panel) { return panel_available(panel); });
+    return m_dock->arrange(Rect{dock.x + 1.0, dock.y, dock.width - 1.0, dock.height}, [this](const std::string& panel) { return panel_available(panel); });
 }
 
 //=============================================================================================================
@@ -358,13 +366,13 @@ void WorkbenchShell::dock_changed(bool arranged)
 
 void WorkbenchShell::request_panels()
 {
-    if (m_dock.strip()) {
+    if (m_dock->strip()) {
         return;
     }
     // A panel of the rail shown for the first time asks the application for its content, as its entry did; the
     // panels in front, whatever the size of the window
     std::vector<std::string> wanted;
-    for (const DockGroupSlot& slot : m_dock.arrange(Rect{0.0, 0.0, PanelDock::default_width, 1000.0}, [this](const std::string& panel) { return panel_available(panel); })) {
+    for (const DockGroupSlot& slot : m_dock->arrange(Rect{0.0, 0.0, PanelDock::default_width, 1000.0}, [this](const std::string& panel) { return panel_available(panel); })) {
         const auto it = m_panels.find(slot.active);
         if (!slot.collapsed && it != m_panels.end() && it->second.rail && it->second.client == nullptr && !it->second.requested) {
             it->second.requested = true;
@@ -407,7 +415,7 @@ bool WorkbenchShell::drag_dock(const PointerEvent& event)
             drag.panel = std::to_string(lower->group);
         } else if (region->id == "dock.edge") {
             drag.kind = "edge";
-            drag.first = m_dock.width();
+            drag.first = m_dock->width();
         } else {
             return false;
         }
@@ -434,12 +442,12 @@ bool WorkbenchShell::drag_dock(const PointerEvent& event)
             const double total = m_dockDrag.first + m_dockDrag.second;
             const double upper = std::clamp(m_dockDrag.first + (p.y - m_dockDrag.start.y), PanelDock::minimum_content, std::max(PanelDock::minimum_content, total - PanelDock::minimum_content));
             const int lower = std::atoi(m_dockDrag.panel.c_str());
-            const double sum = m_dock.groups()[static_cast<std::size_t>(m_dockDrag.group)].weight + m_dock.groups()[static_cast<std::size_t>(lower)].weight;
-            m_dock.set_weight(m_dockDrag.group, sum * upper / total);
-            m_dock.set_weight(lower, sum * (total - upper) / total);
+            const double sum = m_dock->groups()[static_cast<std::size_t>(m_dockDrag.group)].weight + m_dock->groups()[static_cast<std::size_t>(lower)].weight;
+            m_dock->set_weight(m_dockDrag.group, sum * upper / total);
+            m_dock->set_weight(lower, sum * (total - upper) / total);
             invalidate_all();
         } else if (m_dockDrag.kind == "edge") {
-            if (m_dock.set_width(m_dockDrag.first + (m_dockDrag.start.x - p.x))) {
+            if (m_dock->set_width(m_dockDrag.first + (m_dockDrag.start.x - p.x))) {
                 invalidate_all();
             }
         } else {
@@ -479,12 +487,12 @@ bool WorkbenchShell::drag_dock(const PointerEvent& event)
 std::optional<WorkbenchShell::DockDrop> WorkbenchShell::dock_drop_at(Point p) const
 {
     const Areas a = areas();
-    if (!a.dock.contains(p) || m_dock.strip()) {
+    if (!a.dock.contains(p) || m_dock->strip()) {
         return std::nullopt;
     }
     const std::vector<DockGroupSlot> slots = dock_slots(a.dock);
     for (const DockGroupSlot& slot : slots) {
-        const DockGroup& group = m_dock.groups()[static_cast<std::size_t>(slot.group)];
+        const DockGroup& group = m_dock->groups()[static_cast<std::size_t>(slot.group)];
         if (slot.header.contains(p)) {
             // Behind the tabs left of the pointer
             std::size_t shown = 0;
@@ -519,7 +527,7 @@ std::optional<WorkbenchShell::DockDrop> WorkbenchShell::dock_drop_at(Point p) co
     if (!slots.empty()) {
         const Rect last{slots.back().header.x, slots.back().content.bottom(), slots.back().header.width, a.dock.bottom() - slots.back().content.bottom()};
         if (last.height > 0.0 && last.contains(p)) {
-            return DockDrop{static_cast<int>(m_dock.groups().size()), -1, true, Rect{last.x, last.y - 1.5, last.width, 3.0}};
+            return DockDrop{static_cast<int>(m_dock->groups().size()), -1, true, Rect{last.x, last.y - 1.5, last.width, 3.0}};
         }
     }
     return std::nullopt;
@@ -552,11 +560,11 @@ DisplayList WorkbenchShell::draw_dock(const Rect& r)
     canvas.set_pen(Pen{t.border, 1.0});
     canvas.draw_line({r.x + 0.5, r.y}, {r.x + 0.5, r.bottom()});
     // The left edge widens and narrows the open dock
-    if (!m_dock.strip()) {
+    if (!m_dock->strip()) {
         regions.add(HitRegion{Rect{r.x - 1.0, r.y, 5.0, r.height}, "dock.edge", "Drag to widen or narrow the panels", false, CursorShape::SizeHorizontal});
     }
 
-    if (m_dock.strip()) {
+    if (m_dock->strip()) {
         // Collapsed to the panels' icons; a click opens the dock with that panel
         double y = r.y + 8.0;
         const Rect expand{r.center().x - 15.0, y, 30.0, 30.0};
