@@ -416,7 +416,11 @@ int SettingsControllerCl::run()
     const mne::EngineExpected<void> added = mne::add_anonymize_commands(registry, session);
     mne::JSONObject params = m_options.to_json();
     params.insert("file", m_pAnonymizer->getFileNameIn());
-    params.insert("output", m_pAnonymizer->getFileNameOut());
+    // Without --out the output is the command's own, so a later part of a split recording writes the whole recording
+    // after its first part
+    if (m_parser.is_set("out")) {
+        params.insert("output", m_pAnonymizer->getFileNameOut());
+    }
     // A registry that refuses the commands fails like the command itself
     const mne::CommandOutcome done = added ? registry.invoke("anonymize.run", params)
                                            : mne::CommandOutcome(std::unexpected(mne::CommandError{"failed", added.error().message, ""}));
@@ -434,7 +438,20 @@ int SettingsControllerCl::run()
     }
 
     if (!m_bSilentMode) {
-        mne::Log::info("\n{}", "MNE Anonymize finished correctly: " + fileName(m_fiInFile) + " -> " + fileName(m_fiOutFile));
+        // The parts of a split recording, each with its output
+        const mne::JSONArray written = (*done)["written"].to_array();
+        std::string output = fileName(m_fiOutFile);
+        for (std::size_t k = 0; k < written.size(); ++k) {
+            const std::string part = fileName(mne::path_from_utf8(written[k]["file"].to_std_string()));
+            const std::string partOutput = fileName(mne::path_from_utf8(written[k]["output"].to_std_string()));
+            if (written.size() > 1) {
+                mne::Log::info("{} -> {}", part, partOutput);
+            }
+            if (part == fileName(m_fiInFile) && !m_bInOutFileNamesEqual) {
+                output = partOutput;
+            }
+        }
+        mne::Log::info("\n{}", "MNE Anonymize finished correctly: " + fileName(m_fiInFile) + " -> " + output);
     }
 
     printFooterIfVerbose();

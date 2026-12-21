@@ -20,6 +20,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <format>
 #include <string>
 #include <utility>
@@ -205,7 +206,8 @@ std::vector<CommandEntry> mne::anonymize_commands(AnonymizeSession& session)
     entries.push_back(std::move(output));
 
     CommandEntry run = entry("anonymize.run", "Write Anonymized Files", "Anonymize", CommandKind::Command, EffectWriteFile,
-                             "Anonymizes a FIFF file into output (by default next to it with the suffix of anonymize.output), or every opened file. "
+                             "Anonymizes a FIFF file into output (by default next to it with the suffix of anonymize.output), or every opened file; "
+                             "a part of a split recording with all its parts, named after the first (out.fif, out-1.fif, ...). "
                              "Options given here apply to this run only. The output replaces an existing file; it replaces the input only with "
                              "overwrite=true, once the whole file is written.");
     run.menu_path = "Anonymize/Write Anonymized Files";
@@ -238,12 +240,20 @@ std::vector<CommandEntry> mne::anonymize_commands(AnonymizeSession& session)
             return std::unexpected(CommandError{"invalid_params", "no file to anonymize", "Open files with anonymize.open, or pass file."});
         }
         JSONArray written;
+        // A part of a split recording is written with its other parts, once
+        std::vector<std::string> done;
         for (const auto& [file, out] : jobs) {
-            const std::expected<AnonymizeWritten, CommandError> done = s->write(file, out, runOptions, overwrite);
-            if (!done) {
-                return std::unexpected(done.error());
+            if (std::ranges::find(done, file) != done.end()) {
+                continue;
             }
-            written.append(done->to_json());
+            const std::expected<std::vector<AnonymizeWritten>, CommandError> parts = s->write(file, out, runOptions, overwrite);
+            if (!parts) {
+                return std::unexpected(parts.error());
+            }
+            for (const AnonymizeWritten& part : *parts) {
+                done.push_back(part.file);
+                written.append(part.to_json());
+            }
         }
         return JSONValue(JSONObject{{"written", written}});
     };

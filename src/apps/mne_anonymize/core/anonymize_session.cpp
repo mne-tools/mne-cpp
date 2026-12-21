@@ -23,6 +23,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <format>
+#include <map>
+#include <optional>
 #include <utility>
 
 //=============================================================================================================
@@ -165,7 +167,7 @@ std::string file_name(const std::string& file)
 //=============================================================================================================
 
 AnonymizeReport mne::anonymize_stream(std::unique_ptr<ByteStream> in, std::unique_ptr<ByteStream> out, const AnonymizeOptions& options, const std::string& name,
-                                      const std::string& output)
+                                      const std::string& output, const std::map<std::string, std::string>& references)
 {
     AnonymizeReport report;
     AnonymizeFieldRecorder recorder;
@@ -174,6 +176,7 @@ AnonymizeReport mne::anonymize_stream(std::unique_ptr<ByteStream> in, std::uniqu
         const RunLog log(report.log, name);
         MNEANONYMIZE::FiffAnonymizer anonymizer;
         options.configure(anonymizer);
+        anonymizer.setReferencedFileNames(references);
         anonymizer.setCallbacks(recorder.callbacks());
         anonymizer.setInStream(std::move(in), name);
         anonymizer.setOutStream(std::make_unique<DigestStream>(std::move(out), digest), output.empty() ? name + " (anonymized)" : output);
@@ -197,6 +200,63 @@ std::string mne::anonymize_output_name(const std::string& file, const std::strin
     const std::string base = name.substr(0, dot);
     const std::string rest = dot == std::string::npos ? std::string() : name.substr(dot);
     return utf8_from_path(path.parent_path() / path_from_utf8(base + suffix + rest));
+}
+
+//=============================================================================================================
+
+std::vector<std::string> mne::anonymize_split_parts(AnonymizeFileAccess& access, const std::string& file)
+{
+    const auto referencesOf = [&access](const std::string& part) {
+        const std::unique_ptr<ByteStream> in = access.open_read(part);
+        return in ? MNEANONYMIZE::read_fiff_outline(*in).references : std::vector<MNEANONYMIZE::FiffReference>{};
+    };
+    // The part a reference names, in the folder of the part that names it; as MNE-Python, by its number if it has no name
+    const auto partOf = [&access](const std::string& part, const MNEANONYMIZE::FiffReference& reference) -> std::optional<std::string> {
+        std::string name = reference.file.substr(reference.file.find_last_of("/\\") == std::string::npos ? 0 : reference.file.find_last_of("/\\") + 1);
+        if (name.empty() && reference.number >= 0) {
+            const std::string base = file_name(part);
+            const std::size_t dot = std::min(base.find('.'), base.size());
+            const std::size_t dash = base.rfind('-', dot);
+            const bool numbered = dash != std::string::npos && dash + 1 < dot && std::all_of(base.begin() + static_cast<std::ptrdiff_t>(dash) + 1, base.begin() + static_cast<std::ptrdiff_t>(dot), [](char c) {
+                                      return c >= '0' && c <= '9';
+                                  });
+            const std::string stem = base.substr(0, numbered ? dash : dot);
+            name = stem + (reference.number > 0 ? "-" + std::to_string(reference.number) : std::string()) + base.substr(dot);
+        }
+        if (name.empty()) {
+            return std::nullopt;
+        }
+        const std::string path = access.canonical(utf8_from_path(path_from_utf8(part).parent_path() / path_from_utf8(name)));
+        return access.size(path) ? std::optional<std::string>(path) : std::nullopt;
+    };
+    const auto neighbour = [&](const std::string& part, std::int32_t role) -> std::optional<std::string> {
+        for (const MNEANONYMIZE::FiffReference& reference : referencesOf(part)) {
+            if (reference.role == role) {
+                return partOf(part, reference);
+            }
+        }
+        return std::nullopt;
+    };
+    std::vector<std::string> parts{file};
+    for (std::optional<std::string> previous = neighbour(file, FIFFV_ROLE_PREV_FILE); previous && std::ranges::find(parts, *previous) == parts.end();
+         previous = neighbour(*previous, FIFFV_ROLE_PREV_FILE)) {
+        parts.insert(parts.begin(), *previous);
+    }
+    for (std::optional<std::string> next = neighbour(file, FIFFV_ROLE_NEXT_FILE); next && std::ranges::find(parts, *next) == parts.end();
+         next = neighbour(*next, FIFFV_ROLE_NEXT_FILE)) {
+        parts.push_back(*next);
+    }
+    return parts;
+}
+
+//=============================================================================================================
+
+std::string mne::anonymize_split_part_name(const std::string& first, int part)
+{
+    const std::filesystem::path path = path_from_utf8(first);
+    const std::string stem = utf8_from_path(path.stem());
+    const std::string extension = utf8_from_path(path.extension());
+    return utf8_from_path(path.parent_path() / path_from_utf8(std::format("{}-{}{}", stem, part, extension)));
 }
 
 //=============================================================================================================
@@ -479,7 +539,8 @@ std::string AnonymizeSession::output_of(const std::string& file) const
 
 //=============================================================================================================
 
-std::expected<AnonymizeWritten, CommandError> AnonymizeSession::write(const std::string& file, const std::string& output, const AnonymizeOptions& options, bool overwrite)
+std::expected<std::vector<AnonymizeWritten>, CommandError> AnonymizeSession::write(const std::string& file, const std::string& output, const AnonymizeOptions& options,
+                                                                                   bool overwrite)
 {
     // Nothing is written with options that are wrong, e.g. a measurement date that names no day
     if (const std::vector<std::string> errors = options.errors(); !errors.empty()) {
@@ -489,15 +550,67 @@ std::expected<AnonymizeWritten, CommandError> AnonymizeSession::write(const std:
     if (!m_access->size(input)) {
         return std::unexpected(CommandError{"invalid_params", std::format("'{}' is no file", file), "Give the path of a FIFF file (.fif)."});
     }
-    const std::string target = m_access->canonical(output.empty() ? output_of(input) : output);
+    const std::expected<Plan, CommandError> planned = plan(input, output);
+    if (!planned) {
+        return std::unexpected(planned.error());
+    }
+    for (std::size_t k = 0; k < planned->inputs.size(); ++k) {
+        if (planned->outputs[k] == planned->inputs[k] && !overwrite) {
+            return std::unexpected(CommandError{"invalid_params", std::format("the output is the input {}", file_name(planned->inputs[k])), "Pass overwrite=true to replace the input, or choose another output."});
+        }
+    }
     // The folder of the output is made; a file given is written where it is given
     if (output.empty() && m_output.mode == AnonymizeOutput::Mode::Folder) {
         m_access->make_folder(m_output.folder);
     }
-    const bool inPlace = target == input;
-    if (inPlace && !overwrite) {
-        return std::unexpected(CommandError{"invalid_params", std::format("the output is the input {}", file_name(input)), "Pass overwrite=true to replace the input, or choose another output."});
+    std::vector<AnonymizeWritten> written;
+    for (std::size_t k = 0; k < planned->inputs.size(); ++k) {
+        std::expected<AnonymizeWritten, CommandError> part = write_part(planned->inputs[k], planned->outputs[k], options, planned->names);
+        if (!part) {
+            return std::unexpected(part.error());
+        }
+        written.push_back(std::move(*part));
     }
+    return written;
+}
+
+//=============================================================================================================
+
+std::expected<AnonymizeSession::Plan, CommandError> AnonymizeSession::plan(const std::string& input, const std::string& output) const
+{
+    Plan made;
+    made.inputs = anonymize_split_parts(*m_access, input);
+    const auto at = std::ranges::find(made.inputs, input);
+    if (at != made.inputs.begin() && !output.empty()) {
+        return std::unexpected(CommandError{"invalid_params",
+                                            std::format("{} is part {} of a split recording", file_name(input), at - made.inputs.begin() + 1),
+                                            std::format("Anonymize its first part {}, which writes every part, or leave out output.", file_name(made.inputs.front()))});
+    }
+    const std::string first = m_access->canonical(output.empty() ? output_of(made.inputs.front()) : output);
+    for (std::size_t k = 0; k < made.inputs.size(); ++k) {
+        // Over the inputs each part replaces itself
+        const std::string target = k == 0 ? first : (first == made.inputs.front() ? made.inputs[k] : m_access->canonical(anonymize_split_part_name(first, static_cast<int>(k))));
+        made.outputs.push_back(target);
+        made.names[file_name(made.inputs[k])] = file_name(target);
+    }
+    // An output over another part would replace it before it is read
+    for (std::size_t k = 0; k < made.outputs.size(); ++k) {
+        for (std::size_t j = 0; j < made.inputs.size(); ++j) {
+            if (j != k && made.outputs[k] == made.inputs[j]) {
+                return std::unexpected(CommandError{"invalid_params", std::format("the output {} is another part of the split recording", file_name(made.outputs[k])),
+                                                    "Choose another output or suffix."});
+            }
+        }
+    }
+    return made;
+}
+
+//=============================================================================================================
+
+std::expected<AnonymizeWritten, CommandError> AnonymizeSession::write_part(const std::string& input, const std::string& target, const AnonymizeOptions& options,
+                                                                           const std::map<std::string, std::string>& names)
+{
+    const bool inPlace = target == input;
     // Over the input the file is written next to it first and moved over it once it is complete
     const std::string written = inPlace ? target + ".mne_anonymize.part" : target;
     std::unique_ptr<ByteStream> in = m_access->open_read(input);
@@ -513,7 +626,7 @@ std::expected<AnonymizeWritten, CommandError> AnonymizeSession::write(const std:
     AnonymizeWritten result;
     result.file = input;
     result.output = target;
-    result.report = anonymize_stream(std::move(in), std::move(out), options, input, written);
+    result.report = anonymize_stream(std::move(in), std::move(out), options, input, written, names);
     if (result.report.ok && inPlace && !m_access->replace(written, target)) {
         result.report.ok = false;
         result.report.log.push_back(AnonymizeLogEntry{"error", std::format("cannot move {} over {}", written, target), input});
@@ -631,5 +744,7 @@ void AnonymizeSession::notify(Change change)
 
 void AnonymizeSession::preview(File& file)
 {
-    file.preview = anonymize_stream(m_access->open_read(file.path), nullptr, m_options, file.name);
+    // The other parts of a split recording by the names they are written with
+    const std::expected<Plan, CommandError> planned = plan(file.path, {});
+    file.preview = anonymize_stream(m_access->open_read(file.path), nullptr, m_options, file.name, {}, planned ? planned->names : std::map<std::string, std::string>{});
 }

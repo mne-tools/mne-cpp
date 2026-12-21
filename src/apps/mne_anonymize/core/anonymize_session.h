@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <expected>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -93,13 +94,39 @@ struct AnonymizeReport
  * @param[in] options   The options.
  * @param[in] name      The name of the input in messages.
  * @param[in] output    The name of the output in messages; empty for @p name with " (anonymized)".
+ * @param[in] references    The names the other files the input refers to are written with (the parts of a split
+ *                          recording), by their names in the input; a reference not in it is copied with a warning.
  *
  * @return What was read and written.
  *
  * @since 3.0.0
  */
 AnonymizeReport anonymize_stream(std::unique_ptr<ByteStream> in, std::unique_ptr<ByteStream> out, const AnonymizeOptions& options, const std::string& name,
-                                 const std::string& output = {});
+                                 const std::string& output = {}, const std::map<std::string, std::string>& references = {});
+
+//=============================================================================================================
+/**
+ * @param[in] access    Where the files are read.
+ * @param[in] file      A FIFF file, as access knows it.
+ *
+ * @return The parts of the split recording @p file is a part of, first to last, found by their references to the
+ *         previous and next part (FIFFB_REF) in the folder of @p file; @p file alone if it is no split recording.
+ *
+ * @since 3.0.0
+ */
+std::vector<std::string> anonymize_split_parts(AnonymizeFileAccess& access, const std::string& file);
+
+//=============================================================================================================
+/**
+ * @param[in] first     The file the first part of a split recording is written to.
+ * @param[in] part      The number of a later part, from 1.
+ *
+ * @return The file that part is written to, named as MNE-Python names the parts it writes (split_naming
+ *         "neuromag"): s_raw.fif, s_raw-1.fif, s_raw-2.fif.
+ *
+ * @since 3.0.0
+ */
+std::string anonymize_split_part_name(const std::string& first, int part);
 
 //=============================================================================================================
 /**
@@ -279,17 +306,21 @@ public:
 
     //=========================================================================================================
     /**
-     * Anonymizes a file - opened or not - into another file, or over itself.
+     * Anonymizes a file - opened or not - into another file, or over itself. A part of a split recording is
+     * anonymized with every other part of it: the first part goes to the output, the others are named after it
+     * (anonymize_split_part_name()), and each refers to the others by their new names, so the anonymized parts are
+     * read as one recording without the originals.
      *
      * @param[in] file          The input.
-     * @param[in] output        The file written; empty for output_of(file).
+     * @param[in] output        The file written; empty for output_of(file). Of a split recording, the file of its first part.
      * @param[in] options       The options.
      * @param[in] overwrite     Whether the output may be the input itself; it is replaced once the whole file is written.
      *
-     * @return What was written, or an error (invalid_params for a missing input or an output over it without
-     *         @p overwrite, failed if the file could not be read or written).
+     * @return What was written, one per part, or an error (invalid_params for a missing input, options that are
+     *         wrong, an output over an input without @p overwrite, or an output given for a later part of a split
+     *         recording; failed if a file could not be read or written).
      */
-    std::expected<AnonymizeWritten, CommandError> write(const std::string& file, const std::string& output, const AnonymizeOptions& options, bool overwrite);
+    std::expected<std::vector<AnonymizeWritten>, CommandError> write(const std::string& file, const std::string& output, const AnonymizeOptions& options, bool overwrite);
 
     /** @return The log, oldest first. */
     [[nodiscard]] const std::vector<AnonymizeLogEntry>& log() const
@@ -323,6 +354,17 @@ public:
     std::vector<std::string> from_json(const JSONObject& section);
 
 private:
+    /** The parts of a split recording, the files they are written to and the names they refer to each other by. */
+    struct Plan
+    {
+        std::vector<std::string> inputs;
+        std::vector<std::string> outputs;
+        std::map<std::string, std::string> names;
+    };
+
+    std::expected<Plan, CommandError> plan(const std::string& input, const std::string& output) const;
+    std::expected<AnonymizeWritten, CommandError> write_part(const std::string& input, const std::string& target, const AnonymizeOptions& options,
+                                                             const std::map<std::string, std::string>& names);
     void notify(Change change);
     void preview(File& file);
 

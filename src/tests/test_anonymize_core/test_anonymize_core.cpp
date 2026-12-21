@@ -479,12 +479,12 @@ void test_stream_equals_file(const TemporaryDirectory& dir)
 
     AnonymizeSession session;
     const std::filesystem::path out = dir.path() / "sample_brute.fif";
-    const std::expected<AnonymizeWritten, CommandError> done = session.write(utf8_from_path(sample_file()), utf8_from_path(out), options, false);
+    const std::expected<std::vector<AnonymizeWritten>, CommandError> done = session.write(utf8_from_path(sample_file()), utf8_from_path(out), options, false);
     CHECK(done.has_value());
     const std::vector<std::byte> bytes = read_bytes(out);
     CHECK(report.bytes == bytes.size());
     CHECK(report.sha256 == to_hex(SHA256::hash(bytes)));
-    CHECK(done && done->report.sha256 == report.sha256);
+    CHECK(done && done->size() == 1 && done->front().report.sha256 == report.sha256);
     // The preview writes nothing and reports the same bytes
     const AnonymizeReport preview = anonymize_stream(FileByteStream::open(sample_file(), FileByteStream::Mode::Read), nullptr, options, "sample");
     CHECK(preview.sha256 == report.sha256 && preview.bytes == report.bytes);
@@ -541,7 +541,7 @@ void test_session(const TemporaryDirectory& dir)
     // Over the input only when asked, and then completely
     CHECK(session.write(input, input, AnonymizeOptions{}, false).error().code == "invalid_params");
     const std::vector<std::byte> original = read_bytes(copy);
-    const std::expected<AnonymizeWritten, CommandError> over = session.write(input, input, AnonymizeOptions{}, true);
+    const std::expected<std::vector<AnonymizeWritten>, CommandError> over = session.write(input, input, AnonymizeOptions{}, true);
     CHECK(over.has_value());
     CHECK(read_bytes(copy) != original && !std::filesystem::exists(path_from_utf8(input + ".mne_anonymize.part")));
     CHECK(session.files().front().state() == "written" && session.files().front().output == input);
@@ -567,6 +567,60 @@ void test_session(const TemporaryDirectory& dir)
     CHECK(session.log().empty());
     session.remove_listener(listener);
     CHECK(!changes.empty());
+}
+
+void test_split_recording(const TemporaryDirectory& dir)
+{
+    // A recording split into two parts that name each other, as MNE-Python's Raw.save writes them (AZ-002)
+    const std::filesystem::path folder = dir.path() / "split";
+    std::filesystem::create_directories(folder);
+    FiffBytes first;
+    first.id(FIFF_FILE_ID, 0, 2147483647).integer(FIFF_DIR_POINTER, -1).integer(FIFF_FREE_LIST, -1);
+    first.start(FIFFB_MEAS).start(FIFFB_MEAS_INFO).integer(FIFF_MEAS_DATE, 1100000000).text(FIFF_EXPERIMENTER, "Dr. Who").end(FIFFB_MEAS_INFO);
+    first.start(FIFFB_REF).integer(FIFF_REF_ROLE, FIFFV_ROLE_NEXT_FILE).text(FIFF_REF_FILE_NAME, "jdoe_raw-1.fif").integer(FIFF_REF_FILE_NUM, 1).end(FIFFB_REF).end(FIFFB_MEAS);
+    FiffBytes second;
+    second.id(FIFF_FILE_ID, 0, 2147483647).integer(FIFF_DIR_POINTER, -1).integer(FIFF_FREE_LIST, -1);
+    second.start(FIFFB_MEAS).start(FIFFB_MEAS_INFO).integer(FIFF_MEAS_DATE, 1100000000).end(FIFFB_MEAS_INFO);
+    second.start(FIFFB_REF).integer(FIFF_REF_ROLE, FIFFV_ROLE_PREV_FILE).text(FIFF_REF_FILE_NAME, "jdoe_raw.fif").integer(FIFF_REF_FILE_NUM, 0).end(FIFFB_REF).end(FIFFB_MEAS);
+    const auto store = [](const std::filesystem::path& path, const std::vector<std::byte>& bytes) {
+        std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    };
+    store(folder / "jdoe_raw.fif", first.bytes());
+    store(folder / "jdoe_raw-1.fif", second.bytes());
+    const std::string firstPart = utf8_from_path(folder / "jdoe_raw.fif");
+    const std::string secondPart = utf8_from_path(folder / "jdoe_raw-1.fif");
+
+    AnonymizeSession session;
+    const std::shared_ptr<AnonymizeFileAccess> access = native_file_access();
+    CHECK((anonymize_split_parts(*access, secondPart) == std::vector<std::string>{access->canonical(firstPart), access->canonical(secondPart)}));
+    CHECK(anonymize_split_part_name("/a/out_raw.fif", 2) == utf8_from_path(std::filesystem::path("/a") / "out_raw-2.fif"));
+    // Written from its second part: both parts, named after the output of the first
+    const std::expected<std::vector<AnonymizeWritten>, CommandError> written = session.write(secondPart, {}, AnonymizeOptions{}, false);
+    CHECK(written && written->size() == 2);
+    const std::filesystem::path out0 = folder / "jdoe_raw_anonymized.fif";
+    const std::filesystem::path out1 = folder / "jdoe_raw_anonymized-1.fif";
+    CHECK(written && written->back().output == access->canonical(utf8_from_path(out1)));
+    // Each refers to the other by its new name: the originals are not needed to read them
+    MemoryByteStream bytes0(read_bytes(out0));
+    MemoryByteStream bytes1(read_bytes(out1));
+    const MNEANONYMIZE::FiffOutline outline0 = MNEANONYMIZE::read_fiff_outline(bytes0);
+    const MNEANONYMIZE::FiffOutline outline1 = MNEANONYMIZE::read_fiff_outline(bytes1);
+    CHECK(outline0.references.size() == 1 && outline0.references.front().file == "jdoe_raw_anonymized-1.fif");
+    CHECK(outline1.references.size() == 1 && outline1.references.front().file == "jdoe_raw_anonymized.fif");
+    // The same dates in both parts
+    CHECK(outline0.measurement_date == outline1.measurement_date && outline0.measurement_date == std::optional<std::int64_t>{946684800LL * 1'000'000});
+    // The preview names the parts as they are written
+    CHECK(session.open({secondPart}).has_value());
+    CHECK(field_is(session.files().front().preview.fields, "file.references", "jdoe_raw.fif", "jdoe_raw_anonymized.fif"));
+    // An output given for a later part is refused; one for the first names the others
+    CHECK(session.write(secondPart, utf8_from_path(folder / "x.fif"), AnonymizeOptions{}, false).error().code == "invalid_params");
+    const std::expected<std::vector<AnonymizeWritten>, CommandError> named = session.write(firstPart, utf8_from_path(folder / "anon_raw.fif"), AnonymizeOptions{}, false);
+    CHECK(named && named->size() == 2 && std::filesystem::exists(folder / "anon_raw-1.fif"));
+    // Over the inputs each part replaces itself and keeps the names
+    CHECK(session.write(firstPart, firstPart, AnonymizeOptions{}, false).error().code == "invalid_params");
+    CHECK(session.write(firstPart, firstPart, AnonymizeOptions{}, true).has_value());
+    MemoryByteStream replaced(read_bytes(folder / "jdoe_raw.fif"));
+    CHECK(MNEANONYMIZE::read_fiff_outline(replaced).references.front().file == "jdoe_raw-1.fif");
 }
 
 void test_commands(const TemporaryDirectory& dir)
@@ -654,6 +708,7 @@ int main()
     test_synthetic_files();
     test_stream_equals_file(dir);
     test_session(dir);
+    test_split_recording(dir);
     test_commands(dir);
     test_memory_files();
     if (g_failures > 0) {
