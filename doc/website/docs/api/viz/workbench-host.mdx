@@ -396,7 +396,7 @@ std::unique_ptr<mne::viz::WorkbenchHost> make_window_host(const std::string& bac
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in the Light and Dark themes.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 410"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 411"
     const std::unique_ptr<WorkbenchHost> host = make_window_host(backend, "MNE Scan", 1600, 1000);
     if (!host) {
         return frames < 0 ? 1 : 0; // no window here, e.g. without a display

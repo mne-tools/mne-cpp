@@ -21,7 +21,7 @@
     "example_eligible": 659,
     "example_exempt": 265,
     "eligible_backed_by_registry_example": 659,
-    "eligible_used_by_some_example": 27,
+    "eligible_used_by_some_example": 31,
     "examples_on_disk": 95,
     "examples_built": 95
   },
@@ -194,7 +194,7 @@
       "with_test": 276,
       "eligible": 142,
       "eligible_with_registry_example": 142,
-      "eligible_used_by_example": 0,
+      "eligible_used_by_example": 4,
       "with_snippet": 165
     }
   },
@@ -17776,7 +17776,9 @@
       "test_resolves": true,
       "example": "ex_viz_application",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_viz_application"
+      ],
       "snippets": [
         "ex_viz_application/main.cpp#frame_usage"
       ],
@@ -22173,7 +22175,9 @@
       "test_resolves": true,
       "example": "ex_viz_workbench",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_viz_workbench"
+      ],
       "snippets": [
         "ex_viz_workbench/main.cpp#panel_dock_usage"
       ],
@@ -22194,7 +22198,9 @@
       "test_resolves": true,
       "example": "ex_viz_workbench",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_viz_workbench"
+      ],
       "snippets": [
         "ex_viz_workbench/main.cpp#panel_dock_usage"
       ],
@@ -22215,7 +22221,9 @@
       "test_resolves": true,
       "example": "ex_viz_workbench",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_viz_workbench"
+      ],
       "snippets": [
         "ex_viz_workbench/main.cpp#panel_dock_usage"
       ],

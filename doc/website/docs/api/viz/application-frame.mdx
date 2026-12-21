@@ -609,7 +609,7 @@ Waits for jobs to end, off the window's thread (whose updates end them); ui.invo
 
 A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.
 
-````cpp title="src/examples/ex_viz_application/main.cpp, line 189"
+````cpp title="src/examples/ex_viz_application/main.cpp, line 190"
 // The frame shows the chart in a tile and follows the theme
 const auto setup = [&](viz::ApplicationFrame& frame) {
     viz::WorkbenchTile tile;

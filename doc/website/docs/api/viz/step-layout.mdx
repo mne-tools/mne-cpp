@@ -51,7 +51,7 @@ std::printf("step '%s': the signal hidden %s and shown again %s by edit.undo; in
 
 A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.
 
-````cpp title="src/examples/ex_viz_application/main.cpp, line 310"
+````cpp title="src/examples/ex_viz_application/main.cpp, line 311"
 // The window management (D57): the tiles a step shows, what a person changes in it, the inspector mode; the
 // ui.tiles.*, ui.layout.reset, ui.inspector.mode and ui.sidebar.toggle commands do the same, undoably
 viz::WindowLayout& layout = frame.window_layout();

@@ -112,7 +112,7 @@ Reports progress.
 
 A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.
 
-````cpp title="src/examples/ex_viz_application/main.cpp, line 216"
+````cpp title="src/examples/ex_viz_application/main.cpp, line 217"
 const auto to = static_cast<int>(params["to"].to_integer(10));
 viz::JobPlan plan;
 plan.label = std::format("Sweeping 1 to {} Hz", to);

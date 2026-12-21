@@ -86,7 +86,7 @@ std::printf("control endpoint '%s'; edit.undo would take back '%s'\n", endpoint.
 
 A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.
 
-````cpp title="src/examples/ex_viz_application/main.cpp, line 291"
+````cpp title="src/examples/ex_viz_application/main.cpp, line 292"
 const viz::RegistryCommand* setFrequency = commands.find("example.frequency");
 std::printf("menus:%s; %zu palette entries; '%s' asks for %zu argument(s)\n", menus.c_str(), commands.palette_entries().size(),
             setFrequency ? setFrequency->label.c_str() : "?", setFrequency ? viz::CommandModel::argument_controls(*setFrequency).size() : std::size_t{0});

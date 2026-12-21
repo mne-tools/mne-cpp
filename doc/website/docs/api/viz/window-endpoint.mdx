@@ -9,9 +9,7 @@ sidebar_position: 277
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/app/window_endpoint.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/app/window_endpoint.h)
 
-`#include <mne/viz/viz.h>`
-
-Minimal include: `#include <mne/viz/app/window_endpoint.h>`
+`#include <mne/viz/app/window_endpoint.h>`
 
 ```cpp
 class mne::viz::WindowEndpoint
@@ -259,7 +257,7 @@ MNE Analyze's inspector section "view" for ui.controls.set); every example must 
 
 A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.
 
-````cpp title="src/examples/ex_viz_application/main.cpp, line 292"
+````cpp title="src/examples/ex_viz_application/main.cpp, line 293"
 std::printf("menus:%s; %zu palette entries; '%s' asks for %zu argument(s)\n", menus.c_str(), commands.palette_entries().size(),
             setFrequency ? setFrequency->label.c_str() : "?", setFrequency ? viz::CommandModel::argument_controls(*setFrequency).size() : std::size_t{0});
 // Its control endpoint serves the whole registry; the history knows what edit.undo takes back

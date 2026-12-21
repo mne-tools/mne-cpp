@@ -43,7 +43,7 @@ host.set_command_handler([&shell](const std::string& id) {
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in the Light and Dark themes.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 119"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 120"
 /** @return A menu entry that runs a command. */
 MenuItemDescription entry_of(std::string id, std::string label, std::string shortcut)
 {
@@ -59,7 +59,7 @@ MenuItemDescription entry_of(std::string id, std::string label, std::string shor
 
 A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.
 
-````cpp title="src/examples/ex_viz_application/main.cpp, line 285"
+````cpp title="src/examples/ex_viz_application/main.cpp, line 286"
 // What the window generates from the registry: menus, palette and the form of a command with arguments
 const viz::CommandModel& commands = frame.commands();
 std::string menus;
