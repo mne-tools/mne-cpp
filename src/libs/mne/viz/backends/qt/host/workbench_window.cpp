@@ -401,12 +401,12 @@ bool WorkbenchWindow::eventFilter(QObject* watched, QEvent* event)
     // of --size), which the application has read from its command line already: those are not opened again
     if (event->type() == QEvent::FileOpen && m_dropHandler) {
         const std::filesystem::path file(static_cast<QFileOpenEvent*>(event)->file().toStdU16String());
+        bool given = false;
+#if defined(__APPLE__)
         const auto absolute = [](const std::filesystem::path& path) {
             std::error_code error;
             return std::filesystem::absolute(path, error).lexically_normal();
         };
-        bool given = false;
-#if defined(__APPLE__)
         const std::span<char*> arguments(*_NSGetArgv(), static_cast<std::size_t>(*_NSGetArgc()));
         for (const char* argument : arguments.subspan(1)) {
             given = given || absolute(std::filesystem::path(argument)) == absolute(file);
