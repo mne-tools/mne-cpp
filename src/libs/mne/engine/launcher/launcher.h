@@ -494,7 +494,7 @@ private:
     Lockout m_lockout;
     Elevation m_elevation;
     std::optional<ComponentManifest> m_manifest;
-    std::string m_fetchError; /**< Why the channel's manifest was not read at the last try; the last verified one was used. */
+    std::optional<LauncherError> m_fetchError; /**< Why the channel's manifest was not read at the last try; the last verified one was used. */
 };
 
 //=============================================================================================================

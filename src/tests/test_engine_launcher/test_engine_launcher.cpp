@@ -472,6 +472,9 @@ void TestEngineLauncher::refusesTamperedArchivesAndManifests()
     Launcher noCache(options_for(dir.path() / "fresh", utf8_from_path(dir.path() / "nowhere" / "manifest.json"), seed));
     auto unavailable = noCache.manifest();
     MNE_VERIFY(!unavailable && unavailable.error().code == "manifest_unavailable");
+    MNE_COMPARE(unavailable.error().details["reason"].to_string(), std::string("not_published"));
+    // The cached one is shown, and the reason it is
+    MNE_VERIFY(offline.status(true)["manifest_error"]["hint"].to_string().find("is shown") != std::string::npos);
 }
 
 //=============================================================================================================
@@ -620,6 +623,25 @@ void TestEngineLauncher::resumesAnInterruptedDownload()
     MNE_VERIFY(std::ranges::find(requests, std::string("GET /archives/runtime-1.0.0.tar.gz")) != requests.end());
     MNE_VERIFY(std::ranges::find(requests, std::string("GET /archives/runtime-1.0.0.tar.gz bytes=100000-")) != requests.end());
     MNE_VERIFY(std::ranges::find(requests, std::string("GET /manifest.json.sig")) != requests.end());
+
+    // An archive the server does not have (HTTP 404) is named as missing, not as a network failure (LA-005)
+    FakeComponent tool = tools("1.0.0", "1.0.0");
+    publish(repo, {big, tool}, 2, seed);
+    std::filesystem::remove(repo / "archives" / "tools-1.0.0.tar.gz");
+    Launcher missing(options_for(dir.path(), server.url("manifest.json"), seed));
+    auto absent = missing.install({"tools"}, std::nullopt);
+    MNE_COMPARE(error_code(absent), std::string("download_failed"));
+    MNE_VERIFY2(absent.error().message.find("is missing") != std::string::npos, absent.error().message.c_str());
+    MNE_VERIFY2(absent.error().hint.find("network") == std::string::npos, absent.error().hint.c_str());
+    MNE_VERIFY(absent.error().details["cause"].to_string().find("HTTP 404") != std::string::npos);
+
+    // A channel that is not published (HTTP 404) is named so, without blaming the network (LA-001)
+    Launcher unpublished(options_for(dir.path() / "fresh", server.url("beta/manifest.json"), seed));
+    auto none = unpublished.manifest();
+    MNE_VERIFY(!none && none.error().code == "manifest_unavailable");
+    MNE_COMPARE(none.error().details["reason"].to_string(), std::string("not_published"));
+    MNE_VERIFY2(none.error().message.find("has no catalog") != std::string::npos, none.error().message.c_str());
+    MNE_VERIFY2(none.error().hint.find("network") == std::string::npos, none.error().hint.c_str());
 }
 
 //=============================================================================================================

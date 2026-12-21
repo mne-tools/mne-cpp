@@ -24,7 +24,6 @@
 #include <mne/engine/application_instance.h>
 #include <mne/engine/update_check.h>
 #include <mne/engine/user_settings.h>
-#include <mne/ml/model_store.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -628,6 +627,9 @@ Launcher::Launcher(Options options)
     m_textFetcher = [agent = "MNE-Launcher/" + m_options.launcher_version](const std::string& url, std::chrono::milliseconds timeout,
                                                                            const std::function<bool()>& cancelled) -> Expected<std::string> {
         if (const std::optional<std::filesystem::path> file = local_path_of(url)) {
+            if (std::error_code ec; !std::filesystem::is_regular_file(*file, ec)) {
+                return fail(ErrorCode::NotFound, "{} is not there", utf8_from_path(*file));
+            }
             return read_text_file(*file);
         }
         return UpdateChecker::curl_fetcher(agent)(url, timeout, cancelled);
@@ -636,6 +638,9 @@ Launcher::Launcher(Options options)
                        const std::function<bool()>& cancelled) -> Expected<void> {
         if (const std::optional<std::filesystem::path> file = local_path_of(url)) {
             std::error_code ec;
+            if (!std::filesystem::is_regular_file(*file, ec)) {
+                return fail(ErrorCode::NotFound, "{} is not there", utf8_from_path(*file));
+            }
             std::filesystem::copy_file(*file, part, std::filesystem::copy_options::overwrite_existing, ec);
             if (ec) {
                 return fail(ErrorCode::Io, "cannot copy {}: {}", utf8_from_path(*file), ec.message());
@@ -645,14 +650,42 @@ Launcher::Launcher(Options options)
             }
             return {};
         }
-        InstallOptions transfer;
-        transfer.progress = [&progress](const InstallProgress& at) {
-            if (progress) {
-                progress(at.done);
+        // curl resumes a part that is there; a server that cannot resume (exit code 33) sends it again
+        const auto run = [&](bool resume) {
+            std::vector<std::string> args{"--fail", "--location", "--silent", "--show-error", "--retry", "2", "--proto", "=https,http", "--output", utf8_from_path(part)};
+            if (resume) {
+                args.insert(args.begin(), {"--continue-at", "-"});
             }
+            args.push_back(url);
+            ProcessOptions process;
+            process.cancelled = [&]() {
+                if (progress) {
+                    progress(size_of(part));
+                }
+                return cancelled && cancelled();
+            };
+            return run_process("curl", args, process);
         };
-        transfer.cancelled = cancelled;
-        return ModelStore::curlFetcher()(url, part, transfer);
+        ProcessResult result = run(size_of(part) > 0);
+        constexpr int kRangeNotSupported = 33;
+        if (result.started && !result.cancelled && result.exit_code == kRangeNotSupported) {
+            std::error_code ec;
+            std::filesystem::remove(part, ec);
+            result = run(false);
+        }
+        if (!result.started) {
+            return fail(ErrorCode::Unsupported, "cannot run curl to download {} ({})", url, result.error);
+        }
+        if (result.cancelled) {
+            return fail(ErrorCode::Cancelled, "the download of {} was cancelled", url);
+        }
+        if (!result.ok()) {
+            return std::unexpected(transfer_error(url, result.exit_code, result.std_err));
+        }
+        if (progress) {
+            progress(size_of(part));
+        }
+        return {};
     };
     m_lockout = acquisition_lockout;
 }
@@ -829,13 +862,23 @@ LauncherExpected<const ComponentManifest*> Launcher::manifest(bool refresh, cons
         if (why.code == ErrorCode::Cancelled) {
             return std::unexpected(from_error(why, "cancelled"));
         }
+        // A channel that is not published is no network failure (LA-001)
+        const std::string_view name = launcher_channel_name(channel());
+        const bool unpublished = why.code == ErrorCode::NotFound;
+        LauncherError failure = unpublished ? launcher_error("manifest_unavailable", std::format("the {} channel has no catalog at {}", name, url),
+                                                             "The channel is not published. Choose another channel, or give a mirror or a local copy with --manifest.",
+                                                             JSONObject{{"reason", "not_published"}, {"url", url}, {"channel", std::string(name)}, {"cause", why.what()}})
+                                            : launcher_error("manifest_unavailable", std::format("the catalog of the {} channel cannot be read: {}", name, why.what()),
+                                                             "Check the network connection and try again, or give a mirror or a local copy with --manifest.",
+                                                             JSONObject{{"reason", "unreachable"}, {"url", url}, {"channel", std::string(name)}, {"cause", why.what()}});
         if (cached) {
             // Offline: the last verified manifest, and why the channel's was not read
-            m_fetchError = std::format("cannot read the manifest {}: {}", url, why.what());
+            failure.hint = "The catalog verified on " + cached->published + " is shown. " + failure.hint;
+            m_fetchError = std::move(failure);
             m_manifest = std::move(cached);
             return &*m_manifest;
         }
-        return refuse("manifest_unavailable", std::format("cannot read the manifest {}: {}", url, why.what()), "Check the network, or give a mirror or a local copy with --manifest.");
+        return std::unexpected(std::move(failure));
     }
     const std::vector<TrustedKey> keys = trusted_keys();
     const auto signer = verify_manifest_signature(*text, *signature, keys);
@@ -855,7 +898,7 @@ LauncherExpected<const ComponentManifest*> Launcher::manifest(bool refresh, cons
                       "An old manifest was served again; try again later or report the mirror.", JSONObject{{"serial", parsed->serial}, {"verified_serial", cached->serial}});
     }
     std::ignore = write_json_object_file(cacheFile, JSONObject{{"url", url}, {"manifest", *text}, {"signature", *signature}, {"signed_by", signer->id}});
-    m_fetchError.clear();
+    m_fetchError.reset();
     m_manifest = std::move(*parsed);
     return &*m_manifest;
 }
@@ -1151,8 +1194,20 @@ LauncherExpected<std::filesystem::path> Launcher::download(const std::string& id
         if (fetched.error().code == ErrorCode::Cancelled) {
             return refuse("cancelled", std::format("the download of {} was cancelled at {} bytes", url, size_of(part)), "Installing again resumes it.");
         }
-        return refuse("download_failed", std::format("cannot download {}: {}", url, fetched.error().what()),
-                      "Check the network and install again; the download resumes where it stopped.", JSONObject{{"url", url}, {"bytes", static_cast<std::int64_t>(size_of(part))}});
+        // The name of the component, not the path or URL of its archive; that goes to the details (LA-005)
+        std::string what = id;
+        if (m_manifest) {
+            if (const LauncherComponent* component = m_manifest->find(id); component != nullptr) {
+                what = std::format("{} {}", component->name.empty() ? id : component->name, component->version);
+            }
+        }
+        const JSONObject details{{"url", url}, {"bytes", static_cast<std::int64_t>(size_of(part))}, {"cause", fetched.error().what()}};
+        if (fetched.error().code == ErrorCode::NotFound) {
+            return refuse("download_failed", std::format("the archive of {} is missing from the catalog", what),
+                          "The channel's catalog names an archive that is not published. Try again later, or choose another channel.", details);
+        }
+        return refuse("download_failed", std::format("{} could not be downloaded: {}", what, fetched.error().what()),
+                      "Check the network connection and install again; the download resumes where it stopped.", details);
     }
     const std::uint64_t got = size_of(part);
     if (size > 0 && got < size) {
@@ -1794,8 +1849,8 @@ JSONObject Launcher::status(bool online, const LauncherTask& task)
     if (online) {
         if (auto loaded = manifest(true, task); !loaded) {
             out.insert("manifest_error", loaded.error().to_json());
-        } else if (!m_fetchError.empty()) {
-            out.insert("manifest_error", LauncherError{.code = "manifest_unavailable", .message = m_fetchError, .hint = "The last verified manifest is used.", .details = {}}.to_json());
+        } else if (m_fetchError) {
+            out.insert("manifest_error", m_fetchError->to_json());
         }
     }
     if (!m_manifest) {

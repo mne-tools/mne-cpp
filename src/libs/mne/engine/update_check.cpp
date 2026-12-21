@@ -397,6 +397,55 @@ std::string_view mne::installation_kind_name(InstallationKind kind) noexcept
 
 //=============================================================================================================
 
+Error mne::transfer_error(std::string_view url, int exit_code, std::string_view message)
+{
+    std::string_view host = url;
+    if (const std::size_t scheme = host.find("://"); scheme != std::string_view::npos) {
+        host.remove_prefix(scheme + 3);
+    }
+    host = host.substr(0, host.find_first_of("/?#"));
+    // curl --fail says "The requested URL returned error: 404", with exit code 22 (HTTP/1.1) or 56 (HTTP/2)
+    constexpr std::string_view kReturned = "returned error: ";
+    if (const std::size_t at = message.find(kReturned); at != std::string_view::npos) {
+        const std::string_view rest = message.substr(at + kReturned.size());
+        const std::string_view digits = rest.substr(0, std::min(rest.find_first_not_of("0123456789"), rest.size()));
+        if (digits == "404" || digits == "410") {
+            return Error(ErrorCode::NotFound, std::format("{} is not there (HTTP {})", url, digits));
+        }
+        if (!digits.empty()) {
+            return Error(ErrorCode::Io, std::format("the server answered HTTP {} for {}", digits, url));
+        }
+    }
+    switch (exit_code) {
+        case 5:
+            return Error(ErrorCode::Io, std::format("cannot reach the proxy for {}", host));
+        case 6:
+            return Error(ErrorCode::Io, std::format("cannot reach {}: no network, or the name is not known", host));
+        case 7:
+            return Error(ErrorCode::Io, std::format("cannot connect to {}", host));
+        case 28:
+            return Error(ErrorCode::Io, std::format("{} did not answer in time", host));
+        case 35:
+        case 51:
+        case 53:
+        case 54:
+        case 58:
+        case 59:
+        case 60:
+        case 77:
+        case 80:
+        case 83:
+        case 90:
+        case 91:
+            return Error(ErrorCode::Io, std::format("the secure connection to {} failed ({})", host, trimmed(message)));
+        default:
+            break;
+    }
+    return Error(ErrorCode::Io, std::format("cannot read {}: {} (curl exit code {})", url, trimmed(message), exit_code));
+}
+
+//=============================================================================================================
+
 std::string_view mne::update_state_name(UpdateState state) noexcept
 {
     switch (state) {
@@ -697,8 +746,11 @@ UpdateChecker::Fetcher UpdateChecker::curl_fetcher(std::string user_agent)
         if (result.cancelled) {
             return fail(ErrorCode::Cancelled, "reading {} was cancelled", url);
         }
+        if (result.timed_out) {
+            return fail(ErrorCode::Io, "{} did not answer in time", url);
+        }
         if (!result.ok()) {
-            return fail(ErrorCode::Io, "cannot read {}: {}", url, result.timed_out ? std::string("timed out") : std::format("curl exit code {}: {}", result.exit_code, trimmed(result.std_err)));
+            return std::unexpected(transfer_error(url, result.exit_code, result.std_err));
         }
         return result.std_out;
     };

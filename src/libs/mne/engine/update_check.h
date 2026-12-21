@@ -272,6 +272,22 @@ ENGINESHARED_EXPORT std::string update_feed_url(const UpdateInstallation& instal
 
 //=============================================================================================================
 /**
+ * Says why curl could not read or download a URL, in words for people: a file the server does not have (HTTP 404
+ * or 410), another answer of the server, no network or an unknown name, no connection, no answer in time, a failed
+ * secure connection; curl's own words only for anything else.
+ *
+ * @param[in] url         The URL.
+ * @param[in] exit_code   curl's exit code.
+ * @param[in] message     What curl wrote to its standard error, e.g. "curl: (22) The requested URL returned error: 404".
+ *
+ * @return The error: ErrorCode::NotFound for a file the server does not have, ErrorCode::Io otherwise.
+ *
+ * @since 3.0.0
+ */
+ENGINESHARED_EXPORT Error transfer_error(std::string_view url, int exit_code, std::string_view message);
+
+//=============================================================================================================
+/**
  * The states of an update check.
  *
  * @since 3.0.0

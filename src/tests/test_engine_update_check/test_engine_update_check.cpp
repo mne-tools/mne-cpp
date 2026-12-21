@@ -178,6 +178,19 @@ void test_versions()
     }
 }
 
+void test_transfer_errors()
+{
+    // curl's words become a cause a person understands; a file the server does not have is no network failure
+    const Error missing = transfer_error("https://mne-cpp.github.io/launcher/stable/manifest.json", 56, "curl: (56) The requested URL returned error: 404\n");
+    CHECK(missing.code == ErrorCode::NotFound && std::string_view(missing.what()).find("HTTP 404") != std::string::npos);
+    const Error refused = transfer_error("https://example.org/a.json", 22, "curl: (22) The requested URL returned error: 503");
+    CHECK(refused.code == ErrorCode::Io && std::string_view(refused.what()).find("HTTP 503") != std::string::npos);
+    const Error offline = transfer_error("https://example.org/a.json?x=1", 6, "curl: (6) Could not resolve host: example.org");
+    CHECK(offline.code == ErrorCode::Io && std::string_view(offline.what()).find("cannot reach example.org") != std::string::npos);
+    CHECK(std::string_view(transfer_error("https://example.org/a", 28, "").what()).find("did not answer in time") != std::string::npos);
+    CHECK(std::string_view(transfer_error("https://example.org/a", 99, "curl: (99) odd").what()).find("curl exit code 99") != std::string::npos);
+}
+
 void test_installation(const std::filesystem::path& dir)
 {
     const std::filesystem::path program = make_installation(dir / "installed", std::string(kPreviewRepository) + "/", "3.0.0");
@@ -540,6 +553,7 @@ int main()
     std::filesystem::remove_all(dir, ec);
 
     test_versions();
+    test_transfer_errors();
     test_installation(dir / "installation");
     test_policy(dir / "policy");
     test_checks(dir / "checks");
