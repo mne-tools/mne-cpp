@@ -407,6 +407,24 @@ EngineExpected<void> mne::register_launcher_commands(viz::Application& applicati
         }
     }
 
+    // One update check (LA-006): Help › Check for Updates reads the channel's catalog again, as the window's refresh does,
+    // and the frame's check reads the same catalog of the same channel
+    if (std::optional<CommandEntry> check = application.registry().find("app.update.check")) {
+        check->description = "Reads the catalog of MNE-CPP's channel again: the window then shows the updates of the components and of MNE-CPP itself "
+                             "(the same as the window's refresh); returns the update status of MNE-CPP, with wait_s once it is known. Refused while "
+                             "a device is open or a recording runs. Installs nothing.";
+        check->handler = [&session, handler = std::move(check->handler)](const JSONObject& params) -> CommandOutcome {
+            CommandOutcome outcome = handler(params);
+            if (outcome) {
+                session.refresh(true);
+            }
+            return outcome;
+        };
+        if (EngineExpected<void> replaced = application.registry().add(std::move(*check), true); !replaced) {
+            return replaced;
+        }
+    }
+
     for (CommandEntry& entry : background_commands(session.background())) {
         if (entry.id != "launcher.background.status") {
             entry.handler = [&session, handler = std::move(entry.handler)](const JSONObject& params) -> CommandOutcome {

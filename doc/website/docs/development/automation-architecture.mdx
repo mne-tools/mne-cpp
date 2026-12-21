@@ -855,8 +855,8 @@ installer:
    `<RemoteRepositories>` of `config.xml` (`stage_installer.py --channel`). The
    components of the preview and dev channels are versioned `<version>-<build stamp>`,
    so every build is newer than the last. `resources/installation.json` tells the
-   applications the channel and the repository of every channel; the maintenance tool
-   of an offline installation updates with `--add-repository <repository>`.
+   applications the channel in MNE Launcher's words (preview is `beta`, dev is
+   `nightly`), whose catalog their update check reads.
 2. The installer downloads only the selected components. Sample data, the
    MNE-Python environment and device drivers become optional components fetched on
    demand, so a lab installs only the devices it has.
@@ -867,14 +867,17 @@ installer:
 
 ### In-app update check
 
-Each application checks for a newer version once at startup in the background:
+Each application checks for a newer version once at startup in the background, in one vocabulary with MNE Launcher
+(LA-006): the same channels (stable, beta, nightly), the same channel setting (`launcher.channel` of the policy or of
+`settings.json`, also set by `app.update.settings`) and the same source.
 
-- Request the channel's `Updates.xml` from the IFW repository (or the GitHub
-  latest-release endpoint for portable builds), with a short timeout and no personal
-  or measurement data.
-- On a newer version, show a non-modal notice with *Update now*, which starts the
-  maintenance tool in updater mode after the application has closed, and *Release
-  notes*.
+- Request the catalog of the channel that MNE Launcher installs from
+  (`https://mne-cpp.github.io/launcher/<channel>/manifest.json`, or the administrator's mirror
+  `launcher.manifest_url`), with a short timeout and no personal or measurement data; the version of its runtime is
+  the version of MNE-CPP.
+- On a newer version, show a non-modal notice that says how this installation updates: in MNE Launcher (*Update
+  all*, `mne_launcher update --all`), with the package manager, AppImageUpdate, or, for a portable build, by installing
+  MNE Launcher. In MNE Launcher itself *Help › Check for Updates* reads the catalog again, as its refresh does.
 - *Help › Check for Updates* runs the same check on demand; the check at startup runs
   at most once a day and can be switched off (`app.update.settings`, `updates.check_at_startup`
   of `settings.json`, `MNE_CPP_UPDATE_CHECK=0`; never under `CI`). Package-managed

@@ -15,8 +15,8 @@ Every installation follows a channel (T17.1): stable (tags v*), preview (main) o
 dev (staging). The installer's <RemoteRepositories> name the channel's online
 repository (<repository base>/<channel>/<platform>, published with repogen), so
 the maintenance tool updates from it; resources/installation.json of the runtime
-tells the in-app update check (UpdateInstallation of mne_engine) the channel and
-the repository of every channel. The components of the preview and dev channels
+tells the in-app update check (UpdateInstallation of mne_engine) the channel in
+MNE Launcher's words (stable, beta, nightly), whose catalog it reads. The components of the preview and dev channels
 are versioned <version>-<build stamp>, so each build is newer than the one before
 and than its release.
 
@@ -62,7 +62,10 @@ ARCHIVES = {
     "windows": "{prefix}-windows-dynamic-x86_64.zip",
 }
 CHANNELS = ("stable", "preview", "dev")
-# The online repositories, published by _reusable-release-installer.yml; default_update_repository() of mne_engine agrees
+# The channel of MNE Launcher each repository's builds belong to: installation.json names it for the in-app update
+# check, which reads the launcher's catalog of that channel (LA-006, one vocabulary: stable, beta, nightly)
+LAUNCHER_CHANNELS = {"stable": "stable", "preview": "beta", "dev": "nightly"}
+# The online repositories, published by _reusable-release-installer.yml
 REPOSITORY_BASE = "https://mne-cpp.github.io/installer"
 RELEASE_NOTES = "https://github.com/mne-tools/mne-cpp/releases"
 
@@ -91,13 +94,12 @@ def repository_url(base: str, channel: str, platform: str) -> str:
     return f"{base.rstrip('/')}/{channel}/{platform}"
 
 
-def installation_description(platform: str, channel: str, version: str, base: str) -> dict:
-    """resources/installation.json of an installation made by the installer."""
+def installation_description(channel: str, version: str) -> dict:
+    """resources/installation.json of an installation made by the installer: the channel in MNE Launcher's words."""
     return {
         "kind": "installer",
-        "channel": channel,
+        "channel": LAUNCHER_CHANNELS[channel],
         "version": version,
-        "repositories": {name: repository_url(base, name, platform) for name in CHANNELS},
         "release_notes": RELEASE_NOTES,
     }
 
@@ -209,7 +211,7 @@ def stage(archive: Path, platform: str, output: Path, date: str, channel: str = 
     for empty in ("org.mnecpp.pathconfig", "org.mnecpp.downloads", "org.mnecpp.sampledata", "org.mnecpp.mnepython"):
         (packages / empty / "data").mkdir(exist_ok=True)
 
-    description = installation_description(platform, channel, components_version, repository_base)
+    description = installation_description(channel, components_version)
     resources = packages / "org.mnecpp.runtime" / "data" / "resources"
     resources.mkdir(parents=True, exist_ok=True)
     (resources / "installation.json").write_text(json.dumps(description, indent=2) + "\n", encoding="utf-8")

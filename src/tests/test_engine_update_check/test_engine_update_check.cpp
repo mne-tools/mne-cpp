@@ -66,12 +66,21 @@ int g_failures = 0; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables
         }                                                                                      \
     } while (false)
 
-constexpr const char* kStableRepository = "https://example.invalid/repository/stable/macos";
-constexpr const char* kPreviewRepository = "https://example.invalid/repository/preview/macos";
+constexpr const char* kStableCatalog = "https://mne-cpp.github.io/launcher/stable/manifest.json";
+constexpr const char* kBetaCatalog = "https://mne-cpp.github.io/launcher/beta/manifest.json";
 
-std::string fixture(const char* name)
+/** A catalog of MNE Launcher's channel whose runtime has @p version (as make_manifest.py writes it, unsigned). */
+std::string catalog(const std::string& channel, const std::string& version, const std::string& notes = "https://example.invalid/notes")
 {
-    return read_text_file(std::filesystem::path(FIXTURE_DIR) / name).value_or("");
+    const JSONObject archive{{"platform", "linux"}, {"arch", "x86_64"}, {"url", "https://example.invalid/runtime.tar.gz"}, {"size", 1}, {"sha256", std::string(64, 'a')}};
+    const JSONObject runtime{{"id", "runtime"}, {"name", "MNE-CPP runtime"}, {"kind", "runtime"}, {"version", version}, {"archives", JSONArray{archive}}};
+    return JSONDocument(JSONObject{{"schema", "mne-cpp.launcher-manifest/1"},
+                                   {"channel", channel},
+                                   {"serial", 7},
+                                   {"published", "2026-12-20T06:00:00Z"},
+                                   {"release_notes_url", notes},
+                                   {"components", JSONArray{runtime}}})
+        .to_json();
 }
 
 /** Serves fixed bodies by URL instead of the network, and remembers every URL that was read. */
@@ -113,17 +122,14 @@ private:
     std::vector<std::string> m_requested;
 };
 
-/** An installation made by the installer: resources/installation.json, components.xml and the maintenance tool. */
-std::filesystem::path make_installation(const std::filesystem::path& root, const std::string& repository, const std::string& version)
+/** An installation made by the former installer: resources/installation.json, components.xml and the maintenance tool. */
+std::filesystem::path make_installation(const std::filesystem::path& root, const std::string& version)
 {
     std::error_code ec;
     std::filesystem::create_directories(root / "bin" / "mne_scan.app" / "Contents" / "MacOS", ec);
     std::filesystem::create_directories(root / "resources", ec);
     std::ignore = write_text_file(root / "resources" / "installation.json",
-                                  JSONDocument(JSONObject{{"kind", "installer"},
-                                                          {"channel", "preview"},
-                                                          {"repositories", JSONObject{{"preview", repository}, {"stable", kStableRepository}}},
-                                                          {"release_notes", "https://github.com/mne-tools/mne-cpp/releases"}})
+                                  JSONDocument(JSONObject{{"kind", "installer"}, {"channel", "beta"}, {"release_notes", "https://github.com/mne-tools/mne-cpp/releases"}})
                                       .to_json());
     std::ignore = write_text_file(root / "components.xml", std::format("<?xml version=\"1.0\"?>\n<Packages>\n <ApplicationName>MNE-CPP</ApplicationName>\n"
                                                                        " <Package>\n  <Name>org.mnecpp.apps</Name>\n  <Version>9.9.9</Version>\n </Package>\n"
@@ -160,7 +166,9 @@ void test_versions()
     CHECK(compare_versions("3.0.0-rc.1", "2.9.9") > 0);
     CHECK(is_prerelease("3.1.0-rc.1") && is_prerelease("v3.1.0-beta") && !is_prerelease("3.1.0") && !is_prerelease("3.1.0-202612110213"));
 
-    // Builds of the preview and dev channels come after their release, in the order they were built
+    // Nightlies come before their release, in the order they were built; stamped builds after it
+    CHECK(compare_versions("3.0.1-nightly.202612210400", "3.0.1") < 0 && compare_versions("3.0.1-nightly.202612210400", "3.0.0") > 0);
+    CHECK(compare_versions("3.0.1-nightly.202612220400", "3.0.1-nightly.202612210400") > 0);
     CHECK(compare_versions("3.0.0-202612110213", "3.0.0") > 0);
     CHECK(compare_versions("3.0.0-202612120213", "3.0.0-202612110213") > 0);
     CHECK(compare_versions("3.0.1", "3.0.0-202612120213") > 0);
@@ -172,10 +180,9 @@ void test_versions()
     CHECK(!version_within_pin("3.0.3", "3.0.2"));
     CHECK(version_within_pin("3.0.2-rc.1", "3.0.2-rc.1") && !version_within_pin("3.0.2", "3.0.2-rc.1"));
     CHECK(version_within_pin("4.0.0", ""));
-    CHECK(parse_update_channel("preview") == UpdateChannel::Preview && !parse_update_channel("nightly").has_value());
-    for (const UpdateChannel channel : {UpdateChannel::Stable, UpdateChannel::Preview, UpdateChannel::Dev}) {
-        CHECK(parse_update_channel(update_channel_name(channel)) == channel);
-    }
+    // One URL of each channel's catalog for MNE Launcher and the update check (LA-006)
+    CHECK(channel_manifest_url(LauncherChannel::Nightly) == "https://mne-cpp.github.io/launcher/nightly/manifest.json");
+    CHECK(channel_manifest_url(LauncherChannel::Beta, "/mirror/{channel}/manifest.json") == "/mirror/beta/manifest.json");
 }
 
 void test_transfer_errors()
@@ -193,31 +200,37 @@ void test_transfer_errors()
 
 void test_installation(const std::filesystem::path& dir)
 {
-    const std::filesystem::path program = make_installation(dir / "installed", std::string(kPreviewRepository) + "/", "3.0.0");
+    const std::filesystem::path program = make_installation(dir / "installed", "3.0.0");
     const UpdateInstallation installed = UpdateInstallation::detect("2.9.0", program);
     CHECK(installed.kind == InstallationKind::Installer);
     CHECK(installed.root == dir / "installed");
     CHECK(installed.version == "3.0.0"); // components.xml wins over the build's version
-    CHECK(installed.channel == UpdateChannel::Preview);
-    CHECK(installed.repositories.at(UpdateChannel::Preview) == kPreviewRepository); // without the trailing slash
-    CHECK(installed.repositories.at(UpdateChannel::Dev) == default_update_repository(UpdateChannel::Dev));
+    CHECK(installed.channel == LauncherChannel::Beta);
     CHECK(installed.maintenance_tool == dir / "installed" / "MNE-CPP Maintenance Tool");
-    CHECK(installed.to_json()["kind"].to_string() == "installer");
-    CHECK(update_feed_url(installed, UpdatePolicy{}) == std::string(kPreviewRepository) + "/Updates.xml");
+    CHECK(installed.to_json()["kind"].to_string() == "installer" && installed.to_json()["channel"].to_string() == "beta");
+    // The feed is MNE Launcher's catalog of the channel, for every kind of installation (LA-006)
+    CHECK(update_feed_url(installed, UpdatePolicy{}) == kBetaCatalog);
 
     std::error_code ec;
     std::filesystem::create_directories(dir / "portable" / "bin", ec);
     const UpdateInstallation portable = UpdateInstallation::detect("3.0.0", dir / "portable" / "bin");
     CHECK(portable.kind == InstallationKind::Portable && portable.version == "3.0.0" && portable.root.empty());
-    CHECK(portable.releases_url.find("api.github.com/repos/mne-tools/mne-cpp/releases/latest") != std::string::npos);
-    CHECK(update_feed_url(portable, UpdatePolicy{}) == portable.releases_url); // stable outside the installer: the latest release
+    CHECK(update_feed_url(portable, UpdatePolicy{}) == kStableCatalog);
 
     std::filesystem::create_directories(dir / "package" / "bin", ec);
     std::filesystem::create_directories(dir / "package" / "resources", ec);
-    std::ignore = write_text_file(dir / "package" / "resources" / "installation.json", R"({"kind": "package", "channel": "dev", "version": "3.0.0-202612110213"})");
+    std::ignore = write_text_file(dir / "package" / "resources" / "installation.json", R"({"kind": "package", "channel": "nightly", "version": "3.0.0-202612110213"})");
     const UpdateInstallation package = UpdateInstallation::detect("3.0.0", dir / "package" / "bin");
-    CHECK(package.kind == InstallationKind::Package && package.channel == UpdateChannel::Dev && package.version == "3.0.0-202612110213");
-    CHECK(update_feed_url(package, UpdatePolicy{}) == default_update_repository(UpdateChannel::Dev) + "/Updates.xml");
+    CHECK(package.kind == InstallationKind::Package && package.channel == LauncherChannel::Nightly && package.version == "3.0.0-202612110213");
+    CHECK(update_feed_url(package, UpdatePolicy{}) == "https://mne-cpp.github.io/launcher/nightly/manifest.json");
+
+    // A component installed by MNE Launcher: its version folder beside the record component.json
+    const std::filesystem::path component = dir / "components" / "mne_scan";
+    std::filesystem::create_directories(component / "3.0.1" / "bin" / "mne_scan.app" / "Contents" / "MacOS", ec);
+    std::ignore = write_text_file(component / "component.json", R"({"id": "mne_scan", "current": "3.0.1"})");
+    const UpdateInstallation launched = UpdateInstallation::detect("3.0.1", component / "3.0.1" / "bin" / "mne_scan.app" / "Contents" / "MacOS");
+    CHECK(launched.kind == InstallationKind::Launcher && launched.root == component / "3.0.1" && launched.version == "3.0.1");
+    CHECK(launched.to_json()["kind"].to_string() == "launcher");
 }
 
 void test_policy(const std::filesystem::path& dir)
@@ -231,10 +244,10 @@ void test_policy(const std::filesystem::path& dir)
 
     // The person's opt-out and channel
     CHECK(write_setting(sources.settings_file, "updates", "check_at_startup", JSONValue(false)).has_value());
-    CHECK(write_setting(sources.settings_file, "updates", "channel", JSONValue("stable")).has_value());
+    CHECK(write_setting(sources.settings_file, "launcher", "channel", JSONValue("stable")).has_value());
     policy = UpdatePolicy::resolve(sources);
     CHECK(!policy.check_at_startup && policy.check_allowed && policy.source == "settings");
-    CHECK(policy.channel == UpdateChannel::Stable && !policy.channel_managed);
+    CHECK(policy.channel == LauncherChannel::Stable && !policy.channel_managed);
 
     // Variables decide before the settings
     sources.check_variable = "1";
@@ -248,15 +261,16 @@ void test_policy(const std::filesystem::path& dir)
     sources.continuous_integration = false;
 
     // The administrator's policy decides before everything else: the switch, the channel, the pin, a mirror, the interval
-    std::ignore = write_text_file(dir / "policy.json", R"({"updates": {"check": false, "channel": "preview", "pin": "3.0", "url": "https://mirror.example.invalid/Updates.xml",
-                                                          "interval_hours": 168}})");
+    std::ignore = write_text_file(dir / "policy.json", R"({"updates": {"check": false, "pin": "3.0", "interval_hours": 168},
+                                                          "launcher": {"channel": "beta", "manifest_url": "https://mirror.example.invalid/{channel}.json"}})");
     sources.check_variable = "1";
     policy = UpdatePolicy::resolve(sources);
     CHECK(!policy.check_allowed && !policy.check_at_startup && policy.managed && policy.source == "policy");
-    CHECK(policy.channel == UpdateChannel::Preview && policy.channel_managed); // over the person's "stable"
-    CHECK(policy.pin == "3.0" && policy.url == "https://mirror.example.invalid/Updates.xml" && policy.policy_file == dir / "policy.json");
+    CHECK(policy.channel == LauncherChannel::Beta && policy.channel_managed); // over the person's "stable"
+    CHECK(policy.pin == "3.0" && policy.manifest_url == "https://mirror.example.invalid/{channel}.json" && policy.policy_file == dir / "policy.json");
+    CHECK(update_feed_url(UpdateInstallation{}, policy) == "https://mirror.example.invalid/beta.json");
     CHECK(policy.startup_interval == std::chrono::hours(168));
-    CHECK(policy.to_json()["managed"].to_bool() && policy.to_json()["channel"].to_string() == "preview");
+    CHECK(policy.to_json()["managed"].to_bool() && policy.to_json()["channel"].to_string() == "beta");
 
     // A second policy file (MNE_CPP_POLICY) comes first
     std::ignore = write_text_file(dir / "first.json", R"({"updates": {"check": true}})");
@@ -269,26 +283,23 @@ void test_policy(const std::filesystem::path& dir)
 
 void test_checks(const std::filesystem::path& dir)
 {
-    const std::string updates = fixture("Updates.xml");
-    const std::string release = fixture("release_latest.json");
-    CHECK(!updates.empty() && !release.empty());
-    const std::string previewFeed = std::string(kPreviewRepository) + "/Updates.xml";
-    const std::string stableFeed = std::string(kStableRepository) + "/Updates.xml";
-    const std::string releases = "https://example.invalid/releases/latest";
-    FixtureFeeds feeds({{previewFeed, updates}, {stableFeed, updates}, {releases, release}, {"https://example.invalid/broken", "<Updates><PackageUpdate><Name>x</Name></PackageUpdate></Updates>"}});
+    const std::string mirror = "https://example.invalid/mirror/nightly.json";
+    FixtureFeeds feeds({{kBetaCatalog, catalog("beta", "3.0.1-rc.1")},
+                        {kStableCatalog, catalog("stable", "3.0.1")},
+                        {mirror, catalog("nightly", "3.0.2-nightly.202612210400")},
+                        {"https://example.invalid/broken", R"({"schema": "mne-cpp.launcher-manifest/1", "channel": "stable"})"}});
     std::error_code ec;
     std::filesystem::create_directories(dir / "settings", ec);
 
-    // Installer: components.xml says 3.0.0, the channel's Updates.xml offers 3.0.1
-    const std::filesystem::path program = make_installation(dir / "installed", kPreviewRepository, "3.0.0");
+    // The former installer on the beta channel: components.xml says 3.0.0, the beta catalog offers 3.0.1-rc.1
+    const std::filesystem::path program = make_installation(dir / "installed", "3.0.0");
     UpdateChecker checker(UpdateInstallation::detect("3.0.0", program), sources_in(dir / "settings"));
     checker.set_fetcher(feeds.fetcher());
     UpdateStatus status = checker.check();
-    CHECK(status.state == UpdateState::Available && status.channel == "preview" && status.source_url == previewFeed);
-    CHECK(status.installed_version == "3.0.0" && status.available_version == "3.0.1");
-    CHECK(status.release_date == "2026-12-20" && status.release_notes == "Fixes the head position of the BabyMEG preset.");
-    CHECK(status.release_notes_url == "https://github.com/mne-tools/mne-cpp/releases");
-    CHECK(status.how_to_update.find("MNE-CPP Maintenance Tool\" --add-repository " + std::string(kPreviewRepository) + " --start-updater") != std::string::npos);
+    CHECK(status.state == UpdateState::Available && status.channel == "beta" && status.source_url == kBetaCatalog);
+    CHECK(status.installed_version == "3.0.0" && status.available_version == "3.0.1-rc.1");
+    CHECK(status.release_date == "2026-12-20T06:00:00Z" && status.release_notes_url == "https://example.invalid/notes");
+    CHECK(status.how_to_update.find("MNE-CPP Maintenance Tool") != std::string::npos && status.how_to_update.find("MNE Launcher") != std::string::npos);
     CHECK(checker.to_json()["show_notice"].to_bool());
     if (status.state != UpdateState::Available) {
         std::fprintf(stderr, "check: %s\n", status.message.c_str());
@@ -303,74 +314,68 @@ void test_checks(const std::filesystem::path& dir)
     CHECK(feeds.requests() == before);
     checker.set_lockout({});
 
-    // The person follows the stable channel: its repository is read, and updating adds it to the maintenance tool
-    CHECK(checker.set_channel(UpdateChannel::Stable).has_value());
+    // The person follows the stable channel: MNE Launcher's setting, read by both (one channel, LA-006)
+    CHECK(checker.set_channel(LauncherChannel::Stable).has_value());
+    CHECK(read_setting(dir / "settings" / "settings.json", "launcher", "channel").value_or(JSONValue()).to_string() == "stable");
     status = checker.check();
-    CHECK(status.source_url == stableFeed && status.channel == "stable" && status.state == UpdateState::Available);
-    CHECK(status.how_to_update.find("--add-repository " + std::string(kStableRepository) + " ") != std::string::npos);
+    CHECK(status.source_url == kStableCatalog && status.channel == "stable" && status.state == UpdateState::Available && status.available_version == "3.0.1");
 
-    // The administrator's channel wins over the person's, and the person cannot change it
-    std::ignore = write_text_file(dir / "settings" / "policy.json", R"({"updates": {"channel": "preview"}})");
+    // The administrator's channel and mirror (MNE Launcher's) win over the person's, and the person cannot change it
+    std::ignore = write_text_file(dir / "settings" / "policy.json", R"({"launcher": {"channel": "nightly", "manifest_url": "https://example.invalid/mirror/{channel}.json"}})");
     status = checker.check();
-    CHECK(status.source_url == previewFeed && status.state == UpdateState::Available);
-    const auto refused = checker.set_channel(UpdateChannel::Dev);
+    CHECK(status.source_url == mirror && status.channel == "nightly" && status.state == UpdateState::Available);
+    const auto refused = checker.set_channel(LauncherChannel::Beta);
     CHECK(!refused.has_value() && refused.error().code == ErrorCode::InvalidArgument);
 
     // A pin withholds a newer version outside it
-    std::ignore = write_text_file(dir / "settings" / "policy.json", R"({"updates": {"channel": "preview", "pin": "3.0.0"}})");
+    std::ignore = write_text_file(dir / "settings" / "policy.json", R"({"updates": {"pin": "3.0.0"}})");
     status = checker.check();
     CHECK(status.state == UpdateState::Pinned && status.available_version == "3.0.1" && status.message.find("3.0.0") != std::string::npos);
     CHECK(!checker.to_json()["show_notice"].to_bool());
-    std::ignore = write_text_file(dir / "settings" / "policy.json", R"({"updates": {"channel": "preview", "pin": "3.0"}})");
+    std::ignore = write_text_file(dir / "settings" / "policy.json", R"({"updates": {"pin": "3.0"}})");
     CHECK(checker.check().state == UpdateState::Available);
     std::filesystem::remove(dir / "settings" / "policy.json", ec);
     CHECK(checker.set_channel(std::nullopt).has_value());
 
     // Up to date
-    const std::filesystem::path current = make_installation(dir / "current", kPreviewRepository, "3.0.1");
+    const std::filesystem::path current = make_installation(dir / "current", "3.0.1");
     UpdateChecker upToDate(UpdateInstallation::detect("3.0.1", current), sources_in(dir / "settings"));
     upToDate.set_fetcher(feeds.fetcher());
+    CHECK(upToDate.set_channel(LauncherChannel::Stable).has_value());
     CHECK(upToDate.check().state == UpdateState::UpToDate);
+    CHECK(upToDate.set_channel(std::nullopt).has_value());
 
-    // Portable on the stable channel: the latest GitHub release
-    UpdateInstallation portable = UpdateInstallation::detect("3.0.0", dir / "nowhere");
-    portable.releases_url = releases;
+    // Portable: the stable catalog, and a person told to install MNE Launcher
+    const UpdateInstallation portable = UpdateInstallation::detect("3.0.0", dir / "nowhere");
     UpdateChecker portableChecker(portable, sources_in(dir / "settings"));
     portableChecker.set_fetcher(feeds.fetcher());
     status = portableChecker.check();
-    CHECK(status.state == UpdateState::Available && status.available_version == "3.1.0" && status.source_url == releases);
-    CHECK(status.release_notes_url == "https://github.com/mne-tools/mne-cpp/releases/tag/v3.1.0" && status.release_notes.find("faster") != std::string::npos);
-    CHECK(status.how_to_update.find("releases/tag/v3.1.0") != std::string::npos);
+    CHECK(status.state == UpdateState::Available && status.available_version == "3.0.1" && status.source_url == kStableCatalog);
+    CHECK(status.how_to_update.find("MNE Launcher") != std::string::npos);
 
-    // A pre-release is not offered on the stable channel, but on the preview channel
+    // A pre-release is not offered on the stable channel, but on the beta channel
     UpdateChecker prerelease(portable, sources_in(dir / "settings"));
     prerelease.set_fetcher([](const std::string&, std::chrono::milliseconds, const std::function<bool()>&) -> Expected<std::string> {
-        return std::string(R"({"tag_name": "v3.1.0-rc.1", "html_url": "https://example.invalid/v3.1.0-rc.1"})");
+        return catalog("stable", "3.1.0-rc.1");
     });
     status = prerelease.check();
     CHECK(status.state == UpdateState::UpToDate && status.available_version == "3.1.0-rc.1" && status.message.find("pre-release") != std::string::npos);
-    CHECK(prerelease.set_channel(UpdateChannel::Preview).has_value());
+    CHECK(prerelease.set_channel(LauncherChannel::Beta).has_value());
     CHECK(prerelease.check().state == UpdateState::Available);
     CHECK(prerelease.set_channel(std::nullopt).has_value());
 
-    // A mirror of the administrator replaces the feed
-    std::ignore = write_text_file(dir / "settings" / "policy.json", std::format(R"({{"updates": {{"url": "{}"}}}})", releases));
-    UpdateChecker mirrored(UpdateInstallation::detect("3.0.0", program), sources_in(dir / "settings"));
-    mirrored.set_fetcher(feeds.fetcher());
-    CHECK(mirrored.check().source_url == releases);
-    std::filesystem::remove(dir / "settings" / "policy.json", ec);
-
-    // A missing file and a feed that is not one fail with a message, without an exception
-    portable.releases_url = "https://example.invalid/missing";
+    // A missing catalog and one that is not one fail with a message, without an exception
+    std::ignore = write_text_file(dir / "settings" / "policy.json", R"({"launcher": {"manifest_url": "https://example.invalid/missing"}})");
     UpdateChecker missing(portable, sources_in(dir / "settings"));
     missing.set_fetcher(feeds.fetcher());
     status = missing.check();
     CHECK(status.state == UpdateState::Failed && !status.message.empty());
-    portable.releases_url = "https://example.invalid/broken";
+    std::ignore = write_text_file(dir / "settings" / "policy.json", R"({"launcher": {"manifest_url": "https://example.invalid/broken"}})");
     UpdateChecker broken(portable, sources_in(dir / "settings"));
     broken.set_fetcher(feeds.fetcher());
     status = broken.check();
     CHECK(status.state == UpdateState::Failed && status.message.find("example.invalid/broken") != std::string::npos);
+    std::filesystem::remove(dir / "settings" / "policy.json", ec);
     UpdateChecker notJson(portable, sources_in(dir / "settings"));
     notJson.set_fetcher([](const std::string&, std::chrono::milliseconds, const std::function<bool()>&) -> Expected<std::string> {
         return std::string(R"({"message": "API rate limit exceeded"})");
@@ -378,11 +383,11 @@ void test_checks(const std::filesystem::path& dir)
     CHECK(notJson.check().state == UpdateState::Failed);
 
     // The fetcher of the programs (curl) reads a local file URL as well; no network
-    const std::string local = std::filesystem::absolute(std::filesystem::path(FIXTURE_DIR) / "Updates.xml").generic_string();
+    const std::string local = std::filesystem::absolute(std::filesystem::path(FIXTURE_DIR) / "manifest.json").generic_string();
     const std::string url = local.starts_with('/') ? "file://" + local : "file:///" + local;
     const auto fetchedFile = UpdateChecker::curl_fetcher("MNE-CPP/test")(url, std::chrono::seconds(10), []() { return false; });
     if (fetchedFile || fetchedFile.error().code != ErrorCode::Unsupported) { // Unsupported: no curl on this computer
-        CHECK(fetchedFile.has_value() && fetchedFile->find("org.mnecpp.runtime") != std::string::npos);
+        CHECK(fetchedFile.has_value() && fetchedFile->find("mne-cpp.launcher-manifest/1") != std::string::npos);
     }
 }
 
@@ -393,7 +398,7 @@ void test_startup_and_opt_out(const std::filesystem::path& dir)
     std::atomic<int> fetched{0};
     const UpdateChecker::Fetcher counting = [&fetched](const std::string&, std::chrono::milliseconds, const std::function<bool()>&) -> Expected<std::string> {
         ++fetched;
-        return std::string(R"({"tag_name": "v3.0.0", "html_url": "https://example.invalid"})");
+        return catalog("stable", "3.0.0");
     };
     // A clock the test moves: every checker of a "start" sees the time of that start
     const auto start = std::chrono::sys_days{std::chrono::year{2027} / 1 / 4} + std::chrono::hours(9);
@@ -485,7 +490,7 @@ void test_commands(const std::filesystem::path& dir)
     std::filesystem::create_directories(dir, ec);
     auto checker = std::make_shared<UpdateChecker>(UpdateInstallation::detect("3.0.0", dir / "nowhere"), sources_in(dir));
     checker->set_fetcher([](const std::string&, std::chrono::milliseconds, const std::function<bool()>&) -> Expected<std::string> {
-        return std::string(R"({"tag_name": "v3.0.2", "html_url": "https://example.invalid/v3.0.2", "body": "notes"})");
+        return catalog("stable", "3.0.2");
     });
     std::atomic<bool> recording{false};
     checker->set_lockout([&recording]() { return recording ? std::string("a recording runs") : std::string(); });
@@ -520,20 +525,20 @@ void test_commands(const std::filesystem::path& dir)
     // The settings: read, switched off, a channel chosen, back to the installation's
     const auto current = registry.invoke("app.update.settings", JSONObject{});
     CHECK(current.has_value() && (*current)["check_at_startup"].to_bool() && (*current)["startup_interval_hours"].to_double() == 24.0);
-    const auto off = registry.invoke("app.update.settings", JSONObject{{"check_at_startup", false}, {"channel", "preview"}});
-    CHECK(off.has_value() && !(*off)["check_at_startup"].to_bool() && (*off)["channel"].to_string() == "preview");
+    const auto off = registry.invoke("app.update.settings", JSONObject{{"check_at_startup", false}, {"channel", "beta"}});
+    CHECK(off.has_value() && !(*off)["check_at_startup"].to_bool() && (*off)["channel"].to_string() == "beta");
     CHECK(read_setting(dir / "settings.json", "updates", "check_at_startup").value_or(JSONValue(true)).to_bool() == false);
-    CHECK(read_setting(dir / "settings.json", "updates", "channel").value_or(JSONValue()).to_string() == "preview");
+    CHECK(read_setting(dir / "settings.json", "launcher", "channel").value_or(JSONValue()).to_string() == "beta");
     const auto installation = registry.invoke("app.update.settings", JSONObject{{"channel", "installation"}});
-    CHECK(installation.has_value() && (*installation)["channel"].is_null() && !read_setting(dir / "settings.json", "updates", "channel").has_value());
-    const auto invalid = registry.invoke("app.update.settings", JSONObject{{"channel", "nightly"}});
+    CHECK(installation.has_value() && (*installation)["channel"].is_null() && !read_setting(dir / "settings.json", "launcher", "channel").has_value());
+    const auto invalid = registry.invoke("app.update.settings", JSONObject{{"channel", "preview"}});
     CHECK(!invalid.has_value() && invalid.error().code == "invalid_params");
 
     // The administrator decides: the person's settings are refused with a hint, checks are disabled
-    std::ignore = write_text_file(dir / "policy.json", R"({"updates": {"check": false, "channel": "stable"}})");
+    std::ignore = write_text_file(dir / "policy.json", R"({"updates": {"check": false}, "launcher": {"channel": "stable"}})");
     const auto managed = registry.invoke("app.update.settings", JSONObject{{"check_at_startup", true}});
     CHECK(!managed.has_value() && managed.error().code == "managed" && managed.error().hint.find("policy") != std::string::npos);
-    const auto pinnedChannel = registry.invoke("app.update.settings", JSONObject{{"channel", "dev"}});
+    const auto pinnedChannel = registry.invoke("app.update.settings", JSONObject{{"channel", "nightly"}});
     CHECK(!pinnedChannel.has_value() && pinnedChannel.error().code == "managed");
     const auto disabled = registry.invoke("app.update.check", JSONObject{});
     CHECK(!disabled.has_value() && disabled.error().code == "disabled" && disabled.error().hint.find("policy.json") != std::string::npos);

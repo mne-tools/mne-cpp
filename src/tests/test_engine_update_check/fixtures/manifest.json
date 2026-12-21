@@ -1,0 +1,24 @@
+{
+  "schema": "mne-cpp.launcher-manifest/1",
+  "channel": "stable",
+  "serial": 7,
+  "published": "2026-12-20T06:00:00Z",
+  "release_notes_url": "https://github.com/mne-tools/mne-cpp/releases",
+  "components": [
+    {
+      "id": "runtime",
+      "name": "MNE-CPP runtime",
+      "kind": "runtime",
+      "version": "3.0.1",
+      "archives": [
+        {
+          "platform": "linux",
+          "arch": "x86_64",
+          "url": "https://example.invalid/runtime.tar.gz",
+          "size": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    }
+  ]
+}

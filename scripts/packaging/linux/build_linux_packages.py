@@ -17,8 +17,8 @@ through $ORIGIN), so each package carries it unchanged:
   information points AppImageUpdate at the .zsync of the channel's release.
 
 resources/installation.json says how MNE-CPP was installed ("package" or
-"appimage") and its channel, for the in-app update check (UpdateInstallation of
-mne_engine). Versions follow the channel as the installer's do: the release on
+"appimage") and its channel in MNE Launcher's words (preview is beta, dev is
+nightly), for the in-app update check (UpdateInstallation of mne_engine). Versions follow the channel as the installer's do: the release on
 stable, the release and the build stamp on preview and dev (deb 3.0.0+<stamp>,
 rpm 3.0.0-<stamp>).
 
@@ -107,7 +107,7 @@ def versions(version: str, channel: str, build_stamp: str) -> dict[str, str]:
 
 
 def installation_description(kind: str, channel: str, version: str) -> dict:
-    return {"kind": kind, "channel": channel, "version": version, "release_notes": stage_installer.RELEASE_NOTES}
+    return {"kind": kind, "channel": stage_installer.LAUNCHER_CHANNELS[channel], "version": version, "release_notes": stage_installer.RELEASE_NOTES}
 
 
 def programs(payload: Path) -> list[str]:

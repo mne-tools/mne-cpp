@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "update_check.h"
+#include "launcher/component_manifest.h"
 #include "user_settings.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/process.h>
@@ -48,17 +49,8 @@ using namespace mne;
 namespace
 {
 
-constexpr const char* kLatestRelease = "https://api.github.com/repos/mne-tools/mne-cpp/releases/latest";
 constexpr const char* kDownloadPage = "https://mne-cpp.github.io/download";
-constexpr const char* kRepositoryBase = "https://mne-cpp.github.io/installer";
 constexpr const char* kReleasesPage = "https://github.com/mne-tools/mne-cpp/releases";
-#if defined(_WIN32)
-constexpr const char* kPlatform = "windows";
-#elif defined(__APPLE__)
-constexpr const char* kPlatform = "macos";
-#else
-constexpr const char* kPlatform = "linux";
-#endif
 constexpr const char* kRuntimeComponent = "org.mnecpp.runtime";
 constexpr const char* kMaintenanceTool = "MNE-CPP Maintenance Tool";
 constexpr int kInstallationDepth = 5;
@@ -179,6 +171,22 @@ std::string text_of(const XMLElement& element, std::string_view child)
     return found == nullptr ? std::string() : std::string(trimmed(found->text));
 }
 
+/** The version folder of a component of MNE Launcher above @p program_dir (its parent holds component.json), or nothing. */
+std::optional<std::filesystem::path> find_launcher_component(std::filesystem::path dir)
+{
+    std::error_code ec;
+    for (int level = 0; level <= kInstallationDepth && !dir.empty(); ++level) {
+        if (dir.has_parent_path() && std::filesystem::is_regular_file(dir.parent_path() / "component.json", ec)) {
+            return dir;
+        }
+        if (dir == dir.parent_path()) {
+            break;
+        }
+        dir = dir.parent_path();
+    }
+    return std::nullopt;
+}
+
 /** The installation folder holding resources/installation.json above @p program_dir, or nothing. */
 std::optional<std::filesystem::path> find_installation_root(std::filesystem::path dir)
 {
@@ -222,30 +230,16 @@ std::string installed_component_version(const std::filesystem::path& root)
     return {};
 }
 
-std::string without_trailing_slash(std::string_view url)
-{
-    while (!url.empty() && url.back() == '/') {
-        url.remove_suffix(1);
-    }
-    return std::string(url);
-}
-
-std::string how_to_update(const UpdateInstallation& installation, std::string_view page, UpdateChannel channel)
+std::string how_to_update(const UpdateInstallation& installation, std::string_view page)
 {
     switch (installation.kind) {
-        case InstallationKind::Installer: {
-            // An offline installation's maintenance tool knows no repository; --add-repository names the channel's
-            const auto repository = installation.repositories.find(channel);
-            const std::string url = repository == installation.repositories.end() ? default_update_repository(channel) : repository->second;
+        case InstallationKind::Launcher:
+            return "Update it in MNE-CPP (Update all), or run mne_launcher update --all.";
+        case InstallationKind::Installer:
             if (installation.maintenance_tool.empty()) {
-                return std::format("Quit MNE-CPP, then update it with the MNE-CPP Maintenance Tool in the installation folder from the repository {}.", url);
+                return std::format("Quit MNE-CPP, then update it with the MNE-CPP Maintenance Tool in the installation folder, or install MNE Launcher from {}.", kDownloadPage);
             }
-            std::filesystem::path tool = installation.maintenance_tool;
-            if (tool.extension() == ".app") {
-                tool = tool / "Contents" / "MacOS" / tool.stem();
-            }
-            return std::format("Quit MNE-CPP, then run \"{}\" --add-repository {} --start-updater and update the components.", utf8_from_path(tool), url);
-        }
+            return std::format("Quit MNE-CPP, then update it with \"{}\", or install MNE Launcher from {}.", utf8_from_path(installation.maintenance_tool), kDownloadPage);
         case InstallationKind::Package:
             return "Update it with the package manager (apt upgrade mne-cpp, dnf upgrade mne-cpp).";
         case InstallationKind::AppImage:
@@ -253,87 +247,39 @@ std::string how_to_update(const UpdateInstallation& installation, std::string_vi
         case InstallationKind::Portable:
             break;
     }
-    return std::format("Download the new version from {}.", page.empty() ? std::string_view(kDownloadPage) : page);
+    return std::format("Install MNE Launcher from {}, which keeps MNE-CPP up to date, or download the new version from {}.", kDownloadPage,
+                       page.empty() ? std::string_view(kReleasesPage) : page);
 }
 
-/** What a channel's Updates.xml or the GitHub latest-release JSON says of the newest version. */
+/** What a channel's catalog says of the newest MNE-CPP: the version of its runtime, which every application shares. */
 struct Published
 {
     std::string version;
     std::string date;
-    std::string notes;
     std::string notes_url;
 };
 
-Expected<Published> parse_updates_xml(std::string_view content)
+Expected<Published> parse_catalog(std::string_view content)
 {
-    auto document = parse_xml(content);
-    if (!document) {
-        return std::unexpected(document.error());
+    auto catalog = ComponentManifest::parse(content);
+    if (!catalog) {
+        return std::unexpected(catalog.error());
     }
-    if (document->local_name() != "Updates") {
-        return fail(ErrorCode::Format, "the repository's Updates.xml has no <Updates> element");
-    }
-    for (const XMLElement& package : document->children) {
-        if (package.local_name() == "PackageUpdate" && text_of(package, "Name") == kRuntimeComponent) {
-            Published published{.version = text_of(package, "Version"), .date = text_of(package, "ReleaseDate"), .notes = text_of(package, "UpdateText"), .notes_url = {}};
-            if (published.version.empty()) {
-                return fail(ErrorCode::Format, "the repository's {} has no version", kRuntimeComponent);
-            }
-            return published;
+    // The runtime, else MNE Launcher itself: the versions of MNE-CPP
+    for (const std::string_view id : {"runtime", "launcher"}) {
+        if (const LauncherComponent* component = catalog->find(id)) {
+            return Published{.version = component->version,
+                             .date = catalog->published,
+                             .notes_url = component->release_notes_url.empty() ? catalog->release_notes_url : component->release_notes_url};
         }
     }
-    return fail(ErrorCode::NotFound, "the repository has no {}", kRuntimeComponent);
-}
-
-Expected<Published> parse_release_json(std::string_view content)
-{
-    const JSONDocument document = JSONDocument::from_json(content);
-    if (!document.is_object() || !document.object()["tag_name"].is_string()) {
-        return fail(ErrorCode::Format, "the release endpoint returned no release");
-    }
-    const JSONObject& release = document.object();
-    std::string version(trimmed(release["tag_name"].to_string()));
-    if (!version.empty() && (version.front() == 'v' || version.front() == 'V')) {
-        version.erase(0, 1);
-    }
-    return Published{.version = version,
-                     .date = release["published_at"].to_std_string(),
-                     .notes = release["body"].to_std_string(),
-                     .notes_url = release["html_url"].to_std_string()};
+    return fail(ErrorCode::NotFound, "the catalog of the {} channel has no runtime of MNE-CPP", launcher_channel_name(catalog->channel));
 }
 
 } // namespace
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
-//=============================================================================================================
-
-std::string_view mne::update_channel_name(UpdateChannel channel) noexcept
-{
-    switch (channel) {
-        case UpdateChannel::Preview:
-            return "preview";
-        case UpdateChannel::Dev:
-            return "dev";
-        case UpdateChannel::Stable:
-            break;
-    }
-    return "stable";
-}
-
-//=============================================================================================================
-
-std::optional<UpdateChannel> mne::parse_update_channel(std::string_view name) noexcept
-{
-    for (const UpdateChannel channel : {UpdateChannel::Stable, UpdateChannel::Preview, UpdateChannel::Dev}) {
-        if (update_channel_name(channel) == name) {
-            return channel;
-        }
-    }
-    return std::nullopt;
-}
-
 //=============================================================================================================
 
 int mne::compare_versions(std::string_view a, std::string_view b)
@@ -383,6 +329,8 @@ bool mne::version_within_pin(std::string_view version, std::string_view pin)
 std::string_view mne::installation_kind_name(InstallationKind kind) noexcept
 {
     switch (kind) {
+        case InstallationKind::Launcher:
+            return "launcher";
         case InstallationKind::Installer:
             return "installer";
         case InstallationKind::Package:
@@ -477,9 +425,10 @@ UpdateInstallation UpdateInstallation::detect(std::string_view build_version, co
 {
     UpdateInstallation installation;
     installation.version = std::string(build_version);
-    installation.releases_url = kLatestRelease;
-    for (const UpdateChannel repositoryChannel : {UpdateChannel::Stable, UpdateChannel::Preview, UpdateChannel::Dev}) {
-        installation.repositories[repositoryChannel] = default_update_repository(repositoryChannel);
+    if (const std::optional<std::filesystem::path> component = find_launcher_component(program_dir)) {
+        installation.kind = InstallationKind::Launcher;
+        installation.root = *component;
+        return installation;
     }
     const std::optional<std::filesystem::path> found = find_installation_root(program_dir);
     if (!found) {
@@ -496,20 +445,11 @@ UpdateInstallation UpdateInstallation::detect(std::string_view build_version, co
             installation.kind = candidate;
         }
     }
-    installation.channel = parse_update_channel(description["channel"].to_string()).value_or(UpdateChannel::Stable);
-    if (const std::string_view releasesUrl = description["releases"].to_string(); !releasesUrl.empty()) {
-        installation.releases_url = std::string(releasesUrl);
-    }
+    installation.channel = parse_launcher_channel(description["channel"].to_string()).value_or(LauncherChannel::Stable);
     if (const std::string_view describedVersion = trimmed(description["version"].to_string()); !describedVersion.empty()) {
         installation.version = std::string(describedVersion);
     }
     installation.release_notes_url = std::string(description["release_notes"].to_string());
-    const JSONObject& repositoryUrls = description["repositories"].to_object();
-    for (const UpdateChannel repositoryChannel : {UpdateChannel::Stable, UpdateChannel::Preview, UpdateChannel::Dev}) {
-        if (const std::string_view repository = repositoryUrls[update_channel_name(repositoryChannel)].to_string(); !repository.empty()) {
-            installation.repositories[repositoryChannel] = without_trailing_slash(repository);
-        }
-    }
     if (installation.kind == InstallationKind::Installer) {
         if (std::string componentVersion = installed_component_version(*found); !componentVersion.empty()) {
             installation.version = std::move(componentVersion);
@@ -523,16 +463,10 @@ UpdateInstallation UpdateInstallation::detect(std::string_view build_version, co
 
 JSONObject UpdateInstallation::to_json() const
 {
-    JSONObject repositoryUrls;
-    for (const auto& [repositoryChannel, url] : repositories) {
-        repositoryUrls.insert(update_channel_name(repositoryChannel), url);
-    }
     return JSONObject{{"kind", std::string(installation_kind_name(kind))},
                       {"root", utf8_from_path(root)},
                       {"version", version},
-                      {"channel", std::string(update_channel_name(channel))},
-                      {"repositories", repositoryUrls},
-                      {"releases_url", releases_url},
+                      {"channel", std::string(launcher_channel_name(channel))},
                       {"release_notes_url", release_notes_url},
                       {"maintenance_tool", utf8_from_path(maintenance_tool)}};
 }
@@ -557,20 +491,21 @@ UpdatePolicySources UpdatePolicySources::detect()
 UpdatePolicy UpdatePolicy::resolve(const UpdatePolicySources& sources)
 {
     UpdatePolicy policy;
-    if (const auto policyChannel = read_policy(sources.policy_files, "updates", "channel"); policyChannel && parse_update_channel(policyChannel->value.to_string())) {
-        policy.channel = parse_update_channel(policyChannel->value.to_string());
+    // The channel and the mirror are MNE Launcher's: one channel for the launcher and every application (LA-006)
+    if (const auto policyChannel = read_policy(sources.policy_files, "launcher", "channel"); policyChannel && parse_launcher_channel(policyChannel->value.to_string())) {
+        policy.channel = parse_launcher_channel(policyChannel->value.to_string());
         policy.channel_managed = true;
         policy.policy_file = policyChannel->file;
-    } else if (const auto chosen = read_setting(sources.settings_file, "updates", "channel"); chosen) {
-        policy.channel = parse_update_channel(chosen->to_string());
+    } else if (const auto chosen = read_setting(sources.settings_file, "launcher", "channel"); chosen) {
+        policy.channel = parse_launcher_channel(chosen->to_string());
     }
     if (const auto policyPin = read_policy(sources.policy_files, "updates", "pin"); policyPin && policyPin->value.is_string()) {
         policy.pin = policyPin->value.to_std_string();
         policy.policy_file = policyPin->file;
     }
-    if (const auto policyUrl = read_policy(sources.policy_files, "updates", "url"); policyUrl && policyUrl->value.is_string()) {
-        policy.url = policyUrl->value.to_std_string();
-        policy.policy_file = policyUrl->file;
+    if (const auto mirror = read_policy(sources.policy_files, "launcher", "manifest_url"); mirror && mirror->value.is_string()) {
+        policy.manifest_url = mirror->value.to_std_string();
+        policy.policy_file = mirror->file;
     }
     if (const auto interval = read_policy(sources.policy_files, "updates", "interval_hours"); interval && interval->value.is_number()) {
         policy.startup_interval = std::chrono::hours(std::max<std::int64_t>(1, static_cast<std::int64_t>(interval->value.to_double())));
@@ -610,10 +545,10 @@ JSONObject UpdatePolicy::to_json() const
 {
     return JSONObject{{"check_allowed", check_allowed},
                       {"check_at_startup", check_at_startup},
-                      {"channel", channel ? JSONValue(std::string(update_channel_name(*channel))) : JSONValue(nullptr)},
+                      {"channel", channel ? JSONValue(std::string(launcher_channel_name(*channel))) : JSONValue(nullptr)},
                       {"channel_managed", channel_managed},
                       {"pin", pin},
-                      {"url", url},
+                      {"manifest_url", manifest_url},
                       {"startup_interval_hours", static_cast<double>(startup_interval.count())},
                       {"managed", managed},
                       {"source", source},
@@ -622,14 +557,7 @@ JSONObject UpdatePolicy::to_json() const
 
 //=============================================================================================================
 
-std::string mne::default_update_repository(UpdateChannel channel)
-{
-    return std::format("{}/{}/{}", kRepositoryBase, update_channel_name(channel), kPlatform);
-}
-
-//=============================================================================================================
-
-UpdateChannel mne::update_channel(const UpdateInstallation& installation, const UpdatePolicy& policy)
+LauncherChannel mne::update_channel(const UpdateInstallation& installation, const UpdatePolicy& policy)
 {
     return policy.channel.value_or(installation.channel);
 }
@@ -638,15 +566,7 @@ UpdateChannel mne::update_channel(const UpdateInstallation& installation, const 
 
 std::string mne::update_feed_url(const UpdateInstallation& installation, const UpdatePolicy& policy)
 {
-    if (!policy.url.empty()) {
-        return policy.url;
-    }
-    const UpdateChannel channel = update_channel(installation, policy);
-    if (installation.kind != InstallationKind::Installer && channel == UpdateChannel::Stable) {
-        return installation.releases_url;
-    }
-    const auto repository = installation.repositories.find(channel);
-    return (repository == installation.repositories.end() ? default_update_repository(channel) : repository->second) + "/Updates.xml";
+    return channel_manifest_url(update_channel(installation, policy), policy.manifest_url);
 }
 
 //=============================================================================================================
@@ -657,7 +577,6 @@ JSONObject UpdateStatus::to_json() const
                       {"installed_version", installed_version},
                       {"available_version", available_version},
                       {"release_date", release_date},
-                      {"release_notes", release_notes},
                       {"release_notes_url", release_notes_url},
                       {"channel", channel},
                       {"source_url", source_url},
@@ -854,12 +773,12 @@ Expected<void> UpdateChecker::set_check_at_startup(bool enabled)
 
 //=============================================================================================================
 
-Expected<void> UpdateChecker::set_channel(std::optional<UpdateChannel> channel)
+Expected<void> UpdateChecker::set_channel(std::optional<LauncherChannel> channel)
 {
     if (const UpdatePolicy current = policy(); current.channel_managed) {
         return fail(ErrorCode::InvalidArgument, "the channel is decided by the administrator's policy ({})", utf8_from_path(current.policy_file));
     }
-    return write_setting(m_sources.settings_file, "updates", "channel", channel ? JSONValue(std::string(update_channel_name(*channel))) : JSONValue(nullptr));
+    return write_setting(m_sources.settings_file, "launcher", "channel", channel ? JSONValue(std::string(launcher_channel_name(*channel))) : JSONValue(nullptr));
 }
 
 //=============================================================================================================
@@ -868,8 +787,8 @@ UpdateStatus UpdateChecker::base_status() const
 {
     UpdateStatus status;
     status.installed_version = m_installation.version;
-    status.channel = std::string(update_channel_name(m_installation.channel));
-    status.how_to_update = how_to_update(m_installation, {}, m_installation.channel);
+    status.channel = std::string(launcher_channel_name(update_channel(m_installation, policy())));
+    status.how_to_update = how_to_update(m_installation, {});
     return status;
 }
 
@@ -903,8 +822,8 @@ UpdateStatus UpdateChecker::check()
         status.message = std::format("Not checked: {}. Updates are never checked while a device is open or a recording runs.", reason);
         return finish();
     }
-    const UpdateChannel channel = update_channel(m_installation, current);
-    status.channel = std::string(update_channel_name(channel));
+    const LauncherChannel channel = update_channel(m_installation, current);
+    status.channel = std::string(launcher_channel_name(channel));
     status.source_url = update_feed_url(m_installation, current);
     Fetcher fetcher;
     std::chrono::milliseconds timeout{};
@@ -924,8 +843,7 @@ UpdateStatus UpdateChecker::check()
         status.message = content.error().what();
         return finish();
     }
-    const std::string_view body = trimmed(*content);
-    const auto published = !body.empty() && body.front() == '<' ? parse_updates_xml(body) : parse_release_json(body);
+    const auto published = parse_catalog(*content);
     if (!published) {
         status.state = UpdateState::Failed;
         status.message = std::format("{}: {}", status.source_url, published.error().what());
@@ -933,15 +851,14 @@ UpdateStatus UpdateChecker::check()
     }
     status.available_version = published->version;
     status.release_date = published->date;
-    status.release_notes = published->notes;
     status.release_notes_url = !published->notes_url.empty() ? published->notes_url
         : !m_installation.release_notes_url.empty()          ? m_installation.release_notes_url
                                                              : std::string(kReleasesPage);
-    status.how_to_update = how_to_update(m_installation, status.release_notes_url, channel);
+    status.how_to_update = how_to_update(m_installation, status.release_notes_url);
     if (compare_versions(published->version, m_installation.version) <= 0) {
         status.state = UpdateState::UpToDate;
         status.message = std::format("MNE-CPP {} is up to date ({} channel).", m_installation.version, status.channel);
-    } else if (channel == UpdateChannel::Stable && is_prerelease(published->version)) {
+    } else if (channel == LauncherChannel::Stable && is_prerelease(published->version)) {
         status.state = UpdateState::UpToDate;
         status.message = std::format("MNE-CPP {} is up to date; the pre-release {} is not offered on the stable channel.", m_installation.version, published->version);
     } else if (!version_within_pin(published->version, current.pin)) {

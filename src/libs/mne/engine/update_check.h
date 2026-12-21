@@ -7,33 +7,33 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    UpdateChecker: whether a newer MNE-CPP is available, from the channel's Updates.xml of the online
- *           installer or the latest GitHub release, never while a device is open or a recording runs.
+ * @brief    UpdateChecker: whether a newer MNE-CPP is available in the channel of MNE Launcher, never while a device
+ *           is open or a recording runs.
  *
- * T17.3. An installation made by the installer, a .deb, an .rpm or an AppImage has resources/installation.json (how
- * it was installed, its channel and the repository of every channel); the installer's also has components.xml (the
- * installed versions). UpdateInstallation::detect() finds them above the running program. The feed of a check
- * (update_feed_url()) is the channel's Updates.xml of the online repository for an installation made by the installer
- * and for the preview and dev channels, and the latest GitHub release for every other installation on the stable
- * channel. The installer's installation compares the version of org.mnecpp.runtime in components.xml, every other the
- * version it was built as (or the "version" of installation.json).
+ * T17.3, D63, LA-006. One vocabulary and one source of truth with MNE Launcher: the channels are the launcher's (stable,
+ * beta, nightly, LauncherChannel), the channel followed is the launcher's (launcher.channel of the administrator's
+ * policy or the person's settings.json), and the feed is the launcher's signed catalog of that channel
+ * (launcher.manifest_url of the policy, else channel_manifest_url()), whose runtime component carries the version of
+ * MNE-CPP. UpdateInstallation::detect() finds how the running program was installed: by MNE Launcher (a component's
+ * version folder beside its record component.json), by a native package or the former installer
+ * (resources/installation.json), or by hand; UpdateStatus::how_to_update names what a person does.
  *
  * A check only reads one small file over HTTPS (with curl, a short timeout, the version in the User-Agent and nothing
  * else about the computer or its data); it never downloads or installs an update. Updating stays a person's action in
- * the maintenance tool, the package manager or the download page, which UpdateStatus::how_to_update names.
+ * MNE Launcher, the package manager or the download page.
  *
  * Policy (UpdatePolicy::resolve()), the most authoritative first:
  * | Where | Key | Effect |
  * |---|---|---|
  * | policy.json of the administrator (policy_files()) | updates.check (bool) | false: no check at all, also not on request |
- * | | updates.channel ("stable", "preview", "dev") | The channel, whatever the person chose |
+ * | | launcher.channel ("stable", "beta", "nightly") | The channel, whatever the person chose (also MNE Launcher's) |
+ * | | launcher.manifest_url (string, "{channel}" replaced) | A mirror of the catalogs (also MNE Launcher's) |
  * | | updates.pin (string, e.g. "3.0" or "3.0.2") | Only versions in the pin are offered |
- * | | updates.url (string) | A mirror of Updates.xml or of the release endpoint |
  * | | updates.interval_hours (number, at least 1) | Hours between two checks at startup (default 24) |
  * | the variable MNE_CPP_UPDATE_CHECK | 0, off, false, no | No check at startup (scripts, lab computers) |
  * | the variable CI | set | No check at startup (continuous integration) |
  * | settings.json of the person (user_settings_file()) | updates.check_at_startup (bool) | The switch of the preferences |
- * | | updates.channel | The channel the person follows (default: the installation's) |
+ * | | launcher.channel | The channel the person follows (MNE Launcher's; default: the installation's) |
  *
  * Default (D36): one check at startup for a program with a window (the frame starts it, a headless instance never
  * does), at most once a day (updates.last_check of settings.json), because a person should learn of fixes, and the
@@ -50,6 +50,7 @@
 //=============================================================================================================
 
 #include "engine_global.h"
+#include "launcher/component_manifest.h"
 #include <mne/base/error.h>
 #include <mne/base/json.h>
 
@@ -80,30 +81,10 @@ namespace mne
 
 //=============================================================================================================
 /**
- * The release channels of MNE-CPP: stable (tags v*), preview (weekly from staging), dev (every staging build).
- *
- * @since 3.0.0
- */
-enum class UpdateChannel
-{
-    Stable,
-    Preview,
-    Dev
-};
-
-/** @param[in] channel   A channel. @return Its name: "stable", "preview" or "dev". @since 3.0.0 */
-ENGINESHARED_EXPORT std::string_view update_channel_name(UpdateChannel channel) noexcept;
-
-/** @param[in] name   "stable", "preview" or "dev". @return The channel, or nothing. @since 3.0.0 */
-ENGINESHARED_EXPORT std::optional<UpdateChannel> parse_update_channel(std::string_view name) noexcept;
-
-//=============================================================================================================
-/**
  * Compares two versions. The release before the first '-' compares part by part as numbers, missing parts count as 0
  * ("3.0" equals "3.0.0"). A suffix after the first '-' that starts with a letter makes a pre-release, older than its
- * release ("3.0.0-rc.1" < "3.0.0", "3.0.0-beta.2" < "3.0.0-rc.1", as in SemVer); a suffix of digits is a build of the
- * installer's preview and dev channels, newer than its release ("3.0.0-202612110213" > "3.0.0", as the Qt Installer
- * Framework compares). A leading "v" and build metadata after '+' are ignored.
+ * release ("3.0.0-rc.1" < "3.0.0", "3.0.0-beta.2" < "3.0.0-rc.1", "3.0.0-nightly.202612210400" < "3.0.0", as in
+ * SemVer); a suffix of digits is a build newer than its release ("3.0.0-202612110213" > "3.0.0"). A leading "v" and build metadata after '+' are ignored.
  *
  * @param[in] a     A version, e.g. "3.0.1".
  * @param[in] b     Another version.
@@ -137,40 +118,38 @@ ENGINESHARED_EXPORT bool version_within_pin(std::string_view version, std::strin
  */
 enum class InstallationKind
 {
-    Installer, /**< The installer (online or offline); the maintenance tool updates it. */
+    Launcher,  /**< MNE Launcher (a component's version folder); the launcher updates it. */
+    Installer, /**< The former installer of the Qt Installer Framework; its maintenance tool updates it. */
     Portable,  /**< An archive unpacked by hand (.tar.gz, .zip) or a build; replaced by hand. */
     Package,   /**< A .deb or .rpm; the package manager updates it. */
     AppImage   /**< An AppImage; updated with its .zsync (AppImageUpdate). */
 };
 
-/** @param[in] kind   A kind. @return Its name: "installer", "portable", "package" or "appimage". @since 3.0.0 */
+/** @param[in] kind   A kind. @return Its name: "launcher", "installer", "portable", "package" or "appimage". @since 3.0.0 */
 ENGINESHARED_EXPORT std::string_view installation_kind_name(InstallationKind kind) noexcept;
 
 //=============================================================================================================
 /**
- * @brief The installation a program runs from: how it was installed, its version and channel, and where updates are
- * looked for.
+ * @brief The installation a program runs from: how it was installed, its version and the channel it came from.
  *
  * @since 3.0.0
  */
 struct ENGINESHARED_EXPORT UpdateInstallation
 {
-    InstallationKind kind = InstallationKind::Portable;  /**< How it was installed. */
-    std::filesystem::path root{};                        /**< The installation folder; empty if unknown. */
-    std::string version{};                               /**< The installed version (components.xml of the installer, else the build's). */
-    UpdateChannel channel = UpdateChannel::Stable;       /**< The channel it was installed from. */
-    std::map<UpdateChannel, std::string> repositories{}; /**< The online repository of every channel (holding Updates.xml). */
-    std::string releases_url{};                          /**< The latest release of the GitHub API (the stable feed outside the installer). */
-    std::string release_notes_url{};                     /**< Where the channel's release notes are; empty: the GitHub releases. */
-    std::filesystem::path maintenance_tool{};            /**< The maintenance tool; empty if there is none. */
+    InstallationKind kind = InstallationKind::Portable; /**< How it was installed. */
+    std::filesystem::path root{};                       /**< The installation folder; empty if unknown. */
+    std::string version{};                              /**< The installed version (components.xml of the installer, else the build's). */
+    LauncherChannel channel = LauncherChannel::Stable;  /**< The channel it was installed from. */
+    std::string release_notes_url{};                    /**< Where the release notes are; empty: the catalog's. */
+    std::filesystem::path maintenance_tool{};           /**< The former installer's maintenance tool; empty if there is none. */
 
     //=========================================================================================================
     /**
-     * Finds the installation above @p program_dir: resources/installation.json (written by the installer, the
-     * .deb, the .rpm and the AppImage: {"kind", "channel", "version", "repositories": {"stable", "preview", "dev"},
-     * "releases", "release_notes"}, every key optional) and, for the installer, components.xml and the maintenance
-     * tool. Without installation.json the build is portable (an AppImage if the variable APPIMAGE is set). A channel
-     * without a repository gets MNE-CPP's (default_update_repository()).
+     * Finds the installation above @p program_dir: a version folder of MNE Launcher (its parent holds the record
+     * component.json), else resources/installation.json (written by the .deb, the .rpm, the AppImage and the former
+     * installer: {"kind", "channel" (stable, beta or nightly), "version", "release_notes"}, every key optional) and,
+     * for the installer, components.xml and the maintenance tool. Without either the build is portable (an AppImage if
+     * the variable APPIMAGE is set).
      *
      * @param[in] build_version     The version the program was built as.
      * @param[in] program_dir       The folder of the running program (executable_dir()); the bin folder or a macOS
@@ -182,7 +161,7 @@ struct ENGINESHARED_EXPORT UpdateInstallation
      */
     [[nodiscard]] static UpdateInstallation detect(std::string_view build_version, const std::filesystem::path& program_dir);
 
-    /** @return {"kind", "root", "version", "channel", "repositories", "releases_url", "release_notes_url", "maintenance_tool"}. @since 3.0.0 */
+    /** @return {"kind", "root", "version", "channel", "release_notes_url", "maintenance_tool"}. @since 3.0.0 */
     [[nodiscard]] JSONObject to_json() const;
 };
 
@@ -205,22 +184,22 @@ struct ENGINESHARED_EXPORT UpdatePolicySources
 
 //=============================================================================================================
 /**
- * @brief The update policy in effect: whether to check, at startup and on request, the pin and a mirror.
+ * @brief The update policy in effect: whether to check, at startup and on request, the channel, the pin and a mirror.
  *
  * @since 3.0.0
  */
 struct ENGINESHARED_EXPORT UpdatePolicy
 {
-    bool check_allowed = true;               /**< Whether checks are allowed at all; false only by the administrator. */
-    bool check_at_startup = true;            /**< Whether the one check at startup runs. */
-    std::optional<UpdateChannel> channel{};  /**< The channel to follow; nothing: the installation's. */
-    bool channel_managed = false;            /**< Whether the administrator's policy decides the channel. */
-    std::string pin{};                       /**< Only versions within the pin are offered; empty: none. */
-    std::string url{};                       /**< A mirror replacing Updates.xml or the release endpoint; empty: none. */
-    std::chrono::hours startup_interval{24}; /**< The least time between two checks at startup. */
-    bool managed = false;                    /**< Whether an administrator or a variable decided check_at_startup. */
-    std::string source = "default";          /**< What decided check_at_startup: "default", "settings", "policy", "MNE_CPP_UPDATE_CHECK" or "CI". */
-    std::filesystem::path policy_file{};     /**< The policy file that applies, if any. */
+    bool check_allowed = true;                /**< Whether checks are allowed at all; false only by the administrator. */
+    bool check_at_startup = true;             /**< Whether the one check at startup runs. */
+    std::optional<LauncherChannel> channel{}; /**< The channel to follow (launcher.channel); nothing: the installation's. */
+    bool channel_managed = false;             /**< Whether the administrator's policy decides the channel. */
+    std::string pin{};                        /**< Only versions within the pin are offered; empty: none. */
+    std::string manifest_url{};               /**< The administrator's mirror of the catalogs (launcher.manifest_url); empty: none. */
+    std::chrono::hours startup_interval{24};  /**< The least time between two checks at startup. */
+    bool managed = false;                     /**< Whether an administrator or a variable decided check_at_startup. */
+    std::string source = "default";           /**< What decided check_at_startup: "default", "settings", "policy", "MNE_CPP_UPDATE_CHECK" or "CI". */
+    std::filesystem::path policy_file{};      /**< The policy file that applies, if any. */
 
     //=========================================================================================================
     /**
@@ -232,20 +211,9 @@ struct ENGINESHARED_EXPORT UpdatePolicy
      */
     [[nodiscard]] static UpdatePolicy resolve(const UpdatePolicySources& sources);
 
-    /** @return {"check_allowed", "check_at_startup", "channel", "channel_managed", "pin", "url", "startup_interval_hours", "managed", "source", "policy_file"}. @since 3.0.0 */
+    /** @return {"check_allowed", "check_at_startup", "channel", "channel_managed", "pin", "manifest_url", "startup_interval_hours", "managed", "source", "policy_file"}. @since 3.0.0 */
     [[nodiscard]] JSONObject to_json() const;
 };
-
-//=============================================================================================================
-/**
- * @param[in] channel   A channel.
- *
- * @return MNE-CPP's online repository of @p channel for this operating system, e.g.
- *         "https://mne-cpp.github.io/installer/stable/macos".
- *
- * @since 3.0.0
- */
-ENGINESHARED_EXPORT std::string default_update_repository(UpdateChannel channel);
 
 //=============================================================================================================
 /**
@@ -256,15 +224,15 @@ ENGINESHARED_EXPORT std::string default_update_repository(UpdateChannel channel)
  *
  * @since 3.0.0
  */
-ENGINESHARED_EXPORT UpdateChannel update_channel(const UpdateInstallation& installation, const UpdatePolicy& policy);
+ENGINESHARED_EXPORT LauncherChannel update_channel(const UpdateInstallation& installation, const UpdatePolicy& policy);
 
 //=============================================================================================================
 /**
  * @param[in] installation  The installation.
  * @param[in] policy        The policy in effect.
  *
- * @return The file a check reads: the policy's mirror; else the channel's Updates.xml for the installer and for the
- *         preview and dev channels; else (stable outside the installer) the latest GitHub release.
+ * @return The file a check reads, the one MNE Launcher reads: the catalog of the channel at the policy's mirror or
+ *         at channel_manifest_url().
  *
  * @since 3.0.0
  */
@@ -319,7 +287,6 @@ struct ENGINESHARED_EXPORT UpdateStatus
     std::string installed_version{};             /**< The installed version. */
     std::string available_version{};             /**< The newest version of the channel; empty if unknown. */
     std::string release_date{};                  /**< Its release date, as published. */
-    std::string release_notes{};                 /**< Its release notes, as published (text or Markdown). */
     std::string release_notes_url{};             /**< Where the release notes are. */
     std::string channel{};                       /**< The channel that was checked. */
     std::string source_url{};                    /**< The file that was read. */
@@ -436,7 +403,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Chooses the channel to follow in the person's settings (updates.channel).
+     * Chooses the channel to follow in the person's settings: launcher.channel, the one MNE Launcher follows.
      *
      * @param[in] channel   The channel; nothing: the installation's.
      *
@@ -444,12 +411,12 @@ public:
      *
      * @since 3.0.0
      */
-    Expected<void> set_channel(std::optional<UpdateChannel> channel);
+    Expected<void> set_channel(std::optional<LauncherChannel> channel);
 
     //=========================================================================================================
     /**
      * Checks now and waits: refused while the lockout says no (LockedOut) and when the policy forbids checks
-     * (Disabled); otherwise reads the channel's Updates.xml or the latest release and compares the versions.
+     * (Disabled); otherwise reads the channel's catalog (update_feed_url()) and compares the version of its runtime with the installed one.
      *
      * @return The status, also kept for status().
      *

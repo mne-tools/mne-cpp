@@ -1368,7 +1368,11 @@ void test_update_check(const std::filesystem::path& dir)
     std::atomic<int> fetched{0};
     checker.set_fetcher([&fetched](const std::string&, std::chrono::milliseconds, const std::function<bool()>&) -> Expected<std::string> {
         ++fetched;
-        return std::string(R"({"tag_name": "v99.0.0", "html_url": "https://example.invalid/v99.0.0"})");
+        // The catalog of MNE Launcher's channel, whose runtime is the version of MNE-CPP (LA-006)
+        return std::string(R"({"schema": "mne-cpp.launcher-manifest/1", "channel": "stable", "serial": 1, "published": "2026-12-20T06:00:00Z",
+                               "components": [{"id": "runtime", "name": "MNE-CPP runtime", "kind": "runtime", "version": "99.0.0",
+                                               "archives": [{"platform": "linux", "arch": "x86_64", "url": "https://example.invalid/r.tar.gz", "size": 1,
+                                                             "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}]})");
     });
     std::atomic<bool> recording{true};
     checker.set_lockout([&recording]() { return recording ? std::string("a recording runs") : std::string(); });

@@ -73,6 +73,22 @@ ENGINESHARED_EXPORT std::string_view launcher_channel_name(LauncherChannel chann
 /** @param[in] name A name. @return The channel of that name, or nothing. @since 3.0.0 */
 ENGINESHARED_EXPORT std::optional<LauncherChannel> parse_launcher_channel(std::string_view name) noexcept;
 
+/** Where MNE-CPP publishes the catalog of each channel; "{channel}" stands for the channel's name. @since 3.0.0 */
+inline constexpr std::string_view kChannelManifestUrl = "https://mne-cpp.github.io/launcher/{channel}/manifest.json";
+
+//=============================================================================================================
+/**
+ * @param[in] channel   A channel.
+ * @param[in] pattern   A URL or file of a catalog, "{channel}" standing for the channel's name (a mirror of the
+ *                      administrator's policy, launcher.manifest_url); empty: kChannelManifestUrl.
+ *
+ * @return The catalog of @p channel, e.g. "https://mne-cpp.github.io/launcher/stable/manifest.json"; the one MNE
+ *         Launcher installs from and every application's update check reads (LA-006).
+ *
+ * @since 3.0.0
+ */
+ENGINESHARED_EXPORT std::string channel_manifest_url(LauncherChannel channel, std::string_view pattern = {});
+
 //=============================================================================================================
 /**
  * What a component is.

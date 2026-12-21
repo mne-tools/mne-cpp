@@ -785,19 +785,11 @@ LauncherExpected<void> Launcher::set_default_scope(InstallScope chosen)
 
 std::string Launcher::manifest_url() const
 {
-    const std::string channelName(launcher_channel_name(channel()));
-    std::string url = m_options.manifest_url;
-    if (url.empty()) {
-        if (const auto mirror = read_policy(m_options.policy_files, kSection, "manifest_url"); mirror && !mirror->value.to_string().empty()) {
-            url = mirror->value.to_std_string();
-        } else {
-            url = "https://mne-cpp.github.io/launcher/{channel}/manifest.json";
-        }
+    if (!m_options.manifest_url.empty()) {
+        return channel_manifest_url(channel(), m_options.manifest_url);
     }
-    if (const std::size_t at = url.find("{channel}"); at != std::string::npos) {
-        url.replace(at, 9, channelName);
-    }
-    return url;
+    const auto mirror = read_policy(m_options.policy_files, kSection, "manifest_url");
+    return channel_manifest_url(channel(), mirror ? mirror->value.to_string() : std::string_view());
 }
 
 //=============================================================================================================

@@ -103,11 +103,10 @@ class StageInstallerTest(unittest.TestCase):
         self.assertEqual(config.findtext("RemoteRepositories/Repository/DisplayName"), "MNE-CPP (dev)")
         self.assertEqual(runtime.findtext("Version"), f"{version}-202612110213")
         self.assertEqual(installation["kind"], "installer")
-        self.assertEqual(installation["channel"], "dev")
+        # The channel in MNE Launcher's words, whose catalog the in-app update check reads (LA-006)
+        self.assertEqual(installation["channel"], "nightly")
         self.assertEqual(installation["version"], f"{version}-202612110213")
-        self.assertEqual(installation["repositories"], {"stable": "https://example.org/repo/stable/windows",
-                                                        "preview": "https://example.org/repo/preview/windows",
-                                                        "dev": "https://example.org/repo/dev/windows"})
+        self.assertNotIn("repositories", installation)
 
     def test_stage_windows_zip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

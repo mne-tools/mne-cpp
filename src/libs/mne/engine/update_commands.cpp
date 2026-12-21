@@ -45,7 +45,7 @@ JSONObject object_schema(JSONObject properties)
     return JSONObject{{"type", "object"}, {"properties", std::move(properties)}, {"additionalProperties", false}};
 }
 
-constexpr const char* kResult = "{\"status\": {\"state\", \"installed_version\", \"available_version\", \"release_date\", \"release_notes\", "
+constexpr const char* kResult = "{\"status\": {\"state\", \"installed_version\", \"available_version\", \"release_date\", "
                                 "\"release_notes_url\", \"message\", \"how_to_update\", ...}, \"installation\", \"policy\", \"locked_out\", \"show_notice\"}";
 
 CommandOutcome check_now(UpdateChecker& checker, const JSONObject& params)
@@ -101,9 +101,9 @@ EngineExpected<std::size_t> mne::add_update_check(CommandRegistry& registry, std
     check.label = "Check for updates";
     check.group = "Updates";
     check.menu_path = "Help/Check for Updates";
-    check.description = "Checks the channel's repository (or the latest release) for a newer MNE-CPP in the background and returns the status; with "
-                        "wait_s it waits for the result. Refused while a device is open or a recording runs. Installs nothing: a person updates "
-                        "with the maintenance tool.";
+    check.description = "Checks the catalog of MNE Launcher's channel for a newer MNE-CPP in the background and returns the status; with wait_s "
+                        "it waits for the result. Refused while a device is open or a recording runs. Installs nothing: a person updates in MNE "
+                        "Launcher (how_to_update says how for this installation).";
     check.kind = CommandKind::Command;
     check.effects = EffectNetwork;
     check.params = object_schema(JSONObject{
@@ -120,15 +120,15 @@ EngineExpected<std::size_t> mne::add_update_check(CommandRegistry& registry, std
     settings.label = "Update settings";
     settings.group = "Updates";
     settings.description = "Reads or changes the person's update settings (settings.json): whether to check once at startup (at most daily) and the "
-                           "channel to follow (\"installation\": the one it was installed from). Without parameters it only reports the policy in "
-                           "effect. Refused when the administrator's policy or a variable decides the setting.";
+                           "channel to follow, MNE Launcher's (\"installation\": the one it was installed from). Without parameters it only reports "
+                           "the policy in effect. Refused when the administrator's policy or a variable decides the setting.";
     settings.kind = CommandKind::Command;
     settings.effects = EffectConfigure;
     settings.params = object_schema(JSONObject{
         {"check_at_startup", JSONObject{{"type", "boolean"}, {"description", "Whether to check once at startup (at most daily)."}}},
-        {"channel", JSONObject{{"type", "string"}, {"enum", JSONArray{"stable", "preview", "dev", "installation"}}, {"description", "The channel to follow."}}}});
+        {"channel", JSONObject{{"type", "string"}, {"enum", JSONArray{"stable", "beta", "nightly", "installation"}}, {"description", "The channel to follow, the same as MNE Launcher's."}}}});
     settings.result = JSONObject{{"type", "object"},
-                                 {"description", "The policy in effect: {\"check_allowed\", \"check_at_startup\", \"channel\", \"channel_managed\", \"pin\", \"url\", "
+                                 {"description", "The policy in effect: {\"check_allowed\", \"check_at_startup\", \"channel\", \"channel_managed\", \"pin\", \"manifest_url\", "
                                                  "\"startup_interval_hours\", \"managed\", \"source\", \"policy_file\"}"}};
     settings.examples = {JSONObject{}, JSONObject{{"check_at_startup", false}}, JSONObject{{"channel", "stable"}}};
     settings.source = "application";
@@ -145,7 +145,7 @@ EngineExpected<std::size_t> mne::add_update_check(CommandRegistry& registry, std
             }
         }
         if (const JSONValue& channel = params["channel"]; channel.is_string()) {
-            const std::optional<UpdateChannel> chosen = parse_update_channel(channel.to_string());
+            const std::optional<LauncherChannel> chosen = parse_launcher_channel(channel.to_string());
             if (auto written = checker->set_channel(chosen); !written) {
                 return std::unexpected(refused(written.error()));
             }

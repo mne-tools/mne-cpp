@@ -287,6 +287,17 @@ std::optional<LauncherChannel> mne::parse_launcher_channel(std::string_view name
 
 //=============================================================================================================
 
+std::string mne::channel_manifest_url(LauncherChannel channel, std::string_view pattern)
+{
+    std::string url(pattern.empty() ? kChannelManifestUrl : pattern);
+    if (const std::size_t at = url.find("{channel}"); at != std::string::npos) {
+        url.replace(at, std::string_view("{channel}").size(), launcher_channel_name(channel));
+    }
+    return url;
+}
+
+//=============================================================================================================
+
 std::string_view mne::component_kind_name(ComponentKind kind) noexcept
 {
     switch (kind) {

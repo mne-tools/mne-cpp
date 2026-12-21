@@ -85,7 +85,7 @@ class LinuxPackagesTest(unittest.TestCase):
             self.assertIn('<glob pattern="*.fif"/>', mime)
             self.assertTrue((tree / "usr" / "share" / "icons" / "hicolor" / "256x256" / "apps" / "org.mnecpp.mne_scan.png").is_file())
             installation = json.loads((opt / "resources" / "installation.json").read_text())
-            self.assertEqual(installation, {"kind": "package", "channel": "dev", "version": f"{version}-202612110900",
+            self.assertEqual(installation, {"kind": "package", "channel": "nightly", "version": f"{version}-202612110900",
                                             "release_notes": packages.stage_installer.RELEASE_NOTES})
             self.assertTrue((opt / "resources" / "mne_scan" / "x.json").is_file())
 
