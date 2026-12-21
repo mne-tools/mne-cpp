@@ -4,7 +4,9 @@ Audit of MNE Browse, MNE Analyze, MNE Inspect, MNE Scan, MNE Anonymize, MNE Digi
 builds against the layout model and the checklist of
 [ux-consistency-audit.prompt.md](../../../.github/prompts/ux-consistency-audit.prompt.md). The audit changes no source.
 
-> Status: in progress. The report is committed after every application.
+> Completed 22 December from audit checkpoint `9bfdd4c72c`. Desktop evidence and static browser review only;
+> proposed fixes are not implemented. First address misleading task states, lost work, obscured measurements
+> and unreadable consent. A passing journey can still show the wrong view.
 
 ## 1. Setup
 
@@ -13,9 +15,12 @@ builds against the layout model and the checklist of
   ("DOC: MNE Anonymize's manual names the inverse operator check_anonymize.py checks"), whose changes since touch MNE
   Anonymize (audited on `8885c1ae35`) and one macOS-only line of the Qt host, so the other screenshots stand.
 - macOS 27.2.1 (arm64, Apple Silicon, Retina 2560 × 1664), system language German.
-- Build: `build/developer-dynamic` of the worktree, Release, `CCACHE_DISABLE=1`, both backends (`BUILD_VIZ_SDL=ON`,
-  Qt 6 dynamic, SDL 3 of Homebrew) as the `developer-dynamic` preset, `nice -n 15`, `-j3`.
-- Every application ran with `MNE_CPP_SETTINGS_DIR=<fresh folder>`, `MNE_CPP_UPDATE_CHECK=0`, `MNE_CPP_OPEN_URLS=0`
+- Existing build: `build/developer-dynamic` of the worktree, Release, `CCACHE_DISABLE=1`, both backends
+  (`BUILD_VIZ_SDL=ON`, Qt 6 dynamic, SDL 3 of Homebrew) as the `developer-dynamic` preset. No new build.
+  On resumption only Anonymize was run, Qt offscreen with `nice -n 20` and the four thread limits set to 2.
+  The Qt log notes missing QRhi and a font fallback; these are software screenshots, not native GPU/font tests.
+  The SDL menu strips use the pre-refresh captures, including Anonymize; its task plates are from the newer binary.
+- The audit captures used `MNE_CPP_SETTINGS_DIR=<fresh folder>`, `MNE_CPP_UPDATE_CHECK=0`, `MNE_CPP_OPEN_URLS=0`
   and a scratch `HOME`, on a private copy of the MNE sample data (nothing was written into `resources/data` or
   `~/mne_data`).
 - Screenshots: `ui.screenshot` over `--control` (drawn offscreen through `mne_viz`) at 1000 × 700 ("narrow") and
@@ -26,12 +31,75 @@ builds against the layout model and the checklist of
   - The native macOS menu bar was read with the accessibility API (System Events) from a real window.
 - The control channel gave the menus (`ui.menus`), the commands of the window (`ui.commands`), the registry
   (`control.registry`), the tools (`ui.tool.list`), the dock (`ui.dock.list`) and the window state (`ui.inspect`).
+- Retained desktop captures and JSON: `build/uxaudit/shots2/<app>/{qt,sdl}/`, driver `build/uxaudit/audit.py`
+  (local, not required to read this report). The Anonymize plates supersede its original images. The narrow/wide
+  headings give capture dimensions, not the reduced sizes in this report. Additional plates use the 21 December
+  replay artifacts (session `cffcc908`, `files/scenarios`) and cached manual PNGs from `doc/website/static/img/manual/auto`.
+  Their exact build hashes are unverified; the older layout and newer channel badge must not be read as one build.
+  No browser, file manager or dialog was opened on resumption. Dialog evidence below is from earlier captures.
+- All embedded figures were visually reviewed. Image review can check visible anatomy and labels, not numerical
+  parity, real hardware or clinical placement. No new scientific oracle comparison or test suite was run.
 
 ## 2. Side-by-side comparison
 
-Legend: ✓ follows the reference, ✗ does not (the finding in brackets), ~ partly, n/a does not apply, ? not yet audited.
+Columns are in screenshot order. **✓** observed for the stated check, **✗** gap, **~** partial, **n/a** not
+applicable, **?** unverified. Numbers refer to UX findings; **s** means source evidence only. A menu tick means
+advertised, not that a hardware keystroke worked. The application plates in §§2.1–2.7 are the visual evidence.
 
-(The matrix is completed once every application is audited.)
+![1000 px SDL menu and top bars: Browse, Analyze, Inspect, Scan, Anonymize, Digitize, Launcher](ux-consistency/desktop-menus.png)
+
+| Layout and visual checks | Browse | Analyze | Inspect | Scan | Anonymize | Digitize | Launcher |
+|---|---|---|---|---|---|---|---|
+| Left tool palette where needed | ✓ | ✓ | ✓ | ✓ | n/a | n/a | n/a |
+| Help at foot | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗53 |
+| Tool options/readouts above tiles | ✓ | ~32 | ~32 | ✓ | n/a | n/a | n/a |
+| One right dock, stacked tabs | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ~ single panel |
+| Arrange grid/tabs | ✓ | ✓ | ~ menu | ✓ | ✓ | ✓ | n/a |
+| Drag, resize, drop compass, restart persistence | ? | ? | ? | ? | ? | ? | ? |
+| Workflow steps present and readable narrow | ~10 | ~10 | n/a | ~10 | ✓ | ~48 | n/a |
+| Task visible, correct object/state | ~20 | ✗24 | ~36 | ✗41 | ✗44 | ✗47 | ✗51 |
+| File/device/task status at foot | ~12 | ✓ | ✓ | ✓ | ~44 | ✓ | ~51 |
+| Agent state in status, clear scope | ~3 | ~3 | ~3 | ✗43 | ? | ~ badge | ✗52 |
+| Shared icon style, accent, light/dark surfaces | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Narrow labels, spacing, no collisions | ✗10 | ✗23 | ✗36 | ✗40 | ✗45 | ✗48 | ✗50 |
+| Clear of floating notices in plates | ✓ | ✓ | ✗34 | ✗40 | ✓ | ✓ | ✓ |
+| Axes, units, legends and numeric formatting | ✗6–8 | ✗25–26 | ~38 | ~40 | ~45 | ✗48 | n/a |
+| Meaning independent of colour | ? | ~26 | ? | ✗43 | ✓ text + ticks | ✗49 | ✓ text + icons |
+| Actionable disabled/error feedback | ~9 | ~27 | ✗35 | ~46 | ~46 | ~46 | ~51 |
+| Same menu/palette/panel/manual wording | ✗17 | ✗17 | ✗35 | ✗42 | ✗19 | ~4 | ✗53 |
+
+| Platform and input checks | Browse | Analyze | Inspect | Scan | Anonymize | Digitize | Launcher |
+|---|---|---|---|---|---|---|---|
+| macOS native menu conventions | ✗1 | ✗1 | ? | ? | ? | ? | ? |
+| Drawn File/Edit/View/Window/Help | ✓ | ~23 | ✓ | ✗42 | ✓ | ✓ | ✓ |
+| Alt/F10 entry in SDL | ✓s | ✓s | ✓s | ✓s | ✓s | ✓s | ✓s |
+| Open primary document (Ctrl+O) | ✗4 | ✓ | ✓ | ✓ | ✓ | ✗4 | n/a |
+| Session/project Save / Save As | ✓ / ✗ | ✓ / ✗ | ✗37 / ✗ | ✓ / ✓ | ✓ / ✗ | ✓ / ✗ | ✓ / ✗ |
+| Close window / Quit (Ctrl+W / Q) | ✗ / ✓ | ✗ / ✓ | ✗ / ✓ | ✓ / ✗42 | ✗ / ✓ | ✗ / ✓ | ✗ / ✓ |
+| Undo / Redo | ✓ | ✓ | ✓ | ✗42 | ✓ | ✓ | ~ disabled |
+| Edit: Cut, Copy, Paste, Select All in menu tree | ✗1 | ✗1 | ✗ | ✗42 | ✗ | ✗ | ✗ |
+| Find (Ctrl+F) | ✗ | ✗ | ~35 | ✗ | ✗ | ✗ | ✗ |
+| Zoom in/out/fit menu and focused view | ~9 | ~ menu | ~ menu | ✗42 | ✗46 | ✗46 | n/a |
+| Full screen / Settings shortcuts in tree | ✗59 | ✗59 | ✗59 | ✗59 | ✗59 | ✗59 | ✗59 |
+| Help F1 / palette Ctrl+K | ✓ | ✓ | ✓ | ✓ / ✗42 | ✓ | ✓ | ✓ |
+| Recent entries surface / file drop | ~19 / ✓s | ✓ / ✓s | ✓ / ✓ | ✓ / ? | ~19 / ✓s | ✓ / ✓s | n/a |
+| Protect unsaved changes on replacement | ~58 | ✗58s | ? | ? | ✗58s | ✗58s | ? |
+| Close/quit with pending work | ~5 | ✗30 | ? | ~ warning (s) | ? | ? | ? |
+
+`ui.menus` is the portable tree, before native host additions (UX-001); Ctrl here denotes the portable modifier.
+`WorkbenchRoot` handles menu entry and the SDL host translates Alt release. `WorkbenchShell` handles Escape, Tab,
+Return and Space; the Browse dialog captures show a focus ring on **Cancel**, not proof that Return discards work.
+No end-to-end Tab order, focus return, actual Alt/shortcut delivery, native search, screen reader, target-size,
+scrolling or desktop WCAG AA pass is claimed **for any app**. Nor do welcome lists prove recent-file persistence.
+
+| Browser checks (static only) | Browse | Analyze | Anonymize | Inspect / Scan / Digitize / Launcher |
+|---|---|---|---|---|
+| Index, shell, manifest and module present | ✓ | ✓ | ✓ | n/a |
+| Theme preference, load and isolation messages | ✓s | ✓s | ✓s | n/a |
+| Canvas focus cue and live status semantics | ✗54 | ✗54 | ✗54 | n/a |
+| Error contrast light / dark | ✗55 / ✓ | ✗55 / ✓ | ✗55 / ✓ | n/a |
+| File import/export plumbing / failure feedback | ✓s / ✗56 | ✓s / ✗56 | ✓s / ✗56 | n/a |
+| Rendered layout and all interaction checks | ? | ? | ? | n/a |
 
 ### 2.1 MNE Browse
 
@@ -39,7 +107,8 @@ Legend: ✓ follows the reference, ✗ does not (the finding in brackets), ~ par
 |---|---|---|
 | Sample data, wide | ![](ux-consistency/browse-sample-wide-light.png) | |
 | Average step (task), wide | | ![](ux-consistency/browse-task-wide-dark.png) |
-| No data and sample data, narrow | ![](ux-consistency/browse-empty-narrow-light.png) | ![](ux-consistency/browse-sample-narrow-light.png) |
+| No data, narrow | ![Browse welcome](ux-consistency/browse-empty-narrow-light.png) | |
+| Sample data, narrow | ![Browse traces](ux-consistency/browse-sample-narrow-light.png) | |
 
 - Layout model: tools on the rail (Navigate, Zoom, Select span, Measure, Annotate, Event, with flyouts for Mark bad and
   Probe), Help at the foot, the context bar under the top bar, the step panel and the inspector stacked in the dock,
@@ -218,9 +287,17 @@ scientific displays remain **unverified** for all three.
 
 ## 3. Findings
 
+**59 findings: 12 High, 32 Medium, 15 Low.** Read the High group first: consent and work preservation
+(003, 058, 056), live visibility (040, 041), incorrect state or identity (024, 044, 047, 051, 052), then access to
+controls (001, 050). Medium covers broken conventions, Low polish. IDs stay in discovery order for handoff.
+Application-level evidence for grouped details is in §2: Browse 001–022, Analyze 023–032, Inspect 033–038,
+manuals 039, Scan 040–043, Anonymize 044–046, Digitize 047–049, Launcher 050–053, browser 054–057. A shared
+finding identifies a common repair site, not a claim that every app reproduced the example.
+
 | ID | Severity | Applications | Finding |
 |---|---|---|---|
-| UX-001 | High | all (Qt window on macOS) | The native macOS menus of the default Qt window miss About and Check for Updates in the application menu, Cut/Copy/Paste/Select All in Edit, Minimize/Zoom/Bring All to Front in Window, and use F1 instead of ⌘? for Help; the SDL window has all of them and the manual documents them. |
+| UX-001 | High | Browse, Analyze (Qt macOS observed) | Application menu roles vary; standard Edit and Window actions are missing and Help uses F1 rather than ⌘?. |
+| UX-002 | Medium | Desktop identity and help | Version, channel, project links and update access are not consistently discoverable from the application name or About. |
 | UX-003 | High | Browse (shared dialog) | The agent consent dialog cuts its message off mid-sentence and its *Always allow agents to act in MNE B…* button runs under *Cancel*: a person cannot read what they grant. |
 | UX-004 | Medium | Browse, Digitize, Launcher vs. the others | `Ctrl+O`/`⌘O` opens a *session* in MNE Browse; the raw file is on `⇧⌘O`. The manual says `Ctrl+O` opens what the application works on, as in MNE Analyze and MNE Inspect. |
 | UX-005 | Medium | Browse (shared dialog) | The unsaved-work dialog says *Save…*, *Cancel*, *Quit without saving*, with the destructive button red at the default (right) place; the platforms expect *Save*, *Don't Save*, *Cancel*, with Save as the default. |
@@ -251,7 +328,7 @@ scientific displays remain **unverified** for all three.
 | UX-030 | Medium | Analyze | After the sample data was opened and label time courses computed, the session is not marked changed and Quit closes without asking. |
 | UX-031 | Low | all (shared View menu) | View › Tools and View › Panels sort their entries alphabetically instead of in the order of the rail and the dock, so the `⌘n` of the panels read 3, 2, 4, 1. |
 | UX-032 | Low | Analyze, Inspect | The context bar's right side shows a sentence of mouse instructions for two views instead of the options and readouts of the active tool. |
-| UX-033 | Medium | Inspect vs. Browse, Analyze (shared top bar) | The top bar of MNE Inspect has a wide *Search commands* field and a *Time 0 ms* pill; MNE Browse and MNE Analyze have a search button with a ⌘K keycap and no time pill. |
+| UX-033 | Medium | Shared top bar | Search alternates between field and button. At 1000 px the compact keycap shows only ⌘, unlike Inspect's full ⌘K hint. |
 | UX-034 | Medium | Inspect (shared toasts) | An information toast covers the evoked plot and the scroll bar of the raw traces, stays for minutes and cuts its path without a tooltip. |
 | UX-035 | Medium | Inspect | The panel *Filters* holds an empty *Library* box with a lone *Open library…* button; panel, tile and menu name one thing three ways; *Filter Library…* is disabled without a reason. |
 | UX-036 | Medium | Inspect (shared tiles) | The narrow window keeps four tile columns: MRI thumbnails, a 110-pixel evoked tile ("Ev…"), the file tree cut to "Le…", "Ri…". |
@@ -276,6 +353,8 @@ scientific displays remain **unverified** for all three.
 | UX-055 | Medium | All three web pages | Light loading errors have 3.65:1 contrast, below AA for 14 px text. |
 | UX-056 | High | All three web pages | A failed file read or save-handle write can be reported only in the console, not as an actionable result. |
 | UX-057 | Low | Browser manuals | Anonymize's manual still speaks of a future build; the build guide implies every page needs a preload. |
+| UX-058 | High | Shared session applications | Open Session can replace dirty state and clear Undo without the close guard in the shared command path (static). |
+| UX-059 | Medium | Desktop menus | Save As, Close, Find, full screen and Settings lack consistent discoverable menu shortcuts. |
 
 ### UX-001 · The macOS menus of the Qt window
 
@@ -302,6 +381,15 @@ about, update check, settings, quit, the standard edit actions and the window me
 `qt::WorkbenchWindow::setMenus` map them to `QAction::AboutRole`, `ApplicationSpecificRole`, `PreferencesRole`,
 `QuitRole` and the standard actions, as `detail::mac_menu_bar` of the SDL host does already; mark the Window menu as
 the windows menu (`QMenuBar` on macOS) and give Help `⌘?` on macOS.
+
+### UX-002 · Version and help in one place
+
+Compare the [older About panels](ux-consistency/about-panels-browse-analyze.png), the status-only version in
+§2.4 and the newer [Launcher catalog](ux-consistency/launcher-catalog.png). The latter already names the version
+and channel beside the product. Use that shared identity control everywhere, including Scan's separate window:
+open a keyboard-accessible popover with copyable build/version, manual, project and issue links and a clearly
+scoped update action where supported. Keep Help › About as another route. Recheck each target before changing
+it; the presence of a badge in later artifacts does not verify the popover or link destinations.
 
 ### UX-003 · The agent consent dialog
 
@@ -404,8 +492,9 @@ object's card under it then needs no chip with its kind.
 
 ![MNE Inspect at 1000 × 700 with the drawn menu bar: four columns, the MRI as thumbnails, the evoked tile 110 pixels wide](ux-consistency/inspect-sdl-sample-narrow-light.png)
 
-- UX-033: one top bar in the frame: the search button with its keycap at the same place in every application; an
-  application's live readout (the time of MNE Inspect) goes to the context bar or the status bar.
+- UX-033: the [menu strips](ux-consistency/desktop-menus.png) show a width-dependent treatment, not an Inspect-only
+  control. Anchor search consistently, keep the full chord or move it intact to the tooltip in compact mode and
+  put live time in the context or status bar.
 - UX-034: information toasts close by themselves after a few seconds, never cover a tile's plot area (they stack
   above the status bar at the dock's edge), and long paths get a tooltip or are shortened in the middle.
 - UX-035: the panel is called *Library* and, while no library is open, shows an empty state with a hint and the
@@ -541,6 +630,19 @@ Evidence for these findings is the generated markup and sources in §2.8, **not*
 - **057:** Align [Anonymize](../../website/docs/manual/anonymize.mdx) with Online, document the browser output
   location and label `.data` conditional in the [build guide](../../website/docs/development/wasm-buildguide.mdx).
   Local artifacts establish build scope, not availability of the published stable/nightly URLs.
+
+### UX-058 and UX-059 · Shared menu and session paths
+
+- **058:** [Close](../../../src/libs/mne/viz/app/application_frame.cpp) consults unsaved rows and dirty state
+  (see UX-005). [Open Session](../../../src/libs/mne/viz/app/application.cpp) reads, applies, resets dirty and
+  clears history; the shared `app.open` handler has no equivalent decision. Browse protects its own raw-open path;
+  that is not the same command. Digitize points and Anonymize option edits mark sessions dirty. Guard replacement
+  before applying it, including recents and drops that replace work. Cancel, failed save and failed open must retain
+  the old session and Undo. This is a code-path finding, not an induced loss or a claim about every caller.
+- **059:** See the menu matrix and §2.1–2.4 menu evidence. Add platform shortcut roles where actions apply; do not
+  equate Save Raw Data with Save Session As, Close with Quit, or a filter with universal Find. Use native full screen
+  where available and display its chord. Expose Settings from the application menu on macOS and the corresponding
+  desktop menu elsewhere. Compare generated menus with the registry and manual, then exercise actual keys.
 
 ## 4. Proposed fix packages
 
