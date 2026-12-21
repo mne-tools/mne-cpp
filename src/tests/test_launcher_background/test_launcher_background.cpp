@@ -468,10 +468,16 @@ void TestLauncherBackground::offersItsMenuAndRunsOneAtATime()
     // Turned off while it runs: the next step ends it
     LauncherBackgroundService second(options);
     MNE_VERIFY(second.start().has_value());
+    // Another one of the same records does not start beside it, though the state file names this process (LA-004)
+    LauncherBackgroundService beside(options);
+    MNE_COMPARE(beside.start().error().code, std::string("running"));
+    MNE_VERIFY(LauncherBackgroundLock::held(LauncherBackgroundLock::file_of(environment.launcher.user_layout)));
     MNE_VERIFY(write_setting(environment.settings(), "launcher", "background", false).has_value());
     MNE_COMPARE(second.step().count(), std::int64_t{0});
     MNE_VERIFY(second.quit_requested());
     MNE_COMPARE(second.step().count(), std::int64_t{0});
+    second.stop();
+    MNE_VERIFY(!LauncherBackgroundLock::held(LauncherBackgroundLock::file_of(environment.launcher.user_layout)));
     // SIGTERM (the flag of the program) ends the loop too
     MNE_VERIFY(write_setting(environment.settings(), "launcher", "background", true).has_value());
     LauncherBackgroundService third(options);
@@ -617,6 +623,15 @@ void TestLauncherBackground::sleepsWithoutCpuAndStopsCleanly()
             const std::int64_t pid = background.pid();
             const ProcessResult& ended = background.stop();
             MNE_FAIL(std::format("the background process (pid {}) did not take over within 30 s; state: {}; output: {}; errors: {}", pid, state, ended.std_out, ended.std_err));
+        }
+        // A second background process of the same root (a window that closed again, LA-004) ends at once
+        {
+            ProgramRun another(program, arguments, processOptions);
+            const ProcessResult& ended = another.wait();
+            MNE_VERIFY2(ended.started && !ended.timed_out && !ended.crashed && ended.exit_code == 0, ended.std_err.c_str());
+            MNE_VERIFY2(ended.std_err.find("runs already") != std::string::npos || ended.std_err.find("another background process") != std::string::npos,
+                        ended.std_err.c_str());
+            MNE_COMPARE(LauncherBackgroundState::read(stateFile).pid, background.pid());
         }
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
         while (!checked() && std::chrono::steady_clock::now() < until) {

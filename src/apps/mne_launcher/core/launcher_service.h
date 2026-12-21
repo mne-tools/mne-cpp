@@ -158,7 +158,8 @@ public:
 
     //=========================================================================================================
     /**
-     * Takes over: writes its process id into the state file, unless another background process runs.
+     * Takes over: holds the lock of the person's records (LauncherBackgroundLock) and writes its process id into the
+     * state file, unless another background process runs; once started, nothing more.
      *
      * @return Nothing, or "running" (another one runs) or "off" (the person or the policy turned it off).
      *
@@ -254,6 +255,7 @@ private:
     std::shared_ptr<LauncherBackgroundControl> m_control;
     std::unique_ptr<CommandRegistry> m_registry;
     std::unique_ptr<ControlServer> m_server;
+    std::unique_ptr<LauncherBackgroundLock> m_lock; /**< One background process per person's records. */
     ApplicationInstance m_instance;
     mutable std::mutex m_stateMutex; /**< m_state. */
     LauncherBackgroundState m_state;

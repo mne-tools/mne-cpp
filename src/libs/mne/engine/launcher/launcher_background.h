@@ -210,6 +210,47 @@ struct ENGINESHARED_EXPORT LauncherBackgroundState
 
 //=============================================================================================================
 /**
+ * @brief The lock of the background process, \<state\>/background.lock, held for as long as the process lives: one
+ *        background process per person and folder of records, however it was started (at login, by a window that
+ *        closed, by hand). The operating system releases it when the process ends, also after a crash.
+ *
+ * @since 3.0.0
+ */
+class ENGINESHARED_EXPORT LauncherBackgroundLock
+{
+public:
+    /** @param[in] layout The person's folders. @return \<state\>/background.lock. @since 3.0.0 */
+    [[nodiscard]] static std::filesystem::path file_of(const InstallLayout& layout);
+
+    //=========================================================================================================
+    /**
+     * Takes the lock unless another process holds it; the lock is not inherited by the programs this one starts.
+     *
+     * @param[in] file   The lock file (file_of()); its folder is made.
+     *
+     * @return The lock, held until it is destroyed; nullptr if another process holds it or the file cannot be made.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::unique_ptr<LauncherBackgroundLock> acquire(const std::filesystem::path& file);
+
+    /** @param[in] file The lock file. @return Whether a process holds it now. @since 3.0.0 */
+    [[nodiscard]] static bool held(const std::filesystem::path& file);
+
+    ~LauncherBackgroundLock();
+    LauncherBackgroundLock(const LauncherBackgroundLock&) = delete;
+    LauncherBackgroundLock& operator=(const LauncherBackgroundLock&) = delete;
+    LauncherBackgroundLock(LauncherBackgroundLock&&) = delete;
+    LauncherBackgroundLock& operator=(LauncherBackgroundLock&&) = delete;
+
+private:
+    explicit LauncherBackgroundLock(std::intptr_t handle) noexcept;
+
+    std::intptr_t m_handle; /**< The open lock file: a file descriptor, or a HANDLE on Windows. */
+};
+
+//=============================================================================================================
+/**
  * @brief What switching the background process on and off needs: its files, its program, its registration at
  *        login and how to start and stop it (replaced in tests).
  *

@@ -24,6 +24,10 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#else
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
 #endif
 
 //=============================================================================================================
@@ -425,6 +429,70 @@ bool LauncherBackgroundSettings::may_download(const NetworkState& network) const
 std::filesystem::path LauncherBackgroundState::file_of(const InstallLayout& layout)
 {
     return layout.state / "background.json";
+}
+
+//=============================================================================================================
+
+std::filesystem::path LauncherBackgroundLock::file_of(const InstallLayout& layout)
+{
+    return layout.state / "background.lock";
+}
+
+//=============================================================================================================
+
+std::unique_ptr<LauncherBackgroundLock> LauncherBackgroundLock::acquire(const std::filesystem::path& file)
+{
+    std::error_code ec;
+    std::filesystem::create_directories(file.parent_path(), ec);
+#if defined(_WIN32)
+    // Opened without sharing: a second opener gets ERROR_SHARING_VIOLATION; the handle is not inherited
+    HANDLE handle = CreateFileW(file.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+        return nullptr;
+    }
+    return std::unique_ptr<LauncherBackgroundLock>(new LauncherBackgroundLock(reinterpret_cast<std::intptr_t>(handle))); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): a HANDLE kept as an integer
+#elif defined(__EMSCRIPTEN__)
+    return std::unique_ptr<LauncherBackgroundLock>(new LauncherBackgroundLock(-1));
+#else
+    const int fd = ::open(file.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600); // NOLINT(cppcoreguidelines-pro-type-vararg): POSIX
+    if (fd < 0) {
+        return nullptr;
+    }
+    if (::flock(fd, LOCK_EX | LOCK_NB) != 0) {
+        ::close(fd);
+        return nullptr;
+    }
+    return std::unique_ptr<LauncherBackgroundLock>(new LauncherBackgroundLock(fd));
+#endif
+}
+
+//=============================================================================================================
+
+bool LauncherBackgroundLock::held(const std::filesystem::path& file)
+{
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec)) {
+        return false;
+    }
+    return acquire(file) == nullptr;
+}
+
+//=============================================================================================================
+
+LauncherBackgroundLock::LauncherBackgroundLock(std::intptr_t handle) noexcept
+: m_handle(handle)
+{
+}
+
+//=============================================================================================================
+
+LauncherBackgroundLock::~LauncherBackgroundLock()
+{
+#if defined(_WIN32)
+    CloseHandle(reinterpret_cast<HANDLE>(m_handle)); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast, performance-no-int-to-ptr): the HANDLE kept as an integer
+#elif !defined(__EMSCRIPTEN__)
+    ::close(static_cast<int>(m_handle));
+#endif
 }
 
 //=============================================================================================================

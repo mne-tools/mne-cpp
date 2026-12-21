@@ -165,6 +165,9 @@ LauncherBackgroundService::Clock::time_point LauncherBackgroundService::now() co
 
 LauncherExpected<void> LauncherBackgroundService::start()
 {
+    if (m_started) {
+        return {};
+    }
     if (!LauncherBackgroundSettings::read(m_control->settings_file, m_control->policy_files).enabled) {
         return refuse("off", "the background process of MNE-CPP is turned off (mne_launcher background on turns it on)");
     }
@@ -172,6 +175,11 @@ LauncherExpected<void> LauncherBackgroundService::start()
     m_state = LauncherBackgroundState::read(m_control->state_file);
     if (m_state.pid != current_process_id() && m_state.running()) {
         return refuse("running", std::format("the background process of MNE-CPP runs already (pid {})", m_state.pid));
+    }
+    // The state file names the last process only: two started at once both find none, the lock lets one through
+    m_lock = LauncherBackgroundLock::acquire(LauncherBackgroundLock::file_of(m_options.environment.launcher.user_layout));
+    if (!m_lock) {
+        return refuse("running", "another background process of MNE-CPP runs for these records");
     }
     m_state.pid = current_process_id();
     m_state.started = format_iso8601(std::chrono::time_point_cast<std::chrono::milliseconds>(Clock::now()));
@@ -219,6 +227,7 @@ void LauncherBackgroundService::stop()
     m_state.gateway = false;
     m_state.gateway_port = 0;
     std::ignore = m_state.write(m_control->state_file);
+    m_lock.reset();
     m_started = false;
 }
 

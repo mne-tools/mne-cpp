@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
@@ -228,6 +229,11 @@ viz::ApplicationDescription mne::launcher_application_description()
 int mne::run_launcher_background(LauncherBackgroundService::Options options, std::span<const viz::TrayBackend> trays, const std::atomic<bool>& interrupted)
 {
     LauncherBackgroundService service(std::move(options));
+    // A second background process ends before it shows an icon
+    if (auto started = service.start(); !started) {
+        std::fputs(std::format("mne_launcher_gui: {}\n", started.error().message).c_str(), stderr);
+        return started.error().code == "running" || started.error().code == "off" ? 0 : 1;
+    }
     std::unique_ptr<viz::TrayIcon> icon;
     LauncherMenuState first;
     first.version = service.menu_state().version;

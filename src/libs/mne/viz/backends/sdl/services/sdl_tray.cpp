@@ -257,9 +257,13 @@ public:
             if (left <= 0) {
                 break;
             }
-            // Sleeps in the platform's event loop until an event (a click on the menu wakes it) or the time is up
-            SDL_Event event;
-            if (SDL_WaitEventTimeout(&event, static_cast<Sint32>(std::min<std::int64_t>(left, std::numeric_limits<Sint32>::max()))) && event.type == SDL_EVENT_QUIT) {
+            if (has_windows()) {
+                // Sleeps in the platform's event loop until an event (a click on the menu wakes it) or the time is up
+                SDL_Event event;
+                if (SDL_WaitEventTimeout(&event, static_cast<Sint32>(std::min<std::int64_t>(left, std::numeric_limits<Sint32>::max()))) && event.type == SDL_EVENT_QUIT) {
+                    return std::string("quit");
+                }
+            } else if (wait_without_windows(std::chrono::milliseconds(left))) {
                 return std::string("quit");
             }
         }
@@ -272,6 +276,43 @@ public:
     }
 
 private:
+    static bool has_windows()
+    {
+        int count = 0;
+        SDL_Window** windows = SDL_GetWindows(&count);
+        SDL_free(windows);
+        return count > 0;
+    }
+
+    /**
+     * Waits up to @p timeout for a click on the menu without a window (the background process): SDL_WaitEventTimeout()
+     * then polls every millisecond, which costs a little CPU all the time. On macOS it sleeps in Cocoa's event queue
+     * until an event comes (a click opens the menu at once), elsewhere it looks ten times a second.
+     *
+     * @return Whether SDL was asked to quit.
+     */
+    static bool wait_without_windows(std::chrono::milliseconds timeout)
+    {
+#if defined(__APPLE__)
+        const id date = send<id>(reinterpret_cast<id>(objc_getClass("NSDate")), "dateWithTimeIntervalSinceNow:", static_cast<double>(timeout.count()) / 1000.0); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): a class is an object
+        const id mode = send<id>(reinterpret_cast<id>(objc_getClass("NSString")), "stringWithUTF8String:", "kCFRunLoopDefaultMode");                             // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): NSDefaultRunLoopMode
+        const id application = shared_application();
+        if (const id event = send<id>(application, "nextEventMatchingMask:untilDate:inMode:dequeue:", std::numeric_limits<unsigned long>::max(), date, mode, true); event != nullptr) {
+            send<void>(application, "sendEvent:", event);
+        }
+#else
+        SDL_Delay(static_cast<Uint32>(std::clamp<std::int64_t>(timeout.count(), 0, 100)));
+#endif
+        SDL_PumpEvents();
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_EVENT_QUIT) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     void mark_templates() const
     {
 #if defined(__APPLE__)
