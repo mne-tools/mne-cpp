@@ -242,19 +242,30 @@ std::map<std::string, double> limits_of(const JSONObject& params, const std::str
     return limits;
 }
 
-/** @return The rejection parameters of a command, in display units. */
-std::vector<Property> limit_properties(const std::string& prefix, const std::string& what, const std::map<std::string, double>& defaults)
+/** Sets the limits of @p limits given in @p params (prefix + type, display units); 0 turns a limit off, the others stay. */
+void merge_limits(std::map<std::string, double>& limits, const JSONObject& params, const std::string& prefix)
+{
+    for (const char* type : {"grad", "mag", "eeg", "eog", "ecg"}) {
+        if (!params.contains(prefix + type)) {
+            continue;
+        }
+        if (const std::optional<double> value = optional_number(params, prefix + type); value && *value > 0.0) {
+            limits[type] = *value * browse_display_unit(type);
+        } else {
+            limits.erase(type);
+        }
+    }
+}
+
+/** @return The rejection parameters of a command, in display units; with @p fallbacks each defaults to 0 (none). */
+std::vector<Property> limit_properties(const std::string& prefix, const std::string& what, bool fallbacks = true)
 {
     std::vector<Property> properties;
     const std::map<std::string, std::pair<std::string, std::string>> units{
         {"grad", {"fT/cm", "gradiometers"}}, {"mag", {"fT", "magnetometers"}}, {"eeg", {"uV", "EEG"}}, {"eog", {"uV", "EOG"}}, {"ecg", {"mV", "ECG"}}};
     for (const char* type : {"grad", "mag", "eeg", "eog", "ecg"}) {
         const auto& [unit, name] = units.at(type);
-        std::optional<double> fallback;
-        if (const auto found = defaults.find(type); found != defaults.end()) {
-            fallback = found->second / browse_display_unit(type);
-        }
-        properties.emplace_back(prefix + type, number(std::format("{} {}", what, name), std::format("Peak-to-peak {} of the {} channels in {}; 0 for none.", what, name, unit), unit, 0.0, {}, fallback.value_or(0.0)));
+        properties.emplace_back(prefix + type, number(std::format("{} {}", what, name), std::format("Peak-to-peak {} the {} channels in {}; 0 for none.", what, name, unit), unit, 0.0, {}, fallbacks ? std::optional<double>(0.0) : std::nullopt));
     }
     return properties;
 }
@@ -298,6 +309,79 @@ JSONObject parameters_json(const EpochParameters& parameters)
     json.insert("baseline_min", parameters.baseline_min ? JSONValue(*parameters.baseline_min) : JSONValue(nullptr));
     json.insert("baseline_max", parameters.baseline_max ? JSONValue(*parameters.baseline_max) : JSONValue(nullptr));
     return json;
+}
+
+/** @return Every event id of the session with its name and number of events. */
+JSONArray event_ids_json(const BrowseSession& session)
+{
+    std::map<int, int> counts;
+    for (Eigen::Index i = 0; i < session.events().rows(); ++i) {
+        ++counts[session.events()(i, 2)];
+    }
+    JSONArray ids;
+    for (const auto& [id, count] : counts) {
+        ids.append(JSONObject{{"id", id}, {"name", session.event_name(id)}, {"events", count}});
+    }
+    return ids;
+}
+
+/** @return The ids as JSON. */
+JSONArray ids_json(const std::vector<int>& ids)
+{
+    JSONArray list;
+    for (const int id : ids) {
+        list.append(id);
+    }
+    return list;
+}
+
+/** @return The conditions as JSON: name and event ids. */
+JSONArray conditions_json(const std::vector<BrowseCondition>& conditions)
+{
+    JSONArray list;
+    for (const BrowseCondition& condition : conditions) {
+        list.append(JSONObject{{"name", condition.name}, {"ids", ids_json(condition.event_ids)}});
+    }
+    return list;
+}
+
+/**
+ * @return The conditions of a parameter "conditions": objects with a name and an "id" or "ids" (averaged together);
+ *         a condition without a name gets that of its id (BrowseSession::event_name()) or the names of its ids joined
+ *         by "+".
+ */
+std::vector<BrowseCondition> conditions_of(const JSONValue& json, const BrowseSession& session)
+{
+    std::vector<BrowseCondition> conditions;
+    for (const JSONValue& item : json.to_array(JSONArray())) {
+        BrowseCondition condition;
+        condition.name = trimmed(item["name"].to_string());
+        if (item.to_object().contains("id") && item.to_object().contains("ids")) {
+            return {};
+        }
+        if (item.to_object().contains("id")) {
+            condition.event_ids.push_back(static_cast<int>(item["id"].to_integer()));
+        }
+        for (const JSONValue& id : item["ids"].to_array()) {
+            condition.event_ids.push_back(static_cast<int>(id.to_integer()));
+        }
+        if (condition.name.empty()) {
+            for (const int id : condition.event_ids) {
+                condition.name += (condition.name.empty() ? "" : "+") + session.event_name(id);
+            }
+        }
+        conditions.push_back(std::move(condition));
+    }
+    return conditions;
+}
+
+/** @return The schema of a list of conditions. */
+JSONObject conditions_schema(const std::string& description)
+{
+    return JSONObject{{"type", "array"},
+                      {"title", "Conditions"},
+                      {"description", description},
+                      {"items", JSONObject{{"type", "object"}, {"properties", JSONObject{{"name", JSONObject{{"type", "string"}, {"description", "The name; that of the event id if not given."}}}, {"id", JSONObject{{"type", "integer"}, {"description", "The event id."}}}, {"ids", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "integer"}}}, {"description", "Event ids averaged together, instead of one id."}}}}}, {"additionalProperties", false}}}};
 }
 
 /** @return The events of a matrix as JSON triples. */
@@ -1216,12 +1300,13 @@ void BrowseCommands::add_event_commands()
     add(CommandEntry{.id = "browse.events.list",
                      .label = "List Events",
                      .group = "Events",
-                     .description = "The events: index, absolute sample, time from the first sample, value before and id; optionally of one id only.",
+                     .description = "The events: index, absolute sample, time from the first sample, value before and id, optionally of one id only; "
+                                    "and every id with its name and number of events.",
                      .kind = CommandKind::Status,
                      .params = params_of({{"id", integer("Id", "Only events of this id; 0 for all.", 0.0, 0)},
                                           {"offset", integer("Offset", "First event listed.", 0.0, 0)},
                                           {"limit", integer("Limit", "Events listed at most.", 1.0, 1000)}}),
-                     .result = result_of("{count, events: [{index, sample, time, before, id}]}"),
+                     .result = result_of("{count, ids: [{id, name, events}], events: [{index, sample, time, before, id}]}"),
                      .enabled = open,
                      .effects = EffectObserve,
                      .examples = {JSONObject{{"id", 1}, {"limit", 10}}},
@@ -1245,7 +1330,7 @@ void BrowseCommands::add_event_commands()
                              }
                              ++matching;
                          }
-                         return JSONValue(JSONObject{{"count", static_cast<int>(matching)}, {"events", list}});
+                         return JSONValue(JSONObject{{"count", static_cast<int>(matching)}, {"ids", event_ids_json(m_session)}, {"events", list}});
                      }});
 
     add_undoable(CommandEntry{.id = "browse.events.add",
@@ -1642,7 +1727,7 @@ void BrowseCommands::add_projector_commands()
                                   {"n_mag", integer("Magnetometer vectors", "Vectors of the magnetometers.", 0.0, 2)},
                                   {"n_eeg", integer("EEG vectors", "Vectors of the EEG.", 0.0, 0)},
                                   {"on", boolean("On", "Turn the new projectors on.", false)}};
-    for (Property& property : limit_properties("reject_", "rejection of", {})) {
+    for (Property& property : limit_properties("reject_", "rejection of")) {
         compute.push_back(std::move(property));
     }
     add_undoable(CommandEntry{.id = "browse.proj.compute",
@@ -1760,118 +1845,180 @@ void BrowseCommands::add_average_commands()
     };
 
     const EpochParameters defaults;
-    std::vector<Property> parameters{{"tmin", number("Start", "Start of the epoch relative to the event.", "s", {}, {}, defaults.tmin)},
-                                     {"tmax", number("End", "End of the epoch relative to the event.", "s", {}, {}, defaults.tmax)},
-                                     {"baseline", boolean("Baseline", "Subtract the mean of the baseline.", true)},
-                                     {"baseline_min", number("Baseline start", "Start of the baseline; the start of the epoch if not given.", "s")},
-                                     {"baseline_max", number("Baseline end", "End of the baseline.", "s", {}, {}, 0.0)},
-                                     {"proj", boolean("Projectors", "Apply the projectors that are on.", true)}};
-    for (Property& property : limit_properties("reject_", "rejection of", defaults.reject)) {
+    std::vector<Property> parameters{
+        {"tmin", number("Start", std::format("Start of the epoch relative to the event; MNE's standard {:g} s.", defaults.tmin), "s")},
+        {"tmax", number("End", std::format("End of the epoch relative to the event; MNE's standard {:g} s.", defaults.tmax), "s")},
+        {"baseline", boolean("Baseline", "Subtract the mean of the baseline; MNE's standard.")},
+        {"baseline_min", JSONObject{{"type", JSONArray{"number", "null"}}, {"x-unit", "s"}, {"title", "Baseline start"}, {"description", "Start of the baseline; null for the start of the epoch (MNE's standard)."}}},
+        {"baseline_max", JSONObject{{"type", JSONArray{"number", "null"}}, {"x-unit", "s"}, {"title", "Baseline end"}, {"description", "End of the baseline; null for the end of the epoch; MNE's standard 0 s."}}},
+        {"proj", boolean("Projectors", "Apply the projectors that are on.")}};
+    for (Property& property : limit_properties("reject_", "rejection of", false)) {
         parameters.push_back(std::move(property));
     }
-    for (Property& property : limit_properties("flat_", "flatness of", {})) {
+    for (Property& property : limit_properties("flat_", "flatness of", false)) {
         parameters.push_back(std::move(property));
     }
-    add_undoable(CommandEntry{.id = "browse.average.parameters",
-                              .label = "Averaging Preferences",
-                              .group = "Averaging",
-                              .menu_path = "Adjust/Averaging Preferences\xE2\x80\xA6",
-                              .description = "The epochs of averaging and of the covariance of epochs, as mne.Epochs: the window, the baseline, the peak-to-peak "
-                                             "rejection (fT/cm, fT, uV) and flatness limits, and the projection. MNE's standard: -0.2 to 0.5 s, baseline to 0 s, "
-                                             "4000 fT/cm, 4000 fT, 150 uV EOG.",
-                              .kind = CommandKind::Command,
-                              .params = params_of(parameters),
-                              .enabled = open,
-                              .effects = EffectConfigure,
-                              .examples = {JSONObject{{"tmin", -0.2}, {"tmax", 0.5}, {"reject_grad", 4000.0}, {"reject_mag", 4000.0}, {"reject_eog", 150.0}}}},
-                 [this](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
-                     EpochParameters next = m_session.epoch_parameters();
-                     const EpochParameters before = next;
-                     next.tmin = params["tmin"].to_double(next.tmin);
-                     next.tmax = params["tmax"].to_double(next.tmax);
-                     if (next.tmax <= next.tmin) {
-                         return std::unexpected(invalid("the epoch must end after it starts", "Give tmax greater than tmin, in s around the event."));
-                     }
-                     next.baseline = params["baseline"].to_bool(next.baseline);
-                     next.baseline_min = optional_number(params, "baseline_min");
-                     next.baseline_max = params.contains("baseline_max") ? optional_number(params, "baseline_max") : next.baseline_max;
-                     next.proj = params["proj"].to_bool(next.proj);
-                     next.reject = limits_of(params, "reject_");
-                     next.flat = limits_of(params, "flat_");
-                     m_session.set_epoch_parameters(next);
-                     return viz::UndoableChange{.label = std::format("Epochs {:g} to {:g} s", next.tmin, next.tmax),
-                                                .undo = [this, before]() { m_session.set_epoch_parameters(before); },
-                                                .redo = [this, next]() { m_session.set_epoch_parameters(next); }};
-                 });
+    add(CommandEntry{.id = "browse.average.parameters",
+                     .label = "Averaging Preferences",
+                     .group = "Averaging",
+                     .menu_path = "Adjust/Averaging Preferences\xE2\x80\xA6",
+                     .description = "The epochs of averaging and of the covariance of epochs, as mne.Epochs: the window, the baseline, the peak-to-peak "
+                                    "rejection (fT/cm, fT, uV) and flatness limits, and the projection. Parameters not given keep their value; 0 turns a "
+                                    "limit off. Refused, changing nothing, where mne.Epochs refuses them: an epoch that ends before it starts, a baseline "
+                                    "outside the epoch, starting after it ends or without a sample. MNE's standard: -0.2 to 0.5 s, baseline to 0 s, "
+                                    "4000 fT/cm, 4000 fT, 150 uV EOG. Returns the parameters now.",
+                     .kind = CommandKind::Command,
+                     .params = params_of(parameters),
+                     .result = result_of("{tmin, tmax, baseline, baseline_min, baseline_max, reject, flat, proj}"),
+                     .enabled = open,
+                     .effects = EffectConfigure,
+                     .examples = {JSONObject{{"tmin", -0.2}, {"tmax", 0.5}, {"reject_grad", 4000.0}, {"reject_mag", 4000.0}, {"reject_eog", 150.0}},
+                                  JSONObject{{"baseline_min", JSONValue(nullptr)}, {"baseline_max", 0.0}, {"flat_eog", 30.0}}},
+                     .handler = [this](const JSONObject& params) -> CommandOutcome {
+                         const EpochParameters before = m_session.epoch_parameters();
+                         EpochParameters next = before;
+                         next.tmin = params["tmin"].to_double(next.tmin);
+                         next.tmax = params["tmax"].to_double(next.tmax);
+                         next.baseline = params["baseline"].to_bool(next.baseline);
+                         next.proj = params["proj"].to_bool(next.proj);
+                         if (params.contains("baseline_min")) {
+                             next.baseline_min = optional_number(params, "baseline_min");
+                         }
+                         if (params.contains("baseline_max")) {
+                             next.baseline_max = optional_number(params, "baseline_max");
+                         }
+                         merge_limits(next.reject, params, "reject_");
+                         merge_limits(next.flat, params, "flat_");
+                         if (Expected<void> set = m_session.set_epoch_parameters(next); !set) {
+                             return std::unexpected(failed(set.error(), "Keep tmin before tmax and the baseline within them, at least a sample long (baseline_min, "
+                                                                        "baseline_max; null for the start or the end of the epoch); browse.average.list shows the parameters now."));
+                         }
+                         const JSONObject now = parameters_json(m_session.epoch_parameters());
+                         if (now != parameters_json(before)) {
+                             remember("browse.average.parameters", std::format("Epochs {:g} to {:g} s", next.tmin, next.tmax), [this, before]() { std::ignore = m_session.set_epoch_parameters(before); }, [this, next]() { std::ignore = m_session.set_epoch_parameters(next); });
+                         }
+                         return JSONValue(now);
+                     }});
+
+    add(CommandEntry{.id = "browse.average.conditions",
+                     .label = "Conditions",
+                     .group = "Averaging",
+                     .description = "Chooses the conditions to average and whose epochs give the noise covariance of epochs: each a name and an event id, or "
+                                    "several ids averaged together (as epochs[['auditory/left', 'auditory/right']]); defaults: true takes them back to the "
+                                    "defaults (the four stimulus conditions of the MNE sample data, else every event id). An event id belongs to one "
+                                    "condition; ids without events are refused.",
+                     .kind = CommandKind::Command,
+                     .params = params_of({{"conditions", conditions_schema("The conditions, e.g. [{'name': 'auditory', 'ids': [1, 2]}, {'name': 'visual/left', 'id': 3}].")},
+                                          {"defaults", boolean("Defaults", "The default conditions instead.")}}),
+                     .result = result_of("{conditions: [{name, ids}], chosen, ids: [{id, name, events}]}"),
+                     .enabled = open,
+                     .effects = EffectConfigure,
+                     .examples = {JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory"}, {"ids", JSONArray{1, 2}}}, JSONObject{{"name", "visual"}, {"ids", JSONArray{3, 4}}}}}},
+                                  JSONObject{{"defaults", true}}},
+                     .handler = [this](const JSONObject& params) -> CommandOutcome {
+                         std::optional<std::vector<BrowseCondition>> chosen;
+                         if (params.contains("conditions")) {
+                             chosen = conditions_of(params["conditions"], m_session);
+                         } else if (!params["defaults"].to_bool(false)) {
+                             return std::unexpected(invalid("give the conditions or defaults: true", "E.g. {'conditions': [{'name': 'auditory', 'ids': [1, 2]}]}; browse.events.list lists the event ids."));
+                         }
+                         const std::optional<std::vector<BrowseCondition>> before = m_session.chosen_conditions();
+                         if (Expected<void> set = m_session.set_conditions(chosen); !set) {
+                             return std::unexpected(failed(set.error(), "Name each condition once and give it event ids of browse.events.list, each id in one condition."));
+                         }
+                         if (before != chosen) {
+                             remember("browse.average.conditions", "Conditions", [this, before]() { std::ignore = m_session.set_conditions(before); }, [this, chosen]() { std::ignore = m_session.set_conditions(chosen); });
+                         }
+                         return JSONValue(JSONObject{{"conditions", conditions_json(m_session.conditions())},
+                                                     {"chosen", m_session.chosen_conditions().has_value()},
+                                                     {"ids", event_ids_json(m_session)}});
+                     }});
 
     add(CommandEntry{.id = "browse.average",
                      .label = "Average",
                      .group = "Averaging",
                      .menu_path = "Process/Average\xE2\x80\xA6",
                      .default_shortcut = "Ctrl+Shift+A",
-                     .description = "Averages the epochs of each condition (an event id and its name) with the averaging preferences, as "
-                                    "mne.Epochs(...)[name].average(); every event id if no condition is given. The averages replace the previous ones.",
+                     .description = "Averages the epochs of each condition with the averaging preferences, as mne.Epochs(raw, events, event_id, ...)[name]"
+                                    ".average(): the conditions given (which become the conditions, browse.average.conditions), else those of "
+                                    "browse.average.conditions. An event id without events is refused, as mne.Epochs refuses it, and the averages stay; "
+                                    "otherwise the averages replace the previous ones.",
                      .kind = CommandKind::Command,
-                     .params = params_of({{"conditions",
-                                           list_of("Conditions", "Name and event id of each condition, e.g. [{'name': 'auditory/left', 'id': 1}].",
-                                                   JSONObject{{"type", "object"},
-                                                              {"properties", JSONObject{{"name", JSONObject{{"type", "string"}}}, {"id", JSONObject{{"type", "integer"}}}}},
-                                                              {"required", JSONArray{"id"}}})}}),
+                     .params = params_of({{"conditions", conditions_schema("Name and event id (or ids averaged together) of each condition, e.g. "
+                                                                           "[{'name': 'auditory/left', 'id': 1}]; the chosen conditions if not given.")}}),
                      .result = result_of("browse.average.list"),
                      .ui_hints = JSONObject{{"reveals", "averages"}},
                      .enabled = open,
                      .effects = EffectConfigure,
-                     .examples = {JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}, JSONObject{{"name", "auditory/right"}, {"id", 2}}}}}},
+                     .examples = {JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}, JSONObject{{"name", "auditory/right"}, {"id", 2}}}}},
+                                  JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory"}, {"ids", JSONArray{1, 2}}}}}}},
                      .handler = [this](const JSONObject& params) -> CommandOutcome {
-                         std::vector<std::pair<std::string, int>> conditions;
-                         for (const JSONValue& condition : params["conditions"].to_array(JSONArray())) {
-                             const int id = static_cast<int>(condition["id"].to_integer());
-                             const std::string name = condition["name"].to_std_string();
-                             conditions.emplace_back(name.empty() ? std::to_string(id) : name, id);
-                         }
-                         if (conditions.empty()) {
-                             std::set<int> ids;
-                             for (Eigen::Index i = 0; i < m_session.events().rows(); ++i) {
-                                 ids.insert(m_session.events()(i, 2));
-                             }
-                             for (const int id : ids) {
-                                 conditions.emplace_back(std::to_string(id), id);
-                             }
-                         }
+                         const bool given = params.contains("conditions");
+                         const std::vector<BrowseCondition> conditions = given ? conditions_of(params["conditions"], m_session) : m_session.conditions();
                          std::vector<BrowseAverage> before = m_session.averages();
+                         const std::optional<std::vector<BrowseCondition>> chosenBefore = m_session.chosen_conditions();
                          if (Expected<int> averaged = m_session.average(conditions); !averaged) {
-                             return std::unexpected(failed(averaged.error(), "Use event ids of browse.events.list; find the events with browse.events.find."));
+                             return std::unexpected(failed(averaged.error(), "Use event ids of browse.events.list (its 'ids'); find the events with browse.events.find; "
+                                                                             "browse.average.list shows the parameters."));
                          }
-                         remember("browse.average", std::format("Average {} conditions", conditions.size()), [this, before = std::move(before)]() { m_session.set_averages(before); }, [this, after = m_session.averages()]() { m_session.set_averages(after); });
+                         if (given) {
+                             std::ignore = m_session.set_conditions(conditions);
+                         }
+                         const std::optional<std::vector<BrowseCondition>> chosenAfter = m_session.chosen_conditions();
+                         remember(
+                             "browse.average", std::format("Average {} conditions", conditions.size()),
+                             [this, before = std::move(before), chosenBefore]() {
+                                 std::ignore = m_session.set_conditions(chosenBefore);
+                                 m_session.set_averages(before);
+                             },
+                             [this, after = m_session.averages(), chosenAfter]() {
+                                 std::ignore = m_session.set_conditions(chosenAfter);
+                                 m_session.set_averages(after);
+                             });
                          return m_application.run("browse.average.list");
                      }});
 
     add(CommandEntry{.id = "browse.average.list",
                      .label = "List Averages",
                      .group = "Averaging",
-                     .description = "The averages: name, event id, events, epochs averaged (nave), dropped epochs with their reasons, and the parameters.",
+                     .description = "The averages: name, event ids, events, epochs averaged (nave), the dropped epochs with the reason of each as "
+                                    "epochs.drop_log (the channels beyond a reject or below a flat limit, a 'BAD' annotation, NO_DATA, TOO_SHORT) and "
+                                    "how often each reason occurs; the parameters and the conditions.",
                      .kind = CommandKind::Status,
-                     .result = result_of("{parameters, averages: [{name, id, events, nave, dropped, reasons}]}"),
+                     .result = result_of("{parameters, conditions: [{name, ids}], averages: [{name, ids, events, nave, dropped, reasons, drop_log: [{sample, time, reasons, channel_types}]}]}"),
                      .enabled = open,
                      .effects = EffectObserve,
                      .handler = [this](const JSONObject&) -> CommandOutcome {
                          JSONArray list;
                          for (const BrowseAverage& average : m_session.averages()) {
                              JSONObject reasons;
-                             for (const auto& [sample, reason] : average.dropped) {
-                                 const std::string kind = reason == "NO_DATA" || reason.starts_with("BAD") || reason.starts_with("bad") ? reason : "rejected";
-                                 reasons[kind] = JSONValue(reasons[kind].to_integer() + 1);
+                             JSONArray log;
+                             for (const auto& [sample, entry] : average.dropped) {
+                                 JSONArray why;
+                                 JSONObject channelTypes;
+                                 for (const std::string& reason : entry) {
+                                     reasons[reason] = JSONValue(reasons[reason].to_integer() + 1);
+                                     why.append(reason);
+                                     const int index = m_session.info().channelIndex(reason);
+                                     if (index >= 0) {
+                                         channelTypes.insert(reason, m_session.info().channel_type(index));
+                                     }
+                                 }
+                                 log.append(JSONObject{{"sample", sample}, {"time", (sample - m_session.first_sample()) / m_session.sfreq()}, {"reasons", why}, {"channel_types", channelTypes}});
                              }
                              list.append(JSONObject{{"name", average.name},
-                                                    {"id", average.event_id},
+                                                    {"ids", ids_json(average.event_ids)},
                                                     {"events", average.events},
                                                     {"nave", average.evoked.nave},
                                                     {"dropped", static_cast<int>(average.dropped.size())},
                                                     {"reasons", reasons},
+                                                    {"drop_log", log},
                                                     {"channels", static_cast<int>(average.evoked.data.rows())},
                                                     {"samples", static_cast<int>(average.evoked.data.cols())}});
                          }
-                         return JSONValue(JSONObject{{"parameters", parameters_json(m_session.epoch_parameters())}, {"averages", list}});
+                         return JSONValue(JSONObject{{"parameters", parameters_json(m_session.epoch_parameters())},
+                                                     {"conditions", conditions_json(m_session.conditions())},
+                                                     {"averages", list}});
                      }});
 
     add(CommandEntry{.id = "browse.average.show",
@@ -1969,7 +2116,7 @@ void BrowseCommands::add_covariance_commands()
     std::vector<Property> raw{{"tmin", number("Start", "Start in seconds from the first sample.", "s", 0.0, {}, 0.0)},
                               {"tmax", number("End", "End in seconds; 0 for the end of the recording.", "s", 0.0, {}, 0.0)},
                               {"tstep", number("Segment length", "Length of the segments rejected as epochs.", "s", 0.01, {}, 0.2)}};
-    for (Property& property : limit_properties("reject_", "rejection of", {})) {
+    for (Property& property : limit_properties("reject_", "rejection of")) {
         raw.push_back(std::move(property));
     }
     add(CommandEntry{.id = "browse.covariance.raw",
@@ -2002,9 +2149,11 @@ void BrowseCommands::add_covariance_commands()
                      .group = "Covariance",
                      .menu_path = "Process/Compute Covariance of Epochs\xE2\x80\xA6",
                      .description = "Estimates the noise covariance of the epochs of event ids (averaging preferences, the projectors that are on) within "
-                                    "[tmin, tmax], as mne.compute_covariance(epochs, tmax=0, method='empirical'): the pre-stimulus noise.",
+                                    "[tmin, tmax], as mne.compute_covariance(epochs, tmax=0, method='empirical'): the pre-stimulus noise of the conditions "
+                                    "(browse.average.conditions; in the MNE sample data its four stimulus conditions, not the button presses) unless "
+                                    "event ids are given.",
                      .kind = CommandKind::Command,
-                     .params = params_of({{"event_ids", list_of("Event ids", "The event ids; all if none are given.", JSONObject{{"type", "integer"}})},
+                     .params = params_of({{"event_ids", list_of("Event ids", "The event ids; those of the conditions (browse.average.conditions) if none are given.", JSONObject{{"type", "integer"}})},
                                           {"tmin", number("Start", "Start of the window in the epoch; its start if not given.", "s")},
                                           {"tmax", number("End", "End of the window in the epoch.", "s", {}, {}, 0.0)}}),
                      .result = result_of("browse.covariance.info"),
@@ -2017,12 +2166,10 @@ void BrowseCommands::add_covariance_commands()
                          for (const JSONValue& id : params["event_ids"].to_array(JSONArray())) {
                              ids.push_back(static_cast<int>(id.to_integer()));
                          }
-                         if (ids.empty()) {
-                             std::set<int> all;
-                             for (Eigen::Index i = 0; i < m_session.events().rows(); ++i) {
-                                 all.insert(m_session.events()(i, 2));
+                         if (!params.contains("event_ids")) {
+                             for (const BrowseCondition& condition : m_session.conditions()) {
+                                 ids.insert(ids.end(), condition.event_ids.begin(), condition.event_ids.end());
                              }
-                             ids.assign(all.begin(), all.end());
                          }
                          std::optional<BrowseCovariance> before = m_session.covariance();
                          if (Expected<void> computed = m_session.compute_epochs_covariance(ids, optional_number(params, "tmin"), optional_number(params, "tmax")); !computed) {
@@ -2035,10 +2182,11 @@ void BrowseCommands::add_covariance_commands()
     add(CommandEntry{.id = "browse.covariance.info",
                      .label = "Covariance",
                      .group = "Covariance",
-                     .description = "The noise covariance: how it was computed, its channels, degrees of freedom, segments or epochs, and the noise level by "
+                     .description = "The noise covariance: how it was computed (source, method, the event ids of its epochs), its channels, degrees of freedom, "
+                                    "segments or epochs, and the noise level by "
                                     "channel type (the root of the mean diagonal, in fT/cm, fT, uV).",
                      .kind = CommandKind::Status,
-                     .result = result_of("{computed, source, channels, nfree, segments, projectors, noise}"),
+                     .result = result_of("{computed, source, channels, nfree, segments, event_ids, method, projectors, noise}"),
                      .enabled = open,
                      .effects = EffectObserve,
                      .handler = [this](const JSONObject&) -> CommandOutcome {
@@ -2071,6 +2219,8 @@ void BrowseCommands::add_covariance_commands()
                                                      {"channels", static_cast<int>(cov.names.size())},
                                                      {"nfree", cov.nfree},
                                                      {"segments", covariance->segments},
+                                                     {"event_ids", ids_json(covariance->event_ids)},
+                                                     {"method", cov.method.empty() ? std::string("empirical") : cov.method},
                                                      {"projectors", static_cast<int>(cov.projs.size())},
                                                      {"noise", noise}});
                      }});

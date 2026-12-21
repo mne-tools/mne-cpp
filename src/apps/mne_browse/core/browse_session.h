@@ -62,18 +62,33 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief An averaged condition of the session: its event id, how many events it had, the evoked response and why
+ * @brief A condition to average: its name and the event ids whose epochs are averaged together, as a key of the
+ * event_id of mne.Epochs, or several keys selected together (epochs[["auditory/left", "auditory/right"]]).
+ *
+ * @since 3.0.0
+ */
+struct BrowseCondition
+{
+    std::string name;           /**< E.g. "auditory/left"; the comment of its average. */
+    std::vector<int> event_ids; /**< The event ids, e.g. {1} or {1, 2} for both auditory conditions. */
+
+    friend bool operator==(const BrowseCondition&, const BrowseCondition&) = default;
+};
+
+//=============================================================================================================
+/**
+ * @brief An averaged condition of the session: its event ids, how many events it had, the evoked response and why
  * epochs were dropped.
  *
  * @since 3.0.0
  */
 struct BrowseAverage
 {
-    std::string name;                                 /**< The condition, e.g. "auditory/left"; the comment of the evoked response. */
-    int event_id = 0;                                 /**< The event id. */
-    int events = 0;                                   /**< The number of events of the id. */
-    std::vector<std::pair<int, std::string>> dropped; /**< The event sample and reason of each dropped epoch. */
-    Evoked evoked;                                    /**< The average; nave the number of good epochs. */
+    std::string name;                                              /**< The condition, e.g. "auditory/left"; the comment of the evoked response. */
+    std::vector<int> event_ids;                                    /**< The event ids averaged together; empty for averages read from a file. */
+    int events = 0;                                                /**< The number of events of the ids. */
+    std::vector<std::pair<int, std::vector<std::string>>> dropped; /**< The event sample and drop_log entry of each dropped epoch (EpochGroup::dropped). */
+    Evoked evoked;                                                 /**< The average; nave the number of good epochs. */
 };
 
 //=============================================================================================================
@@ -161,9 +176,10 @@ struct BrowseTraceInput
  */
 struct BrowseCovariance
 {
-    std::string source;    /**< "raw" (compute_raw_covariance) or "epochs" (compute_covariance). */
-    int segments = 0;      /**< The number of raw segments or epochs used. */
-    Covariance covariance; /**< The covariance. */
+    std::string source;         /**< "raw" (compute_raw_covariance) or "epochs" (compute_covariance). */
+    int segments = 0;           /**< The number of raw segments or epochs used. */
+    Covariance covariance;      /**< The covariance. */
+    std::vector<int> event_ids; /**< The event ids of the epochs; empty for "raw". */
 };
 
 //=============================================================================================================
@@ -228,7 +244,7 @@ public:
         Events,      /**< The events. */
         Annotations, /**< The annotations. */
         Projectors,  /**< The projectors or which are on. */
-        Averages,    /**< The averages or the epoch parameters. */
+        Averages,    /**< The averages, the conditions or the epoch parameters. */
         Covariance,  /**< The noise covariance. */
         View         /**< The view. */
     };
@@ -666,21 +682,94 @@ public:
     /** @return The epoch parameters of averaging and the epochs covariance. @since 3.0.0 */
     [[nodiscard]] const EpochParameters& epoch_parameters() const noexcept;
 
-    /** @param[in] parameters  The epoch parameters. @since 3.0.0 */
-    void set_epoch_parameters(const EpochParameters& parameters);
-
     //=========================================================================================================
     /**
-     * Averages the epochs of each condition (processed_data(), the projectors that are on) and replaces the
-     * averages.
+     * Sets the epoch parameters if mne.Epochs would take them on this recording (epoch_parameters_problem()).
      *
-     * @param[in] conditions    Name and event id of each condition.
+     * @param[in] parameters  The epoch parameters.
      *
-     * @return The number of averages, or InvalidArgument without a condition or an epoch window.
+     * @return Nothing, or InvalidArgument saying why they are refused; the parameters stay then.
      *
      * @since 3.0.0
      */
-    Expected<int> average(const std::vector<std::pair<std::string, int>>& conditions);
+    Expected<void> set_epoch_parameters(const EpochParameters& parameters);
+
+    //=========================================================================================================
+    /**
+     * @return Why mne.Epochs would refuse @p parameters on the samples of this recording (its sampling frequency;
+     *         without a recording on the times as given): an epoch that ends before it starts, a baseline that starts
+     *         after it ends, lies outside the epoch (by more than a sample, as mne.baseline's _check_baseline), holds
+     *         no sample, or is the single sample (None, 0) of an epoch starting at 0 s; empty if they are fine.
+     *
+     * @param[in] parameters  The epoch parameters.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::string epoch_parameters_problem(const EpochParameters& parameters) const;
+
+    //=========================================================================================================
+    /**
+     * @return The name of an event id: that of the condition of this id alone, else the name MNE-Python's tutorials
+     *         give it in the MNE sample data (1 "auditory/left", 2 "auditory/right", 3 "visual/left", 4
+     *         "visual/right", 5 "smiley", 32 "buttonpress"; recognised by its measurement date, also in a copy), else
+     *         "Event <id>".
+     *
+     * @param[in] id    The event id.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::string event_name(int id) const;
+
+    //=========================================================================================================
+    /**
+     * @return The conditions to average and whose epochs give the noise covariance: those chosen
+     *         (set_conditions()), else default_conditions().
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::vector<BrowseCondition> conditions() const;
+
+    //=========================================================================================================
+    /**
+     * @return The conditions without a choice: in the MNE sample data its four stimulus conditions (not 5, the
+     *         smiley, nor 32, the button press), else every event id by itself; each named by event_name().
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::vector<BrowseCondition> default_conditions() const;
+
+    /** @return The conditions chosen with set_conditions(); none for the defaults. @since 3.0.0 */
+    [[nodiscard]] const std::optional<std::vector<BrowseCondition>>& chosen_conditions() const noexcept;
+
+    //=========================================================================================================
+    /**
+     * Chooses the conditions, checked as average() checks them; the choice holds until another recording is opened.
+     *
+     * @param[in] conditions    The conditions; none for default_conditions().
+     *
+     * @return Nothing, or why they are refused (NotFound for an event id without events, InvalidArgument else); the
+     *         choice stays then.
+     *
+     * @since 3.0.0
+     */
+    Expected<void> set_conditions(std::optional<std::vector<BrowseCondition>> conditions);
+
+    //=========================================================================================================
+    /**
+     * Averages the epochs of each condition (processed_data(), the projectors that are on), as
+     * mne.Epochs(raw, events, event_id, ...)[name].average(), and replaces the averages.
+     *
+     * @param[in] conditions    The conditions: unique, non-empty names, each with event ids that have events and that
+     *                          no other condition has.
+     *
+     * @return The number of averages, or why there are none: NotFound for an event id without events (the message
+     *         lists the ids present) or a condition whose every epoch was dropped (with the reasons, as
+     *         mne.Epochs.average() refuses empty epochs), InvalidArgument without a condition, for an invalid condition
+     *         or epoch parameters; the averages stay then.
+     *
+     * @since 3.0.0
+     */
+    Expected<int> average(const std::vector<BrowseCondition>& conditions);
 
     /** @return The averages. @since 3.0.0 */
     [[nodiscard]] const std::vector<BrowseAverage>& averages() const noexcept;
@@ -705,11 +794,12 @@ public:
      * Computes the noise covariance of the epochs of the event ids (epoch_parameters(), processed data) within
      * [tmin, tmax], as mne.compute_covariance, and keeps it.
      *
-     * @param[in] event_ids     The event ids.
+     * @param[in] event_ids     The event ids, e.g. those of conditions(); each must have events.
      * @param[in] tmin          Start of the window in s; none for the start of the epoch.
      * @param[in] tmax          End of the window in s; none for the end.
      *
-     * @return Nothing, or why there is no covariance.
+     * @return Nothing, or why there is no covariance (NotFound for an event id without events, listing the ids
+     *         present).
      *
      * @since 3.0.0
      */
@@ -814,6 +904,7 @@ private:
     [[nodiscard]] bool is_unsaved(Change change) const;
     void load_selections();
     void load_layout();
+    [[nodiscard]] Expected<void> check_conditions(const std::vector<BrowseCondition>& conditions) const;
 
     std::filesystem::path m_file;
     std::unique_ptr<Raw> m_raw;
@@ -829,6 +920,7 @@ private:
     mutable std::optional<Eigen::MatrixXd> m_projector;
     mutable std::optional<std::pair<Eigen::MatrixXd, Eigen::MatrixXd>> m_projectorRemoval; // I - projector() as U W
     EpochParameters m_epochParameters;
+    std::optional<std::vector<BrowseCondition>> m_conditions;
     std::vector<BrowseAverage> m_averages;
     std::optional<BrowseCovariance> m_covariance;
     BrowseView m_view;

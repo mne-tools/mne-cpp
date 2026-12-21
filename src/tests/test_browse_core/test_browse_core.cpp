@@ -523,6 +523,20 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(session.projectors().size() == 3);
     (void)computed;
 
+    // An edit in Averaging Preferences changes only the given fields, including when an endpoint is cleared.
+    run(application, "browse.average.parameters", JSONObject{{"tmin", -0.15}, {"baseline_min", -0.12}, {"reject_eeg", 100.0}, {"flat_eog", 30.0}, {"proj", false}});
+    const JSONValue merged = run(application, "browse.average.parameters", JSONObject{{"tmax", 0.4}});
+    CHECK(merged["tmin"].to_double() == -0.15 && merged["baseline_min"].to_double() == -0.12 && !merged["proj"].to_bool());
+    CHECK(merged["reject"]["eeg"].to_double() == 100.0 && merged["flat"]["eog"].to_double() == 30.0);
+    CHECK(fails(application, "browse.average.parameters", JSONObject{{"tmin", -0.1}, {"flat_eog", 0.0}}));
+    CHECK(run(application, "browse.average.parameters") == merged);
+    run(application, "edit.undo");
+    CHECK(session.epoch_parameters().tmax == 0.5);
+    run(application, "edit.redo");
+    CHECK(run(application, "browse.average.list")["parameters"] == merged);
+    run(application, "browse.average.parameters", JSONObject{{"baseline_min", nullptr}, {"reject_eeg", 0.0}, {"flat_eog", 0.0}, {"proj", true}});
+    CHECK(!session.epoch_parameters().baseline_min && !session.epoch_parameters().reject.contains("eeg") && session.epoch_parameters().flat.empty());
+
     // Averages: parameters, conditions, show, save and load -ave.fif
     run(application, "browse.average.parameters", JSONObject{{"tmin", -0.1}, {"tmax", 0.3}, {"reject_grad", 4000.0}, {"reject_mag", 4000.0}, {"reject_eog", 150.0}});
     CHECK(session.epoch_parameters().tmin == -0.1 && std::abs(session.epoch_parameters().reject.at("mag") - 4e-12) < 1e-24);
@@ -532,6 +546,11 @@ void test_commands(const std::filesystem::path& dir)
     // As mne.Epochs: an event id without events is no average, and the averages stay
     const CommandOutcome none = application.run("browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"name", "none"}, {"id", 77}}}}});
     CHECK(!none && none.error().code == "not_found" && !none.error().hint.empty());
+    CHECK(fails(application, "browse.average", JSONObject{{"conditions", JSONArray{}}}));
+    CHECK(fails(application, "browse.average.conditions", JSONObject{{"conditions", JSONArray{JSONObject{{"ids", JSONArray{1, 77}}}}}}));
+    CHECK(fails(application, "browse.average.conditions", JSONObject{{"conditions", JSONArray{JSONObject{{"name", "empty"}, {"ids", JSONArray{}}}}}}));
+    CHECK(fails(application, "browse.average.conditions", JSONObject{{"conditions", JSONArray{JSONObject{{"id", 1}}, JSONObject{{"name", "again"}, {"id", 1}}}}}));
+    CHECK(run(application, "browse.average.list") == averaged);
     CHECK(session.averages().size() == 2);
     CHECK(averaged["parameters"]["reject"]["mag"].to_double() == 4000.0);
     CHECK(run(application, "browse.average.show", JSONObject{{"type", "mag"}, {"layout", "topography"}, {"condition", "visual/left"}})["type"].to_std_string() == "mag");
@@ -560,6 +579,11 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(run(application, "browse.covariance.info")["computed"].to_bool());
     const JSONValue epochsCov = run(application, "browse.covariance.epochs", JSONObject{{"event_ids", JSONArray{1, 2, 3, 4}}, {"tmax", 0.0}});
     CHECK(epochsCov["source"].to_std_string() == "epochs");
+    CHECK((epochsCov["event_ids"].to_array() == JSONArray{1, 2, 3, 4}));
+    CHECK(fails(application, "browse.covariance.epochs", JSONObject{{"event_ids", JSONArray{1, 77}}}));
+    CHECK(fails(application, "browse.covariance.epochs", JSONObject{{"event_ids", JSONArray{1, 1}}}));
+    CHECK(fails(application, "browse.covariance.epochs", JSONObject{{"event_ids", JSONArray{}}}));
+    CHECK(run(application, "browse.covariance.info") == epochsCov);
     // A covariance replaces the one before; edit.undo brings it back and edit.redo the new one
     run(application, "edit.undo");
     CHECK(session.covariance() && session.covariance()->source == "raw" && session.covariance()->covariance.nfree == rawCov["nfree"].to_integer());
@@ -611,6 +635,25 @@ void test_commands(const std::filesystem::path& dir)
 //=============================================================================================================
 // The MNE sample data against MNE-Python
 //=============================================================================================================
+
+void check_drops(const JSONValue& average, const JSONValue& expected)
+{
+    CHECK(average["nave"] == expected["nave"]);
+    JSONArray dropped;
+    JSONObject counts;
+    for (const JSONValue& entry : average["drop_log"].to_array()) {
+        dropped.append(JSONArray{entry["sample"], entry["reasons"]});
+        for (const JSONValue& reason : entry["reasons"].to_array()) {
+            const std::string name = reason.to_std_string();
+            counts[name] = JSONValue(counts[name].to_integer() + 1);
+            if (name.starts_with("EOG ")) {
+                CHECK(entry["channel_types"][name].to_string() == "eog");
+            }
+        }
+    }
+    CHECK(dropped == expected["drop_log"].to_array());
+    CHECK(counts == average["reasons"].to_object());
+}
 
 void test_sample_data(const std::filesystem::path& dir)
 {
@@ -763,7 +806,13 @@ void test_sample_data(const std::filesystem::path& dir)
 
     // Averages with MNE's standard epochs, as mne.Epochs(...).average()
     run(application, "browse.average.parameters", JSONObject{{"tmin", -0.2}, {"tmax", 0.5}, {"baseline", true}, {"baseline_max", 0.0}, {"reject_grad", 4000.0}, {"reject_mag", 4000.0}, {"reject_eog", 150.0}, {"proj", true}});
-    run(application, "browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}, JSONObject{{"name", "auditory/right"}, {"id", 2}}, JSONObject{{"name", "visual/left"}, {"id", 3}}, JSONObject{{"name", "visual/right"}, {"id", 4}}}}});
+    const JSONValue epochs(read_json(path_from_utf8(DATA_DIR) / "browse_epochs_oracle.json").object());
+    const JSONValue standard = run(application, "browse.average");
+    for (const JSONValue& item : standard["averages"].to_array()) {
+        const JSONValue& expected = epochs["standard"][item["name"].to_string()];
+        CHECK(item["events"] == expected["events"]);
+        check_drops(item, expected);
+    }
     CHECK(session.averages().size() == 4);
     for (const BrowseAverage& average : session.averages()) {
         const JSONValue want = oracle["evoked"][average.name];
@@ -844,10 +893,61 @@ void test_sample_data(const std::filesystem::path& dir)
         report(name + " (diagonal)", relative_difference(cov.data.diagonal().transpose(), vector_of(want["diagonal"])), 1e-9);
         report(name + " (block)", relative_difference(cov.data.topLeftCorner(8, 8), matrix_of(want["block"])), 1e-9);
     };
-    run(application, "browse.covariance.epochs", JSONObject{{"event_ids", JSONArray{1, 2, 3, 4}}, {"tmax", 0.0}});
+    const JSONValue covariance = run(application, "browse.covariance.epochs");
+    CHECK((covariance["event_ids"].to_array() == JSONArray{1, 2, 3, 4}));
     check_covariance("covariance of epochs (compute_covariance)", oracle["covariance_epochs"]);
     run(application, "browse.covariance.raw", JSONObject{{"tstep", 0.2}});
     check_covariance("covariance of raw data (compute_raw_covariance)", oracle["covariance_raw"]);
+
+    // Grouping preserves the chronological order and weights each epoch, not each id, equally.
+    const JSONValue& combined = epochs["combined"];
+    run(application, "browse.average.conditions", JSONObject{{"conditions", JSONArray{JSONObject{{"name", combined["name"]}, {"ids", combined["ids"]}}}}});
+    const JSONValue auditory = run(application, "browse.average");
+    CHECK(auditory["averages"][0]["nave"] == combined["nave"] && auditory["averages"][0]["ids"] == combined["ids"]);
+    if (session.averages().size() == 1) {
+        const Evoked& evoked = session.averages().front().evoked;
+        const Eigen::MatrixXd expected = matrix_of(combined["data"]);
+        Eigen::Index row = 0;
+        for (const JSONValue& name : epochs["channels"].to_array()) {
+            const int channel = evoked.info.channelIndex(name.to_std_string());
+            CHECK(channel >= 0);
+            if (channel >= 0) {
+                report("auditory " + name.to_std_string(), relative_difference(evoked.data.row(channel), expected.row(row)), 1e-9);
+            }
+            ++row;
+        }
+    }
+    const JSONValue selected = run(application, "browse.covariance.epochs");
+    CHECK(selected["event_ids"] == combined["ids"] && selected["segments"] == combined["nave"]);
+    run(application, "browse.average.conditions", JSONObject{{"defaults", true}});
+    CHECK(session.conditions().size() == 4 && session.event_name(5) == "smiley" && session.event_name(32) == "buttonpress");
+
+    // Compare every drop_log entry, including simultaneous reasons and both recording boundaries.
+    run(application, "browse.average.parameters", JSONObject{{"reject_eeg", 100.0}, {"flat_eog", 30.0}});
+    const JSONValue limited = run(application, "browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"id", 1}}}}});
+    check_drops(limited["averages"][0], epochs["limits"]);
+    run(application, "browse.average.parameters", JSONObject{{"reject_eeg", 0.0}, {"flat_eog", 0.0}});
+    const Eigen::MatrixXi savedEvents = session.events();
+    const Eigen::MatrixXi edges = matrix_of(epochs["edges"]["events"]).cast<int>();
+    session.set_events(edges);
+    const JSONValue edge = run(application, "browse.average", JSONObject{{"conditions", JSONArray{JSONObject{{"id", 9}}}}});
+    check_drops(edge["averages"][0], epochs["edges"]);
+    session.set_events(edges.topRows(1));
+    CHECK(fails(application, "browse.average"));
+    CHECK(run(application, "browse.average.list")["averages"] == edge["averages"]);
+    session.set_events(savedEvents);
+    run(application, "browse.average.conditions", JSONObject{{"defaults", true}});
+
+    for (const JSONValue& example : epochs["baselines"].to_array()) {
+        const JSONValue before = run(application, "browse.average.list");
+        const JSONObject params{{"tmin", example["tmin"]}, {"tmax", example["tmax"]}, {"baseline_min", example["baseline"][0]}, {"baseline_max", example["baseline"][1]}};
+        const CommandOutcome updated = application.run("browse.average.parameters", params);
+        CHECK(updated.has_value() == example["accepted"].to_bool());
+        if (!updated) {
+            CHECK(!updated.error().hint.empty() && run(application, "browse.average.list") == before);
+        }
+    }
+    run(application, "browse.average.parameters", JSONObject{{"baseline_min", nullptr}, {"baseline_max", 0.0}});
 
     // Averages of filtered data carry the band of the filter, as raw.filter(1, 40) sets info['highpass'] and info['lowpass']
     run(application, "browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"notch", JSONArray{}}, {"active", true}});

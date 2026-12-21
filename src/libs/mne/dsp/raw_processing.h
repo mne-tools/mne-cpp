@@ -96,14 +96,14 @@ struct EpochParameters
  */
 struct EpochGroup
 {
-    int event_id = 0;                                 /**< The event id. */
-    int first = 0;                                    /**< The first sample of the window relative to the event, round(tmin sfreq). */
-    Eigen::RowVectorXd times;                         /**< Time of each epoch sample relative to the event in s. */
-    Eigen::MatrixXd sum;                              /**< The sum of the good epochs, every channel of the info x times. */
-    std::vector<Eigen::MatrixXd> data;                /**< The good epochs, if kept. */
-    std::vector<int> events;                          /**< The event sample of each good epoch. */
-    std::vector<std::pair<int, std::string>> dropped; /**< The event sample and reason of each dropped epoch ("NO_DATA", "BAD_..." or the channels). */
-    bool projected = false;                           /**< Whether the projector was applied. */
+    int event_id = 0;                                              /**< The event id. */
+    int first = 0;                                                 /**< The first sample of the window relative to the event, round(tmin sfreq). */
+    Eigen::RowVectorXd times;                                      /**< Time of each epoch sample relative to the event in s. */
+    Eigen::MatrixXd sum;                                           /**< The sum of the good epochs, every channel of the info x times. */
+    std::vector<Eigen::MatrixXd> data;                             /**< The good epochs, if kept. */
+    std::vector<int> events;                                       /**< The event sample of each good epoch. */
+    std::vector<std::pair<int, std::vector<std::string>>> dropped; /**< The event sample and drop_log entry of each dropped epoch, as mne.Epochs.drop_log: ("NO_DATA",) before the data, the description of a bad annotation, ("TOO_SHORT",) past the end of the data, or the channels beyond a reject or below a flat limit. */
+    bool projected = false;                                        /**< Whether the projector was applied. */
 };
 
 //=============================================================================================================

@@ -112,27 +112,28 @@ Rejection make_rejection(const Info& info,
     return rejection;
 }
 
-/** @return Why @p epoch is rejected (the names of the offending channels); empty if it is good. */
-std::string rejected(const MatrixXd& epoch, const Rejection& rejection, const Info& info, const std::vector<int>& rows)
+/** @return Why @p epoch is rejected, as an entry of epochs.drop_log: the offending channels, those beyond a reject limit by
+ *  type, then those below a flat limit; empty if it is good. */
+std::vector<std::string> rejected(const MatrixXd& epoch, const Rejection& rejection, const Info& info, const std::vector<int>& rows)
 {
-    std::string reason;
+    std::vector<std::string> reasons;
     const auto check = [&](const std::vector<std::pair<std::vector<int>, double>>& limits, bool above) {
         for (const auto& [picked, limit] : limits) {
             for (const int r : picked) {
                 const double ptp = epoch.row(r).maxCoeff() - epoch.row(r).minCoeff();
                 if (above ? ptp > limit : ptp < limit) {
-                    reason += (reason.empty() ? "" : ", ") + info.ch_names[static_cast<std::size_t>(rows[static_cast<std::size_t>(r)])];
+                    reasons.push_back(info.ch_names[static_cast<std::size_t>(rows[static_cast<std::size_t>(r)])]);
                 }
             }
         }
     };
     check(rejection.reject, true);
     check(rejection.flat, false);
-    return reason;
+    return reasons;
 }
 
 /** @return The bad span the samples [start, stop) from the first sample overlap, as mne's _check_bad_segment; nullptr if none. */
-const BadSpan* overlapping(const std::vector<BadSpan>& spans, int start, int stop, double sfreq)
+const BadSpan* overlapping(const std::vector<BadSpan>& spans, Index start, Index stop, double sfreq)
 {
     for (const BadSpan& span : spans) {
         if (span.onset < stop / sfreq && span.end > start / sfreq) {
@@ -187,7 +188,7 @@ void for_each_epoch(const MatrixXd& data,
                     const MatrixXd* projector,
                     const std::vector<BadSpan>& bad_spans,
                     const std::function<void(int sample, const MatrixXd& epoch)>& good,
-                    std::vector<std::pair<int, std::string>>& dropped)
+                    std::vector<std::pair<int, std::vector<std::string>>>& dropped)
 {
     const double sfreq = info.sfreq;
     // The baseline of mne.baseline.rescale: from the first time >= bmin to the last time <= bmax
@@ -215,13 +216,19 @@ void for_each_epoch(const MatrixXd& data,
     const bool allRows = std::ssize(rows) == info.nchan;
     MatrixXd epoch(static_cast<Index>(rows.size()), n_times);
     for (const int sample : samples) {
-        const int start = sample + start_idx - first_samp;
-        if (start < 0 || start + n_times > data.cols()) {
-            dropped.emplace_back(sample, "NO_DATA");
+        // As mne's _check_bad_segment and _is_good_epoch: an epoch before the data has none, then the annotations, then
+        // one past the end of the data is too short
+        const Index start = static_cast<Index>(sample) - first_samp + start_idx;
+        if (start < 0) {
+            dropped.emplace_back(sample, std::vector<std::string>{"NO_DATA"});
             continue;
         }
         if (const BadSpan* span = overlapping(bad_spans, start, start + n_times, sfreq)) {
-            dropped.emplace_back(sample, span->description);
+            dropped.emplace_back(sample, std::vector<std::string>{span->description});
+            continue;
+        }
+        if (start + n_times > data.cols()) {
+            dropped.emplace_back(sample, std::vector<std::string>{"TOO_SHORT"});
             continue;
         }
         if (allRows) {
@@ -238,8 +245,8 @@ void for_each_epoch(const MatrixXd& data,
         if (projector != nullptr) {
             epoch = (*projector * epoch).eval();
         }
-        if (std::string reason = rejected(epoch, rejection, info, rows); !reason.empty()) {
-            dropped.emplace_back(sample, std::move(reason));
+        if (std::vector<std::string> reasons = rejected(epoch, rejection, info, rows); !reasons.empty()) {
+            dropped.emplace_back(sample, std::move(reasons));
             continue;
         }
         good(sample, epoch);
@@ -437,7 +444,7 @@ Expected<Covariance> mne::epochs_covariance(const MatrixXd& data,
     }
     // The windows of the good epochs one after the other, each event id after the other, as mne.compute_covariance
     std::vector<MatrixXd> windows;
-    std::vector<std::pair<int, std::string>> dropped;
+    std::vector<std::pair<int, std::vector<std::string>>> dropped;
     for (const int id : event_ids) {
         for_each_epoch(
             data, info, first_samp, samples_of(events, id), start_idx, n_times, rows_of_all(info), parameters,
@@ -527,7 +534,7 @@ Expected<Covariance> mne::raw_covariance(const MatrixXd& data,
     MatrixXd x(n, n_times);
     long long samples = 0;
     int used = 0;
-    std::vector<std::pair<int, std::string>> dropped;
+    std::vector<std::pair<int, std::vector<std::string>>> dropped;
     for_each_epoch(
         data, info, first_samp, samples_of(events, 1), 0, n_times, rows_of_all(info), parameters, nullptr, bad_spans,
         [&](int, const MatrixXd& epoch) {
@@ -628,7 +635,7 @@ std::optional<std::vector<Projection>> mne::raw_projectors(const MatrixXd& data,
     const Index n = static_cast<Index>(rows.size());
     MatrixXd sum = MatrixXd::Zero(n, n);
     int used = 0;
-    std::vector<std::pair<int, std::string>> dropped;
+    std::vector<std::pair<int, std::vector<std::string>>> dropped;
     for_each_epoch(
         data, info, first_samp, samples_of(events, 999), 0, n_times, rows, parameters, nullptr, bad_spans,
         [&](int, const MatrixXd& epoch) {

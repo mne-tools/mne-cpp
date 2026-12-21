@@ -665,7 +665,7 @@ void BrowseEvokedFigure::refresh()
     m_colors.clear();
     m_legend.clear();
     for (std::size_t c = 0; c < averages.size(); ++c) {
-        const int id = averages[c].event_id != 0 ? averages[c].event_id : static_cast<int>(c) + 1;
+        const int id = !averages[c].event_ids.empty() ? averages[c].event_ids.front() : static_cast<int>(c) + 1;
         m_colors[averages[c].name] = browse_event_color(id, m_theme);
     }
     if (averages.empty() || averages.front().evoked.data.size() == 0) {

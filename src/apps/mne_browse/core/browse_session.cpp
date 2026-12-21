@@ -34,6 +34,7 @@
 #include <cmath>
 #include <format>
 #include <fstream>
+#include <limits>
 #include <numbers>
 #include <numeric>
 #include <set>
@@ -108,6 +109,39 @@ MatrixXd filtered_rows(const MatrixXd& data, const std::vector<int>& picks, Inde
         row += part.rows();
     }
     return out;
+}
+
+/** @return Whether @p info is of the MNE sample data (sample_audvis_raw.fif and its copies): measured on 2002-12-03 at 19:01:10.720100 UTC. */
+bool is_mne_sample(const Info& info)
+{
+    return info.meas_date[0] == 1038942070 && info.meas_date[1] == 720100;
+}
+
+/** The event ids of the MNE sample data as MNE-Python's tutorials name them; the first four are its stimulus conditions. */
+const std::vector<std::pair<int, std::string>>& mne_sample_event_ids()
+{
+    static const std::vector<std::pair<int, std::string>> ids{{1, "auditory/left"}, {2, "auditory/right"}, {3, "visual/left"}, {4, "visual/right"}, {5, "smiley"}, {32, "buttonpress"}};
+    return ids;
+}
+
+/** @return The ids of @p events, ascending. */
+std::set<int> event_ids_of(const MatrixXi& events)
+{
+    std::set<int> ids;
+    for (Index i = 0; i < events.rows(); ++i) {
+        ids.insert(events(i, 2));
+    }
+    return ids;
+}
+
+/** @return @p ids as "1, 2, 3". */
+std::string id_list(const std::set<int>& ids)
+{
+    std::string text;
+    for (const int id : ids) {
+        text += (text.empty() ? "" : ", ") + std::to_string(id);
+    }
+    return text.empty() ? std::string("none") : text;
 }
 
 } // namespace
@@ -316,6 +350,7 @@ void BrowseSession::reset()
     m_events.resize(0, 3);
     m_annotations.clear();
     m_averages.clear();
+    m_conditions.reset();
     m_covariance.reset();
     invalidate_processing();
     m_projector.reset();
@@ -1220,42 +1255,226 @@ const EpochParameters& BrowseSession::epoch_parameters() const noexcept
 
 //=============================================================================================================
 
-void BrowseSession::set_epoch_parameters(const EpochParameters& parameters)
+Expected<void> BrowseSession::set_epoch_parameters(const EpochParameters& parameters)
 {
+    if (const std::string problem = epoch_parameters_problem(parameters); !problem.empty()) {
+        return fail(ErrorCode::InvalidArgument, "{}", problem);
+    }
     m_epochParameters = parameters;
     notify(Change::Averages);
+    return {};
 }
 
 //=============================================================================================================
 
-Expected<int> BrowseSession::average(const std::vector<std::pair<std::string, int>>& conditions)
+std::string BrowseSession::epoch_parameters_problem(const EpochParameters& parameters) const
+{
+    if (!(parameters.tmax > parameters.tmin)) {
+        return std::format("the epoch must end after it starts: tmax {:g} s is not after tmin {:g} s", parameters.tmax, parameters.tmin);
+    }
+    for (const auto& [type, limit] : parameters.reject) {
+        if (!(limit > 0.0)) {
+            return std::format("the rejection limit of {} must be positive", type);
+        }
+    }
+    for (const auto& [type, limit] : parameters.flat) {
+        if (!(limit > 0.0)) {
+            return std::format("the flatness limit of {} must be positive", type);
+        }
+    }
+    const double rate = is_open() ? sfreq() : 0.0;
+    if (rate > 0.0 && (parameters.tmin * rate < std::numeric_limits<int>::min() || parameters.tmax * rate > std::numeric_limits<int>::max() || std::nearbyint(parameters.tmax * rate) - std::nearbyint(parameters.tmin * rate) > last_sample() - first_sample())) {
+        return "the epoch window is too large for this recording";
+    }
+    if (!parameters.baseline) {
+        return {};
+    }
+    // The samples of the epoch, as mne.Epochs takes them: round(tmin sfreq) to round(tmax sfreq)
+    const double first = rate > 0.0 ? std::nearbyint(parameters.tmin * rate) / rate : parameters.tmin;
+    const double last = rate > 0.0 ? std::nearbyint(parameters.tmax * rate) / rate : parameters.tmax;
+    const double step = rate > 0.0 ? 1.0 / rate : 0.0;
+    // mne.baseline._check_baseline
+    if (!parameters.baseline_min && parameters.baseline_max && *parameters.baseline_max == 0.0 && first == 0.0) {
+        return "the baseline from the start of the epoch to 0 s is a single sample when the epoch starts at 0 s; give a baseline start of 0 s if that is meant";
+    }
+    const double bmin = parameters.baseline_min.value_or(first);
+    const double bmax = parameters.baseline_max.value_or(last);
+    if (bmin > bmax) {
+        return std::format("the baseline must start before it ends: {:g} s is after {:g} s", bmin, bmax);
+    }
+    if (bmin < first - step || bmax > last + step) {
+        return std::format("the baseline [{:g}, {:g}] s is outside of the epoch [{:.4f}, {:.4f}] s; keep it within tmin and tmax", bmin, bmax, first, last);
+    }
+    if (rate > 0.0) {
+        // mne.baseline.rescale averages from the first sample at or after bmin to the last at or before bmax
+        const auto firstSample = static_cast<long long>(std::nearbyint(parameters.tmin * rate));
+        const auto lastSample = static_cast<long long>(std::nearbyint(parameters.tmax * rate));
+        long long from = firstSample;
+        while (from <= lastSample && static_cast<double>(from) / rate < bmin) {
+            ++from;
+        }
+        long long to = lastSample;
+        while (to >= firstSample && static_cast<double>(to) / rate > bmax) {
+            --to;
+        }
+        if (to < from) {
+            return std::format("the baseline [{:g}, {:g}] s holds no sample at {:g} Hz; make it at least one sample long", bmin, bmax, rate);
+        }
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+std::string BrowseSession::event_name(int id) const
+{
+    if (m_conditions) {
+        for (const BrowseCondition& condition : *m_conditions) {
+            if (condition.event_ids == std::vector<int>{id}) {
+                return condition.name;
+            }
+        }
+    }
+    if (is_mne_sample(m_info)) {
+        for (const auto& [known, name] : mne_sample_event_ids()) {
+            if (known == id) {
+                return name;
+            }
+        }
+    }
+    return std::format("Event {}", id);
+}
+
+//=============================================================================================================
+
+std::vector<BrowseCondition> BrowseSession::conditions() const
+{
+    return m_conditions ? *m_conditions : default_conditions();
+}
+
+//=============================================================================================================
+
+std::vector<BrowseCondition> BrowseSession::default_conditions() const
+{
+    const std::set<int> present = event_ids_of(m_events);
+    std::vector<BrowseCondition> conditions;
+    if (is_mne_sample(m_info)) {
+        for (const auto& [id, name] : mne_sample_event_ids()) {
+            if (id <= 4 && present.contains(id)) {
+                conditions.push_back(BrowseCondition{name, {id}});
+            }
+        }
+        if (!conditions.empty()) {
+            return conditions;
+        }
+    }
+    for (const int id : present) {
+        conditions.push_back(BrowseCondition{event_name(id), {id}});
+    }
+    return conditions;
+}
+
+//=============================================================================================================
+
+const std::optional<std::vector<BrowseCondition>>& BrowseSession::chosen_conditions() const noexcept
+{
+    return m_conditions;
+}
+
+//=============================================================================================================
+
+Expected<void> BrowseSession::check_conditions(const std::vector<BrowseCondition>& conditions) const
+{
+    if (conditions.empty()) {
+        return fail(ErrorCode::InvalidArgument, "no condition to average");
+    }
+    const std::set<int> present = event_ids_of(m_events);
+    std::set<std::string> names;
+    std::set<int> taken;
+    for (const BrowseCondition& condition : conditions) {
+        if (condition.name.empty()) {
+            return fail(ErrorCode::InvalidArgument, "a condition needs a name");
+        }
+        if (!names.insert(condition.name).second) {
+            return fail(ErrorCode::InvalidArgument, "two conditions are named '{}'", condition.name);
+        }
+        if (condition.event_ids.empty()) {
+            return fail(ErrorCode::InvalidArgument, "the condition '{}' has no event id", condition.name);
+        }
+        for (const int id : condition.event_ids) {
+            // As mne.Epochs: "No matching events found for <id>"
+            if (!present.contains(id)) {
+                return fail(ErrorCode::NotFound, "there is no event {} of the condition '{}' to average; the events have the ids {}", id, condition.name, id_list(present));
+            }
+            if (!taken.insert(id).second) {
+                return fail(ErrorCode::InvalidArgument, "event id {} occurs more than once; include it only once in one condition", id);
+            }
+        }
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+Expected<void> BrowseSession::set_conditions(std::optional<std::vector<BrowseCondition>> conditions)
+{
+    if (conditions) {
+        if (Expected<void> valid = check_conditions(*conditions); !valid) {
+            return valid;
+        }
+    }
+    m_conditions = std::move(conditions);
+    notify(Change::Averages);
+    return {};
+}
+
+//=============================================================================================================
+
+Expected<int> BrowseSession::average(const std::vector<BrowseCondition>& conditions)
 {
     if (!is_open()) {
         return fail(ErrorCode::NotFound, "no recording is open");
     }
-    if (conditions.empty()) {
-        return fail(ErrorCode::InvalidArgument, "no condition to average");
+    if (const std::string problem = epoch_parameters_problem(m_epochParameters); !problem.empty()) {
+        return fail(ErrorCode::InvalidArgument, "{}", problem);
     }
-    if (m_epochParameters.tmax <= m_epochParameters.tmin) {
-        return fail(ErrorCode::InvalidArgument, "the epoch ends ({} s) before it starts ({} s)", m_epochParameters.tmax, m_epochParameters.tmin);
-    }
-    // As mne.Epochs, which finds no matching events: an average of no event is no average
-    for (const auto& [name, id] : conditions) {
-        if ((m_events.col(2).array() != id).all()) {
-            return fail(ErrorCode::NotFound, "there is no event {} of the condition {} to average", id, name);
-        }
+    if (Expected<void> valid = check_conditions(conditions); !valid) {
+        return std::unexpected(valid.error());
     }
     const MatrixXd& data = processed_data();
     const std::vector<BadSpan> spans = bad_spans();
     std::vector<BrowseAverage> averages;
-    for (const auto& [name, id] : conditions) {
-        const EpochGroup epochs = cut_epochs(data, m_info, first_sample(), m_events, id, m_epochParameters, projector(), spans);
+    for (const BrowseCondition& condition : conditions) {
+        // The events of every id of the condition under one id, in the order of the recording, as
+        // epochs[[names]] takes them
+        MatrixXi events = m_events;
+        const int firstId = condition.event_ids.front();
+        for (Index i = 0; i < events.rows(); ++i) {
+            if (std::ranges::find(condition.event_ids, events(i, 2)) != condition.event_ids.end()) {
+                events(i, 2) = firstId;
+            }
+        }
+        const EpochGroup epochs = cut_epochs(data, m_info, first_sample(), events, firstId, m_epochParameters, projector(), spans);
+        if (epochs.events.empty()) {
+            // As mne.Epochs.average(), which refuses empty epochs: say why they were dropped
+            std::map<std::string, int> reasons;
+            for (const auto& [sample, entry] : epochs.dropped) {
+                for (const std::string& reason : entry) {
+                    ++reasons[reason];
+                }
+            }
+            std::string why;
+            for (const auto& [reason, count] : reasons) {
+                why += std::format("{}{} {}", why.empty() ? "" : ", ", reason, count);
+            }
+            return fail(ErrorCode::NotFound, "every epoch of the condition '{}' was dropped ({}): there is nothing to average", condition.name, why);
+        }
         BrowseAverage average;
-        average.name = name;
-        average.event_id = id;
+        average.name = condition.name;
+        average.event_ids = condition.event_ids;
         average.events = static_cast<int>(epochs.events.size() + epochs.dropped.size());
         average.dropped = epochs.dropped;
-        average.evoked = average_epochs(epochs, m_info, m_epochParameters, name);
+        average.evoked = average_epochs(epochs, m_info, m_epochParameters, condition.name);
         if (m_filter.applies()) {
             average.evoked.info.highpass = static_cast<float>(std::max<double>(m_info.highpass, m_filter.highpass));
             if (m_filter.lowpass > 0.0) {
@@ -1310,13 +1529,29 @@ Expected<void> BrowseSession::compute_epochs_covariance(const std::vector<int>& 
     if (!is_open()) {
         return fail(ErrorCode::NotFound, "no recording is open");
     }
+    if (const std::string problem = epoch_parameters_problem(m_epochParameters); !problem.empty()) {
+        return fail(ErrorCode::InvalidArgument, "{}", problem);
+    }
+    if (event_ids.empty()) {
+        return fail(ErrorCode::InvalidArgument, "no event id to take the epochs of");
+    }
+    const std::set<int> present = event_ids_of(m_events);
+    std::set<int> seen;
+    for (const int id : event_ids) {
+        if (!seen.insert(id).second) {
+            return fail(ErrorCode::InvalidArgument, "event id {} occurs twice; each epoch may contribute only once", id);
+        }
+        if (!present.contains(id)) {
+            return fail(ErrorCode::NotFound, "there is no event {} to take epochs of; the events have the ids {}", id, id_list(present));
+        }
+    }
     int epochs = 0;
     Expected<Covariance> cov = epochs_covariance(processed_data(), m_info, first_sample(), m_events, event_ids, m_epochParameters, projector(), bad_spans(),
                                                  tmin, tmax, nullptr, &epochs);
     if (!cov) {
         return fail(ErrorCode::NotFound, "no good epoch of the events to compute a covariance from ({})", cov.error().what());
     }
-    m_covariance = BrowseCovariance{"epochs", epochs, std::move(*cov)};
+    m_covariance = BrowseCovariance{"epochs", epochs, std::move(*cov), event_ids};
     changed(Change::Covariance);
     return {};
 }
@@ -1343,7 +1578,7 @@ Expected<void> BrowseSession::compute_raw_covariance(double tmin,
     for (Projection& proj : cov->projs) {
         proj.active = false;
     }
-    m_covariance = BrowseCovariance{"raw", segments, std::move(*cov)};
+    m_covariance = BrowseCovariance{"raw", segments, std::move(*cov), {}};
     changed(Change::Covariance);
     return {};
 }
