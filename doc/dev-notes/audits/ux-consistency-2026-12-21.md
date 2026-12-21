@@ -646,4 +646,35 @@ Evidence for these findings is the generated markup and sources in §2.8, **not*
 
 ## 4. Proposed fix packages
 
-(at the end)
+These are proposed changes, not patches. Each ID has one lead package; reuse its shared behaviour in the
+application packages. Check the target branch against these before states first, especially the later version
+badge, catalog status and updated Anonymize options. Do not remove domain-specific recording safeguards or
+coordinate-frame checks to make screens look alike.
+
+### Shared frame first
+
+| Package and owner | UX IDs | Smallest change and acceptance check |
+|---|---|---|
+| F1 · Session and consent (`viz/app`, `viz/workbench`) | 003, 005, 058 | Measure dialog content and give buttons explicit roles. Route replacing, closing and quitting dirty sessions through one decision. Longest grant fits at 1000 px; Escape, Cancel and failed save preserve state, and Return never accidentally discards or persists consent. |
+| F2 · Notices (`WorkbenchShell`) | 034, 040 | Reserve a status region, expire progress by completion and group agent events. Repeat Inspect drops and Scan replay with four notices: zero intersections with data, axes, scroll bars or Stop; history remains reachable. |
+| F3 · Commands and hosts (`viz/app`, Qt, SDL) | 001, 004, 016, 017, 018, 022, 031, 042, 046, 059 | Generate role, wording, order, shortcut and enabled reason from the same command description. Diff menus against palette and manual, exercise native app/Edit/Window/Help and Alt/F10, and verify Scan window quit leaves the service intact. |
+| F4 · Responsive frame (`viz/workbench`) | 002, 010, 011, 019, 021, 028, 029, 032, 033, 036 | Share identity, help and keycaps, wrap instructional text, give active tiles and panels minimum usable sizes and tab overflow. At both widths preserve the active step, full chord and focused object; resize back and reopen without losing custom splits. |
+| F5 · Scientific views and formatting (`viz`) | 006, 008, 013, 014, 015, 038 | Share quantity, channel, duration and coordinate formatting; give traces calibrated scales and baseline labels room. Compare the same sample epoch across Browse, Analyze, Inspect and Scan, including units, sign and zero; preserve stored values. |
+
+### Application follow-ups
+
+| Package and owner | UX IDs | Acceptance check after shared changes |
+|---|---|---|
+| S · Scan | 041, 043 | Replay both service journeys and the window preset. On recording from Welcome show a live monitor, filename, agent scope, marker names and Stop. Confirm start/stop chords separately. |
+| Z · Anonymize | 044, 045 | A fresh batch, partial failure and retry show pending versus actually written per file. Read both date values and the destination before acting, without widening the window. |
+| D · Digitize | 047, 048, 049 | Switch montage with Order open. Counts follow 94 → 61 → 94; retain cue, units, point identity and reference warning in narrow mode. Compare original head coordinates to the existing sample oracle and explain Extra 64. |
+| L · Launcher | 050, 051, 052, 053 | Test no catalog, empty install, available update and installed views, with Settings open. Check disjoint hit areas, keyboard path to Settings/Help and explicit unset/off/on versus remembered and current grants. |
+| A · Analyze | 023, 024, 025, 026, 027, 030 | Group workflow menus, bind inspector and session state to selection/results and calibrate plots. Select a transform after dSPM, compute labels, save and reopen. Verify peak time, hemisphere and label against the auditory oracle, not just the colour scale. |
+| I · Inspect and Analyze manuals | 035, 037, 039 | Use one Library name, reconcile session/update actions and recapture focused T1 and visible BEM. Keep missing-transform and metadata examples distinct from verified placement. Inspect every replacement at publication width. |
+| B · Browse | 007, 009, 012, 020 | Open raw data without unused companion tiles, verify rejection values including off, then measure and zoom an average or see the reason before invoking a command. |
+| W · Browser shell, SDL bridge and manuals | 054, 055, 056, 057 | Check computed AA contrast and explicit delivery/error states first. In a later authorized browser run, check focus re-entry, announcement, local open, cancelled/failed/successful export, keyboard conflicts, resize and restored settings on each of the three pages. |
+
+**Common review gate:** repeat the light/dark narrow/wide comparison before and during the task, including
+keyboard-only navigation, visible focus, adequate hit areas, AA text contrast and no colour-only state. Verify
+real macOS Qt/SDL and Windows/Linux menus separately. A static check, tile-only export or successful RPC is not a
+substitute for the whole-window check. No release gate, requirement, changelog or source was changed here.
