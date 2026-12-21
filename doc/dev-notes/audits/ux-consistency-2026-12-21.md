@@ -194,6 +194,28 @@ and the runtime is listed separately; sensible type icons and text distinguish a
 version/channel badge and “Nothing to update” with zero installed. It does not retest the **no catalog** case.
 No downloads, launches, background changes or tray interactions were performed for this audit.
 
+### 2.8 Browser builds · static evidence only
+
+[Application selection](../../../src/apps/CMakeLists.txt) excludes Inspect, Scan, Digitize and Launcher under
+`WASM`; these are **n/a**, not four failed launches. The existing `build/wasm_build.log` ends 798/798, exit 0.
+`out/wasm/build_info.txt` identifies `a8da33391b`, Emscripten 7.0.5, 21 December. This predates the Anonymize
+changes; the shared page and SDL browser service sources match the audit base. No browser, server or smoke test
+was run. There are **no rendered browser screenshots** here; desktop SDL images are not substitutes.
+
+| Page in `out/wasm/bin` | JS / Wasm / preload bytes | Task boundary from the [online manual](../../website/docs/manual/online.mdx) |
+|---|---|---|
+| `mne_browse.html` | 274010 / 8872606 / 111030 | Pick recording → edit/average → save or download. |
+| `mne_analyze.html` | 286240 / 13790098 / 8850862 | Pick files or subject folder → inspect/estimate; external FreeSurfer reconstruction stays desktop-only. |
+| `mne_anonymize_gui.html` | 255786 / 5862156 / none referenced by JS | Pick FIFF → review → download copies; refreshed desktop behaviour is not verified in this module. |
+
+Checked index targets, local page references, JS presence, Wasm magic, manifest start URLs, matching titles and
+1024 × 1024 icon dimensions. All three use the [same shell](../../../scripts/wasm/shell.html.in): system light/dark,
+local-file notice, loading progress, isolation guidance, canvas focus on first frame, and settings sync through
+IndexedDB. The [SDL bridge](../../../src/libs/mne/viz/backends/sdl/services/sdl_browser_services.js) reads files
+into memory and offers a save handle or a download. This is evidence of wiring, not successful I/O. Canvas menus,
+shortcut conflicts, drag/drop, small windows, assistive technology, persistence, actual downloads and parity of
+scientific displays remain **unverified** for all three.
+
 ## 3. Findings
 
 | ID | Severity | Applications | Finding |
@@ -250,6 +272,10 @@ No downloads, launches, background changes or tray interactions were performed f
 | UX-051 | High | Launcher | “No catalog yet” and green “Up to date” coexist without a successful check. |
 | UX-052 | High | Launcher | “Agents: allowed” beside an off switch or “Agents may act” conflates client access with a per-app grant. App names are cut off. |
 | UX-053 | Medium | Launcher | The window calls itself MNE-CPP. About replaces rail Help; the File menu prioritizes sessions over catalog settings. |
+| UX-054 | Medium | All three web pages | No visible canvas focus outline or accessible canvas name in the shell; dynamic loading messages lack announcement semantics. |
+| UX-055 | Medium | All three web pages | Light loading errors have 3.65:1 contrast, below AA for 14 px text. |
+| UX-056 | High | All three web pages | A failed file read or save-handle write can be reported only in the console, not as an actionable result. |
+| UX-057 | Low | Browser manuals | Anonymize's manual still speaks of a future build; the build guide implies every page needs a preload. |
 
 ### UX-001 · The macOS menus of the Qt window
 
@@ -494,6 +520,27 @@ images, not evidence that every interactive open behaves this way.
 - **053 (§2.7 top):** Keep suite branding but name the window/Help **MNE Launcher** like the manual, add rail Help
   and expose Settings via the platform menu and shortcut. Keep session commands only where their saved state is
   explained; do not invent a primary file just to fill the menu.
+
+### UX-054 to UX-057 · Static review of the three pages
+
+Evidence for these findings is the generated markup and sources in §2.8, **not** observed browser behaviour.
+
+- **054:** `shell.html.in` lines 25–52 and `onFirstFrame`: scripted focus on `tabindex="-1"`, `outline: none`,
+  unnamed canvas, plain divs for status, progress and reading notices. Name the canvas, provide keyboard re-entry
+  and `:focus-visible`, announce status/errors and expose progress values. Reserve a strip for file activity rather
+  than a fixed overlay 24 px above the bottom (overlap risk only; cf. UX-034). This does not by itself make the
+  controls drawn inside the canvas accessible.
+- **055:** WCAG sRGB relative luminance, lighter plus 0.05 divided by darker plus 0.05: `#e5484d` on `#f6f7f9`
+  gives 3.65:1, on `#0b1220` 4.78:1; normal muted text gives 5.41:1 and 7.27:1. Use a darker light-theme error
+  token reaching 4.5:1, retaining the explicit error text. These are opaque CSS pairs, not measurements of plots.
+- **056:** `sdl_browser_services.js` handles read exceptions with `console.error` and an empty selection, and a
+  rejected asynchronous write with `console.error`. `FS.syncfs` failures in the page warn only in the console.
+  Return distinct cancelled/failed/completed results to the UI; show **Retry** or **Download a copy**, and warn
+  when layouts cannot persist. Do not equate a virtual write with delivery to disk or a fallback download request
+  with a confirmed save. No failure was induced.
+- **057:** Align [Anonymize](../../website/docs/manual/anonymize.mdx) with Online, document the browser output
+  location and label `.data` conditional in the [build guide](../../website/docs/development/wasm-buildguide.mdx).
+  Local artifacts establish build scope, not availability of the published stable/nightly URLs.
 
 ## 4. Proposed fix packages
 
