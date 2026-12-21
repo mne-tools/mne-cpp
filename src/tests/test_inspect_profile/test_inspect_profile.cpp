@@ -422,11 +422,12 @@ void TestInspectProfile::viewerWindow()
     MNE_COMPARE(window->open_paths({m_dir.path() / "none.fif"}), std::size_t(0));
     MNE_COMPARE(session.files().size(), std::size_t(2));
 
-    // The rail has the opened files with the hand-over, and no cookbook
+    // The dock has the opened files with the hand-over, and no cookbook
     MNE_VERIFY(window->chrome_command("rail.files"));
-    MNE_COMPARE(frame.shell().side_panel_title(), std::string("Opened files"));
+    MNE_VERIFY(frame.shell().panel_shown("files") && frame.shell().panel_client("files") != nullptr);
+    MNE_COMPARE(frame.shell().panel_title("files"), std::string("Files"));
     MNE_VERIFY(window->chrome_command("rail.cookbook"));
-    MNE_COMPARE(frame.inspect()["state"]["side_panel"].to_std_string(), std::string("files"));
+    MNE_VERIFY(frame.shell().panel_client("cookbook") == nullptr && frame.shell().panel_shown("files"));
     MNE_COMPARE(frame.inspect()["state"]["step"].to_std_string(), std::string("data"));
 }
 

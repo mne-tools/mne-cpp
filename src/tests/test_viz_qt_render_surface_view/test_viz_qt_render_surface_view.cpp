@@ -354,7 +354,7 @@ void TestVizQtSurfaceView::view_forwardsSizeAndInput()
     browser.set_source(&m_buffer);
     browser.set_sfreq(1000.0);
     browser.set_window_seconds(2.0);
-    browser.view().set_visible_channel_count(4);
+    browser.set_rows_per_page(4);
     std::vector<std::pair<int, bool>> toggled;
     TraceBrowserClient::Callbacks callbacks;
     callbacks.channel_bad_toggled = [&](int channel, bool bad) {
@@ -371,13 +371,15 @@ void TestVizQtSurfaceView::view_forwardsSizeAndInput()
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
-    // The size reaches the client: the traces fill what the labels, ruler and bars leave
-    QCOMPARE(browser.view().view_width(), 666);
+    // The size reaches the client: the traces fill what the labels, ruler and bars leave (the channel column fits the
+    // short names, at its least 64 points)
+    QCOMPARE(browser.view().view_width(), 722);
     QCOMPARE(browser.view().view_height(), 494);
 
     // A click on a label row asks to toggle its channel
     const double lane = browser.layout().labels.height / 4.0;
-    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(60, static_cast<int>(browser.layout().labels.y + lane * 1.5)));
+    const int column = static_cast<int>(browser.layout().labels.x + browser.layout().labels.width / 2.0);
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(column, static_cast<int>(browser.layout().labels.y + lane * 1.5)));
     QCOMPARE(toggled.size(), std::size_t{1});
     QVERIFY(toggled.front() == std::make_pair(1, true));
 
@@ -394,7 +396,7 @@ void TestVizQtSurfaceView::view_forwardsSizeAndInput()
     QVERIFY(!browser.butterfly_mode());
 
     // The tooltip of a label comes from the client
-    const QPoint labelPoint(60, static_cast<int>(browser.layout().labels.y + lane * 0.5));
+    const QPoint labelPoint(column, static_cast<int>(browser.layout().labels.y + lane * 0.5));
     QHelpEvent help(QEvent::ToolTip, labelPoint, view.mapToGlobal(labelPoint));
     QVERIFY(QApplication::sendEvent(&view, &help));
     QVERIFY2(QToolTip::text().startsWith(QStringLiteral("C1\nType: EEG")), qPrintable(QToolTip::text()));
