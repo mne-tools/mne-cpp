@@ -45,11 +45,13 @@
     "test_browse_core": {
       "generators": [
         "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+        "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
         "src/tests/test_browse_core/data/make_browse_oracle.py",
         "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
       ],
       "fixtures": {
         "src/tests/test_browse_core/data/browse_annotations_oracle.json": "f2767a21373e2bd84e4f6b081c674aee58e5cc32cafe42c57aecfda7f01903d0",
+        "src/tests/test_browse_core/data/browse_epochs_oracle.json": "11557168e320b32a0f84b1b8b4f231cf9b46a07a5cbfd4d9a8fc13375d9512fd",
         "src/tests/test_browse_core/data/browse_oracle.json": "6241ad4400372c6924c03e6083793f98391654916282d6c910421d34d784969a",
         "src/tests/test_browse_core/data/browse_workflow_oracle.json": "f5f50b4112a6e08c0350f68f12b3d130cc3abbad55f4d10135fd5212320127c8"
       }
