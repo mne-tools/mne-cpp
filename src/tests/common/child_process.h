@@ -374,6 +374,29 @@ public:
 
     //=========================================================================================================
     /**
+     * @param[in] offset   How much of the standard output the caller has read.
+     *
+     * @return The standard output after @p offset: what a caller that reads it piece by piece has not read yet,
+     *         without copying what it has.
+     */
+    [[nodiscard]] std::string std_out_after(std::size_t offset) const
+    {
+        const std::scoped_lock lock(m_mutex);
+        return offset < m_stdOut.size() ? m_stdOut.substr(offset) : std::string();
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The size of the standard output and error so far, for wait_for_more_output().
+     */
+    [[nodiscard]] std::size_t output_size() const
+    {
+        const std::scoped_lock lock(m_mutex);
+        return m_output.size();
+    }
+
+    //=========================================================================================================
+    /**
      * @return The standard error so far.
      */
     [[nodiscard]] std::string std_err() const

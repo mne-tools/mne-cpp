@@ -156,9 +156,11 @@ public:
         m_process->write(line);
         const auto deadline = std::chrono::steady_clock::now() + timeout;
         while (std::chrono::steady_clock::now() < deadline && m_process->running()) {
-            const std::string out = m_process->std_out();
-            m_buffer += out.substr(std::min(m_read, out.size()));
-            m_read = out.size();
+            // The output seen before it is taken: what arrives meanwhile ends the wait below at once
+            const std::size_t seen = m_process->output_size();
+            const std::string out = m_process->std_out_after(m_read);
+            m_buffer += out;
+            m_read += out.size();
             for (std::size_t end = m_buffer.find('\n'); end != std::string::npos; end = m_buffer.find('\n')) {
                 const JSONDocument document = JSONDocument::from_json(std::string_view(m_buffer).substr(0, end));
                 m_buffer.erase(0, end + 1);
@@ -166,7 +168,7 @@ public:
                     return document.object();
                 }
             }
-            m_process->wait_for_more_output(m_process->output().size(), std::chrono::milliseconds(50));
+            m_process->wait_for_more_output(seen, std::chrono::milliseconds(50));
         }
         return {};
     }
