@@ -19,6 +19,7 @@
 
 #include <mne/base/base.h>
 #include <mne/engine/engine.h>
+#include <mne/viz/app/window_endpoint.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================

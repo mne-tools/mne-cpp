@@ -32,6 +32,7 @@
 #include <mne/viz/views/input_event.h>
 #include <mne/viz/views/trace_browser.h>
 #include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/panel_dock.h>
 #include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_shell.h>
 

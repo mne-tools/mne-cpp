@@ -23,6 +23,8 @@
 #include <digitize_scene.h>
 #include <digitize_session.h>
 #include <digitize_views.h>
+#include <mne/viz/app/window_endpoint.h>
+#include <mne/viz/workbench/panel_dock.h>
 
 //=============================================================================================================
 // STL INCLUDES

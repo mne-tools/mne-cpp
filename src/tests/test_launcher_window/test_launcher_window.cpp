@@ -39,6 +39,7 @@
 #include <mne/engine/user_settings.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
+#include <mne/viz/workbench/panel_dock.h>
 #include <mne/viz/workbench/tray_icon.h>
 
 //=============================================================================================================

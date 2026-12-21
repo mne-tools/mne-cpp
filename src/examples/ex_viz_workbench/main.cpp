@@ -28,6 +28,7 @@
 
 #include <mne/base/base.h>
 #include <mne/viz/viz.h>
+#include <mne/viz/workbench/panel_dock.h>
 #ifdef MNE_WORKBENCH_SDL
 #include <mne/viz/backends/sdl/viz_sdl.h>
 #endif

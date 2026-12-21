@@ -44,8 +44,10 @@
 #include <mne/engine/control_channel.h>
 #include <mne/engine/user_settings.h>
 #include <mne/viz/app/application_window.h>
+#include <mne/viz/app/window_endpoint.h>
 #include <mne/viz/app/window_runner.h>
 #include <mne/viz/panels/form_view.h>
+#include <mne/viz/workbench/panel_dock.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_host.h>

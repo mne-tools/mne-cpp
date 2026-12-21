@@ -81,6 +81,9 @@
       "mcp_clients.h": "Opt-in MCP client configuration and the agent consent switch: only MNE Launcher, mne_mcp and their tests include it; it keeps the access header within its ceiling."
     },
     "mne_viz": {
+      "app/window_endpoint.h": "Opt-in control endpoint of a window: ApplicationFrame makes it for every application on the shared frame, so only a window of its own (MNE Scan) and the programs that serve or inspect its commands include it; it keeps the access header within its ceiling.",
+      "workbench/panel_dock.h": "Opt-in model of the dock of panels: WorkbenchShell and WindowLayout arrange it, the applications use the shell's commands; only the programs that read or arrange the dock as data (MNE Scan's View > Panels, the example) include it; it keeps the access header within its ceiling.",
+      "workbench/tray_icon.h": "Opt-in icon in the menu bar or the system tray, which only MNE Launcher shows; it keeps the access header within its ceiling.",
       "brain/streams/periodictask.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling.",
       "brain/streams/sensor_data_worker.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling.",
       "brain/streams/sensor_interpolation_matrix_worker.h": "Opt-in workers of BrainSceneView's real-time streaming (sensor and source data, their interpolation matrices, the STC loader, the periodic task): only BrainSceneView and the tests of the streaming include them; it keeps the access header within its ceiling.",

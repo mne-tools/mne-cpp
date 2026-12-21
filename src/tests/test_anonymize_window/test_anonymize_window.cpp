@@ -37,6 +37,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/panel_dock.h>
 #include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_shell.h>
 

@@ -28,6 +28,7 @@
 
 #include <mne/engine/engine.h>
 #include <mne/viz/viz.h>
+#include <mne/viz/workbench/tray_icon.h>
 
 //=============================================================================================================
 // STL INCLUDES
