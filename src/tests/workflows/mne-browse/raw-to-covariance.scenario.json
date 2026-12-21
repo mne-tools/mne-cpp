@@ -643,6 +643,32 @@
       ]
     },
     {
+      "id": "shorter-epochs",
+      "goal": "Start with a shorter window and keep the rejection settings",
+      "command": "browse.average.parameters",
+      "params": {
+        "tmin": -0.15
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/reject/eog",
+          "equals": 150
+        },
+        {
+          "kind": "undo_redo"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "baseline_min": -1
+          },
+          "code": "invalid_params",
+          "hint_contains": "baseline_min"
+        }
+      ]
+    },
+    {
       "id": "average-parameters",
       "goal": "Epoch from -200 to 500 ms with a baseline and reject gradiometers over 4000 fT/cm, magnetometers over 4000 fT and EOG over 150 uV",
       "command": "browse.average.parameters",
@@ -670,10 +696,9 @@
       ]
     },
     {
-      "id": "average",
-      "goal": "Average the auditory and visual conditions",
-      "command": "browse.average",
-      "budget_s": 60,
+      "id": "average-conditions",
+      "goal": "Select just the auditory and visual stimuli for averages and noise covariance",
+      "command": "browse.average.conditions",
       "params": {
         "conditions": [
           {
@@ -694,6 +719,23 @@
           }
         ]
       },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/conditions/0/ids/0",
+          "equals": 1
+        },
+        {
+          "kind": "undo_redo"
+        }
+      ]
+    },
+    {
+      "id": "average",
+      "goal": "Average the auditory and visual conditions",
+      "command": "browse.average",
+      "budget_s": 60,
+      "params": {},
       "expect": [
         {
           "kind": "value",
@@ -828,16 +870,18 @@
       "goal": "Estimate the noise covariance from the pre-stimulus baselines of the four conditions",
       "command": "browse.covariance.epochs",
       "budget_s": 60,
-      "params": {
-        "event_ids": [
-          1,
-          2,
-          3,
-          4
-        ],
-        "tmax": 0
-      },
+      "params": {},
       "expect": [
+        {
+          "kind": "value",
+          "pointer": "/event_ids/0",
+          "equals": 1
+        },
+        {
+          "kind": "value",
+          "pointer": "/event_ids/3",
+          "equals": 4
+        },
         {
           "kind": "value",
           "pointer": "/channels",

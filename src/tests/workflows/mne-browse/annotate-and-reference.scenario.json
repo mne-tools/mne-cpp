@@ -683,6 +683,24 @@
       ]
     },
     {
+      "id": "set-baseline",
+      "goal": "Choose an explicit baseline start before restoring the standard epoch baseline",
+      "command": "browse.average.parameters",
+      "params": {
+        "baseline_min": -0.1
+      },
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/baseline_min",
+          "equals": -0.1
+        },
+        {
+          "kind": "undo_redo"
+        }
+      ]
+    },
+    {
       "id": "average-parameters",
       "goal": "Average from -0.2 to 0.5 s with the usual rejection",
       "command": "browse.average.parameters",
@@ -690,6 +708,7 @@
         "tmin": -0.2,
         "tmax": 0.5,
         "baseline": true,
+        "baseline_min": null,
         "reject_grad": 4000,
         "reject_mag": 4000,
         "reject_eog": 150
