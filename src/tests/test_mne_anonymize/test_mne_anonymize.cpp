@@ -147,22 +147,6 @@ std::int64_t utcSecs(int year, int month, int day, int hour, int minute, int sec
     return date.time_since_epoch().count() * 86400 + hour * 3600 + minute * 60 + second;
 }
 
-/** The days from the UTC date of @p from to that of @p to. */
-std::int64_t utcDaysTo(std::int64_t from, std::int64_t to)
-{
-    const auto day = [](std::int64_t secs) {
-        return secs >= 0 ? secs / 86400 : (secs - 86399) / 86400;
-    };
-    return day(to) - day(from);
-}
-
-/** The Julian day of a date, as QDate::toJulianDay(). */
-std::int64_t julianDay(int year, unsigned month, unsigned day)
-{
-    constexpr std::int64_t kJulianDayOfEpoch = 2440588; // 1970-01-01
-    return std::chrono::sys_days{ymd(year, month, day)}.time_since_epoch().count() + kJulianDayOfEpoch;
-}
-
 /** The names of the files in @p dir, sorted, as QDir::entryList(QDir::Files). */
 mne::StringList fileNames(const std::filesystem::path& dir)
 {
@@ -220,7 +204,8 @@ mne::JSONObject oracle()
     return mne::JSONDocument::from_json(*file).object();
 }
 
-// Runs the mne_anonymize binary in UTC, so that the local dates it works with are UTC dates as in MNE-Python
+// Runs the mne_anonymize binary in the test's time zone (Central European time, see CMakeLists.txt): its dates must
+// not depend on it (AZ-001)
 int runTool(const mne::StringList& args, std::string* output = nullptr, const std::string& input = std::string())
 {
     std::string path = mne::utf8_from_path(mne::executable_dir()) + "/../bin/mne_anonymize";
@@ -228,7 +213,6 @@ int runTool(const mne::StringList& args, std::string* output = nullptr, const st
     path += ".exe";
 #endif
     mne::ProcessOptions options;
-    options.environment = {{"TZ", "UTC0"}};
     options.timeout = std::chrono::milliseconds(30000);
     // The answers to the tool's questions, then the end of its input
     options.input = [&input, given = false](std::string& next) mutable {
