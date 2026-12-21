@@ -9,7 +9,8 @@ directory when MNE_CPP_RAW_WRITER_FIXTURE_DIR names it: mnecpp_truth_raw.fif (fl
 format and stored type. raw_writer_oracle.json holds what mne.io.read_raw reads from each: channel names, types
 and original units, sfreq, first_samp, n_times, meas_date, the annotations (onset, duration, description) and,
 per channel, the largest absolute difference of the data from the recording in float64, aligned on the first
-sample (formats without first_samp start at their first sample). "pybv_eeg_sha256" is the SHA-256 of the .eeg file
+sample (formats without first_samp start at their first sample). mnecpp_unfinished.edf is an EDF file cut off before
+finish() (-1 data records in its header): "unfinished" holds what MNE-Python reads from it and the warning it gives. "pybv_eeg_sha256" is the SHA-256 of the .eeg file
 mne.export.export_raw writes from the float64 recording through pybv (float32 in units of 0.1 uV), which
 MNE-CPP's BrainVision writer must write byte for byte.
 
@@ -92,8 +93,15 @@ def main():
         path = HERE / name
         if path.exists():
             files[name] = describe(read(path), truth)
+    # A recording cut off by a crash: -1 data records in the header, which MNE-Python infers from the file size.
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        unfinished = mne.io.read_raw(HERE / "mnecpp_unfinished.edf", preload=True, verbose="warning")
+    oracle_unfinished = describe(unfinished, truth)
+    oracle_unfinished["warning"] = "; ".join(str(w.message) for w in caught)
     oracle = {
         "mne_version": mne.__version__,
+        "unfinished": oracle_unfinished,
         "truth": describe(read(HERE / "mnecpp_truth_raw.fif"), None),
         "pybv_eeg_sha256": pybv_eeg_sha256(),
         "files": files,

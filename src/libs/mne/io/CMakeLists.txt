@@ -29,6 +29,7 @@ set(SOURCES
     fiff/fiff_epochs_io.cpp
     fiff/fiff_raw_writer.cpp
     edf/edf_reader.cpp
+    edf/edf_writer.cpp
     dicom/dicom_file.cpp
     eeglab/eeglab_reader.cpp
     annotations_crop_p.h
@@ -100,6 +101,7 @@ set(HEADERS
     raw_reader.h
     raw_writer.h
     edf/edf_reader.h
+    edf/edf_writer.h
     dicom/dicom_file.h
     eeglab/eeglab_reader.h
     hdf5/h5io.h

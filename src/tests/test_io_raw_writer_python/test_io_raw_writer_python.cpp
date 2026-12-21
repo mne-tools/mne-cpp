@@ -36,6 +36,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/core/raw.h>
+#include <mne/io/edf/edf_writer.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/raw_reader.h>
 #include <mne/io/raw_writer.h>
@@ -50,12 +51,14 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -71,49 +74,140 @@ namespace
 
 const std::filesystem::path kData = RAW_WRITER_TEST_DATA_DIR;
 
+/** An annotation as MNE-Python reads it. */
+struct ReadAnnotation
+{
+    double onset;
+    double duration;
+    std::string description;
+};
+
 /** What MNE-Python reads from one written file, besides its data. */
 struct Expectation
 {
     const char* file; // the written file (for BrainVision the header)
     std::function<RawWriterOptions()> options;
-    bool deterministic;                             // byte-identical on every write
-    std::vector<std::string> types;                 // channel types as MNE-Python infers them
-    std::vector<std::string> descriptions;          // annotation descriptions as MNE-Python reads them
-    double onsetShift;                              // first_samp / sfreq for formats that start at their first sample
-    std::function<double(Index, double)> tolerance; // the largest error of channel c at absolute value v
-    std::vector<Index> exact;                       // channels outside the stated resolution on purpose (saturated), not checked
+    bool deterministic;                                         // byte-identical on every write
+    std::vector<std::string> types;                             // channel types as MNE-Python infers them
+    std::vector<ReadAnnotation> annotations;                    // as MNE-Python reads them
+    std::int64_t samples;                                       // n_times
+    double startShift;                                          // seconds from meas_date to the date MNE-Python reads
+    std::function<double(const Eigen::RowVectorXd&)> tolerance; // the largest error of a channel with these values
+    std::vector<Index> exact;                                   // channels outside the stated resolution on purpose (saturated), not checked
 };
 
-double float32_error(double value)
+double float32_error(const Eigen::RowVectorXd& values)
 {
-    return std::abs(value) * 0x1p-24;
+    return values.cwiseAbs().maxCoeff() * 0x1p-24;
+}
+
+/** Half a step of @p steps integers over the range of @p values, which the header widens to its 8 characters. */
+double half_step(const Eigen::RowVectorXd& values, double steps)
+{
+    const double range = values.maxCoeff() - values.minCoeff();
+    return 0.5 * range / steps * (1.0 + 1e-5) + 1e-15;
 }
 
 std::vector<Expectation> expectations()
 {
     const std::vector<std::string> fiffTypes = {"eeg", "eeg", "eeg", "eeg", "eog", "stim"};
-    const std::vector<std::string> bvTypes = {"eeg", "eeg", "eeg", "eeg", "eeg", "stim"}; // BrainVision has no channel types; MNE-Python finds STI 014
-    const std::vector<std::string> plain = {"standard", "target", "BAD_motion"};
-    const std::vector<std::string> comments = {"Comment/standard", "Comment/target", "Comment/BAD_motion"};
+    // BrainVision and EDF have no channel types: MNE-Python reads EEG; read_raw_brainvision finds the stim channel
+    // STI 014 by its name, read_raw_edf does not.
+    const std::vector<std::string> eegTypes = {"eeg", "eeg", "eeg", "eeg", "eeg", "stim"};
+    const std::vector<std::string> edfTypes(6, "eeg");
+    const std::vector<ReadAnnotation> plain = {{0.75, 0.0, "standard"}, {1.75, 0.25, "target"}, {2.5, 0.5, "BAD_motion"}};
+    // From the first sample of the file, which starts at first_samp / sfreq = 0.5 s
+    const std::vector<ReadAnnotation> comments = {{0.25, 0.0, "Comment/standard"}, {1.25, 0.25, "Comment/target"}, {2.0, 0.5, "Comment/BAD_motion"}};
+    std::vector<ReadAnnotation> edf = {{0.25, 0.0, "standard"}, {1.25, 0.25, "target"}, {2.0, 0.5, "BAD_motion"}, {3.5, 0.5, "BAD_ACQ_SKIP"}};
+    const auto withType = [](RawSampleType type) {
+        return [type] {
+            RawWriterOptions o;
+            o.sampleType = type;
+            return o;
+        };
+    };
     return {
-        {"mnecpp_raw.fif", [] { return RawWriterOptions(); }, false, fiffTypes, plain, 0.0, [](Index, double v) { return float32_error(v); }, {}},
-        {"mnecpp_float32.vhdr", [] { return RawWriterOptions(); }, true, bvTypes, comments, 0.5,
-         // float32 in units of 0.1 uV, read back in single precision by MNE-Python's scaling
-         [](Index, double v) { return 2.0 * float32_error(v); },
-         {}},
-        {"mnecpp_int16.vhdr", [] {
-             RawWriterOptions o;
-             o.sampleType = RawSampleType::Int16;
-             return o; }, true, bvTypes, comments, 0.5,
-         // rounded to steps of 0.1 uV
-         [](Index, double v) { return 0.5e-7 + 2.0 * float32_error(v); },
-         {5}},
+        {"mnecpp_raw.fif", withType(RawSampleType::Float32), false, fiffTypes, plain, 3500, 0.0, float32_error, {}},
+        // float32 in units of 0.1 uV, scaled back by MNE-Python in single precision
+        {"mnecpp_float32.vhdr", withType(RawSampleType::Float32), true, eegTypes, comments, 3500, 0.5, [](const Eigen::RowVectorXd& v) { return 2.0 * float32_error(v); }, {}},
+        // rounded to steps of 0.1 uV; the stim channel (1 V, 2 V) saturates at 32767 steps
+        {"mnecpp_int16.vhdr", withType(RawSampleType::Int16), true, eegTypes, comments, 3500, 0.5, [](const Eigen::RowVectorXd& v) { return 0.5e-7 + 2.0 * float32_error(v); }, {5}},
+        // whole records of 1 s: the last 0.5 s padded; MNE-Python reads the start time without its fraction of a second
+        {"mnecpp.edf", [] { return RawWriterOptions(); }, true, edfTypes, edf, 4000, 0.5 - 0.623456, [](const Eigen::RowVectorXd& v) { return half_step(v, 65534.0); }, {}},
+        {"mnecpp.bdf", [] { return RawWriterOptions(); }, true, edfTypes, edf, 4000, 0.5 - 0.623456, [](const Eigen::RowVectorXd& v) { return half_step(v, 16777214.0); }, {}},
     };
 }
 
 JSONDocument load(const std::filesystem::path& path)
 {
     return JSONDocument::from_json(read_text_file(path).value_or(std::string()));
+}
+
+/** A header field of every signal of an EDF/BDF file but the annotation signal, and the SHA-256 of their samples. */
+struct EdfSignals
+{
+    std::vector<std::vector<std::string>> fields; // label, dimension, pmin, pmax, dmin, dmax, prefiltering, samples
+    std::string duration;
+    std::string sha256;
+};
+
+EdfSignals edf_signals(const std::filesystem::path& path)
+{
+    const std::vector<std::byte> bytes = read_file_bytes(path).value_or(std::vector<std::byte>());
+    const std::string data(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    EdfSignals out;
+    if (data.size() < 256) {
+        return out;
+    }
+    const auto text = [&](std::size_t at, std::size_t width) {
+        std::string value = data.substr(at, width);
+        value.erase(value.find_last_not_of(' ') + 1);
+        return value;
+    };
+    const std::size_t headerBytes = std::stoul(text(184, 8));
+    out.duration = text(244, 8);
+    const std::size_t ns = std::stoul(text(252, 4));
+    std::vector<std::vector<std::string>> all;
+    std::size_t offset = 256;
+    for (std::size_t width : {16, 80, 8, 8, 8, 8, 8, 80, 8, 32}) {
+        std::vector<std::string> values;
+        for (std::size_t i = 0; i < ns; ++i) {
+            values.push_back(text(offset + i * width, width));
+        }
+        all.push_back(values);
+        offset += ns * width;
+    }
+    const std::size_t width = iequals(utf8_from_path(path.extension()), ".bdf") ? 3 : 2;
+    std::vector<std::size_t> samples;
+    std::size_t record = 0;
+    for (const std::string& n : all[8]) {
+        samples.push_back(std::stoul(n));
+        record += samples.back() * width;
+    }
+    const auto isAnnotation = [&](std::size_t i) {
+        return all[0][i] == "EDF Annotations" || all[0][i] == "BDF Annotations";
+    };
+    for (std::size_t f : {0, 2, 3, 4, 5, 6, 7, 8}) {
+        std::vector<std::string> values;
+        for (std::size_t i = 0; i < ns; ++i) {
+            if (!isAnnotation(i)) {
+                values.push_back(all[f][i]);
+            }
+        }
+        out.fields.push_back(values);
+    }
+    SHA256 hash;
+    for (std::size_t start = headerBytes; start + record <= bytes.size(); start += record) {
+        std::size_t at = start;
+        for (std::size_t i = 0; i < ns; ++i) {
+            if (!isAnnotation(i)) {
+                hash.update(std::span(bytes).subspan(at, samples[i] * width));
+            }
+            at += samples[i] * width;
+        }
+    }
+    out.sha256 = to_hex(hash.digest());
+    return out;
 }
 
 /** The files of a written recording: a BrainVision header with its marker and data files. */
@@ -163,6 +257,20 @@ void TestIoRawWriterPython::writesTheCommittedFiles()
             }
         }
     }
+    // A recording cut off by a crash: an EDF file before finish(), -1 data records in its header.
+    {
+        MatrixXd data, times;
+        MNE_VERIFY(source.read_raw_segment(data, times));
+        EDFWriter writer;
+        RawWriterOptions options;
+        options.firstSample = source.first_samp;
+        MNE_VERIFY(writer.begin(m_dir.file_path("unfinished.edf"), source.info, options).has_value());
+        const std::vector<Annotation> annotations(source.annotations.begin(), source.annotations.end());
+        MNE_VERIFY(writer.annotate(annotations).has_value()); // into the next data record written
+        MNE_VERIFY(writer.append(0, RawBlockView::of(data.leftCols(2500), RawBlockUnits::Physical)).has_value());
+        MNE_VERIFY(write_file_bytes(out / "mnecpp_unfinished.edf", read_file_bytes(m_dir.file_path("unfinished.edf")).value()).has_value());
+        MNE_VERIFY(read_file_bytes(out / "mnecpp_unfinished.edf").value() == read_file_bytes(kData / "mnecpp_unfinished.edf").value());
+    }
     // The FIFF files hold the time they were written in their file id: their data must not change.
     for (const char* fif : {"mnecpp_truth_raw.fif", "mnecpp_raw.fif"}) {
         MatrixXd written, committed, times;
@@ -183,6 +291,42 @@ void TestIoRawWriterPython::mnePythonReadsTheRecording()
     MNE_VERIFY(source.read_raw_segment(data, times));
     // The samples of the float32 BrainVision file are those mne.export.export_raw writes through pybv, byte for byte.
     MNE_COMPARE(to_hex(SHA256::hash(read_file_bytes(kData / "mnecpp_float32.eeg").value())), std::string(oracle.object()["pybv_eeg_sha256"].to_string()));
+    // The EDF and BDF signals are those mne.export.export_raw writes through edfio (physical_range="channelwise"):
+    // the same header fields and samples, byte for byte (the start time and the annotations differ, see above).
+    const JSONDocument exported = load(kData / "edf_export_oracle.json");
+    MNE_VERIFY2(exported.is_object(), "edf_export_oracle.json is missing");
+    for (const char* format : {"edf", "bdf"}) {
+        const EdfSignals mine = edf_signals(kData / (std::string("mnecpp.") + format));
+        const JSONObject& theirs = exported.object()["files"].to_object()[format].to_object();
+        const char* keys[] = {"label", "dimension", "physical_min", "physical_max", "digital_min", "digital_max", "prefiltering", "samples"};
+        for (std::size_t f = 0; f < 8; ++f) {
+            const JSONArray& values = theirs[keys[f]].to_array();
+            MNE_COMPARE(values.size(), mine.fields[f].size());
+            for (std::size_t i = 0; i < values.size(); ++i) {
+                MNE_COMPARE(mine.fields[f][i], std::string(values[i].to_string()));
+            }
+        }
+        MNE_COMPARE(mine.duration, std::string(theirs["record_duration"].to_string()));
+        MNE_COMPARE(mine.sha256, std::string(theirs["samples_sha256"].to_string()));
+    }
+    // The unfinished EDF file: MNE-Python reads its two complete records (it warns that the header's record count
+    // differs) with the annotations written into them before the crash.
+    {
+        const JSONObject& unfinished = oracle.object()["unfinished"].to_object();
+        MNE_COMPARE(unfinished["n_times"].to_integer(), std::int64_t(2000));
+        MNE_COMPARE(unfinished["annotations"].to_array().size(), std::size_t(3));
+        for (std::size_t i = 0; i < 3; ++i) {
+            const JSONArray& a = unfinished["annotations"].to_array()[i].to_array();
+            MNE_VERIFY(std::abs(a[0].to_double() - (source.annotations[i].onset - 0.5)) < 1e-6);
+            MNE_COMPARE(std::string(a[2].to_string()), source.annotations[i].description);
+        }
+        MNE_VERIFY(std::string(unfinished["warning"].to_string()).find("Number of records from the header does not match the file size") != std::string::npos);
+        const JSONArray& errors = unfinished["max_abs_error"].to_array();
+        for (Index c = 0; c < data.rows(); ++c) {
+            MNE_VERIFY2(errors[static_cast<std::size_t>(c)].to_double() <= half_step(data.row(c), 65534.0) * 2e3,
+                        std::format("unfinished channel {}: error {}", c, errors[static_cast<std::size_t>(c)].to_double()));
+        }
+    }
     for (const Expectation& e : expectations()) {
         const JSONObject& read = oracle.object()["files"].to_object()[e.file].to_object();
         MNE_VERIFY2(!read.empty(), std::string(e.file) + " is not in the oracle");
@@ -194,19 +338,19 @@ void TestIoRawWriterPython::mnePythonReadsTheRecording()
             MNE_COMPARE(std::string(types[c].to_string()), e.types[c]);
         }
         MNE_COMPARE(read["sfreq"].to_double(), 1000.0);
-        MNE_COMPARE(read["n_times"].to_integer(), static_cast<std::int64_t>(data.cols()));
-        // Formats that start at their first sample date it: meas_date + first_samp / sfreq (MNE-Python's export keeps
+        MNE_COMPARE(read["n_times"].to_integer(), e.samples);
+        // Formats that start at their first sample date it meas_date + first_samp / sfreq (MNE-Python's export keeps
         // meas_date and so moves the recording by that time).
-        const std::int64_t start = static_cast<std::int64_t>(source.info.meas_date[0]) * 1000000 + source.info.meas_date[1] + std::llround(e.onsetShift * 1e6);
+        const std::int64_t start = static_cast<std::int64_t>(source.info.meas_date[0]) * 1000000 + source.info.meas_date[1] + std::llround(e.startShift * 1e6);
         MNE_COMPARE(read["meas_date"].to_array()[0].to_integer() * 1000000 + read["meas_date"].to_array()[1].to_integer(), start);
         const JSONArray& annotations = read["annotations"].to_array();
-        MNE_COMPARE(annotations.size(), e.descriptions.size());
+        MNE_COMPARE(annotations.size(), e.annotations.size());
         for (std::size_t i = 0; i < annotations.size(); ++i) {
             const JSONArray& a = annotations[i].to_array();
-            const Annotation& want = source.annotations[i];
-            MNE_VERIFY2(std::abs(a[0].to_double() - (want.onset - e.onsetShift)) < 1e-6, std::format("{} annotation {} onset {}", e.file, i, a[0].to_double()));
+            const ReadAnnotation& want = e.annotations[i];
+            MNE_VERIFY2(std::abs(a[0].to_double() - want.onset) < 1e-6, std::format("{} annotation {} onset {}", e.file, i, a[0].to_double()));
             MNE_VERIFY2(std::abs(a[1].to_double() - want.duration) < 1e-6, std::format("{} annotation {} duration", e.file, i));
-            MNE_COMPARE(std::string(a[2].to_string()), e.descriptions[i]);
+            MNE_COMPARE(std::string(a[2].to_string()), want.description);
         }
         // Every channel within the resolution: the largest error MNE-Python sees against the recording.
         const JSONArray& errors = read["max_abs_error"].to_array();
@@ -214,9 +358,9 @@ void TestIoRawWriterPython::mnePythonReadsTheRecording()
             if (std::find(e.exact.begin(), e.exact.end(), c) != e.exact.end()) {
                 continue;
             }
-            const double largest = data.row(c).cwiseAbs().maxCoeff();
             const double error = errors[static_cast<std::size_t>(c)].to_double();
-            MNE_VERIFY2(error <= e.tolerance(c, largest), std::format("{} channel {}: error {} above {}", e.file, c, error, e.tolerance(c, largest)));
+            const double allowed = e.tolerance(data.row(c));
+            MNE_VERIFY2(error <= allowed, std::format("{} channel {}: error {} above {}", e.file, c, error, allowed));
         }
     }
 }

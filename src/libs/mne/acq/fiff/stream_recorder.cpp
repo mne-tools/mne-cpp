@@ -223,6 +223,7 @@ struct StreamRecorder::Impl
     std::filesystem::path firstPath;
     bool physical = false;
     bool doublePrecision = false;
+    bool siBlocks = false; // blocks in SI units (formats that store physical values), else raw values with the Info's calibrations
     bool addStim = false;
     std::size_t channels = 0;
     std::size_t outChannels = 0;
@@ -480,7 +481,7 @@ struct StreamRecorder::Impl
     template<typename T>
     void decodeChunk(const Chunk& chunk, Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>& carrier)
     {
-        const SampleScaling scaling = physical ? SampleScaling::Physical : SampleScaling::Raw;
+        const SampleScaling scaling = physical || siBlocks ? SampleScaling::Physical : SampleScaling::Raw;
         std::size_t column = 0;
         for (const Run& run : chunk.runs) {
             if (run.zeros) {
@@ -503,7 +504,7 @@ struct StreamRecorder::Impl
                 out.rowStride = 1;
                 out.colStride = static_cast<std::ptrdiff_t>(outChannels);
                 if constexpr (std::is_same_v<T, double>) {
-                    static_cast<void>(decode_part(part, info->format, scales, offsets, physical ? std::span<const std::uint8_t>(digital) : std::span<const std::uint8_t>(), out, scaling));
+                    static_cast<void>(decode_part(part, info->format, scales, offsets, physical || siBlocks ? std::span<const std::uint8_t>(digital) : std::span<const std::uint8_t>(), out, scaling));
                 } else {
                     static_cast<void>(decode_part(part, info->format, scales, offsets, out, scaling)); // raw int16, int24 and float32
                 }
@@ -583,7 +584,7 @@ struct StreamRecorder::Impl
             if (doublePrecision) {
                 decodeChunk(chunk, carrierDouble);
                 block = RawBlockView(carrierDouble.data(), static_cast<Eigen::Index>(outChannels), static_cast<Eigen::Index>(chunk.samples), 1,
-                                     static_cast<Eigen::Index>(outChannels));
+                                     static_cast<Eigen::Index>(outChannels), siBlocks ? RawBlockUnits::Physical : RawBlockUnits::Stored);
             } else {
                 decodeChunk(chunk, carrierFloat);
                 block = RawBlockView(carrierFloat.data(), static_cast<Eigen::Index>(outChannels), static_cast<Eigen::Index>(chunk.samples), 1,
@@ -727,10 +728,14 @@ struct StreamRecorder::Impl
         sampleBytes = bytes_per_sample(info->format);
         physical = std::any_of(info->channels.begin(), info->channels.end(),
                                [](const StreamChannelInfo& c) { return c.offset != 0.0 || c.digitalBits != 0; });
-        doublePrecision = physical || info->format == SampleFormat::Int32 || info->format == SampleFormat::Float64;
+        // Formats that keep the stream's own type get its raw values (bit-exact) with the calibrations of the Info;
+        // the others get physical values in SI units, raw * scale + offset times the power of ten in double precision.
+        siBlocks = !writer->capabilities().anySampleType;
+        doublePrecision = physical || siBlocks || info->format == SampleFormat::Int32 || info->format == SampleFormat::Float64;
         for (const StreamChannelInfo& c : info->channels) {
-            scales.push_back(c.scale);
-            offsets.push_back(c.offset);
+            const double unit = siBlocks ? std::pow(10.0, c.unitExponent) : 1.0;
+            scales.push_back(c.scale * unit);
+            offsets.push_back(c.offset * unit);
             digital.push_back(c.digitalBits);
         }
         if (physical) {
@@ -819,7 +824,8 @@ struct StreamRecorder::Impl
             double low = ch.rangeMin;
             double high = ch.rangeMax;
             if (std::isnan(low) || std::isnan(high)) {
-                // The full scale of an integer stream, else +-1 V, T or M in the channel's units.
+                // The full scale of an integer stream; unknown (NaN) for a float stream, which the format then
+                // gives its default range.
                 double fullScale = 0.0;
                 switch (physical ? SampleFormat::Float64 : info->format) {
                     case SampleFormat::Int16:
@@ -834,8 +840,10 @@ struct StreamRecorder::Impl
                     default:
                         break;
                 }
-                low = fullScale > 0.0 ? -fullScale * cal : -1.0;
-                high = fullScale > 0.0 ? (fullScale - 1.0) * cal : 1.0;
+                if (fullScale > 0.0) {
+                    low = -fullScale * cal;
+                    high = (fullScale - 1.0) * cal;
+                }
             } else {
                 // StreamChannelInfo ranges are in the channel's units with its power of ten.
                 const double unit = std::pow(10.0, ch.unitExponent);
@@ -845,7 +853,7 @@ struct StreamRecorder::Impl
             write.physicalRange.emplace_back(low, high);
         }
         if (addStim) {
-            write.physicalRange.emplace_back(-32768.0, 32767.0);
+            write.physicalRange.emplace_back(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN());
         }
         if (doublePrecision) {
             carrierDouble.resize(static_cast<Eigen::Index>(outChannels), static_cast<Eigen::Index>(bufferSamples));

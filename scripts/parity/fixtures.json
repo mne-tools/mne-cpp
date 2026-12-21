@@ -729,18 +729,23 @@
     },
     "test_io_raw_writer_python": {
       "generators": [
+        "src/tests/test_io_raw_writer_python/data/make_edf_export_oracle.py",
         "src/tests/test_io_raw_writer_python/data/make_raw_writer_oracle.py"
       ],
       "fixtures": {
+        "src/tests/test_io_raw_writer_python/data/edf_export_oracle.json": "cea5ae1751dfe06e208d96c398576341b89178030a674cd386bc17260c71c8a4",
+        "src/tests/test_io_raw_writer_python/data/mnecpp.bdf": "6ecf205dbe9478277106bed0326ea8e14b229f61687d646f09fd1adb9fa2e240",
+        "src/tests/test_io_raw_writer_python/data/mnecpp.edf": "b9440a17058927f4b85d1443c7377cd1a1a92be39071bb756bfad4c252e7ec3c",
         "src/tests/test_io_raw_writer_python/data/mnecpp_float32.eeg": "463a9830a54532de769128918041d4472ae297e27310c737ad1b645cf1275c5d",
         "src/tests/test_io_raw_writer_python/data/mnecpp_float32.vhdr": "a8c625c6fafe93f53094c40527c56f530d69d195fcd128913c0609556e2d4cec",
         "src/tests/test_io_raw_writer_python/data/mnecpp_float32.vmrk": "96827d49ce9429d50ac978f9333d4ac96c29c7e17021a1e98117280e8fea7a68",
         "src/tests/test_io_raw_writer_python/data/mnecpp_int16.eeg": "266e23ff871333c09fe84659d765ffe947b307a10aaf2d05f83adf1b6322eb5a",
         "src/tests/test_io_raw_writer_python/data/mnecpp_int16.vhdr": "921c9ea01a05184817c1313557aa40bfa04443d8c32a9cfbe89c52be781e7043",
         "src/tests/test_io_raw_writer_python/data/mnecpp_int16.vmrk": "de702432cfe1bdc5a05241d6c5c130a8e4097cd1aabbf4249e2d2965b312cc3c",
-        "src/tests/test_io_raw_writer_python/data/mnecpp_raw.fif": "308c141f52a341bb839f414435ef197fd1c2ad545884d130b87310fa4156d717",
-        "src/tests/test_io_raw_writer_python/data/mnecpp_truth_raw.fif": "d29d50afa73e086a996c00ed15df23b1f11e7972ce58c5f2aac5998d0935bf39",
-        "src/tests/test_io_raw_writer_python/data/raw_writer_oracle.json": "bc7bd78336eaa95f53a3dbe53ad5eaecef1b2d9a4d96472e16aad454ee4c4585"
+        "src/tests/test_io_raw_writer_python/data/mnecpp_raw.fif": "d50139ac497cc931ebd163822b75e2debef79bb7ed6eb5da579d83c0df53c283",
+        "src/tests/test_io_raw_writer_python/data/mnecpp_truth_raw.fif": "3010de947ce303963339ff5fad234e0aaba91db59c7a778043008b2f5bd02bbf",
+        "src/tests/test_io_raw_writer_python/data/mnecpp_unfinished.edf": "a9ee8cd7f36e7af910126bccb98d4dbafd28875b188c54be40615caf5ae9d17b",
+        "src/tests/test_io_raw_writer_python/data/raw_writer_oracle.json": "f00062369c127fddb7c789398cedb4f96c31a7cc57db8c6d67bb7e6e4b8aa299"
       }
     },
     "test_io_snirf_python": {

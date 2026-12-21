@@ -20,11 +20,14 @@
 
 #include "../common/mne_test.h"
 #include "raw_writer_fixture.h"
+#include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/core/raw.h>
 #include <mne/io/brainvision/brainvision_reader.h>
 #include <mne/io/brainvision/brainvision_writer.h>
+#include <mne/io/edf/edf_reader.h>
+#include <mne/io/edf/edf_writer.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/fiff/fiff_raw_writer.h>
 #include <mne/io/raw_reader.h>
@@ -69,6 +72,9 @@ public:
     void appendsStoredValues();
     void writesBrainVision_data();
     void writesBrainVision();
+    void writesEdf_data();
+    void writesEdf();
+    void writesEdfWhileRecording();
 
 private:
     TemporaryDirectory m_dir{"test_io_raw_writer"};
@@ -120,7 +126,7 @@ void TestIoRawWriter::viewsBlocks()
 
 void TestIoRawWriter::choosesWriters()
 {
-    const std::pair<const char*, const char*> formats[] = {{"a.fif", "FIFF"}, {"A.FIF", "FIFF"}, {"a.vhdr", "BrainVision"}};
+    const std::pair<const char*, const char*> formats[] = {{"a.fif", "FIFF"}, {"A.FIF", "FIFF"}, {"a.vhdr", "BrainVision"}, {"a.edf", "EDF"}, {"a.BDF", "BDF"}};
     for (const auto& [name, format] : formats) {
         auto writer = make_raw_writer(name);
         MNE_VERIFY2(writer.has_value(), name);
@@ -282,4 +288,94 @@ void TestIoRawWriter::writesBrainVision()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIoRawWriter, MNE_TEST(viewsBlocks), MNE_TEST(choosesWriters), MNE_TEST(writesFiff), MNE_TEST(appendsStoredValues), MNE_TEST_DATA(writesBrainVision))
+void TestIoRawWriter::writesEdf_data()
+{
+    mne::test::add_column<bool>("bdf");
+    mne::test::new_row("edf") << false;
+    mne::test::new_row("bdf") << true;
+}
+
+void TestIoRawWriter::writesEdf()
+{
+    MNE_FETCH(bool, bdf);
+    const Raw source = test::make_recording();
+    const std::filesystem::path path = m_dir.file_path(bdf ? "written.bdf" : "written.edf");
+    MNE_VERIFY(write_raw(path, source).has_value());
+    const Raw back = (bdf ? read_raw_bdf(path) : read_raw_edf(path)).value();
+    // Whole records of 1 s: 3.5 s become 4 s, the last 0.5 s the edge values under BAD_ACQ_SKIP.
+    MNE_COMPARE(back.last_samp + 1, 4000);
+    MNE_VERIFY(back.info.ch_names == source.info.ch_names);
+    MNE_COMPARE(back.info.sfreq, 1000.0f);
+    MNE_COMPARE(back.info.meas_date[0], source.info.meas_date[0]);
+    MatrixXd expected, data, times;
+    MNE_VERIFY(source.read_raw_segment(expected, times));
+    MNE_VERIFY(back.read_raw_segment(data, times));
+    // Integers over each channel's range: an error of at most half a step (pmax - pmin) / (2 dmax).
+    const double steps = bdf ? 2.0 * 8388607.0 : 2.0 * 32767.0;
+    for (Index c = 0; c < expected.rows(); ++c) {
+        const double range = expected.row(c).maxCoeff() - expected.row(c).minCoeff();
+        const double tolerance = 0.5 * range / steps * 1.001 + 1e-15 + 1e-6 * range / steps;
+        for (Index s = 0; s < expected.cols(); ++s) {
+            if (std::abs(data(c, s) - expected(c, s)) > tolerance) {
+                MNE_FAIL(std::format("channel {} sample {}: {} != {} (step {})", c, s, data(c, s), expected(c, s), range / steps));
+            }
+        }
+        MNE_COMPARE(data(c, 3999), data(c, 3499));
+    }
+    // Annotations from the first sample: the recording's three and the padding.
+    MNE_COMPARE(back.annotations.size(), std::size_t(4));
+    for (std::size_t i = 0; i < 3; ++i) {
+        MNE_COMPARE(back.annotations[i].description, source.annotations[i].description);
+        MNE_VERIFY(std::abs(back.annotations[i].onset - (source.annotations[i].onset - 0.5)) < 1e-9);
+        MNE_VERIFY(std::abs(back.annotations[i].duration - source.annotations[i].duration) < 1e-9);
+    }
+    MNE_COMPARE(back.annotations[3].description, std::string("BAD_ACQ_SKIP"));
+    MNE_VERIFY(std::abs(back.annotations[3].onset - 3.5) < 1e-9 && std::abs(back.annotations[3].duration - 0.5) < 1e-9);
+}
+
+//=============================================================================================================
+
+void TestIoRawWriter::writesEdfWhileRecording()
+{
+    // A recording in progress: -1 data records in the header, whole records on disk; annotations that do not fit
+    // into one record's annotation signal go into the next ones, those left at the end into earlier records.
+    const Raw source = test::make_recording(10000);
+    MatrixXd data, times;
+    MNE_VERIFY(source.read_raw_segment(data, times));
+    EDFWriter writer;
+    RawWriterOptions options;
+    options.firstSample = source.first_samp;
+    options.physicalRange.assign(6, {-500e-6, 500e-6});
+    options.physicalRange[5] = {0.0, 2.0};
+    const std::filesystem::path path = m_dir.file_path("recording.edf");
+    MNE_VERIFY(writer.begin(path, source.info, options).has_value());
+    MNE_VERIFY(writer.append(0, RawBlockView::of(data.leftCols(2500), RawBlockUnits::Physical)).has_value());
+    std::vector<Annotation> many;
+    for (int i = 0; i < 12; ++i) {
+        Annotation a;
+        a.onset = 0.5 + 0.1 * i;
+        a.description = std::format("marker {}", i);
+        many.push_back(a);
+    }
+    MNE_VERIFY(writer.annotate(many).has_value());
+    MNE_VERIFY(writer.append(0, RawBlockView::of(data.middleCols(2500, 2500), RawBlockUnits::Physical)).has_value());
+    {
+        // Before finish(): the header says -1 records, two whole records are on disk.
+        const std::vector<std::byte> bytes = read_file_bytes(path).value();
+        MNE_COMPARE(std::string(reinterpret_cast<const char*>(bytes.data()) + 236, 8), std::string("-1      "));
+    }
+    MNE_VERIFY(writer.append(0, RawBlockView::of(data.middleCols(5000, 5000), RawBlockUnits::Physical)).has_value());
+    MNE_VERIFY(writer.annotate(many).has_value()); // after the last record: into the free space of earlier ones
+    MNE_VERIFY(writer.finish().has_value());
+    const Raw back = read_raw_edf(path).value();
+    MNE_COMPARE(back.last_samp + 1, 10000);
+    MNE_COMPARE(back.annotations.size(), std::size_t(24));
+    for (std::size_t i = 0; i < back.annotations.size(); ++i) {
+        MNE_COMPARE(back.annotations[i].description, std::format("marker {}", i / 2));
+        MNE_VERIFY(std::abs(back.annotations[i].onset - (0.1 * static_cast<double>(i / 2))) < 1e-9);
+    }
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestIoRawWriter, MNE_TEST(viewsBlocks), MNE_TEST(choosesWriters), MNE_TEST(writesFiff), MNE_TEST(appendsStoredValues), MNE_TEST_DATA(writesBrainVision), MNE_TEST_DATA(writesEdf), MNE_TEST(writesEdfWhileRecording))

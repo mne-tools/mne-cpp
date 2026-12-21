@@ -71,7 +71,7 @@ def check_mne(spec):
     check_data(raw.get_data(), spec)
     meas = raw.info["meas_date"]
     stamp = [int(meas.timestamp() // 1), meas.microsecond]
-    if abs((stamp[0] - spec["meas_date"][0]) * 1000000 + stamp[1] - spec["meas_date"][1]) > spec.get("meas_date_tolerance_us", 0):
+    if not 0 <= (spec["meas_date"][0] - stamp[0]) * 1000000 + spec["meas_date"][1] - stamp[1] <= spec.get("meas_date_tolerance_us", 0):
         fail(f"meas_date {stamp} != {spec['meas_date']}")
     check_annotations(raw.annotations, spec["annotations"], raw.info["sfreq"])
     return raw

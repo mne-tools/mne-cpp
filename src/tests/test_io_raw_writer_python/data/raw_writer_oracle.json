@@ -1,5 +1,64 @@
 {
  "mne_version": "1.13.2",
+ "unfinished": {
+  "ch_names": [
+   "Fp1",
+   "Fp2",
+   "Cz",
+   "Oz",
+   "EOG",
+   "STI 014"
+  ],
+  "ch_types": [
+   "eeg",
+   "eeg",
+   "eeg",
+   "eeg",
+   "eeg",
+   "eeg"
+  ],
+  "orig_units": [
+   "µV",
+   "µV",
+   "µV",
+   "µV",
+   "µV",
+   "n/a"
+  ],
+  "sfreq": 1000.0,
+  "first_samp": 0,
+  "n_times": 2000,
+  "meas_date": [
+   1797854400,
+   0
+  ],
+  "annotations": [
+   [
+    0.25,
+    0.0,
+    "standard"
+   ],
+   [
+    1.25,
+    0.25,
+    "target"
+   ],
+   [
+    2.0,
+    0.0,
+    "BAD_motion"
+   ]
+  ],
+  "max_abs_error": [
+   4.996852553049971e-08,
+   4.9998232747956235e-08,
+   4.995764322188211e-08,
+   4.999497242433505e-08,
+   4.982107387150334e-08,
+   0.0
+  ],
+  "warning": "Number of records from the header does not match the file size (perhaps the recording was not stopped before exiting). Inferring from the file size.; Limited 1 annotation(s) that were expanding outside the data range."
+ },
  "truth": {
   "ch_names": [
    "Fp1",
@@ -224,6 +283,132 @@
     4.999497242433505e-08,
     4.9821073871476234e-08,
     1.9967233
+   ]
+  },
+  "mnecpp.edf": {
+   "ch_names": [
+    "Fp1",
+    "Fp2",
+    "Cz",
+    "Oz",
+    "EOG",
+    "STI 014"
+   ],
+   "ch_types": [
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg"
+   ],
+   "orig_units": [
+    "µV",
+    "µV",
+    "µV",
+    "µV",
+    "µV",
+    "n/a"
+   ],
+   "sfreq": 1000.0,
+   "first_samp": 0,
+   "n_times": 4000,
+   "meas_date": [
+    1797854400,
+    0
+   ],
+   "annotations": [
+    [
+     0.25,
+     0.0,
+     "standard"
+    ],
+    [
+     1.25,
+     0.25,
+     "target"
+    ],
+    [
+     2.0,
+     0.5,
+     "BAD_motion"
+    ],
+    [
+     3.5,
+     0.5,
+     "BAD_ACQ_SKIP"
+    ]
+   ],
+   "max_abs_error": [
+    1.5167201176710774e-09,
+    1.5201187872940768e-09,
+    1.5224809944854216e-09,
+    1.5188884482936888e-09,
+    6.102462078616164e-09,
+    0.0
+   ]
+  },
+  "mnecpp.bdf": {
+   "ch_names": [
+    "Fp1",
+    "Fp2",
+    "Cz",
+    "Oz",
+    "EOG",
+    "STI 014"
+   ],
+   "ch_types": [
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg",
+    "eeg"
+   ],
+   "orig_units": [
+    "µV",
+    "µV",
+    "µV",
+    "µV",
+    "µV",
+    "n/a"
+   ],
+   "sfreq": 1000.0,
+   "first_samp": 0,
+   "n_times": 4000,
+   "meas_date": [
+    1797854400,
+    0
+   ],
+   "annotations": [
+    [
+     0.25,
+     0.0,
+     "standard"
+    ],
+    [
+     1.25,
+     0.25,
+     "target"
+    ],
+    [
+     2.0,
+     0.5,
+     "BAD_motion"
+    ],
+    [
+     3.5,
+     0.5,
+     "BAD_ACQ_SKIP"
+    ]
+   ],
+   "max_abs_error": [
+    5.9242178897982514e-12,
+    5.937815269042943e-12,
+    5.9446775945565505e-12,
+    5.926451481798843e-12,
+    2.3738479576002535e-11,
+    0.0
    ]
   }
  }

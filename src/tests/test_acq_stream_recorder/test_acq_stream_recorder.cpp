@@ -33,6 +33,7 @@
 #include <mne/core/raw.h>
 #include <mne/io/bids/bids_path.h>
 #include <mne/io/brainvision/brainvision_reader.h>
+#include <mne/io/edf/edf_reader.h>
 #include <mne/io/raw_reader.h>
 
 //=============================================================================================================
@@ -136,7 +137,7 @@ StreamInfo makeInfo(SampleFormat format, std::size_t channels, double sfreq = kS
         channel.unit = StreamUnit::Volt;
         channel.scale = integer ? 1e-7 : 1.0;
         if (c == 1) {
-            channel.scale = integer ? 0.5 : 1e6;
+            channel.scale = integer ? 0.5 : 1.0;
             channel.unitExponent = -6;
         }
         info.channels.push_back(channel);
@@ -351,6 +352,8 @@ public:
     void initTestCase();
     void recordsBrainVision_data();
     void recordsBrainVision();
+    void recordsEdf_data();
+    void recordsEdf();
     void recordsLostSamples();
     void recordsBidsEeg();
     void refusesFormats();
@@ -430,6 +433,61 @@ void TestStreamRecorder::recordsBrainVision()
         descriptions.push_back(e.code == 1 ? "Comment/standard" : "Comment/target");
     }
     EXPECT_MNE_OK(checkWithMne(m_dir, spec(m_dir, r, path, tolerance, descriptions)));
+}
+
+//=============================================================================================================
+
+void TestStreamRecorder::recordsEdf_data()
+{
+    mne::test::add_column<int>("format");
+    mne::test::add_column<bool>("bdf");
+    mne::test::new_row("float32 stream to EDF") << static_cast<int>(SampleFormat::Float32) << false;
+    mne::test::new_row("int16 stream to BDF") << static_cast<int>(SampleFormat::Int16) << true;
+}
+
+void TestStreamRecorder::recordsEdf()
+{
+    MNE_FETCH(int, format);
+    MNE_FETCH(bool, bdf);
+    const auto fmt = static_cast<SampleFormat>(format);
+    const StreamInfo info = makeInfo(fmt, 4);
+    StreamRecorderOptions options;
+    options.bufferSamples = 250;
+    const std::filesystem::path path = m_dir.file_path(bdf ? "recorded.bdf" : "recorded.edf");
+    const Recorded r = record(info, path, 3000, options);
+    MNE_COMPARE(r.stats.samples, std::uint64_t(3000));
+    MNE_COMPARE(r.stats.blocks, std::uint64_t(12));
+    const Raw back = (bdf ? read_raw_bdf(path) : read_raw_edf(path)).value();
+    MNE_COMPARE(back.last_samp + 1, 3000);
+    Eigen::MatrixXd data, times;
+    MNE_VERIFY(back.read_raw_segment(data, times));
+    // The int16 stream over its full scale in 24 bits (steps of 65535 / 16777214 raw units), the float32 stream in
+    // 0.1 uV steps over +-3.2767 mV (no range declared): half a step each.
+    std::vector<double> tolerance(4);
+    for (std::size_t c = 0; c < 4; ++c) {
+        const double cal = info.channels[c].scale * std::pow(10.0, info.channels[c].unitExponent);
+        tolerance[c] = (bdf ? 0.5 * 65535.0 * cal / 16777214.0 : 0.5e-7) * 1.0001 + 1e-15;
+    }
+    for (Eigen::Index s = 0; s < data.cols(); ++s) {
+        for (Eigen::Index c = 0; c < 4; ++c) {
+            const double want = r.physical[static_cast<std::size_t>(s) * 4 + static_cast<std::size_t>(c)];
+            // and the single precision of MNE-CPP's reader
+            if (!(std::abs(data(c, s) - want) <= tolerance[static_cast<std::size_t>(c)] + std::abs(want) * 0x1p-22)) {
+                MNE_FAIL(std::format("sample {} channel {}: {} != {}", s, c, data(c, s), want));
+            }
+        }
+    }
+    MNE_COMPARE(back.annotations.size(), r.events.size());
+    std::vector<std::string> descriptions;
+    for (std::size_t i = 0; i < r.events.size(); ++i) {
+        descriptions.push_back(r.events[i].code == 1 ? "standard" : "target");
+        MNE_COMPARE(back.annotations[i].description, descriptions.back());
+        MNE_VERIFY(std::abs(back.annotations[i].onset - static_cast<double>(r.events[i].sample) / kSfreq) < 1e-9);
+    }
+    JSONObject check = spec(m_dir, r, path, tolerance, descriptions);
+    check["meas_date_tolerance_us"] = 999999; // MNE-Python reads the start time without its fraction of a second
+    check["ch_types"] = JSONArray{"eeg", "eeg", "eeg", "eeg"};
+    EXPECT_MNE_OK(checkWithMne(m_dir, check));
 }
 
 //=============================================================================================================
@@ -537,4 +595,4 @@ void TestStreamRecorder::refusesFormats()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestStreamRecorder, MNE_TEST_DATA(recordsBrainVision), MNE_TEST(recordsLostSamples), MNE_TEST(recordsBidsEeg), MNE_TEST(refusesFormats))
+MNE_TEST_MAIN(TestStreamRecorder, MNE_TEST_DATA(recordsBrainVision), MNE_TEST_DATA(recordsEdf), MNE_TEST(recordsLostSamples), MNE_TEST(recordsBidsEeg), MNE_TEST(refusesFormats))
