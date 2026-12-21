@@ -34,8 +34,8 @@ annotations
 averages
     ``browse.average`` of the four conditions with MNE's standard epochs (tmin -0.2, tmax 0.5, baseline (None, 0),
     reject grad 4000e-13, mag 4e-12, eog 150e-6) against ``mne.Epochs(...)[condition].average()``: nave and the
-    evoked data (stored as 32-bit floats in -ave.fif); with a BAD annotation the dropped epochs of
-    ``reject_by_annotation``.
+    evoked data (stored as 32-bit floats in -ave.fif), drop logs, merged preferences and baseline validation;
+    the pooled auditory condition and its peak channels and samples; rejection by BAD annotations.
 covariance
     ``browse.covariance.epochs`` (tmax 0) against ``mne.compute_covariance(epochs, tmax=0, method="empirical")`` and
     ``browse.covariance.raw`` against ``mne.compute_raw_covariance(raw, method="empirical")``: channels, nfree and
@@ -284,7 +284,7 @@ def main() -> int:
         mine = mne.io.read_raw_fif(work / "browse_filt_raw.fif", preload=True)
         for kind in ("grad", "mag", "eeg", "eog", "stim"):
             picks = mne.pick_types(raw.info, meg=kind if kind in ("grad", "mag") else False, eeg=kind == "eeg", eog=kind == "eog", stim=kind == "stim")
-            report.compare(f"filtered data ({kind}, 1-40 Hz, notch 60/120/180 Hz, {response['taps']} taps)", mine.get_data(picks=picks),
+            report.compare(f"filtered data ({kind}, 1-40 Hz, notch 60/120/180 Hz, {response['band']['taps']} taps)", mine.get_data(picks=picks),
                            filtered.get_data(picks=picks), 1e-9)
         del mine
         browse.call("browse.proj.all", {"on": False})
@@ -303,6 +303,7 @@ def main() -> int:
         projected = raw.copy().apply_proj()
         want = projected.get_data(picks=names, start=first, stop=first + shown.shape[1])
         report.compare("traces with the 3 projectors of the file (raw.apply_proj)", shown, want, 1e-12)
+        del projected, filtered, want
         browse.call("browse.proj.all", {"on": False})
         shown = data_of(browse.call("browse.data", {"start": start, "duration": duration, "channels": names}))
         report.compare("traces without projectors", shown, raw.get_data(picks=names, start=first, stop=first + shown.shape[1]), 1e-12)
@@ -330,13 +331,33 @@ def main() -> int:
         browse.call("browse.proj.all", {"on": True})
         browse.call("browse.average.parameters", {"tmin": -0.2, "tmax": 0.5, "baseline": True, "baseline_max": 0.0, "reject_grad": 4000.0,
                                                   "reject_mag": 4000.0, "reject_eog": 150.0, "proj": True})
-        listed = browse.call("browse.average", {"conditions": [{"name": name, "id": id} for name, id in CONDITIONS.items()]})["averages"]
+        patched = browse.call("browse.average.parameters", {"tmin": -0.15, "reject_eeg": 100.0, "baseline_min": -0.1, "flat_eog": 30.0})
+        patched["tmax"] = 0.4
+        report.equal("partial updates retain limits and baseline", browse.call("browse.average.parameters", {"tmax": 0.4}), patched)
+        for bounds in [(-1.0, 0.0), (0.1, 0.6), (0.2, 0.1), (0.0001, 0.0012)]:
+            try:
+                mne.Epochs(raw, events, CONDITIONS, tmin=-0.15, tmax=0.4, baseline=bounds, preload=True)
+                rejected = False
+            except ValueError:
+                rejected = True
+            try:
+                browse.call("browse.average.parameters", dict(zip(("baseline_min", "baseline_max"), bounds)))
+                refused = False
+            except RuntimeError:
+                refused = True
+            report.equal(f"baseline {bounds} refused", refused, rejected)
+        report.equal("invalid baselines leave parameters unchanged", browse.call("browse.average.list")["parameters"], patched)
+        browse.call("browse.average.parameters", {"tmin": -0.2, "tmax": 0.5, "baseline_min": None, "reject_eeg": 0, "flat_eog": 0})
+        listed = browse.call("browse.average")["averages"]
+        report.equal("default stimulus conditions", [(a["name"], a["ids"]) for a in listed], [(name, [code]) for name, code in CONDITIONS.items()])
         browse.call("browse.average.save", {"file": str(work / "browse-ave.fif")})
         epochs = mne.Epochs(raw, events, CONDITIONS, tmin=-0.2, tmax=0.5, baseline=(None, 0), reject=REJECT, preload=True)
         evokeds = {e.comment: e for e in mne.read_evokeds(work / "browse-ave.fif", proj=False)}
         for average in listed:
             reference = epochs[average["name"]].average()
             report.equal(f"nave {average['name']}", average["nave"], reference.nave)
+            dropped = [(int(event[0]), list(log)) for event, log in zip(events, epochs.drop_log) if event[2] in average["ids"] and log]
+            report.equal(f"drop_log {average['name']}", [(d["sample"], d["reasons"]) for d in average["drop_log"]], dropped)
             got = evokeds[average["name"]]
             report.equal(f"channels {average['name']}", got.ch_names, reference.ch_names)
             report.compare(f"evoked {average['name']} (32-bit -ave.fif)", got.data, reference.data, 1e-6)
@@ -345,7 +366,7 @@ def main() -> int:
             report.compare(f"baseline of {average['name']}", list(got.baseline), list(reference.baseline), 1e-6)
 
         # Covariance of the epochs before the stimulus and of the raw data
-        browse.call("browse.covariance.epochs", {"event_ids": list(CONDITIONS.values()), "tmax": 0.0})
+        report.equal("default covariance ids", browse.call("browse.covariance.epochs")["event_ids"], list(CONDITIONS.values()))
         browse.call("browse.covariance.save", {"file": str(work / "browse_epochs-cov.fif")})
         reference = mne.compute_covariance(epochs, tmax=0.0, method="empirical")
         got = mne.read_cov(work / "browse_epochs-cov.fif")
@@ -360,13 +381,34 @@ def main() -> int:
         report.equal("covariance of raw data (nfree)", int(got["nfree"]), int(reference["nfree"]))
         report.compare("covariance of raw data", got.data, reference.data, 1e-10)
 
+        # Name two event ids alike in the editor: pool the epochs, not the two evokeds.
+        browse.call("browse.average.conditions", {"conditions": [{"name": "auditory", "ids": [1, 2]}]})
+        pooled = browse.call("browse.average")["averages"][0]
+        browse.call("browse.average.save", {"file": str(work / "auditory-ave.fif")})
+        got = mne.read_evokeds(work / "auditory-ave.fif", proj=False)[0]
+        reference = epochs["auditory"].average()
+        report.equal("pooled condition", (got.comment, pooled["ids"], got.nave), ("auditory", [1, 2], reference.nave))
+        report.equal("pooled channels", got.ch_names, reference.ch_names)
+        for kind in ("grad", "mag", "eeg"):
+            report.compare(f"pooled {kind}", got.get_data(picks=kind), reference.get_data(picks=kind), 1e-6)
+            report.equal(f"pooled {kind} peak (channel, sample)", got.get_peak(ch_type=kind, time_as_index=True)[:2],
+                         reference.get_peak(ch_type=kind, time_as_index=True)[:2])
+        report.equal("covariance follows chosen ids", browse.call("browse.covariance.epochs")["event_ids"], [1, 2])
+        browse.call("browse.covariance.save", {"file": str(work / "auditory-cov.fif")})
+        got = mne.read_cov(work / "auditory-cov.fif")
+        reference = mne.compute_covariance(epochs["auditory"], tmax=0.0, method="empirical")
+        report.equal("auditory covariance nfree", int(got["nfree"]), int(reference["nfree"]))
+        report.compare("auditory covariance", got.data, reference.data, 1e-10)
+
         # A BAD annotation drops the epochs that overlap it (reject_by_annotation)
         browse.call("browse.annotations.add", {"onset": 50.0, "duration": 12.5, "description": "BAD_parity"})
         listed = browse.call("browse.average", {"conditions": [{"name": "auditory/left", "id": 1}]})["averages"]
         annotated = raw.copy().set_annotations(mne.Annotations([50.0], [12.5], ["BAD_parity"], orig_time=None))
         reference = mne.Epochs(annotated, events, {"auditory/left": 1}, tmin=-0.2, tmax=0.5, baseline=(None, 0), reject=REJECT, preload=True).average()
         report.equal("nave auditory/left with a BAD annotation", listed[0]["nave"], reference.nave)
-        browse.call("edit.undo")
+        browse.call("edit.undo")  # average
+        browse.call("edit.undo")  # annotation
+        del annotated, epochs
 
         # Averages of filtered data carry the band of the filter, as raw.filter sets it
         browse.call("browse.filter", {"highpass": 1.0, "lowpass": 40.0, "notch": [], "active": True})
