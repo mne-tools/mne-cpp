@@ -41,18 +41,20 @@ panels, and each step keeps what you change. Every action is also in the command
 **File › Open FIFF Files** (Ctrl+O) or the card *Open FIFF files* of the welcome screen opens one or several FIFF
 files: raw data, evoked responses, forward and inverse solutions, covariance matrices. MNE Anonymize reads each file
 once to find its personal information. The **Files** tile lists the opened files with their size and how many fields
-change; a click shows one in the middle. A file that is no FIFF file, or that ends within a tag, is refused with a
-message in the log.
+change; a click shows one in the middle. A file that is no FIFF file, that ends within a tag or whose tags form a loop
+is refused with a message in the log.
 
 ## Reviewing the fields
 
 The tile **Personal information** shows the file: its name, folder, size and FIFF version, the file it will be written
 to, and its state (*n fields change*, *Written*, *Failed*). Below, every piece of personal or site information found
-in the file, by group - File, Measurement, Subject, Project, Device, MNE environment:
+in the file, by group - File, Measurement, Subject, Project, Device, Source space, MNE environment:
 
-- a field that is **replaced** shows its value in the file struck through, an arrow and the value written;
-- a field that is **kept** says why: *kept (brute mode off)*, *kept (MNE environment off)* or *unchanged* (the
-  value written equals the one in the file);
+- a field that is **replaced** shows its value in the file struck through, an arrow and the value written, or
+  *removed* for a field that is left out (the handedness, the UTC offset);
+- a field that identifies and is **kept** shows a warning and why: *kept (Keep the sex on)*, *kept (Keep the MNE
+  environment on)*, *kept: the folder of the FreeSurfer subject*; *unchanged* means the value written equals the one
+  in the file (e.g. an already anonymized name);
 - a field found in several tags, such as the time of the file and block IDs, shows how many (×4) and the first value
   that changes;
 - *Not in this file* lists the fields MNE Anonymize knows that the file does not hold.
@@ -60,7 +62,7 @@ in the file, by group - File, Measurement, Subject, Project, Device, MNE environ
 If the file holds MRI data, a banner warns that a face can be reconstructed from it: MNE Anonymize does not change
 MRI data.
 
-![The fields of a file with brute mode and the MNE environment on](/img/manual/auto/mne-anonymize/fields.png)
+![The fields of a file with the defaults and the handedness kept](/img/manual/auto/mne-anonymize/fields.png)
 
 The **Fields** panel of the [dock](app-window.mdx#the-dock-of-panels) (the lock) lists every field MNE Anonymize may
 change and the option it depends on.
@@ -69,26 +71,43 @@ change and the option it depends on.
 
 ## Options
 
-The inspector's **Options** are those of `mne_anonymize`; the fields follow every change at once:
+The inspector's **Options** are those of `mne_anonymize`; the fields follow every change at once. By default MNE
+Anonymize removes what MNE-Python's `mne.io.anonymize_info` removes, with the same values, and in addition the MNE
+environment:
 
 | Option | In the window | On the command line | Default |
 |---|---|---|---|
-| Replace the measurement date by a date | *Measurement date* | `--md DDMMYYYY` | 2000-01-01 01:01:00 UTC |
-| Shift the measurement date back by days | *Shift the measurement date*, *Days back* | `--mdo N` | off |
-| Replace the subject's birthday by a date | *Subject's birthday* | `--sb DDMMYYYY` | 2000-01-01 |
-| Shift the birthday back by days | *Shift the birthday*, *Days back* | `--sbo N` | off |
-| The hospital ID written | *Hospital ID* | `--his ID` | `mne_anonymize` |
-| Also sex, handedness, weight, height and the project's ID, name, aim and comment | *Brute mode* | `--brute` | off |
-| Also the working directory and command line of the MNE tools | *MNE environment* | `--mne_environment` | off |
+| The day the measurement date moves to; every other date moves with it | *Measurement date* | `--md YYYY-MM-DD` | 2000-01-01 (00:00:00 UTC) |
+| Shift every date back by days instead (MNE-Python's `daysback`) | *Shift by days*, *Days back* | `--mdo N` | off |
+| The hospital ID written | *Hospital ID* | `--his ID` | `0` |
+| Keep the hospital ID, the sex, the handedness (MNE-Python's `keep_his`) | *Keep the hospital ID*, *Keep the sex*, *Keep the handedness* | `--keep_his his_id,sex,hand` or `all` | off |
+| Keep the working directory and command line of the MNE tools and the parent files of a solution | *Keep the MNE environment* | `--keep_mne_environment` | off |
+| The FreeSurfer subject written into source spaces | *FreeSurfer subject* | `--source_space_subject NAME` | empty: kept |
 
-Dates are given as YYYY-MM-DD (or as DDMMYYYY, like on the command line). A date that names no day, such as
-2001-02-31, is written as 0 and reported in the inspector. Shifting keeps the time of day and moves the dates of the
-file IDs, the helium info and the annotations with the measurement date. Dates are in UTC, as in MNE-Python's
-`anonymize_info`, so a file anonymized on computers in different time zones is the same; the UTC offset of the
-measurement, which tells where it was made, is removed as MNE-Python removes it. **Edit › Undo** (Ctrl+Z) takes a change of
-the options back.
+**One time shift for every date.** The measurement date moves to 00:00:00 UTC of the day given, or back by the days
+given, and every other date - the file, block and reference IDs, the processing history, the helium info, the
+annotations - moves by the same time span; the subject's birthday moves by its whole days, so the subject's age at the
+measurement is kept, as MNE-Python keeps it. Dates are computed in UTC, so a file anonymized on computers in different
+time zones is the same byte for byte. MNE's placeholder of an unknown date stays a placeholder; a file without a
+measurement date gets the placeholder for every date and no birthday, as MNE-Python does. The UTC offset of the
+measurement, which tells where it was made, is removed.
 
-![Brute mode and shifted dates in Dark](/img/manual/auto/mne-anonymize/options.png)
+**Always cleared:** names, experimenter, description (MNE-Python's *Anonymized using a time shift to preserve age at
+acquisition*), subject ID and comment, weight, height, the project's ID, name, aim, persons and comment, the device's
+serial number and site, the helium info's file GUID and the MAC address of every ID. Sex becomes *unknown* and the
+handedness is removed unless kept.
+
+**Source spaces.** In forward and inverse solutions and source space files, `FIFF_SUBJ_HIS_ID` names the subject's
+folder of the FreeSurfer subjects directory, which `compute_source_morph` and every source estimate made with the file
+use. It is kept, as MNE-Python keeps it, and shown with a warning; a pseudonym given as *FreeSurfer subject* replaces
+it - rename the folder of the subjects directory alike.
+
+Dates are given as YYYY-MM-DD (or as DDMMYYYY, like on the command line), from 1901-12-14 to 2038-01-19, the dates a
+FIFF file holds. A date that names no day, such as 2001-02-31, stays in the field as typed, the section *Options* says
+what is wrong and **Write** is disabled with the reason until it is corrected; the command `anonymize.options` refuses
+it with `invalid_params`, `mne_anonymize` with exit code 2. **Edit › Undo** (Ctrl+Z) takes a change of the options back.
+
+![Every date shifted back by 35 days, another hospital ID, the sex kept, in Dark](/img/manual/auto/mne-anonymize/options.png)
 
 ## Writing the anonymized files
 
@@ -100,7 +119,10 @@ The inspector's **Output** says where the files go:
 - *Overwrite*: over each input. The window asks first; the input is replaced only once the whole anonymized file is
   written.
 
-**Write anonymized files** (Ctrl+Return, or the step *Write*) writes every opened file. The log lists each file
+**Write anonymized files** (Ctrl+Return, or the step *Write*) writes every opened file. A part of a split recording
+(`s_raw.fif`, `s_raw-1.fif`, ...) is written with all its parts: the first to its output, the others named after it
+as MNE-Python names split files (`s_raw_anonymized.fif`, `s_raw_anonymized-1.fif`, ...), each referring to the others
+by their new names, so MNE-Python reads the anonymized parts alone as the recording. The log lists each file
 written with its size and the beginning of its SHA-256; the inspector's section *Written* shows the full digest, so
 a copy can be checked. The input files are never changed unless *Overwrite* is confirmed.
 
@@ -123,13 +145,14 @@ channel and agents run the same code:
 | `anonymize.files`, `anonymize.fields` | The opened files; the fields of one before and after (`id`) |
 | `anonymize.options` | Sets the options given and returns all |
 | `anonymize.output` | Sets where files are written: `mode` (`suffix`, `folder`, `overwrite`), `suffix`, `folder` |
-| `anonymize.run` | Anonymizes `file` into `output`, or every opened file; options given apply to this run; `overwrite` allows replacing the input |
+| `anonymize.run` | Anonymizes `file` into `output`, or every opened file (a split recording with all its parts); options given apply to this run; `overwrite` allows replacing the input |
 | `anonymize.log`, `anonymize.status` | The log; the session in short |
 
 [The command reference](anonymize-commands.mdx) lists every command with its menu, parameters and defaults, generated
-from the registry. The workflow scenario `mne-anonymize/anonymize-files` (in `src/tests/workflows`) anonymizes three
-recordings in one batch in Central European time, shifted back by 140 days across a change of the clocks, and checks
-every field of the written files against `mne.io.anonymize_info`.
+from the registry. The workflow scenario `mne-anonymize/anonymize-files` (in `src/tests/workflows`) checks the
+defaults against `mne.io.anonymize_info`, anonymizes three recordings in one batch in Central European time, shifted
+back by 140 days across a change of the clocks, checks every field of the written files, and checks that a forward
+solution keeps its FreeSurfer subject.
 
 `mne_anonymize_gui --headless --control` serves these commands without a window over the control channel.
 The MCP gateway [`mne_mcp`](../development/automation-architecture.mdx) offers them as the tool
@@ -138,7 +161,7 @@ The MCP gateway [`mne_mcp`](../development/automation-architecture.mdx) offers t
 ```json
 {"command": "anonymize.open", "params": {"file": "/data/sub-01_raw.fif"}}
 {"command": "anonymize.fields", "params": {}}
-{"command": "anonymize.options", "params": {"brute": true, "shift_measurement_date": true, "measurement_date_offset": 35}}
+{"command": "anonymize.options", "params": {"shift_measurement_date": true, "measurement_date_offset": 35}}
 {"command": "anonymize.run", "params": {"file": "/data/sub-01_raw.fif", "output": "/share/sub-01_raw.fif"}}
 ```
 
@@ -154,10 +177,17 @@ them anywhere.
 
 ## Compared with MNE-Python
 
-MNE-Python's `mne.io.anonymize_info()` (and `Raw.anonymize()`) removes the same kinds of information with some other
-conventions; see the note on [mne_anonymize](tools-anonymize.mdx#modified-fiff-tags). MNE-Python reads every file MNE
-Anonymize writes. `scripts/parity/check_anonymize.py` anonymizes test files with `mne_anonymize` and checks with
-MNE-Python that the identifying fields are gone or shifted as the options say.
+By default the files MNE Anonymize writes hold what `mne.io.anonymize_info()` (`Raw.anonymize()`) leaves, field for
+field; `--mdo N` is `daysback=N` and `--keep_his` is `keep_his`. MNE Anonymize also replaces the MNE environment and
+the personal fields MNE-Python does not read (the project's aim, persons and comment, the subject's comment), and adds
+no field (MNE-Python writes a description and experimenter also where a file has none).
+Where MNE-Python leaves information that identifies, MNE Anonymize does not: the dates and MAC addresses of the HPI
+measurement IDs and of MaxFilter's cross-talk compensation are shifted and cleared like every other ID, the file ID
+keeps no MAC address (MNE-Python writes the MAC address of the computer that saves the file), and an ID that would
+leave the FIFF dates when shifted becomes MNE's placeholder (MNE-Python refuses such a file).
+`scripts/parity/check_anonymize.py` anonymizes 15 FIFF files of the MNE sample data, MNE-CPP's test data and
+MNE-testing-data with four option sets in two time zones and compares every `Info` field with `anonymize_info`, a
+forward solution and a five-part split recording with MNE-Python.
 
 ## See also
 

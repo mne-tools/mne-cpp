@@ -11,7 +11,7 @@ This page describes the command line of MNE Anonymize, `mne_anonymize`. It subst
 ##### De-identifying vs Anonymizing
 PHI or PII can be substituted with default or user-specified values. This way, it is up to the user to have the output file, either anonymized or de-identified. The difference is that a de-identified file can be **re-identified** back while an anonymized one cannot.
 
-For instance, a field included as PHI could be the **measurment date and time** (see the following paragraph for more information). With MNE Anonymize application, the measurement date and time inside a FiFF file can be either substituted with a default date or it can be modified by a number of days offset. This way, you could de-identify this field in each file within a database of FIFF files and you could then distribute the files for research purposes. At any given time, knowing the number of days to offset the measurement date, a file can be **re-identified**. (Note. This is just an example, typically *.fif* files carry a lot more protected information apart from the measurement date).
+For instance, a field included as PHI could be the **measurment date and time** (see the following paragraph for more information). With MNE Anonymize application, the measurement date and time inside a FiFF file can be either moved to a default day or shifted by a number of days, every other date with it. This way, you could de-identify this field in each file within a database of FIFF files and you could then distribute the files for research purposes. At any given time, knowing the number of days to offset the measurement date, a file can be **re-identified**. (Note. This is just an example, typically *.fif* files carry a lot more protected information apart from the measurement date).
 
 ## Window
 
@@ -34,53 +34,67 @@ MNE Anonymize can also be executed in command line mode. This is intended for us
 |`-s --silent` *optional*| Prints no output to the terminal, other than interaction with the user or execution errors. |
 |`-d --delete_input_file_after` *optional*| Delete input fiff file after anonymization. A confirmation message will be prompted to the user. Default: false |
 |`-f --avoid_delete_confirmation` *optional*| Avoid confirming the deletion of the input fiff file. Default: false|
-|`-b --brute` *optional*| Also anonymize subject's weight, height, sex and handedness, and project's ID, name, aim and comment. Default: false |
-|`--md --measurement_date <value>` *optional*| Specify the measurement date. Only when anonymizing a single file. Format: DDMMYYYY or YYYY-MM-DD. Default: 01012000. |
-|`--mdo --measurement_date_offset <value>` *optional*| Specify number of days to subtract to the measurement date. Only allowed when anonymizing a single file. Default: 0 |
-|`--sb --subject_birthday <value>` *optional*| Specify the subject's birthday date. Only allowed when anonymizing a single file. Format: DDMMYYYY or YYYY-MM-DD. Default: 01012000 |
-|`--sbo --subject_birthday_offset <value>` *optional*| Specify number of days to subtract to the subject's birthday. Only allowed when anonymizing a single file. Default: 0 |
-|`--his <value>` *optional*| Specify a Subject's ID within the Hospital system. Only allowed when anonymizing a single file. Default: 'mne_anonymize' |
-|`--mne_environment` *optional*| Also anonymize information added to the fif file through MNE Toolbox, like Working Directory or Command used. Default: false |
+|`--md --measurement_date <date>` *optional*| The day the measurement date moves to, at 00:00:00 UTC; every other date moves by the same time span. Format: DDMMYYYY or YYYY-MM-DD, from 1901-12-14 to 2038-01-19. Default: 01012000, as MNE-Python. |
+|`--mdo --measurement_date_offset <days>` *optional*| Shift every date back by this number of days instead (MNE-Python's `daysback`). |
+|`--his <value>` *optional*| The subject's ID within the hospital information system written. Default: '0', as MNE-Python |
+|`--keep_his <fields>` *optional*| Keep these subject fields, as MNE-Python's `keep_his`: `his_id`, `sex` and `hand` separated by commas, or `all`. |
+|`--keep_mne_environment` *optional*| Keep the working directory and command line of the MNE tools that wrote the file and the files a forward or inverse solution was computed from. |
+|`--source_space_subject <subject>` *optional*| The FreeSurfer subject written into the source spaces of forward and inverse solutions; rename the subject's folder of the subjects directory alike. Default: kept. |
+|`--allow_mri` *optional*| Write a file that holds MRI data, from which a face can be reconstructed and which MNE Anonymize does not anonymize. Without it such a file is refused. |
+
+A wrong option value - a date that names no day or lies outside the FIFF dates, an offset that is no number, an unknown
+`--keep_his` field - ends `mne_anonymize` with exit code 2 before anything is written; a file that cannot be read or
+written, or MRI data without `--allow_mri`, with exit code 1.
 
 ## Modified FIFF *tags*
 
-Tags are not deleted, with one exception: the UTC offset of the measurement (`FIFF_UTC_OFFSET`), which tells where it was made, is left out, as MNE-Python's `anonymize_info` leaves it out. The information in every other tag is substituted by other information, either specified by the user or defined in the application by default. Dates are written in UTC, so the output does not depend on the time zone of the computer. This utility modifies the following `tags` from the fiff file:
+By default `mne_anonymize` writes what MNE-Python's `mne.io.anonymize_info` (`Raw.anonymize()`) leaves, with the
+same values, and replaces the MNE environment as well. Tags are copied, censored where they hold personal information;
+three are left out as MNE-Python leaves them out: the UTC offset of the measurement (`FIFF_UTC_OFFSET`), which tells
+where it was made, the subject's handedness (MNE-Python has no value for unknown) and, in a file without a measurement
+date, the birthday. Dates are computed in UTC, so the output does not depend on the time zone of the computer.
+
+**One time shift for every date.** The measurement date (`FIFF_MEAS_DATE` of the measurement info, else the date of
+the measurement ID, as MNE-Python reads it) moves to 2000-01-01 00:00:00 UTC, to the day of `--measurement_date`, or
+back by `--measurement_date_offset` days. Every other date moves by the same time span, microseconds included; the
+birthday moves by its whole days, so the subject's age at the measurement is kept. MNE's placeholder of an unknown date
+(0 s, 2147483647 µs) stays a placeholder. A file without a measurement date (e.g. a forward solution) gets the
+placeholder for every date. A shift that moves the measurement date out of the dates FIFF holds is refused; another
+date that would leave them becomes the placeholder.
 
 | Tag | Description | Default Anonymization Value |
 |-----|-------------|-----------------------------|
-|`FIFF_FILE_ID`, `FIFF_BLOCK_ID`, `FIFF_PARENT_FILE_ID`, `FIFF_PARENT_BLOCK_ID`, `FIFF_REF_FILE_ID`, `FIFF_REF_BLOCK_ID`| The ID tag includes a measurement date and unique machine ID. The machine ID usually contains the hardware address of the primary LAN card. | 2000/01/01 01:01:00 UTC and 00:00:00:00:00:00:00:00 |
-|`FIFF_MEAS_DATE`| The date of the measurement; also the date of the helium info and the `orig_time` of MNE-Python's annotations. | 2000/01/01 01:01:00 UTC, without fractions of a second |
-|`FIFF_COMMENT` in the measurement block | Holds a (textual) description of the acquisition system. | 'mne_anonymize' |
-|`FIFF_EXPERIMENTER`| The experimenter's name. | 'mne_anonymize' |
+|`FIFF_FILE_ID`, `FIFF_BLOCK_ID`, `FIFF_PARENT_FILE_ID`, `FIFF_PARENT_BLOCK_ID`, `FIFF_REF_FILE_ID`, `FIFF_REF_BLOCK_ID`| The ID tag includes a date and a machine ID, usually the hardware address of the LAN card. | shifted with the measurement date; 00:00:00:00:00:00:00:00 |
+|`FIFF_MEAS_DATE`| The date of the measurement; also the date of the helium info, of a processing record and the `orig_time` of MNE-Python's annotations. | 2000-01-01 00:00:00 UTC; the others shifted with it |
+|`FIFF_COMMENT` in the measurement block | The description of the measurement. | 'Anonymized using a time shift to preserve age at acquisition' |
+|`FIFF_EXPERIMENTER`| The experimenter's name, also of a processing record. | 'mne_anonymize' |
 |`FIFF_SUBJ_ID`| The Subject ID. | 0 |
-|`FIFF_SUBJ_FIRST_NAME`| The first name of the subject. | 'mne_anonymize' |
-|`FIFF_SUBJ_MIDDLE_NAME`| The middle name of the subject. | 'mne' |
-|`FIFF_SUBJ_LAST_NAME`| The last name of the subject. | 'mne_anonymize' |
-|`FIFF_SUBJ_BIRTH_DAY`| The birthday of the subject. | 2000/01/01 |
-|`FIFF_SUBJ_SEX`| The sex of the subject. | 0 *brute mode only*|
-|`FIFF_SUBJ_HAND`| The handnes of the subject. | 0 *brute mode only*|
-|`FIFF_SUBJ_WEIGHT`| The weight of the subject. | 0 *brute mode only* |
-|`FIFF_SUBJ_HEIGHT`| The height of the subject. | 0 *brute mode only* |
+|`FIFF_SUBJ_FIRST_NAME`, `FIFF_SUBJ_MIDDLE_NAME`, `FIFF_SUBJ_LAST_NAME`| The names of the subject. | 'mne_anonymize' |
+|`FIFF_SUBJ_BIRTH_DAY`| The birthday of the subject. | shifted by the whole days of the time span; removed without a measurement date or if MNE-Python cannot read it |
+|`FIFF_SUBJ_SEX`| The sex of the subject. | 0 (unknown), unless `--keep_his sex` |
+|`FIFF_SUBJ_HAND`| The handedness of the subject. | removed, unless `--keep_his hand` |
+|`FIFF_SUBJ_WEIGHT`, `FIFF_SUBJ_HEIGHT`| The weight and height of the subject. | 0 |
 |`FIFF_SUBJ_COMMENT`| Comment about the subject. | 'mne_anonymize' |
-|`FIFF_SUBJ_HIS_ID`| The subject's ID used in the Hospital Information System.| 'mne_anonymize' |
-|`FIFF_PROJ_ID`| The project ID. | 0 *brute mode only* |
-|`FIFF_PROJ_NAME`| The project name. | 'mne_anonymize' *brute mode only* |
-|`FIFF_PROJ_AIM`| The project aim. | 'mne_anonymize' *brute mode only* |
-|`FIFF_PROJ_PERSONS`| Persons participating in the project. | 'mne_anonymize' |
-|`FIFF_PROJ_COMMENT`| Comment about the project | 'mne_anonymize' *brute mode only* |
-|`FIFF_MNE_ENV_WORKING_DIR` | Working directory where the file was created. | 'mne_anonymize' *mne_environment or brute mode only* | 
-|`FIFF_MNE_ENV_COMMAND_LINE` | The command used to create the file. | 'mne_anonymize' *mne_environment or brute mode only* |
+|`FIFF_SUBJ_HIS_ID`| The subject's ID in the Hospital Information System. | '0', or `--his`, unless `--keep_his his_id` |
+|`FIFF_SUBJ_HIS_ID` in a source space | The FreeSurfer subject of the source space, the folder of the subjects directory a source estimate is morphed with. | kept, or `--source_space_subject` |
+|`FIFF_PROJ_ID`| The project ID. | 0 |
+|`FIFF_PROJ_NAME`, `FIFF_PROJ_AIM`, `FIFF_PROJ_PERSONS`, `FIFF_PROJ_COMMENT`| The project's name, aim, persons and comment. | 'mne_anonymize' |
+|`FIFF_MNE_ENV_WORKING_DIR`, `FIFF_MNE_ENV_COMMAND_LINE` | Working directory and command line of the MNE tool that wrote the file. | 'mne_anonymize', unless `--keep_mne_environment` |
+|`FIFF_MNE_FILE_NAME` of the parent measurement and MRI files | The files a forward or inverse solution was computed from. | 'mne_anonymize', unless `--keep_mne_environment` |
+|`FIFF_REF_FILE_NAME` | The previous or next part of a split recording. | the name of that part's anonymized file |
 |`FIFF_DEVICE_SERIAL`, `FIFF_DEVICE_SITE` | Serial number and site of the acquisition device. | 'mne_anonymize' |
 |`FIFF_ORIG_FILE_GUID` | GUID of the original file in the helium info. | 'mne_anonymize' |
 |`FIFF_UTC_OFFSET` | The UTC offset of the measurement date (`+HH:MM`). | removed |
 
-| **Please note:** MNE Anonymize can also alter the measurement date or the subject's birthday date, by offsetting it some number of days before or after the date which is stored in the input file. |
+**Split recordings.** A part of a recording split into several files (`s_raw.fif`, `s_raw-1.fif`, ...) is anonymized
+with all its parts, found through their references to each other: the first part goes to the output, the others are
+named after it as MNE-Python names split files (`out.fif`, `out-1.fif`, ...), and each refers to the others by their
+new names, so MNE-Python reads the anonymized parts alone. `-i s_raw-1.fif` writes the whole recording; an `--out`
+given for a later part is refused.
 
-| **Please note:** MNE Anonymize substitutes the information in the `FIFF_SUBJ_HIS_ID` tag because some laboratories use that field to store other subject specific information. If the `--his` option is used on the command line, followed by some text, the `FIFF_SUBJ_HIS_ID` tag will be substituted with the text specified. |
+| **Please note:** MNE-Python's `Raw.anonymize()` leaves the same information; `--measurement_date_offset N` is `daysback=N`, `--keep_his` is `keep_his`. MNE Anonymize goes further where MNE-Python leaves identifying information: it replaces the MNE environment and the personal fields MNE-Python does not read (the project's aim, persons and comment, the subject's comment), and shifts and clears the dates and MAC addresses of the HPI measurement IDs and of MaxFilter's cross-talk compensation, which MNE-Python leaves. |
 
-| **Please note:** MNE-Python's `Raw.anonymize()` clears the same information with some different conventions: it moves the measurement date to 2000-01-01 00:00:00 UTC and every other date (IDs, birthday, helium info) by the same time span, so that the subject's age is kept; it writes '0' as HIS ID and 'mne_anonymize' as middle name, always clears sex, weight, height and the project's ID and name, removes the handedness and the UTC offset, and writes a description of its own. `mne_anonymize --measurement_date_offset N --subject_birthday_offset N --brute` matches `Raw.anonymize(daysback=N)` in the measurement date, the birthday, the helium info and the annotations. |
-
-| **Please note:** In case the input fiff file contains MRI data, beware that a subject's face can be reconstructed from it. The current implementation of MNE Anonymize can not anonymize MRI data. |
+| **Please note:** In case the input fiff file contains MRI data, beware that a subject's face can be reconstructed from it. MNE Anonymize does not anonymize MRI data: `mne_anonymize` writes such a file only with `--allow_mri` and always warns about it. |
 
 ## Examples
 
@@ -112,16 +126,16 @@ If you specify the input and the output files with the same name, by default the
 mne_anonymize --in ../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif --out ../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif --delete_input_file --avoid_delete_confirmation
 ```
 
-In order to **substract** 35 days from all measurement dates, both in the ID and `FIFF_MEAS_DATE` tags, use:
+In order to **subtract** 35 days from every date, as MNE-Python's `Raw.anonymize(daysback=35)`, use:
 
 ```
 mne_anonymize --in ../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif --measurement_date_offset 35
 ```
 
-Typical use with abbreviated options. This command will call `mne_anonymize`, specify the input file, set verbose mode and brute mode on. It will also set `delete_input_file` on, avoiding the deletion confirmation, and finally set the measurement date to be 35 days before the date registered in the file.
+Typical use with abbreviated options. This command will call `mne_anonymize`, specify the input file, set verbose mode on. It will also set `delete_input_file` on, avoiding the deletion confirmation, and finally shift every date 35 days back.
 
 ```
-mne_anonymize -i ../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif -vbdf --mdo 35
+mne_anonymize -i ../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif -vdf --mdo 35
 ```
 
 ## Introduction to HIPAA law 

@@ -22,9 +22,24 @@ tool `mne_anonymize` keeps its options and its output. What changes:
 ## The command line
 
 `mne_anonymize` runs the command `anonymize.run` of the window's core, so the window, the command line and agents
-write the same bytes (`test_anonymize_paths` checks this). Its options, help text, exit codes and `--describe-json`
-are unchanged; `--measurement_date` and `--subject_birthday` also take YYYY-MM-DD now. Files written by MNE-Python,
-which have FIFF version 1.4, no longer cause the message "This file may not be compatible with this application".
+write the same bytes (`test_anonymize_paths` checks this). Files written by MNE-Python, which have FIFF version 1.4,
+no longer cause the message "This file may not be compatible with this application".
+
+What it writes by default changed: it is now what MNE-Python's `mne.io.anonymize_info` writes, plus the MNE
+environment replaced, so that no file leaves with information MNE-Python would have removed.
+
+| 2.x | 3.0 |
+|---|---|
+| Measurement date 2000-01-01 01:01:00 in the computer's local time | 2000-01-01 00:00:00 UTC; every other date shifted with it, in UTC |
+| Birthday 2000-01-01, or its own offset (`--sb`, `--sbo`) | Shifted with the measurement date, so the age is kept; `--sb` and `--sbo` are gone |
+| IDs 2000-01-01 01:01:00, microseconds cleared; MNE's placeholder of an unknown date replaced | Shifted with the measurement date, microseconds kept; the placeholder stays |
+| Sex, handedness, weight, height, project ID, name, aim, comment kept unless `--brute` | Always cleared, as MNE-Python; `--keep_his his_id,sex,hand` keeps hospital ID, sex, handedness; `--brute` is gone |
+| Hospital ID `mne_anonymize`, middle name `mne`, description `mne_anonymize` | MNE-Python's: `0`, `mne_anonymize`, *Anonymized using a time shift to preserve age at acquisition* |
+| MNE environment kept unless `--mne_environment` | Replaced, also the parent files of a solution, unless `--keep_mne_environment`; `--mne_environment` is gone |
+| FreeSurfer subject of source spaces replaced as a hospital ID | Kept (MNE-Python keeps it), or `--source_space_subject NAME` |
+| Split recordings: the first part still named the original second part | The parts written together, referring to each other by their new names |
+| A date that names no day written as 0, exit code 0 | Refused with exit code 2 |
+| MRI data: a warning with `-v` only | Not written without `--allow_mri`, warned about always |
 
 ## Options of the 2.x window
 
@@ -35,10 +50,11 @@ line; set the options in the inspector, in a session file (**File › Save Sessi
 |---|---|
 | `--in file.fif` | `mne_anonymize_gui file.fif` |
 | `--out file.fif` | **Output** in the inspector, or `anonymize.run` with `output` |
-| `-b`, `--brute` | *Brute mode* |
-| `--md`, `--mdo`, `--sb`, `--sbo` | *Measurement date*, *Shift the measurement date*, *Subject's birthday*, *Shift the birthday*, *Days back* |
+| `-b`, `--brute` | The default (*Keep the hospital ID*, *Keep the sex*, *Keep the handedness* keep fields) |
+| `--md`, `--mdo` | *Measurement date*, *Shift by days*, *Days back* |
+| `--sb`, `--sbo` | Gone: the birthday moves with the measurement date |
 | `--his` | *Hospital ID* |
-| `--mne_environment` | *MNE environment* |
+| `--mne_environment` | The default (*Keep the MNE environment* keeps it) |
 | `-v`, `-s`, `-d`, `-f` | Command line only |
 
 ## For developers
