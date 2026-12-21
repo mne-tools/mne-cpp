@@ -492,6 +492,8 @@ LauncherBackgroundLock::~LauncherBackgroundLock()
     CloseHandle(reinterpret_cast<HANDLE>(m_handle)); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast, performance-no-int-to-ptr): the HANDLE kept as an integer
 #elif !defined(__EMSCRIPTEN__)
     ::close(static_cast<int>(m_handle));
+#else
+    static_cast<void>(m_handle); // The browser build has no background process and no lock file to close
 #endif
 }
 
