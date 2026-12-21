@@ -134,6 +134,7 @@ struct SettingField
     bool enabled = true;                                /**< Whether the field takes input, on top of enabled_if (since 3.0.0). */
     std::string reason;                                 /**< Why the field takes no input while it is disabled and how to make it available, e.g. "Needs a MEG measurement: open a raw or evoked file"; shown under it (since 3.0.0). */
     bool secondary = false;                             /**< Action: an outlined button, not one filled with the accent (since 3.0.0). */
+    bool link = false;                                  /**< Action: a compact "label ↗" button that opens a web page; the links of a group follow each other in a row that wraps (since 3.0.0). */
     bool consent = false;                               /**< The person's decision about what agents may do, e.g. whether they may always act or the limits of a stimulation: the window's control endpoint refuses it to agents (since 3.0.0). */
 };
 
@@ -278,6 +279,21 @@ public:
      * @return The stored field.
      */
     const SettingField& add_action(const std::string& key, const std::string& label, const std::string& group = {});
+
+    //=========================================================================================================
+    /**
+     * Adds a link: an action drawn as a compact "label ↗" button; the links of a group follow each other in a row.
+     *
+     * @param[in] key       Unique key, reported to the listeners when clicked.
+     * @param[in] label     E.g. "Website".
+     * @param[in] group     Title of its group.
+     * @param[in] tooltip   The address, shown on hover.
+     *
+     * @return The field.
+     *
+     * @since 3.0.0
+     */
+    const SettingField& add_link(const std::string& key, const std::string& label, const std::string& group = {}, const std::string& tooltip = {});
 
     //=========================================================================================================
     /**

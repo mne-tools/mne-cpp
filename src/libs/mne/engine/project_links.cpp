@@ -21,6 +21,9 @@
 #else
 #include <sys/utsname.h>
 #endif
+#if defined(__APPLE__)
+#include <sys/sysctl.h>
+#endif
 
 //=============================================================================================================
 // STL INCLUDES
@@ -160,6 +163,12 @@ std::string mne::build_platform()
 #endif
     }
 #if defined(__APPLE__)
+    // The version people know, e.g. "15.2"; Darwin's own only if macOS does not say
+    std::array<char, 64> product{};
+    std::size_t size = product.size();
+    if (sysctlbyname("kern.osproductversion", product.data(), &size, nullptr, 0) == 0 && size > 1) {
+        return std::format("macOS {} ({})", std::string_view(product.data(), size - 1), kArchitecture);
+    }
     return std::format("macOS, Darwin {} ({})", static_cast<const char*>(name.release), kArchitecture);
 #else
     return std::format("{} {} ({})", static_cast<const char*>(name.sysname), static_cast<const char*>(name.release), kArchitecture);

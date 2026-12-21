@@ -17,6 +17,7 @@
 #include "launcher_catalog_figure.h"
 
 #include <mne/base/base.h>
+#include <mne/engine/engine.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -853,14 +854,21 @@ std::vector<MenuItemDescription> LauncherCatalogFigure::items_for(const std::str
     }
     const bool free = !m_catalog.busy() && m_catalog.locked_out().empty();
     const bool managed = card->is_installed() && (card->origin == "launcher" || card->origin.empty());
-    items.push_back(item("details", "Details", Icon::Info));
-    items.push_back(item("notes", "Release notes", Icon::Notes, !card->release_notes_url.empty()));
     MenuItemDescription separator;
     separator.separator = true;
+    items.push_back(item("details", "Details", Icon::Info));
+    items.push_back(separator);
+    // Its pages on the web
+    items.push_back(item("manual", "Manual \xE2\x86\x97", Icon::Help, !card->manual_url.empty()));
+    items.push_back(item("notes", "Release notes \xE2\x86\x97", Icon::Notes, !card->release_notes_url.empty()));
+    items.push_back(item("source", "Source \xE2\x86\x97", Icon::Folder, !card->source_url.empty()));
     if (card->is_installed()) {
         items.push_back(separator);
         items.push_back(item("repair", "Repair", Icon::Refresh, managed && free));
-        items.push_back(item("rollback", card->previous.empty() ? std::string("Roll back") : "Roll back to " + card->previous, Icon::ChevronLeft, managed && free && !card->previous.empty()));
+        // After a rollback the version kept is the newer one: going back to it is no rollback (LA-008)
+        const bool newer = !card->previous.empty() && compare_versions(card->previous, card->installed) > 0;
+        items.push_back(item("rollback", card->previous.empty() ? std::string("Roll back") : (newer ? "Switch back to " : "Roll back to ") + card->previous, Icon::ChevronLeft,
+                             managed && free && !card->previous.empty()));
         items.push_back(separator);
         items.push_back(item("remove", "Remove", Icon::Trash, managed && free, true));
     } else if (!card->available.empty() && card->for_this_computer) {

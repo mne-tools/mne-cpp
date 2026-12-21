@@ -2320,10 +2320,7 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
         m_frame.shell().set_panel("cookbook", "Cookbook", m_cookbookView.get());
         return;
     } else if (id == "help") {
-        form->add_info("version", "Version", m_application.description().version);
-        form->add_info("what", m_profile.title, m_profile.summary + " On the shared application frame of MNE-CPP: every action is a command (Ctrl+K), "
-                                                                    "reachable over the control channel and by agents through mne_mcp.");
-        form->add_info("license", "License", "BSD-3-Clause \xC2\xB7 MNE-CPP Authors");
+        m_frame.add_about(*form, m_profile.summary + " Every action is a command (Ctrl+K), reachable by agents through mne_mcp.");
     } else if (id == "step") {
         build_step_form();
         return;

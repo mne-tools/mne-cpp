@@ -918,8 +918,16 @@ void test_frame(const std::filesystem::path& dir)
     CHECK(counter.count == 1);
     frame.trigger("no.such.command");
     // An observing command shows its result, a failing one its error
-    frame.trigger("app.about");
+    frame.trigger("app.project");
     CHECK(!frame.inspect()["toasts"].to_array().empty());
+    // About, without a Help panel of the application: the frame's, with the build, the installation and the links (FR-003)
+    frame.trigger("app.about");
+    CHECK(frame.shell().panel_shown("about"));
+    CHECK(frame.shell().version_card().version == "3.0.0" && frame.shell().version_card().channel == "Stable");
+    frame.trigger("version.open");
+    CHECK(frame.shell().version_popover_open());
+    frame.trigger("version.close");
+    CHECK(!frame.shell().version_popover_open());
     frame.trigger("view.palette");
     CHECK(frame.inspect()["palette_open"].to_bool());
     frame.shell().palette().close();

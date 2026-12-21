@@ -813,11 +813,8 @@ void AnonymizeWindow::show_side_panel(const std::string& id)
         form->add_info("data", "Measurement data", "copied unchanged", "Not changed");
     } else if (id == "help") {
         title = "About MNE Anonymize";
-        form->add_info("version", "Version", m_application.description().version);
-        form->add_info("what", "MNE Anonymize", "Removes personal information from FIFF files on the shared application frame of MNE-CPP: every action is a command (Ctrl+K), "
-                                                "the same the command-line tool mne_anonymize runs, reachable over the control channel and by agents through mne_mcp.");
-        form->add_info("local", "Your files", "are read and written on this computer only.");
-        form->add_info("license", "License", "BSD-3-Clause \xC2\xB7 MNE-CPP Authors");
+        m_frame.add_about(*form, "Removes personal information from FIFF files; your files are read and written on this computer only. Every action is a "
+                                 "command (Ctrl+K), the same the command-line tool mne_anonymize runs, reachable by agents through mne_mcp.");
     } else {
         return;
     }

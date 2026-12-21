@@ -408,12 +408,12 @@ void TestLauncherBackground::offersItsMenuAndRunsOneAtATime()
     options.heartbeat = std::chrono::milliseconds(50);
     LauncherBackgroundService service(options);
 
-    // The menu: its version, open, the updates, check, the settings, quit
+    // The menu: its version, open, the updates, check, the links of MNE-CPP, the settings, quit
     std::vector<std::string> ids;
     for (const BackgroundMenuItem& item : service.menu()) {
         ids.push_back(item.id);
     }
-    MNE_COMPARE(ids, (std::vector<std::string>{"version", "", "open", "", "updates", "check", "", "settings", "quit"}));
+    MNE_COMPARE(ids, (std::vector<std::string>{"version", "", "open", "", "updates", "check", "", "link.website", "link.documentation", "link.release_notes", "link.github", "link.report_issue", "link.forum", "", "settings", "quit"}));
     service.choose("open");
     service.choose("updates");
     service.choose("settings");
@@ -525,6 +525,12 @@ void TestLauncherBackground::opensApplicationsAndUpdatesFromItsMenu()
     MNE_COMPARE(items.front().label, std::string("MNE-CPP 1.0.0"));
     MNE_VERIFY(!items.front().enabled);
     MNE_VERIFY(std::ranges::any_of(items, [](const BackgroundMenuItem& item) { return item.id == "open.viewer" && item.label == "Fake viewer"; }));
+    // Checked, so up to date is claimed; the links of MNE-CPP, which a test never opens (MNE_CPP_OPEN_URLS=0)
+    MNE_VERIFY(state.checked);
+    MNE_VERIFY(std::ranges::any_of(items, [](const BackgroundMenuItem& item) { return item.label == "MNE-CPP is up to date"; }));
+    MNE_VERIFY(std::ranges::any_of(items, [](const BackgroundMenuItem& item) { return item.id == "link.forum"; }));
+    service.choose("link.forum");
+    service.choose("link.report_issue");
     // Opening an application starts its program (a placeholder here, which does not start) or says why not
     service.choose("open.viewer");
     service.choose("open.nothing");

@@ -26,6 +26,8 @@
 #include <mne/engine/application_instance.h>
 #include <mne/engine/command_registry.h>
 #include <mne/engine/control_channel.h>
+#include <mne/engine/project_links.h>
+#include <mne/engine/update_check.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/forms/control_description.h>
@@ -36,10 +38,15 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <ctime>
 #include <format>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -75,6 +82,49 @@ const std::vector<std::pair<std::string, std::vector<std::string>>>& frame_menu_
 
 /** The id of the button that runs the command of a generated form. */
 constexpr const char* kRunControl = "__run";
+
+/** @return @p time on this computer's clock, e.g. "21 Dec 2026, 15:02". */
+std::string local_time_text(std::chrono::system_clock::time_point time)
+{
+    const std::time_t seconds = std::chrono::system_clock::to_time_t(time);
+    std::tm local{};
+#if defined(_WIN32)
+    localtime_s(&local, &seconds);
+#else
+    localtime_r(&seconds, &local);
+#endif
+    constexpr std::array<const char*, 12> kMonths{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    return std::format("{} {} {}, {:02}:{:02}", local.tm_mday, kMonths[static_cast<std::size_t>(std::clamp(local.tm_mon, 0, 11))], local.tm_year + 1900, local.tm_hour,
+                       local.tm_min);
+}
+
+/** @return @p folder for a row of a panel: the home folder as "~", the middle of a long one as "…". */
+std::string shown_folder(const std::string& folder)
+{
+    std::string shown = folder;
+    const char* home = std::getenv("HOME"); // NOLINT(concurrency-mt-unsafe): read-only
+    if (home != nullptr && *home != '\0' && shown.starts_with(home)) {
+        shown = "~" + shown.substr(std::string_view(home).size());
+    }
+    constexpr std::size_t kLongest = 40;
+    std::vector<std::string_view> parts;
+    for (const auto part : std::views::split(std::string_view(shown), '/')) {
+        parts.emplace_back(part.begin(), part.end());
+    }
+    if (shown.size() <= kLongest || parts.size() <= 4) {
+        return shown;
+    }
+    return std::format("{}/{}/\xE2\x80\xA6/{}/{}", parts[0], parts[1], parts[parts.size() - 2], parts.back());
+}
+
+/** @return @p text with its first letter as a capital, e.g. "Stable". */
+std::string capitalised(std::string text)
+{
+    if (!text.empty() && text[0] >= 'a' && text[0] <= 'z') {
+        text[0] = static_cast<char>(text[0] - 'a' + 'A');
+    }
+    return text;
+}
 
 /** @return The theme of a form in the side panel: on the panel's surface. */
 Theme form_theme(const Theme& theme)
@@ -294,6 +344,135 @@ bool ApplicationFrame::copy_to_clipboard(const std::string& text)
     }
     surface->set_clipboard_text(text);
     return true;
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::set_version_editor(std::function<void(VersionCard& card)> editor)
+{
+    m_versionEditor = std::move(editor);
+    refresh_version();
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::refresh_version()
+{
+    const DiagnosticFacts facts = m_application.diagnostic_facts();
+    const UpdateChecker& updates = m_application.update_checker();
+    const UpdateStatus status = updates.status();
+    VersionCard card;
+    card.version = facts.version;
+    card.channel = capitalised(facts.channel);
+    card.channel_severity = facts.channel == "stable" ? StatusSeverity::Positive : (facts.channel == "beta" ? StatusSeverity::Info : StatusSeverity::Warning);
+    card.title = "MNE-CPP " + facts.version;
+    const auto last = updates.last_check();
+    card.subtitle = card.channel + " channel \xC2\xB7 " + (last ? "last checked " + local_time_text(*last) : std::string("not checked yet"));
+    switch (status.state) {
+        case UpdateState::Available:
+            card.notice = std::format("MNE-CPP {} is available", status.available_version);
+            card.notice_severity = StatusSeverity::Info;
+            break;
+        case UpdateState::Pinned:
+            card.notice = std::format("MNE-CPP {} is held back by the administrator", status.available_version);
+            card.notice_severity = StatusSeverity::Neutral;
+            break;
+        case UpdateState::UpToDate:
+            card.notice = "MNE-CPP " + facts.version + " is the newest of the channel";
+            card.notice_severity = StatusSeverity::Positive;
+            break;
+        case UpdateState::Failed:
+            card.notice = "The last check failed: " + status.message;
+            card.notice_severity = StatusSeverity::Warning;
+            break;
+        default:
+            break;
+    }
+    card.rows = {InspectorRow{"Commit", facts.commit}, InspectorRow{"Built", facts.built, StatusSeverity::Neutral, false},
+                 InspectorRow{"Platform", facts.platform, StatusSeverity::Neutral, false}, InspectorRow{"Backend", facts.backend, StatusSeverity::Neutral, false}};
+    card.notes = "What changed in MNE-CPP " + facts.version + ", in the release notes.";
+    card.notes_actions = {VersionAction{"app.link.release_notes", "What's new in " + facts.version, false, true}};
+    card.actions = {VersionAction{"app.update.check", "Check for updates", true, false}, VersionAction{"app.diagnostics", "Copy diagnostic info", false, false}};
+    if (m_versionEditor) {
+        m_versionEditor(card);
+    }
+    m_shell.set_version_card(std::move(card));
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::add_about(SettingsForm& form, const std::string& what, const std::function<void(SettingsForm& form)>& extra)
+{
+    const DiagnosticFacts facts = m_application.diagnostic_facts();
+    form.add_info("about.version", "Version", "MNE-CPP " + facts.version);
+    if (!what.empty()) {
+        form.add_info("about.what", "", what);
+    }
+    if (extra) {
+        extra(form);
+    }
+    form.add_info("about.commit", "Commit", facts.commit, "Build");
+    form.add_info("about.built", "Built", facts.built, "Build");
+    form.add_info("about.platform", "Platform", facts.platform, "Build");
+    form.add_info("about.backend", "Backend", facts.backend, "Build");
+    form.add_info("about.channel", "Channel", capitalised(facts.channel), "Installation");
+    form.add_info("about.installation", "Installed by", capitalised(facts.installation), "Installation");
+    form.add_info("about.location", "Folder", shown_folder(facts.location), "Installation");
+    SettingField reveal;
+    reveal.key = "about.reveal";
+    reveal.kind = SettingField::Kind::Action;
+#if defined(__APPLE__)
+    reveal.label = "Show in Finder";
+#elif defined(_WIN32)
+    reveal.label = "Show in Explorer";
+#else
+    reveal.label = "Show in the file manager";
+#endif
+    reveal.group = "Installation";
+    reveal.secondary = true;
+    form.add(std::move(reveal));
+    form.add_info("about.licence", "Licence", "BSD-3-Clause \xC2\xB7 MNE-CPP Authors", "Licences");
+    for (const char* id : {"licence", "third_party"}) {
+        const ProjectLink* link = find_project_link(id);
+        form.add_link(std::string("about.link.") + id, std::string(link->label), "Licences", std::string(link->url));
+    }
+    for (const ProjectLink& link : project_links()) {
+        if (link.id != "licence" && link.id != "third_party") {
+            form.add_link("about.link." + std::string(link.id), std::string(link.label), "Links", std::string(link.url));
+        }
+    }
+    SettingField copy;
+    copy.key = "about.diagnostics";
+    copy.kind = SettingField::Kind::Action;
+    copy.label = "Copy diagnostic info";
+    copy.group = "Help";
+    copy.secondary = true;
+    form.add(std::move(copy));
+    form.add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
+        if (value || !key.starts_with("about.")) {
+            return;
+        }
+        // After the form's own handling: the command may rebuild the panel and its form
+        const std::string command = key == "about.reveal" ? std::string("app.reveal_installation")
+            : key == "about.diagnostics"                  ? std::string("app.diagnostics")
+                                                          : "app.link." + key.substr(11);
+        m_application.post([this, command]() { trigger(command); });
+    });
+}
+
+//=============================================================================================================
+
+void ApplicationFrame::show_about()
+{
+    // The old view unregisters from its form when it goes, so it goes first
+    m_shell.remove_panel("about");
+    m_aboutView.reset();
+    m_aboutForm = std::make_unique<SettingsForm>();
+    add_about(*m_aboutForm, m_application.description().summary.empty() ? std::string() : std::string(trimmed(m_application.description().summary)));
+    m_aboutView = std::make_unique<FormView>(*m_aboutForm, form_theme(m_theme));
+    m_aboutView->set_text_metrics(m_metrics.get());
+    m_shell.set_panel("about", "About " + title(), m_aboutView.get(), Icon::Info);
+    m_shell.show_panel("about");
 }
 
 //=============================================================================================================
@@ -597,6 +776,7 @@ void ApplicationFrame::start()
     }
     m_started = true;
     set_examples_of_tiles();
+    refresh_version();
     if (!m_windowLayout.has_base()) {
         m_windowLayout.set_base(m_workspace.layout());
     }
@@ -749,11 +929,18 @@ void ApplicationFrame::on_command(const std::string& command)
         notify(entry->label + " is not available now", entry->description);
         return;
     }
-    if (command == "app.about" && std::ranges::any_of(m_shell.rail_entries(), [](const RailEntry& rail) { return rail.id == "help"; })) {
-        // The application's Help panel says what it is, its version and licence; shown, it stays
-        if (!m_shell.panel_shown("help")) {
-            m_shell.trigger("rail.help");
+    if (command == "app.about") {
+        // The application's Help or About panel says what it is, its version and licence; shown, it stays. Without
+        // one the frame shows its own.
+        for (const char* panel : {"help", "about"}) {
+            if (std::ranges::any_of(m_shell.rail_entries(), [panel](const RailEntry& rail) { return rail.id == panel; })) {
+                if (!m_shell.panel_shown(panel)) {
+                    m_shell.trigger(std::string("rail.") + panel);
+                }
+                return;
+            }
         }
+        show_about();
         return;
     }
     if (command == "app.grant_agents") {
@@ -1057,6 +1244,9 @@ void ApplicationFrame::set_dark(bool dark)
     m_shell.set_theme(m_theme);
     if (m_formView) {
         m_formView->set_theme(form_theme(m_theme));
+    }
+    if (m_aboutView) {
+        m_aboutView->set_theme(form_theme(m_theme));
     }
     if (m_themeListener) {
         m_themeListener(m_theme);

@@ -361,10 +361,35 @@ void FormView::layout() const
         const std::size_t cardIndex = m_rows.size();
         m_rows.push_back(card);
 
+        // Links follow each other in a row that wraps: where the next one goes, and the top of its line
+        double linkX = -1.0;
+        double linkTop = 0.0;
         for (const SettingField* f : fields) {
+            const bool link = f->kind == SettingField::Kind::Action && f->link;
+            if (!link && linkX >= 0.0) {
+                y = linkTop + t.row_height;
+                linkX = -1.0;
+            }
             Row r;
             r.key = f->key;
             r.rect = Rect{t.padding, y, width, t.row_height};
+            if (link) {
+                const double left = r.rect.x + inset;
+                const double right = r.rect.right() - inset;
+                const double w = std::min(right - left, m_metrics->advance(t.font(t.font_size), f->label + " \xE2\x86\x97") + 3.0 * t.spacing);
+                if (linkX < 0.0) {
+                    linkX = left;
+                    linkTop = y;
+                } else if (linkX + w > right) {
+                    linkX = left;
+                    linkTop += editorHeight + t.spacing;
+                }
+                r.editor = Rect{linkX, linkTop + std::round((t.row_height - editorHeight) / 2.0), w, editorHeight};
+                r.rect = r.editor;
+                linkX += w + t.spacing;
+                m_rows.push_back(r);
+                continue;
+            }
             // An item list or tree: its label above a box of its visible rows
             if (f->kind == SettingField::Kind::Custom && is_list(f->key)) {
                 const ItemList* items = list_of(f->key);
@@ -451,12 +476,26 @@ void FormView::layout() const
                     const double labelWidth = f->label.empty() ? 0.0 : m_metrics->advance(t.font(t.font_size), f->label) + 2.0 * t.spacing;
                     const double w = std::max(editorWidth, inner - labelWidth);
                     r.editor = Rect{right - w, top, w, editorHeight};
+                    // A text without a label, e.g. what an application does, wraps instead of ending in "..."
+                    if (f->label.empty() && f->tone == SettingField::Tone::Normal) {
+                        Canvas scratch(1.0, 1.0);
+                        const ChromePainter painter(scratch, t, *m_metrics);
+                        if (std::vector<std::string> wrapped = painter.wrapped(m_form.get<std::string>(f->key), t.font(t.font_size), inner, 5); wrapped.size() > 1) {
+                            r.lines = std::move(wrapped);
+                        }
+                    }
                     break;
                 }
                 case SettingField::Kind::Custom:
                     break;
             }
             y += t.row_height;
+            if (!r.lines.empty()) {
+                const double extra = std::round(static_cast<double>(r.lines.size() - 1) * t.font_size * 1.45);
+                r.rect.height += extra;
+                r.editor.height += extra;
+                y += extra;
+            }
             // A disabled field says why and what makes it available, under its label and editor
             if (!f->enabled && !f->reason.empty()) {
                 Canvas scratch(1.0, 1.0);
@@ -467,6 +506,9 @@ void FormView::layout() const
                 y += extra;
             }
             m_rows.push_back(r);
+        }
+        if (linkX >= 0.0) {
+            y = linkTop + t.row_height;
         }
         m_rows.back().last = true;
         m_rows[cardIndex].rect.height = y - m_rows[cardIndex].rect.y;
@@ -1362,7 +1404,7 @@ void FormView::draw_row(Canvas& canvas, const Row& r) const
         return;
     }
     const double inset = kRowInset;
-    if (!r.last) {
+    if (!r.last && !f->link) {
         canvas.set_pen(Pen{t.separator, 1.0});
         canvas.draw_line({r.rect.x + inset, r.rect.bottom() - 0.5}, {r.rect.right() - inset, r.rect.bottom() - 0.5});
     }
@@ -1586,6 +1628,16 @@ void FormView::draw_editor(Canvas& canvas, const Row& r, const SettingField& f) 
             return;
         }
         case SettingField::Kind::Action: {
+            if (f.link) {
+                // A web page: outlined, its label and the arrow out of the window in the accent
+                canvas.set_pen(Pen{t.field_border, 1.0});
+                canvas.set_brush(Brush::solid(t.field));
+                canvas.draw_rounded_rect(e.adjusted(0.5, 0.5, -0.5, -0.5), kControlRadius, kControlRadius);
+                canvas.set_font(font);
+                canvas.set_pen(t.accent_foreground);
+                canvas.draw_text(e, Align::Center, elided(f.label + " \xE2\x86\x97", font, e.width - t.spacing));
+                return;
+            }
             if (f.secondary) {
                 canvas.set_pen(Pen{t.field_border, 1.0});
                 canvas.set_brush(Brush::solid(t.field));
@@ -1619,6 +1671,16 @@ void FormView::draw_editor(Canvas& canvas, const Row& r, const SettingField& f) 
         }
         case SettingField::Kind::Info: {
             const std::string text = m_form.get<std::string>(f.key);
+            if (!r.lines.empty()) {
+                const double lineHeight = std::round(t.font_size * 1.45);
+                double top = r.rect.y + std::round((r.rect.height - lineHeight * static_cast<double>(r.lines.size())) / 2.0);
+                canvas.set_pen(t.muted_text);
+                for (const std::string& line : r.lines) {
+                    canvas.draw_text(Rect{e.x, top, e.width, lineHeight}, Align::Left | Align::VCenter, line);
+                    top += lineHeight;
+                }
+                return;
+            }
             if (f.tone == SettingField::Tone::Normal) {
                 canvas.set_pen(t.muted_text);
                 canvas.draw_text(e, (f.label.empty() ? Align::Left : Align::Right) | Align::VCenter, elided(text, font, e.width));

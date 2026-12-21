@@ -779,11 +779,8 @@ void DigitizeWindow::show_side_panel(const std::string& id)
         form->add_info("verify", "Check", "Take the nasion again at the end: more than 5 mm off means the reference sensor moved.", "After");
     } else if (id == "help") {
         title = "About MNE Digitize";
-        form->add_info("version", "Version", m_application.description().version);
-        form->add_info("what", "MNE Digitize", "Digitizes a head on the shared application frame of MNE-CPP: every action is a command (Ctrl+K), reachable over the "
-                                               "control channel and by agents through mne_mcp; MNE Scan's Digitize step runs the same commands.");
-        form->add_info("files", "Files", "-dig.fif as mne.io.write_dig, BIDS electrodes and coordinate system as MNE-BIDS writes them.");
-        form->add_info("license", "License", "BSD-3-Clause \xC2\xB7 MNE-CPP Authors");
+        m_frame.add_about(*form, "Digitizes a head and writes -dig.fif as mne.io.write_dig, BIDS electrodes and coordinate system as MNE-BIDS writes them. "
+                                 "Every action is a command (Ctrl+K), reachable by agents through mne_mcp; MNE Scan's Digitize step runs the same commands.");
     } else {
         return;
     }

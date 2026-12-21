@@ -187,6 +187,8 @@ void LauncherCatalog::set_status(const JSONObject& status)
         card.size = row["download_size"].to_integer(0);
         card.for_this_computer = row["for_this_computer"].to_bool(false);
         card.release_notes_url = row["release_notes_url"].to_std_string();
+        card.manual_url = row["manual_url"].to_std_string();
+        card.source_url = row["source_url"].to_std_string();
         card.update = row["update_available"].to_bool(false);
         card.downloaded = row["update_downloaded"].to_bool(false);
         card.running = row["running"].to_array().to_string_list();

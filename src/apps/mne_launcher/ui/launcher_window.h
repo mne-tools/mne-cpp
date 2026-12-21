@@ -213,6 +213,7 @@ private:
     };
     [[nodiscard]] SelfUpdate self_update_state() const;
     [[nodiscard]] std::string catalog_text() const;
+    void edit_version(viz::VersionCard& card) const;
     [[nodiscard]] std::string background_text(const JSONObject& background, bool brief) const;
     void fail(const std::string& title, const std::string& hint, const std::string& detail = {});
     void alert_catalog();

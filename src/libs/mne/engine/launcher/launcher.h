@@ -330,7 +330,7 @@ public:
      *         published, url), "manifest_error" (online, when the channel's manifest was not read: also when the last
      *         verified one is used; details.reason "not_published" or "unreachable"), "locked_out", "components": [{"id", "name", "kind", "description", "available",
      *         "installed" (the record or null), "update_available", "update_downloaded" (its archive is downloaded and
-     *         checked, prefetch()), "download_size", "release_notes_url", "running"}]}.
+     *         checked, prefetch()), "download_size", "release_notes_url", "manual_url", "source_url" (find_component_links()), "running"}]}.
      *
      * @since 3.0.0
      */

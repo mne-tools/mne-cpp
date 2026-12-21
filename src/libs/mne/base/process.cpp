@@ -724,6 +724,30 @@ Expected<void> mne::open_with_default_application(const std::filesystem::path& p
 
 //=============================================================================================================
 
+Expected<void> mne::open_web_page(std::string_view url)
+{
+    if (!url.starts_with("https://") && !url.starts_with("http://")) {
+        return fail(ErrorCode::InvalidArgument, "{} is no web address", url);
+    }
+    if (!may_open_externally()) {
+        return fail(ErrorCode::Unsupported, "{} is not opened: MNE_CPP_OPEN_URLS=0 keeps the web browser closed", url);
+    }
+#if defined(__APPLE__)
+    const std::filesystem::path opener = "/usr/bin/open";
+#elif defined(_WIN32)
+    const std::filesystem::path opener = "explorer.exe";
+#else
+    const std::filesystem::path opener = "xdg-open";
+#endif
+    const std::array<std::string, 1> args{std::string(url)};
+    if (const Expected<std::int64_t> started = start_detached_process(opener, args); !started) {
+        return std::unexpected(started.error());
+    }
+    return {};
+}
+
+//=============================================================================================================
+
 std::int64_t mne::current_process_id() noexcept
 {
 #if defined(_WIN32)

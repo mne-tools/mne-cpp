@@ -84,13 +84,15 @@ struct LauncherMenuState
     bool downloaded = false;                                         /**< Whether every one of them is downloaded already. */
     std::string self_update{};                                       /**< The newer version of MNE Launcher; empty if none. */
     bool agents = false;                                             /**< Whether AI agents reach MNE-CPP through the MCP gateway. */
+    bool checked = false;                                            /**< Whether the channel's catalog was read: only then "up to date" is claimed (LA-003). @since 3.0.0 */
 };
 
 //=============================================================================================================
 /**
  * The menu of MNE-CPP's icon: "MNE-CPP <version>", Open MNE-CPP, an entry to open each installed application,
- * the updates (Updates available (n) and Update all, or up to date), Check for updates, "Update MNE-CPP to x.y and
- * restart" when there is a newer launcher, Settings... and Quit.
+ * the updates (Updates available (n) and Update all, up to date, or not checked yet), Check for updates, "Update
+ * MNE-CPP to x.y and restart" when there is a newer launcher, the links of MNE-CPP ("link.<id>": website,
+ * documentation, release notes, GitHub, report an issue, forum), Settings... and Quit.
  *
  * @param[in] state   What it shows.
  *

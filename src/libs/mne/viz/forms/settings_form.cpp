@@ -200,6 +200,20 @@ const SettingField& SettingsForm::add_action(const std::string& key, const std::
 
 //=============================================================================================================
 
+const SettingField& SettingsForm::add_link(const std::string& key, const std::string& label, const std::string& group, const std::string& tooltip)
+{
+    SettingField f;
+    f.key = key;
+    f.kind = SettingField::Kind::Action;
+    f.label = label;
+    f.group = group;
+    f.tooltip = tooltip;
+    f.link = true;
+    return add(std::move(f));
+}
+
+//=============================================================================================================
+
 const SettingField& SettingsForm::add_custom(const std::string& key, const std::string& label, const std::string& group)
 {
     SettingField f;

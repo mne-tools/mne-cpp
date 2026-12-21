@@ -434,6 +434,42 @@ struct WelcomeContent
 
 //=============================================================================================================
 /**
+ * @brief A button of the version popover: a command the shell reports, e.g. "app.update.check".
+ *
+ * @since 3.0.0
+ */
+struct VersionAction
+{
+    std::string command;   /**< Reported when clicked; the popover closes. */
+    std::string label;     /**< E.g. "Check for updates". */
+    bool primary = false;  /**< Filled with the accent (one at most), else outlined. */
+    bool external = false; /**< Opens a web page: drawn with "↗". */
+};
+
+//=============================================================================================================
+/**
+ * @brief The version of the application after its name in the top bar, with the channel as a badge, and the popover
+ * that opens from it: the version and the build, the channel and the last update check, what is new, the update check.
+ *
+ * @since 3.0.0
+ */
+struct VersionCard
+{
+    std::string version{};                                      /**< After the name in the top bar, e.g. "3.0.0"; empty: neither it nor the popover. */
+    std::string channel{};                                      /**< The badge, e.g. "Stable"; empty: none. */
+    StatusSeverity channel_severity = StatusSeverity::Positive; /**< The badge's colour. */
+    std::string title{};                                        /**< Heading of the popover, e.g. "MNE-CPP 3.0.0". */
+    std::string subtitle{};                                     /**< Under it, e.g. "Stable channel · checked today, 15:02". */
+    std::string notice{};                                       /**< A line in front, e.g. "MNE-CPP 3.0.1 is available"; empty: none. */
+    StatusSeverity notice_severity = StatusSeverity::Info;      /**< Its mark. */
+    std::vector<InspectorRow> rows{};                           /**< The build: commit, built, platform, backend. */
+    std::string notes{};                                        /**< A line about what is new, e.g. "What changed in 3.0.0"; empty: no section. */
+    std::vector<VersionAction> notes_actions{};                 /**< Its buttons, e.g. "What's new in 3.0.0 ↗". */
+    std::vector<VersionAction> actions{};                       /**< The buttons at the foot, e.g. "Check for updates". */
+};
+
+//=============================================================================================================
+/**
  * @brief The application chrome of the workbench around a TileWorkspace, drawn entirely by mne_viz.
  *
  * Top bar (brand, session identity, workflow stepper, the layout button, command search, health chips, the Record
@@ -584,6 +620,26 @@ public:
 
     /** @return The application's logo in the top bar; nullptr for the drawn wave mark. @since 3.0.0 */
     [[nodiscard]] const std::shared_ptr<const Image>& brand_image() const;
+
+    //=========================================================================================================
+    /**
+     * Sets the version after the application's name in the top bar and the popover it opens ("version.open"; Escape,
+     * a click elsewhere or "version.close" close it; a button reports its command and closes it).
+     *
+     * @param[in] card  The version, its badge and the popover's content.
+     *
+     * @since 3.0.0
+     */
+    void set_version_card(VersionCard card);
+
+    /** @return The version of the top bar and its popover. @since 3.0.0 */
+    [[nodiscard]] const VersionCard& version_card() const;
+
+    /** @param[in] open Whether the version popover is open (only with a version). @since 3.0.0 */
+    void set_version_popover_open(bool open);
+
+    /** @return Whether the version popover is open. @since 3.0.0 */
+    [[nodiscard]] bool version_popover_open() const;
 
     //=========================================================================================================
     /**
@@ -1287,6 +1343,8 @@ private:
     DisplayList draw_dialog(const Rect& layer, const Rect& card);
     DisplayList draw_arrange(const Rect& layer, const Rect& card);
     Rect arrange_rect() const;
+    DisplayList draw_version(const Rect& layer, const Rect& card);
+    Rect version_rect() const;
     bool showing_welcome() const;
     void update_inspector_target();
     void update_side_target();
@@ -1355,6 +1413,10 @@ private:
     double m_inspectorTarget = 0.0;
     bool m_arrangeOpen = false;
     HitRegions m_arrangeRegions;
+    VersionCard m_version;
+    bool m_versionOpen = false;
+    Rect m_versionButton;
+    HitRegions m_versionRegions;
     Rect m_arrangeButton;
     double m_inspectorScroll = 0.0;
     std::unique_ptr<PanelDock> m_dock; /**< The dock of panels; its header is opt-in for the consumers. */

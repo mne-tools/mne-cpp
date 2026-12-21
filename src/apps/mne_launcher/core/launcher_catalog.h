@@ -55,6 +55,8 @@ struct LauncherCard
     std::string origin{};               /**< "launcher", or what installed an adopted copy ("installer", "bundle", ...). */
     std::string scope{};                /**< "user" or "all". */
     std::string release_notes_url{};    /**< Its release notes. */
+    std::string manual_url{};           /**< Its manual; empty: none. @since 3.0.0 */
+    std::string source_url{};           /**< Its source code; empty: none. @since 3.0.0 */
     std::int64_t size = 0;              /**< The download of the channel's version, bytes. */
     bool update = false;                /**< Whether the channel has a newer version. */
     bool downloaded = false;            /**< Whether that update is downloaded already (the background process). */

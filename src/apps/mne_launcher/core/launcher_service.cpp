@@ -81,7 +81,7 @@ std::vector<BackgroundMenuItem> mne::launcher_menu(const LauncherMenuState& stat
     }
     items.push_back(BackgroundMenuItem{"", "", true});
     if (state.updates == 0) {
-        items.push_back(BackgroundMenuItem{"updates", "MNE-CPP is up to date", false});
+        items.push_back(BackgroundMenuItem{"updates", state.checked ? "MNE-CPP is up to date" : "Updates not checked yet", false});
     } else {
         items.push_back(BackgroundMenuItem{"updates", std::format("{} ({})", state.downloaded ? "Updates ready to install" : "Updates available", state.updates), true});
         items.push_back(BackgroundMenuItem{"update_all", "Update all", true});
@@ -92,6 +92,13 @@ std::vector<BackgroundMenuItem> mne::launcher_menu(const LauncherMenuState& stat
     }
     if (state.agents) {
         items.push_back(BackgroundMenuItem{"agents", "AI agents may use MNE-CPP apps", false});
+    }
+    // The pages of MNE-CPP, as in the Help menu of every application
+    items.push_back(BackgroundMenuItem{"", "", true});
+    for (const char* id : {"website", "documentation", "release_notes", "github", "report_issue", "forum"}) {
+        if (const ProjectLink* link = find_project_link(id)) {
+            items.push_back(BackgroundMenuItem{std::string("link.") + id, std::string(link->label) + (std::string_view(id) == "report_issue" ? "\xE2\x80\xA6" : " \xE2\x86\x97"), true});
+        }
     }
     items.push_back(BackgroundMenuItem{"", "", true});
     items.push_back(BackgroundMenuItem{"settings", "Settings\xE2\x80\xA6", true});
@@ -107,7 +114,7 @@ std::string mne::launcher_tooltip(const LauncherMenuState& state)
         return std::format("MNE-CPP: MNE-CPP {} is available", state.self_update);
     }
     if (state.updates == 0) {
-        return "MNE-CPP: up to date";
+        return state.checked ? "MNE-CPP: up to date" : "MNE-CPP";
     }
     return std::format("MNE-CPP: {}", plural(state.updates, "update available", "updates available"));
 }
@@ -600,6 +607,24 @@ void LauncherBackgroundService::choose(const std::string& id)
         if (auto opened = m_launcher->open(id.substr(5)); !opened) {
             std::fputs(std::format("mne_launcher_gui: {}\n", opened.error().message).c_str(), stderr);
         }
+    } else if (id.starts_with("link.")) {
+        // A page of MNE-CPP; a new issue says which MNE-CPP, as the window's Report an issue does
+        std::string url;
+        if (id == "link.report_issue") {
+            DiagnosticFacts facts;
+            facts.application = "MNE-CPP (menu bar)";
+            facts.version = m_options.version;
+            facts.commit = build_hash();
+            facts.built = build_date_time();
+            facts.platform = build_platform();
+            facts.channel = std::string(launcher_channel_name(m_launcher->channel()));
+            url = new_issue_url(facts);
+        } else if (const ProjectLink* link = find_project_link(std::string_view(id).substr(5))) {
+            url = std::string(link->url);
+        }
+        if (Expected<void> opened = open_web_page(url); !opened && opened.error().code != ErrorCode::Unsupported) {
+            std::fputs(std::format("mne_launcher_gui: {}\n", opened.error().what()).c_str(), stderr);
+        }
     }
 }
 
@@ -641,6 +666,7 @@ LauncherMenuState LauncherBackgroundService::menu_state() const
     }
     menu.self_update = m_selfVersion;
     menu.agents = m_state.gateway;
+    menu.checked = m_state.schedule.last_check.time_since_epoch().count() != 0 && m_state.schedule.last_error.empty();
     return menu;
 }
 

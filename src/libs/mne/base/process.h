@@ -151,6 +151,20 @@ BASESHARED_EXPORT Expected<void> open_with_default_application(const std::filesy
 
 //=============================================================================================================
 /**
+ * Opens a web page in the person's web browser (@c open on macOS, @c explorer on Windows, @c xdg-open elsewhere),
+ * started detached. Returns at once.
+ *
+ * @param[in] url   An https or http address.
+ *
+ * @return Nothing, or InvalidArgument (not an https or http address), Io (the opener could not be started) or
+ *         Unsupported (WebAssembly, or may_open_externally() is false: tests and unattended runs open nothing).
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT Expected<void> open_web_page(std::string_view url);
+
+//=============================================================================================================
+/**
  * Whether this process may open something outside itself on the person's desktop: a web browser, the file manager,
  * a dialog of the operating system or another application's window. False while MNE_CPP_OPEN_URLS is "0", which every
  * test (mne_add_test), the workflow runs and the UI sweep set, so that nothing they run opens a window of its own.

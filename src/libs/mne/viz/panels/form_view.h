@@ -340,6 +340,7 @@ private:
         bool last = false;               /**< Whether the row is the last of its card. */
         bool select = false;             /**< Whether a choice shows a select box, also a segmented one whose options do not fit. */
         std::vector<std::string> reason; /**< Lines of why a disabled field takes no input, shown under it. */
+        std::vector<std::string> lines;  /**< The text of an Info field without a label, wrapped when it is longer than the row. */
     };
 
     void layout() const;

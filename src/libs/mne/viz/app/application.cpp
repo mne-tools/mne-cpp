@@ -70,6 +70,27 @@ using namespace mne::viz;
 namespace
 {
 
+/** @return @p text in the title case of menus: "Report an issue" as "Report an Issue", "Third-party licences" as "Third-Party Licences". */
+std::string title_case(std::string_view text)
+{
+    std::string out;
+    std::size_t start = 0;
+    while (start <= text.size()) {
+        const std::size_t end = std::min(text.find_first_of(" -", start), text.size());
+        std::string word(text.substr(start, end - start));
+        constexpr std::array<std::string_view, 9> kSmall{"a", "an", "and", "for", "in", "of", "on", "the", "to"};
+        if (!word.empty() && word[0] >= 'a' && word[0] <= 'z' && (start == 0 || std::ranges::find(kSmall, word) == kSmall.end())) {
+            word[0] = static_cast<char>(word[0] - 'a' + 'A');
+        }
+        out += word;
+        if (end < text.size()) {
+            out.push_back(text[end]);
+        }
+        start = end + 1;
+    }
+    return out;
+}
+
 /** Set by SIGINT and SIGTERM while a headless application serves. */
 std::atomic<bool> g_interrupted{false}; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): signal handlers can only reach globals
 
@@ -304,7 +325,10 @@ DiagnosticFacts Application::diagnostic_facts() const
     facts.application = m_description.title;
     facts.version = m_description.version;
     facts.commit = build_hash();
-    facts.built = build_date_time();
+    // __DATE__ and __TIME__ ("Dec 21 2026 17:36:02") as "21 Dec 2026, 17:36"
+    const std::string built = build_date_time();
+    facts.built = built.size() >= 17 ? std::format("{} {} {}, {}", trimmed(std::string_view(built).substr(4, 2)), built.substr(0, 3), built.substr(7, 4), built.substr(12, 5))
+                                     : built;
     facts.platform = build_platform();
     facts.backend = m_frame != nullptr ? m_frame->host_name() : std::string("headless");
     const UpdateInstallation& installation = m_updates->installation();
@@ -332,7 +356,7 @@ DiagnosticFacts Application::diagnostic_facts() const
             break;
     }
     facts.installation = how;
-    facts.location = utf8_from_path(installation.root.empty() ? executable_dir() : installation.root);
+    facts.location = utf8_from_path((installation.root.empty() ? executable_dir() : installation.root).lexically_normal());
     return facts;
 }
 
@@ -363,11 +387,14 @@ void Application::register_update_check()
     // or a recording runs by then), the other outcomes only of a check the person asked for
     m_updates->set_listener([this](const UpdateStatus& status) {
         const bool quiet = m_quietUpdateCheck.exchange(false);
-        if (status.state != UpdateState::Available && (quiet || status.state == UpdateState::LockedOut || status.state == UpdateState::Disabled)) {
-            return;
-        }
-        post([this, status]() {
-            if (m_frame == nullptr || (status.state == UpdateState::Available && !m_updates->locked_out().empty())) {
+        const bool shown = status.state == UpdateState::Available || !(quiet || status.state == UpdateState::LockedOut || status.state == UpdateState::Disabled);
+        post([this, status, shown]() {
+            if (m_frame == nullptr) {
+                return;
+            }
+            // The version of the top bar says when it was checked and what was found, also after a quiet check
+            m_frame->refresh_version();
+            if (!shown || (status.state == UpdateState::Available && !m_updates->locked_out().empty())) {
                 return;
             }
             ToastMessage toast;
@@ -1186,16 +1213,8 @@ void Application::register_common_commands()
         if (!params["open"].to_bool(true) || m_frame == nullptr || !may_open_externally()) {
             return JSONValue(JSONObject{{"url", url}, {"opened", false}});
         }
-#if defined(__APPLE__)
-        const std::filesystem::path opener = "open";
-#elif defined(_WIN32)
-        const std::filesystem::path opener = "explorer";
-#else
-        const std::filesystem::path opener = "xdg-open";
-#endif
-        const std::array<std::string, 1> arguments{url};
-        if (const Expected<std::int64_t> started = start_detached_process(opener, arguments); !started) {
-            return std::unexpected(CommandError{"failed", std::format("no web browser opened {}", url), "open the address in a web browser"});
+        if (const Expected<void> opened = open_web_page(url); !opened) {
+            return std::unexpected(CommandError{"failed", std::format("no web browser opened {}: {}", url, opened.error().what()), "open the address in a web browser"});
         }
         return JSONValue(JSONObject{{"url", url}, {"opened", true}});
     };
@@ -1257,7 +1276,7 @@ void Application::register_common_commands()
     // first ones directly, the others under MNE-CPP on the Web
     for (const ProjectLink& link : project_links()) {
         const bool direct = link.id == "documentation" || link.id == "release_notes" || link.id == "report_issue" || link.id == "forum";
-        const std::string menuLabel = link.id == "report_issue" ? std::string("Report an Issue\xE2\x80\xA6") : std::string(link.label);
+        const std::string menuLabel = title_case(link.label) + (link.id == "report_issue" ? "\xE2\x80\xA6" : "");
         entries.push_back(CommandEntry{
             .id = std::format("app.link.{}", link.id),
             .label = std::string(link.label),

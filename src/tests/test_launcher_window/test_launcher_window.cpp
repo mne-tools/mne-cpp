@@ -734,12 +734,17 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
                 items.push_back(item.id);
             }
         }
-        MNE_COMPARE(items, (std::vector<std::string>{"details", "notes", "repair", "rollback", "remove"}));
+        MNE_COMPARE(items, (std::vector<std::string>{"details", "manual", "notes", "source", "repair", "rollback", "remove"}));
         MNE_COMPARE(window->inspect()["menu"]["owner"].to_std_string(), std::string("tools"));
         MNE_VERIFY(frame.screenshot({}, 1440, 900, 1.0).has_value());
         window->catalog().close_menu();
         window->act("menu.notes", "tools", {});
         MNE_COMPARE(opened, std::vector<std::string>{"https://mne-cpp.github.io/release-notes"});
+        // Its manual and source, kept with the other links of MNE-CPP (project_links of mne_engine)
+        window->act("menu.manual", "mne_analyze", {});
+        window->act("menu.source", "mne_analyze", {});
+        MNE_COMPARE(opened, (std::vector<std::string>{"https://mne-cpp.github.io/release-notes", "https://mne-cpp.github.io/docs/manual/analyze", "https://github.com/mne-tools/mne-cpp/tree/staging/src/apps/mne_analyze"}));
+        MNE_VERIFY(window->details_form().field("manual") != nullptr && window->details_form().field("manual")->link);
         window->act("menu.repair", "tools", {});
         MNE_VERIFY(pump(frame, [&]() { return !session.catalog().busy() && !session.refreshing(); }));
         MNE_VERIFY(window->catalog().open_menu("channel"));
@@ -779,6 +784,9 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
         MNE_VERIFY(pump(frame, [&]() { return session.catalog().channel() == "stable" && !session.refreshing(); }));
         const std::vector<viz::PaletteEntry>& palette = frame.shell().palette().entries();
         MNE_VERIFY(std::ranges::any_of(palette, [](const viz::PaletteEntry& entry) { return entry.id == "component.show.mne_analyze"; }));
+        MNE_VERIFY(window->chrome_command("component.menu.tools") && window->catalog().menu_owner() == "tools");
+        window->catalog().close_menu();
+        MNE_VERIFY(!window->chrome_command("component.menu.nothing"));
         MNE_VERIFY(window->chrome_command("component.show.tools"));
         MNE_COMPARE(session.catalog().selected(), std::string("tools"));
         MNE_VERIFY(window->chrome_command("component.open.mne_analyze"));
@@ -954,6 +962,12 @@ void TestLauncherWindow::drawsIconsAndTheTrayImage()
     const viz::TrayIconOptions options = launcher_tray_options(state);
     MNE_COMPARE(options.tooltip, std::string("MNE-CPP: MNE-CPP 3.0.1 is available"));
     MNE_COMPARE(options.menu.front().label, std::string("MNE-CPP 3.0.0"));
+    // Not checked: no "up to date"; the links of MNE-CPP are in the menu
+    MNE_VERIFY(std::ranges::any_of(options.menu, [](const viz::TrayMenuItem& item) { return item.label == "Updates not checked yet"; }));
+    MNE_VERIFY(std::ranges::any_of(options.menu, [](const viz::TrayMenuItem& item) { return item.id == "link.report_issue"; }));
+    state.checked = true;
+    state.self_update.clear();
+    MNE_VERIFY(std::ranges::any_of(launcher_tray_options(state).menu, [](const viz::TrayMenuItem& item) { return item.label == "MNE-CPP is up to date"; }));
     MNE_VERIFY(options.icon == launcher_tray_image(true, launcher_tray_monochrome()));
 
     // The icons of the catalog: a framed application icon keeps its drawing and frame colour, the window's icon (the

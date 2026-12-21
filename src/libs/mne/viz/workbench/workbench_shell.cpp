@@ -763,6 +763,44 @@ void WorkbenchShell::set_side_collapsed(bool collapsed)
 
 //=============================================================================================================
 
+void WorkbenchShell::set_version_card(VersionCard card)
+{
+    m_version = std::move(card);
+    if (m_version.version.empty()) {
+        m_versionOpen = false;
+    }
+    ++m_overlayRevision;
+    invalidate("top");
+}
+
+//=============================================================================================================
+
+const VersionCard& WorkbenchShell::version_card() const
+{
+    return m_version;
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_version_popover_open(bool open)
+{
+    m_versionOpen = open && !m_version.version.empty();
+    if (!m_versionOpen) {
+        m_versionRegions.clear();
+    }
+    ++m_overlayRevision;
+    invalidate("top");
+}
+
+//=============================================================================================================
+
+bool WorkbenchShell::version_popover_open() const
+{
+    return m_versionOpen;
+}
+
+//=============================================================================================================
+
 void WorkbenchShell::set_layout_popover_open(bool open)
 {
     m_arrangeOpen = open;
@@ -1417,6 +1455,10 @@ void WorkbenchShell::trigger(const std::string& command)
     }
     if (command == "palette.open") {
         open_palette();
+    } else if (command == "version.open") {
+        set_version_popover_open(!m_versionOpen);
+    } else if (command == "version.close") {
+        set_version_popover_open(false);
     } else if (command == "arrange.open") {
         set_layout_popover_open(!m_arrangeOpen);
     } else if (command == "arrange.close") {
@@ -1494,8 +1536,9 @@ void WorkbenchShell::trigger(const std::string& command)
 
 bool WorkbenchShell::handles(std::string_view command) const
 {
-    static constexpr std::array<std::string_view, 12> kCommands{"palette.open", "panel.side_panel", "panel.inspector", "panel.dock", "arrange.open", "arrange.close",
-                                                                "arrange.side_panel", "arrange.inspector", "alerts.toggle", "inspector.close", "dock.toggle", "dock.reset"};
+    static constexpr std::array<std::string_view, 14> kCommands{"palette.open", "panel.side_panel", "panel.inspector", "panel.dock", "arrange.open", "arrange.close",
+                                                                "arrange.side_panel", "arrange.inspector", "alerts.toggle", "inspector.close", "dock.toggle", "dock.reset",
+                                                                "version.open", "version.close"};
     static constexpr std::array<std::string_view, 15> kPrefixes{"arrange.dock.", "arrange.tile.", "arrange.inspector_mode.", "inspector.toggle.",
                                                                 "toast.close.", "toast.action.", "dialog.acknowledge.", "dialog.confirm.",
                                                                 "dialog.cancel.", "dialog.alternative.", "alert.acknowledge.", "dock.tab.",
@@ -1660,6 +1703,10 @@ bool WorkbenchShell::handle_pointer(const PointerEvent& event)
             // The panel toggles of the top bar keep the popover open: it shows what they change
             if (m_arrangeOpen && !(region && (starts_with(region->id, "arrange.") || starts_with(region->id, "panel.")))) {
                 set_layout_popover_open(false);
+            }
+            // A button of the version popover runs its command after the popover closed
+            if (m_versionOpen && !(region && (region->id == "version.open" || region->id == "version.card"))) {
+                set_version_popover_open(false);
             }
             // A click elsewhere ends typing into a tool's option, which keeps what was typed
             if (!m_toolText.empty() && !(region && region->id == "toolopt." + m_toolText + ":text")) {
@@ -1861,6 +1908,10 @@ bool WorkbenchShell::handle_key(const KeyEvent& event)
     }
     if (m_arrangeOpen && event.key == Key::Escape) {
         set_layout_popover_open(false);
+        return true;
+    }
+    if (m_versionOpen && event.key == Key::Escape) {
+        set_version_popover_open(false);
         return true;
     }
 
@@ -2147,6 +2198,18 @@ GPUFrame WorkbenchShell::frame(const GPUFrameTarget& target)
     } else {
         m_compositor.forget_layer("arrange");
     }
+    if (m_versionOpen) {
+        const Rect card = version_rect();
+        const Rect layerRect = card.adjusted(-kOverlayMargin, -kOverlayMargin, kOverlayMargin, kOverlayMargin);
+        m_compositor.add_layer("version", layerRect, m_overlayRevision * 1000 + m_layerRevisions["top"], [&, layerRect, card]() {
+            return draw_version(layerRect, card);
+        });
+        for (const HitRegion& region : m_versionRegions.regions()) {
+            m_overlayRegions.add(region);
+        }
+    } else {
+        m_compositor.forget_layer("version");
+    }
     if (m_palette.is_open()) {
         m_compositor.add_fill(window, with_alpha(m_theme.scrim, static_cast<std::uint8_t>(m_theme.scrim.a * 3 / 4)));
         const Rect card = m_palette.layout(window);
@@ -2243,6 +2306,30 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
     const double brandWidth = painter.text_width(brandFont, m_application) + 1.0;
     painter.text(Rect{x, r.y, brandWidth, r.height}, m_application, brandFont, t.text);
     x += brandWidth + 18.0;
+    // The version and the channel's badge, a button that opens the version popover
+    m_versionButton = Rect{};
+    if (!m_version.version.empty()) {
+        const Font versionFont = t.font(t.font_size);
+        const double versionWidth = painter.text_width(versionFont, m_version.version) + 1.0;
+        const double badgeWidth = m_version.channel.empty() ? 0.0 : painter.chip_width(m_version.channel);
+        const Rect button{x - 18.0 + 6.0, cy - 15.0, 10.0 + versionWidth + (badgeWidth > 0.0 ? 8.0 + badgeWidth : 0.0) + 6.0, 30.0};
+        const ControlState s = control_state("version.open");
+        if (s.hovered || m_versionOpen) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(m_versionOpen ? t.pressed : t.hover));
+            canvas.draw_rounded_rect(button, t.radius_medium, t.radius_medium);
+        }
+        painter.text(Rect{button.x + 6.0, button.y, versionWidth, button.height}, m_version.version, versionFont, t.muted_text);
+        if (badgeWidth > 0.0) {
+            painter.chip(Rect{button.x + 6.0 + versionWidth + 8.0, cy - 11.0, badgeWidth, 22.0}, m_version.channel, m_version.channel_severity);
+        }
+        if (s.focused) {
+            painter.focus_ring(button, t.radius_medium);
+        }
+        regions.add(HitRegion{button, "version.open", "Version, build and links", true});
+        m_versionButton = button;
+        x = button.right() + 18.0;
+    }
 
     // Room the identity and the stepper need on the left
     double stepsWidth = 0.0;
@@ -4225,6 +4312,131 @@ DisplayList WorkbenchShell::draw_arrange(const Rect& layer, const Rect& card)
     const Rect reset{card.x + inset, y + 16.0, card.width - 2.0 * inset, 34.0};
     painter.button(reset, "Reset layout", ButtonKind::Secondary, control_state("arrange.reset"), Icon::Refresh);
     m_arrangeRegions.add(HitRegion{reset, "arrange.reset", step.empty() ? std::string("Show the views as at first") : std::format("Show the views of {} as at first", step), true});
+    canvas.restore();
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+namespace
+{
+
+constexpr double kVersionWidth = 372.0;
+constexpr double kVersionHeader = 70.0;
+constexpr double kVersionNotice = 40.0;
+constexpr double kVersionSection = 30.0;
+constexpr double kVersionRow = 24.0;
+constexpr double kVersionButtons = 50.0;
+
+} // namespace
+
+Rect WorkbenchShell::version_rect() const
+{
+    double h = kVersionHeader + (m_version.notice.empty() ? 0.0 : kVersionNotice);
+    if (!m_version.rows.empty()) {
+        h += kVersionSection + static_cast<double>(m_version.rows.size()) * kVersionRow + 8.0;
+    }
+    if (!m_version.notes.empty() || !m_version.notes_actions.empty()) {
+        h += kVersionSection + (m_version.notes.empty() ? 0.0 : 22.0) + (m_version.notes_actions.empty() ? 0.0 : kVersionButtons - 8.0);
+    }
+    h += m_version.actions.empty() ? 12.0 : kVersionButtons + 16.0;
+    const double left = m_versionButton.width > 0.0 ? m_versionButton.x : 16.0;
+    const double x = std::clamp(left, 8.0, std::max(8.0, m_width - kVersionWidth - 8.0));
+    const double top = kTopHeight + 4.0;
+    return Rect{std::round(x), top, kVersionWidth, std::min(h, std::max(160.0, m_height - top - kStatusHeight - 8.0))};
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_version(const Rect& layer, const Rect& card)
+{
+    const Theme& t = m_theme;
+    Canvas canvas(layer.width, layer.height);
+    canvas.set_antialiasing(true);
+    canvas.translate(-layer.x, -layer.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    m_versionRegions.clear();
+    m_versionRegions.add(HitRegion{card, "version.card", {}, false});
+    painter.surface(card, t.radius_large, t.surface_raised, t.border, Theme::Elevation::Overlay);
+    canvas.save();
+    canvas.clip_rect(card);
+
+    const double inset = 18.0;
+    const Font titleFont = t.font(t.title_font_size, true);
+    const Font captionFont = t.font(t.caption_font_size + 0.5);
+    const Font sectionFont = t.font(t.caption_font_size, true);
+    const Font rowFont = t.font(t.font_size);
+    // Heading: the version and the channel's badge, the channel and the last check under it
+    const double titleWidth = std::min(painter.text_width(titleFont, m_version.title) + 1.0, card.width - 2.0 * inset - 40.0);
+    painter.text(Rect{card.x + inset, card.y + 14.0, titleWidth, 24.0}, painter.elided(m_version.title, titleFont, titleWidth), titleFont, t.text);
+    if (!m_version.channel.empty()) {
+        const double badge = painter.chip_width(m_version.channel);
+        painter.chip(Rect{card.x + inset + titleWidth + 10.0, card.y + 15.0, badge, 22.0}, m_version.channel, m_version.channel_severity);
+    }
+    painter.text(Rect{card.x + inset, card.y + 40.0, card.width - 2.0 * inset - 32.0, 18.0}, painter.elided(m_version.subtitle, captionFont, card.width - 2.0 * inset - 32.0),
+                 captionFont, t.muted_text);
+    const Rect close{card.right() - 12.0 - 28.0, card.y + 12.0, 28.0, 28.0};
+    painter.icon_button(close, Icon::Close, control_state("version.close"));
+    m_versionRegions.add(HitRegion{close, "version.close", "Close", true});
+    double y = card.y + kVersionHeader;
+    canvas.set_pen(Pen{t.separator, 1.0});
+    canvas.draw_line({card.x + 1.0, y - 0.5}, {card.right() - 1.0, y - 0.5});
+
+    if (!m_version.notice.empty()) {
+        painter.status_mark(Point{card.x + inset + 6.0, y + kVersionNotice / 2.0}, 10.0, m_version.notice_severity);
+        painter.text(Rect{card.x + inset + 20.0, y, card.width - 2.0 * inset - 20.0, kVersionNotice},
+                     painter.elided(m_version.notice, t.font(t.font_size, true), card.width - 2.0 * inset - 20.0), t.font(t.font_size, true), t.text);
+        y += kVersionNotice;
+    }
+    const auto section = [&](std::string_view title) {
+        painter.text(Rect{card.x + inset, y + 10.0, card.width - 2.0 * inset, kVersionSection - 10.0}, title, sectionFont, t.subtle_text);
+        y += kVersionSection;
+    };
+    // A row of buttons; an external one ends in "↗"
+    const auto buttons = [&](const std::vector<VersionAction>& actions) {
+        double x = card.x + inset;
+        for (const VersionAction& action : actions) {
+            const std::string label = action.external ? action.label + " \xE2\x86\x97" : action.label;
+            const double w = std::min(painter.button_width(label) + 4.0, card.right() - inset - x);
+            if (w < 40.0) {
+                break;
+            }
+            const Rect button{x, y + 8.0, w, 34.0};
+            painter.button(button, label, action.primary ? ButtonKind::Primary : ButtonKind::Secondary, control_state(action.command));
+            m_versionRegions.add(HitRegion{button, action.command, action.label, true});
+            x = button.right() + 8.0;
+        }
+        y += kVersionButtons - 8.0;
+    };
+    if (!m_version.rows.empty()) {
+        section("BUILD");
+        const double labelWidth = 92.0;
+        for (const InspectorRow& row : m_version.rows) {
+            painter.text(Rect{card.x + inset, y, labelWidth, kVersionRow}, row.label, rowFont, t.muted_text);
+            const Font valueFont = row.mono ? t.mono_font(t.font_size - 0.5) : rowFont;
+            const double valueWidth = card.width - 2.0 * inset - labelWidth;
+            painter.text(Rect{card.x + inset + labelWidth, y, valueWidth, kVersionRow}, painter.elided(row.value, valueFont, valueWidth), valueFont, t.text);
+            y += kVersionRow;
+        }
+        y += 8.0;
+    }
+    if (!m_version.notes.empty() || !m_version.notes_actions.empty()) {
+        section("WHAT'S NEW");
+        if (!m_version.notes.empty()) {
+            painter.text(Rect{card.x + inset, y, card.width - 2.0 * inset, 20.0}, painter.elided(m_version.notes, rowFont, card.width - 2.0 * inset), rowFont, t.text);
+            y += 22.0;
+        }
+        if (!m_version.notes_actions.empty()) {
+            buttons(m_version.notes_actions);
+        }
+    }
+    if (!m_version.actions.empty()) {
+        y += 8.0;
+        canvas.set_pen(Pen{t.separator, 1.0});
+        canvas.draw_line({card.x + 1.0, y + 0.5}, {card.right() - 1.0, y + 0.5});
+        y += 4.0;
+        buttons(m_version.actions);
+    }
     canvas.restore();
     return canvas.take();
 }

@@ -513,14 +513,17 @@ LauncherWindow::LauncherWindow(ApplicationFrame& frame, Application& application
     m_view->set_text_metrics(&frame.text_metrics());
 
     m_detailsForm = std::make_unique<SettingsForm>();
-    for (const auto& [key, label] : std::array<std::pair<const char*, const char*>, 5>{
-             {{"primary", "Open"}, {"notes", "Release notes"}, {"repair", "Repair"}, {"rollback", "Roll back"}, {"remove", "Remove"}}}) {
+    for (const auto& [key, label] : std::array<std::pair<const char*, const char*>, 4>{{{"primary", "Open"}, {"repair", "Repair"}, {"rollback", "Roll back"}, {"remove", "Remove"}}}) {
         SettingField field;
         field.key = key;
         field.kind = SettingField::Kind::Action;
         field.label = label;
         field.secondary = std::string(key) != "primary";
         m_detailsForm->add(field);
+    }
+    // Its pages on the web
+    for (const auto& [key, label] : std::array<std::pair<const char*, const char*>, 3>{{{"manual", "Manual"}, {"notes", "Release notes"}, {"source", "Source"}}}) {
+        m_detailsForm->add_link(key, label, "On the web");
     }
     m_detailsForm->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
         const std::string selected = m_session.catalog().selected();
@@ -553,6 +556,8 @@ LauncherWindow::LauncherWindow(ApplicationFrame& frame, Application& application
 
     frame.set_menu_layout("Components", {"launcher.update_all", "-", "launcher.install", "launcher.update", "launcher.repair", "launcher.rollback", "launcher.remove", "-", "launcher.channel", "launcher.scope"});
     frame.shell().set_rail(rail_entries(), "apps");
+    // The version popover of the top bar: what MNE-CPP's own catalog says, as About does (LA-003)
+    frame.set_version_editor([this](VersionCard& card) { edit_version(card); });
     frame.add_view(tile_of("catalog", "Catalog", Icon::Grid, m_view.get()));
     frame.workspace().set_empty_text("No catalog", "MNE-CPP shows its components here.");
     apply_theme(m_theme);
@@ -636,6 +641,7 @@ LauncherMenuState LauncherWindow::menu_state() const
     state.downloaded = std::ranges::all_of(updates, [&listing](const std::string& id) { return listing.find(id)->downloaded; });
     state.self_update = listing.self_update();
     state.agents = m_session.agents().allowed.value_or(false);
+    state.checked = listing.state() == CatalogState::Current;
     return state;
 }
 
@@ -670,6 +676,12 @@ void LauncherWindow::menu_command(const std::string& id)
         act("refresh", {}, {});
     } else if (id == "self_update") {
         update_and_restart();
+    } else if (id.starts_with("link.")) {
+        // A page of MNE-CPP: the menu is the person's, so it opens (but never in a test, may_open_externally())
+        const std::string url = m_application.link_url(id.substr(5));
+        if (const Expected<void> opened = open_web_page(url); !opened && opened.error().code != ErrorCode::Unsupported) {
+            fail("The web page did not open", opened.error().what());
+        }
     } else if (id == "settings") {
         if (m_menuBar) {
             m_menuBar->show_windows();
@@ -719,6 +731,26 @@ LauncherWindow::SelfUpdate LauncherWindow::self_update_state() const
                       .enabled = false,
                       .reason = "The newest MNE-CPP of the " + listing.channel() + " channel" +
                           (listing.state() == CatalogState::Stale ? " at the last check, " + shown_day(listing.published()) : std::string())};
+}
+
+//=============================================================================================================
+
+void LauncherWindow::edit_version(VersionCard& card) const
+{
+    const LauncherCatalog& listing = m_session.catalog();
+    card.subtitle = card.channel + " channel \xC2\xB7 catalog " + catalog_text();
+    const SelfUpdate self = self_update_state();
+    if (const std::string newer = listing.self_update(); !newer.empty()) {
+        card.notice = "MNE-CPP " + newer + " is available";
+        card.notice_severity = StatusSeverity::Info;
+        card.actions.insert(card.actions.begin(), VersionAction{"launcher.self_update", "Update and restart", true, false});
+        for (std::size_t i = 1; i < card.actions.size(); ++i) {
+            card.actions[i].primary = false;
+        }
+    } else {
+        card.notice = self.label;
+        card.notice_severity = listing.state() == CatalogState::Current ? StatusSeverity::Positive : StatusSeverity::Warning;
+    }
 }
 
 //=============================================================================================================
@@ -915,14 +947,19 @@ void LauncherWindow::act(const std::string& action, const std::string& id, const
         m_session.cancel(value);
     } else if (action == "menu.details") {
         run("launcher.view", JSONObject{{"selected", id}});
-    } else if (action == "menu.notes" && card != nullptr && !card->release_notes_url.empty()) {
-        const std::string& url = card->release_notes_url;
+    } else if ((action == "menu.manual" || action == "menu.notes" || action == "menu.source") && card != nullptr) {
+        // Its pages on the web, in the browser only for a person (may_open_externally())
+        const std::string& url = action == "menu.manual" ? card->manual_url : (action == "menu.notes" ? card->release_notes_url : card->source_url);
+        if (url.empty()) {
+            return;
+        }
         if (m_session.environment().open_url) {
             m_session.environment().open_url(url);
-        } else if (url.starts_with("http://") || url.starts_with("https://")) {
-            std::ignore = open_with_default_application(path_from_utf8(url));
+        } else if (const Expected<void> opened = open_web_page(url); !opened && opened.error().code != ErrorCode::Unsupported) {
+            fail("The web page did not open", opened.error().what());
+            return;
         }
-        m_frame.notify("Release notes of " + card->name, url, StatusSeverity::Info);
+        m_frame.notify(std::format("{} of {}", action == "menu.manual" ? "Manual" : (action == "menu.notes" ? "Release notes" : "Source"), card->name), url, StatusSeverity::Info);
     } else if (action == "menu.repair") {
         run("launcher.repair", JSONObject{{"components", JSONArray{id}}});
     } else if (action == "menu.rollback") {
@@ -938,12 +975,18 @@ void LauncherWindow::act(const std::string& action, const std::string& id, const
 
 bool LauncherWindow::chrome_command(const std::string& command)
 {
+    if (command == "launcher.self_update") {
+        // Update MNE-CPP and restart, from the version popover
+        update_and_restart();
+        return true;
+    }
     if (command.starts_with("rail.")) {
         show_side_panel(command.substr(5));
         return true;
     }
     if (command.starts_with("component.")) {
-        // An entry of the palette: component.<open|install|update|show>.<id>
+        // An entry of the palette: component.<open|install|update|show>.<id>; component.menu.<id> opens the card's
+        // "..." menu, as its button does (keyboard, automation)
         const std::string rest = command.substr(10);
         const std::size_t dot = rest.find('.');
         if (dot == std::string::npos) {
@@ -953,6 +996,8 @@ bool LauncherWindow::chrome_command(const std::string& command)
         const std::string id = rest.substr(dot + 1);
         if (verb == "show") {
             act("menu.details", id, {});
+        } else if (verb == "menu") {
+            return m_figure->open_menu(id);
         } else if (verb == "open") {
             act("open", id, {});
         } else {
@@ -993,6 +1038,9 @@ void LauncherWindow::on_change(LauncherSession::Change change)
 {
     if (change == LauncherSession::Change::Catalog) {
         alert_catalog();
+    }
+    if (change == LauncherSession::Change::Catalog) {
+        m_frame.refresh_version();
     }
     if (change == LauncherSession::Change::Catalog || change == LauncherSession::Change::Progress) {
         m_figure->refresh();
@@ -1105,24 +1153,28 @@ void LauncherWindow::show_side_panel(const std::string& id)
         const LauncherCatalog& listing = m_session.catalog();
         const JSONObject background = m_session.background_status();
         const SelfUpdate self = self_update_state();
-        form->add_info("version", "Version", version());
-        SettingField update;
-        update.key = "self_update";
-        update.kind = SettingField::Kind::Action;
-        update.label = self.label;
-        update.secondary = !self.enabled;
-        form->add(update);
-        form->set_enabled("self_update", self.enabled, self.reason);
-        form->add_info("what", "", "Installs, updates and opens MNE-CPP.");
-        form->add_info("channel", "Channel", capitalized(listing.channel()));
-        form->add_info("catalog", "Catalog", catalog_text());
-        const std::size_t updates = listing.updates().size();
-        form->add_info("updates", "Component updates",
-                       listing.state() == CatalogState::Current || listing.state() == CatalogState::Stale ? (updates == 0 ? std::string("none") : plural(updates, "update", "updates"))
-                                                                                                          : std::string("not checked"));
-        form->add_info("folder", "Components", listing.components_folder().empty() ? std::string("\xE2\x80\x94") : short_folder(listing.components_folder()));
-        form->add_info("background", "Background", capitalized(background_text(background, true)));
-        form->add_info("license", "License", "BSD-3-Clause \xC2\xB7 MNE-CPP Authors");
+        // Version, build, installation, licences, the links of MNE-CPP and Copy diagnostic info, as in every
+        // application; after the version what MNE-CPP's update and its catalog are
+        m_frame.add_about(*form, "Installs, updates and opens MNE-CPP.", [&](SettingsForm& about) {
+            // A button only when there is something to do; else what was found
+            if (self.enabled) {
+                SettingField update;
+                update.key = "self_update";
+                update.kind = SettingField::Kind::Action;
+                update.label = self.label;
+                about.add(update);
+            } else {
+                about.add_info("self_update", "Updates", self.label);
+            }
+            about.add_info("catalog", "Catalog", catalog_text(), "Catalog");
+            const std::size_t updates = listing.updates().size();
+            about.add_info("updates", "Component updates",
+                           listing.state() == CatalogState::Current || listing.state() == CatalogState::Stale ? (updates == 0 ? std::string("none") : plural(updates, "update", "updates"))
+                                                                                                              : std::string("not checked"),
+                           "Catalog");
+            about.add_info("folder", "Components", listing.components_folder().empty() ? std::string("\xE2\x80\x94") : short_folder(listing.components_folder()), "Catalog");
+            about.add_info("background", "Background", capitalized(background_text(background, true)), "Catalog");
+        });
         form->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
             if (key == "self_update") {
                 // The form changes while the command runs
@@ -1349,7 +1401,9 @@ void LauncherWindow::read_details()
     }
     m_detailsForm->set_label("primary", label);
     m_detailsForm->set_enabled("primary", (primary == "open" || free) && primary != "installed" && primary != "unavailable" && !card->busy());
-    m_detailsForm->set_enabled("notes", !card->release_notes_url.empty(), "This release has no notes");
+    m_detailsForm->set_enabled("manual", !card->manual_url.empty());
+    m_detailsForm->set_enabled("notes", !card->release_notes_url.empty());
+    m_detailsForm->set_enabled("source", !card->source_url.empty());
     m_detailsForm->set_enabled("repair", managed && free, !managed ? "Not installed by MNE Launcher" : "Busy or running: wait or close it");
     // After a rollback the version kept is the newer one: going back to it is no rollback
     const bool newer = !card->previous.empty() && compare_versions(card->previous, card->installed) > 0;
@@ -1431,7 +1485,6 @@ void LauncherWindow::update_status()
     }
     items.push_back(status_of("agents", agentsText, Icon::Sparkle, agentsSeverity, true, agentsTip));
     items.push_back(status_of("theme", m_theme.name, m_theme.is_dark ? Icon::Moon : Icon::Sun, StatusSeverity::Neutral, true, "Switch theme"));
-    items.push_back(status_of("version", "MNE-CPP " + version(), std::nullopt, StatusSeverity::Neutral, true));
     m_frame.shell().set_status(std::move(items));
 }
 

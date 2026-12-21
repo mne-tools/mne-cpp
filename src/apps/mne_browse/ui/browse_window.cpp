@@ -1311,12 +1311,8 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         add_secondary(*form, "session.save", "Session\xE2\x80\xA6", "Files");
     } else if (id == "help") {
         title = "About MNE Browse";
-        form->add_info("version", "Version", m_application.description().version);
-        form->add_info("what", "MNE Browse",
-                       "Raw data as MNE-C's mne_browse_raw on the shared application frame of MNE-CPP: every action is a command (Ctrl+K), reachable over the "
-                       "control channel and by agents through mne_mcp.");
-        form->add_info("science", "Results", "Filters, events, projectors, averages and covariances are computed as MNE-Python computes them.");
-        form->add_info("license", "License", "BSD-3-Clause \xC2\xB7 MNE-CPP Authors");
+        m_frame.add_about(*form, "Raw data as MNE-C's mne_browse_raw; filters, events, projectors, averages and covariances are computed as MNE-Python "
+                                 "computes them. Every action is a command (Ctrl+K), reachable by agents through mne_mcp.");
     } else {
         return nullptr;
     }

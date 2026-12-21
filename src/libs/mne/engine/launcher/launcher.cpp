@@ -22,6 +22,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/tar_archive.h>
 #include <mne/engine/application_instance.h>
+#include <mne/engine/project_links.h>
 #include <mne/engine/update_check.h>
 #include <mne/engine/user_settings.h>
 
@@ -1904,6 +1905,10 @@ JSONObject Launcher::status(bool online, const LauncherTask& task)
     }
     JSONArray components;
     for (auto& [id, row] : rows) {
+        // Its manual and source, kept with the other links of MNE-CPP
+        const ComponentLinks* links = find_component_links(id);
+        row.insert("manual_url", links != nullptr ? std::string(links->manual) : std::string());
+        row.insert("source_url", links != nullptr ? std::string(links->source) : std::string());
         components.append(row);
     }
     out.insert("components", components);

@@ -172,6 +172,41 @@ public:
      */
     void notify(const std::string& title, const std::string& message, StatusSeverity severity = StatusSeverity::Info);
 
+    //=========================================================================================================
+    /**
+     * Shows the version of MNE-CPP after the application's name in the top bar, with MNE Launcher's channel as a badge,
+     * and fills its popover: the version and build, the channel and the last update check, what is new, Check for
+     * updates and Copy diagnostic info. The frame calls it when it starts and after every update check.
+     *
+     * @since 3.0.0
+     */
+    void refresh_version();
+
+    //=========================================================================================================
+    /**
+     * Lets the application complete the version popover before it is shown, e.g. MNE Launcher its catalog's check.
+     *
+     * @param[in] editor    Changes the card; empty for none.
+     *
+     * @since 3.0.0
+     */
+    void set_version_editor(std::function<void(VersionCard& card)> editor);
+
+    //=========================================================================================================
+    /**
+     * Fills an About panel as every application shows it: what the application does, its version and build, MNE
+     * Launcher's channel, how and where it is installed (Show in the file manager), the licence and the third-party
+     * licences, the links of MNE-CPP as "… ↗" buttons and Copy diagnostic info. Its buttons run the commands
+     * app.link.*, app.reveal_installation and app.diagnostics.
+     *
+     * @param[in] form    The form, e.g. of the application's Help panel.
+     * @param[in] what    One or two sentences about the application.
+     * @param[in] extra   Adds the application's own rows after the version, before the build; empty for none.
+     *
+     * @since 3.0.0
+     */
+    void add_about(SettingsForm& form, const std::string& what, const std::function<void(SettingsForm& form)>& extra = {});
+
     /** @return The window's host, e.g. "qt", "sdl" or "headless" (Options::host). @since 3.0.0 */
     [[nodiscard]] const std::string& host_name() const noexcept;
 
@@ -366,6 +401,7 @@ private:
     void run_command(const RegistryCommand& command, const JSONObject& params, std::function<void(bool succeeded)> after = {});
     void ask_arguments(const RegistryCommand& command);
     void close_form();
+    void show_about();
     void close_window();
 
     Application& m_application;
@@ -384,6 +420,9 @@ private:
     RenderSurfaceSize m_hostSize;
     std::unique_ptr<SettingsForm> m_form;
     std::unique_ptr<FormView> m_formView;
+    std::unique_ptr<SettingsForm> m_aboutForm; // About of an application without a Help panel of its own
+    std::unique_ptr<FormView> m_aboutView;
+    std::function<void(VersionCard&)> m_versionEditor;
     std::string m_agentBadge; /**< The text of the badge of agents; empty while they observe. */
     std::string m_formCommand;
     std::function<void(const Theme&)> m_themeListener;
