@@ -432,6 +432,11 @@ EngineExpected<CompiledSetup> Engine::load_setup(const EngineSetup& setup, const
     options.timing = execution.timing;
     options.safety.handler = m_safetyHandler;
     options.safety.handler_context = m_safetyContext;
+    // The application reads the setup's outputs; an output nobody reads may be left unwritten
+    options.read_outputs.emplace();
+    for (const SetupOutput& output : setup.outputs) {
+        options.read_outputs->emplace_back(output.node, output.port);
+    }
     if (execution.parallel) {
         options.pool = execution.threads > 0 ? std::make_shared<ThreadPool>(static_cast<std::size_t>(execution.threads))
                                              : std::shared_ptr<ThreadPool>(std::shared_ptr<ThreadPool>(), &ThreadPool::global());

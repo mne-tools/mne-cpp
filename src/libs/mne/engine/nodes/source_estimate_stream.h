@@ -80,7 +80,8 @@ namespace mne
  * forward_from), and the noise covariance from a file (set_covariance()) or an observed CovarianceStream
  * (covariance_from). A side thread of the node builds the operator whenever one of them or a setting changes and hands
  * it to process() at a block boundary; until the first operator the output is zero. The forward solution is reduced
- * to channel_types (2.x always used MEG). Every block is estimated into the output; the estimate at time_point seconds
+ * to channel_types (2.x always used MEG). Every block is estimated into the output when anything reads it
+ * (set_outputs_read()); the estimate at time_point seconds
  * after the block start is published as "estimate", unless an EOG channel's peak-to-peak exceeds reject_eog (2.x
  * dropped those blocks). Observing an EvokedStream (evoked_from), each new average of event_code is estimated on the
  * side thread with its number of averages and published as "evoked_estimate": the values time_point seconds after the
@@ -292,6 +293,17 @@ public:
 
     //=========================================================================================================
     /**
+     * Whether anyone reads the output. Unread, process() estimates only the sample it publishes as "estimate", not
+     * every sample of the block: the published results are the same, at a hundredth of the cost of a block of 100.
+     *
+     * @param[in] read   Whether the output is read.
+     *
+     * @since 3.0.0
+     */
+    void set_outputs_read(const std::vector<bool>& read) noexcept override;
+
+    //=========================================================================================================
+    /**
      * @return The live parameters: method, lambda2, loose, depth, pick_normal and channel_types rebuild the operator on
      *         the side thread; time_point and reject_eog apply at a block boundary; event_code with the next average.
      *         The descriptions NodeRegistry gives for "source_estimate_stream".
@@ -427,6 +439,7 @@ private:
     std::vector<Eigen::Index> m_eogRows;                 /**< EOG channels that are not bad. */
     std::uint64_t m_received = 0;                        /**< Samples received since prepare() or reset(). */
     std::atomic<std::uint64_t> m_rejected{0};            /**< Blocks rejected by their EOG. */
+    std::atomic<bool> m_outputRead{true};                /**< Whether anyone reads the output (set_outputs_read()). */
     std::unique_ptr<LatestValue<Published>> m_published; /**< "estimate"; allocated by prepare(). */
 };
 

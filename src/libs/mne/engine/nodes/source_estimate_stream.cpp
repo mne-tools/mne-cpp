@@ -520,23 +520,29 @@ void SourceEstimateStream::estimate(const Operator& op, const Ref<const MatrixXd
     auto whitened = workspace.whitened.topLeftCorner(op.kernel.rows(), samples);
     whitened.setZero();
     add_tiled_product(whitened, op.kernel, picked);
+    // Averaging divides the noise variance by nave
+    const double scale = std::sqrt(static_cast<double>(nave));
     if (op.magnitude) {
-        // Magnitude of the three components of each source
+        // Magnitude of the three components of each source, normalized in the same pass: over the columns, whose
+        // components lie next to each other, without an expression per source (the loop runs for every sample of
+        // every block)
         auto components = workspace.components.topLeftCorner(op.leads->outputLeads.cols(), samples);
         components.setZero();
         add_tiled_product(components, op.leads->outputLeads.transpose(), whitened);
+        const bool normalized = op.noiseNorm.size() > 0;
         for (Index t = 0; t < samples; ++t) {
-            for (Index source = 0; source < sources.rows(); ++source) {
-                sources(source, t) = components.col(t).segment(3 * source, 3).norm();
+            const double* xyz = components.col(t).data();
+            double* out = sources.col(t).data();
+            for (Index source = 0; source < sources.rows(); ++source, xyz += 3) {
+                const double magnitude = std::sqrt(xyz[0] * xyz[0] + xyz[1] * xyz[1] + xyz[2] * xyz[2]);
+                out[source] = normalized ? magnitude * (scale * op.noiseNorm[source]) : magnitude;
             }
         }
-    } else {
-        sources.setZero();
-        add_tiled_product(sources, op.leads->outputLeads.transpose(), whitened);
+        return;
     }
+    sources.setZero();
+    add_tiled_product(sources, op.leads->outputLeads.transpose(), whitened);
     if (op.noiseNorm.size() > 0) {
-        // Averaging divides the noise variance by nave
-        const double scale = std::sqrt(static_cast<double>(nave));
         for (Index t = 0; t < samples; ++t) {
             sources.col(t).array() *= scale * op.noiseNorm.array();
         }
@@ -555,7 +561,11 @@ void SourceEstimateStream::estimate_block(const BlockView& block, const BlockWri
         estimates.setZero();
         return;
     }
-    estimate(*m_operator, block.data(), 1, m_workspace, estimates);
+    // Every sample into the output if anything reads it; else only the sample published below
+    const bool written = m_outputRead.load(std::memory_order_relaxed);
+    if (written) {
+        estimate(*m_operator, block.data(), 1, m_workspace, estimates);
+    }
     // The EOG check of 2.x: a block whose EOG exceeds the limit is estimated but not published
     if (m_rejectEog > 0.0) {
         const auto data = block.data();
@@ -568,7 +578,11 @@ void SourceEstimateStream::estimate_block(const BlockView& block, const BlockWri
     }
     const Index column = std::clamp<Index>(std::lround(m_timePoint * block.sfreq()), 0, samples - 1);
     Published& back = m_published->back();
-    back.values = estimates.col(column);
+    if (written) {
+        back.values = estimates.col(column);
+    } else {
+        estimate(*m_operator, block.data().middleCols(column, 1), 1, m_workspace, Map<MatrixXd>(back.values.data(), back.values.size(), 1));
+    }
     back.values.cwiseAbs().maxCoeff(&back.source);
     back.sample = first + static_cast<std::uint64_t>(column);
     back.nave = 1;
@@ -577,6 +591,13 @@ void SourceEstimateStream::estimate_block(const BlockView& block, const BlockWri
     m_published->publish(back.sample);
 }
 MNE_NONBLOCKING_UNCHECKED_END
+
+//=============================================================================================================
+
+void SourceEstimateStream::set_outputs_read(const std::vector<bool>& read) noexcept
+{
+    m_outputRead.store(read.empty() || read.front(), std::memory_order_relaxed);
+}
 
 //=============================================================================================================
 

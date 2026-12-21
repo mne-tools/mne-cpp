@@ -782,6 +782,7 @@ struct CompiledGraph::Step
     std::atomic<int> pending{0};              /**< Steps it still waits for in this block. */
     std::atomic<bool> claimed{false};         /**< A lane took it in this block. */
     std::atomic<std::uint8_t> result{0};      /**< This block: 0, or 1 + the error code. */
+    std::vector<bool> read;                   /**< Per output port, whether anyone reads it (Node::set_outputs_read()). */
 };
 
 /** A source and what it delivers in the current block. */
@@ -1344,6 +1345,37 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         for (std::size_t lane = 0; lane <= runtime.lanes; ++lane) {
             runtime.timingRings.push_back(std::make_shared<TimingRing>(kTimingCapacity));
         }
+    }
+
+    // Which outputs anyone reads: a node of the graph, the application (read_outputs) and, for a node the running graph
+    // shares, what that graph reads until it is swapped out
+    std::vector<std::vector<bool>> read(count);
+    for (std::size_t i = 0; i < count; ++i) {
+        read[i].assign(specs[i].outputs.size(), !options.read_outputs.has_value());
+        for (const Link& link : links[i]) {
+            read[link.from][static_cast<std::size_t>(link.output)] = true;
+        }
+    }
+    for (const auto& [id, port] : options.read_outputs.value_or(std::vector<std::pair<std::string, std::string>>{})) {
+        if (const std::size_t i = find(id); i < count) {
+            if (const int p = port_index(specs[i].outputs, port); p >= 0) {
+                read[i][static_cast<std::size_t>(p)] = true;
+            }
+        }
+    }
+    for (std::size_t k = 0; k < count; ++k) {
+        const std::size_t i = order[k];
+        if (options.running) {
+            const std::size_t shared = options.running->index_of(ids[i]);
+            if (shared < options.running->m_nodes.size() && options.running->m_nodes[shared] == nodes[i]) {
+                const std::vector<bool>& before = options.running->m_steps[shared].read;
+                for (std::size_t p = 0; p < read[i].size() && p < before.size(); ++p) {
+                    read[i][p] = read[i][p] || before[p];
+                }
+            }
+        }
+        compiled->m_steps[k].read = read[i];
+        nodes[i]->set_outputs_read(read[i]);
     }
     return compiled;
 }

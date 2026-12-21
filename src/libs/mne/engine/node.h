@@ -581,6 +581,20 @@ public:
      */
     [[nodiscard]] virtual EngineExpected<void> observe(std::string_view data, const std::shared_ptr<Node>& publisher);
 
+    //=========================================================================================================
+    /**
+     * Tells the node which of its outputs anyone reads: a node of its graph, or the application through the outputs
+     * CompileOptions::read_outputs names (a setup's outputs). CompiledGraph::compile() calls it once the graph is
+     * prepared, also for a node it keeps from the running graph, whose process() may run meanwhile. A node may then
+     * leave an output nobody reads unwritten, e.g. a source estimate of every sample when only its published results
+     * are used. The default writes every output, and a graph compiled without read_outputs reads every output.
+     *
+     * @param[in] read   Per output port, in the order of NodeSpec::outputs, whether anyone reads it.
+     *
+     * @since 3.0.0
+     */
+    virtual void set_outputs_read(const std::vector<bool>& read) noexcept;
+
     /** @return The inputs of the last prepare() through a compiled graph; empty before. */
     [[nodiscard]] const std::vector<SignalInfo>& prepared_inputs() const noexcept
     {

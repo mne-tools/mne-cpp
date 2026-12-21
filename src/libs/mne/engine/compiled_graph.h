@@ -230,6 +230,13 @@ struct CompileOptions
     std::string reference{};                /**< Id of the source that forms the blocks; empty: the first source added. */
     SafetyPolicy safety{};                  /**< The application's safety policy, e.g. whether a model may drive stimulation. @since 3.0.0 */
     bool timing = false;                    /**< Time every node and every block on the cycle counter into per-thread rings, for collect_timing(). @since 3.0.0 */
+    /**
+     * The outputs read from outside the graph, each a node id and its port (empty: its only output), e.g. the outputs
+     * of a setup. With them a node may leave an output that neither a node of the graph nor one of them reads
+     * unwritten (Node::set_outputs_read()), and output() of such a port is not filled; nullopt: every output counts as
+     * read. @since 3.0.0
+     */
+    std::optional<std::vector<std::pair<std::string, std::string>>> read_outputs{};
 };
 
 //=============================================================================================================
@@ -430,7 +437,8 @@ public:
      * @param[in] port   One of its output ports; empty for its only one.
      *
      * @return The port's last block; empty if there is no such port or its source delivered no block yet. Read it
-     *         while the graph does not run, or on the thread that runs it without a pool.
+     *         while the graph does not run, or on the thread that runs it without a pool. A port that no node reads
+     *         and CompileOptions::read_outputs does not name may be left unwritten by its node.
      */
     [[nodiscard]] BlockView output(std::string_view id, std::string_view port = {}) const;
 

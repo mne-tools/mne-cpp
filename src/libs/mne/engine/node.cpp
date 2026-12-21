@@ -129,6 +129,12 @@ EngineExpected<void> Node::observe(std::string_view data, const std::shared_ptr<
 
 //=============================================================================================================
 
+void Node::set_outputs_read(const std::vector<bool>& /*read*/) noexcept
+{
+}
+
+//=============================================================================================================
+
 Eigen::Index Node::partition_units() const noexcept
 {
     return 0;

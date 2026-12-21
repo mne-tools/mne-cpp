@@ -571,6 +571,7 @@ public:
     void acceptance_swapDuringRealTimeLosesNoSample();
     void acceptance_processAllocatesNothing();
     void sourceEstimateNodeAllocatesNothing();
+    void sourceEstimateNodeEstimatesOnlyWhatIsRead();
     void acceptance_parallelGraphUnderLoadIsBitIdentical();
 
 private:
@@ -1257,6 +1258,77 @@ void TestEngineExecutor::sourceEstimateNodeAllocatesNothing()
 
 //=============================================================================================================
 
+void TestEngineExecutor::sourceEstimateNodeEstimatesOnlyWhatIsRead()
+{
+    auto raw = read_raw_fif(m_path);
+    MNE_VERIFY(raw);
+    MatrixXd data;
+    MatrixXd times;
+    MNE_VERIFY(raw->read_raw_segment(data, times, raw->first_samp, raw->first_samp + 1199));
+    const std::filesystem::path forward = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+    const Forward fwd = Forward(forward).pick_types(true, false);
+    CovarianceStream noise(*m_info);
+    noise.update(data);
+    struct Run
+    {
+        bool compiled = false;
+        std::vector<VectorXd> published; /**< Each new "estimate". */
+        double output = 0.0;             /**< Largest magnitude of the output's last block. */
+        std::uint64_t allocations = 0;
+    };
+    // The same estimate with its output read by nobody, by the application (read_outputs) and by anyone (no read_outputs)
+    const auto run = [&](std::optional<std::vector<std::pair<std::string, std::string>>> read) {
+        Run result;
+        auto node = std::make_shared<SourceEstimateStream>(*m_info, fwd);
+        if (!node->update(*noise.covariance())) {
+            return result;
+        }
+        NodeGraph graph;
+        graph.add("s", std::make_shared<RecordingSource>(data, m_info)).add("inverse", node).connect("s", "inverse");
+        CompileOptions options;
+        options.block_size = 100;
+        options.read_outputs = std::move(read);
+        auto compiled = CompiledGraph::compile(graph, options);
+        if (!compiled) {
+            return result;
+        }
+        result.compiled = true;
+        std::uint64_t version = 0;
+        while ((*compiled)->acquire(0ns)) {
+            AllocationScope scope;
+            const BlockResult done = (*compiled)->process();
+            result.allocations += scope.stop();
+            SourceEstimateStream::Published values;
+            if (const std::uint64_t latest = node->latest(values); done && latest != version) {
+                version = latest;
+                result.published.push_back(values.values);
+            }
+        }
+        result.output = (*compiled)->output("inverse").data().cwiseAbs().maxCoeff();
+        return result;
+    };
+    const Run nobody = run(std::vector<std::pair<std::string, std::string>>{});
+    const Run application = run(std::vector<std::pair<std::string, std::string>>{{"inverse", ""}});
+    const Run anyone = run(std::nullopt);
+    MNE_VERIFY(nobody.compiled && application.compiled && anyone.compiled);
+    // Unread, the output stays empty and only the published sample is estimated, without allocating; it equals the
+    // sample of the whole block's estimate
+    MNE_COMPARE(nobody.output, 0.0);
+    MNE_VERIFY(application.output > 0.0 && anyone.output > 0.0);
+    MNE_COMPARE(nobody.allocations, std::uint64_t{0});
+    MNE_VERIFY(!anyone.published.empty());
+    MNE_COMPARE(nobody.published.size(), anyone.published.size());
+    MNE_COMPARE(application.published.size(), anyone.published.size());
+    for (std::size_t i = 0; i < anyone.published.size(); ++i) {
+        const double largest = anyone.published[i].cwiseAbs().maxCoeff();
+        MNE_VERIFY(largest > 0.0);
+        MNE_VERIFY2((nobody.published[i] - anyone.published[i]).cwiseAbs().maxCoeff() <= 1e-12 * largest, std::format("estimate {}", i).c_str());
+        MNE_VERIFY2(application.published[i] == anyone.published[i], std::format("estimate {}", i).c_str());
+    }
+}
+
+//=============================================================================================================
+
 void TestEngineExecutor::acceptance_parallelGraphUnderLoadIsBitIdentical()
 {
     // Two filter -> average branches, side by side on lanes, each filter on a team, on a machine with more busy
@@ -1306,4 +1378,4 @@ void TestEngineExecutor::acceptance_parallelGraphUnderLoadIsBitIdentical()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestEngineExecutor, MNE_TEST(compileRejectsBrokenGraphs), MNE_TEST(processCountsAndZeroesFailedBlocks), MNE_TEST(executorRunsStopsAndLimits), MNE_TEST(swapNeedsTheSameSource), MNE_TEST(executorReportsTimeoutsAndFailures), MNE_TEST(compileChecksWhatNodesPrepare), MNE_TEST(filterEqualsWholeRecording), MNE_TEST(filterChecksItsSettings), MNE_TEST(evokedNodeEqualsUpdate), MNE_TEST(covarianceNodeEqualsUpdate), MNE_TEST(spectrumNode), MNE_TEST(acceptance_offlineAndRealTimeAreBitIdentical), MNE_TEST(acceptance_swapDuringRealTimeLosesNoSample), MNE_TEST(acceptance_processAllocatesNothing), MNE_TEST(sourceEstimateNodeAllocatesNothing), MNE_TEST(acceptance_parallelGraphUnderLoadIsBitIdentical))
+MNE_TEST_MAIN(TestEngineExecutor, MNE_TEST(compileRejectsBrokenGraphs), MNE_TEST(processCountsAndZeroesFailedBlocks), MNE_TEST(executorRunsStopsAndLimits), MNE_TEST(swapNeedsTheSameSource), MNE_TEST(executorReportsTimeoutsAndFailures), MNE_TEST(compileChecksWhatNodesPrepare), MNE_TEST(filterEqualsWholeRecording), MNE_TEST(filterChecksItsSettings), MNE_TEST(evokedNodeEqualsUpdate), MNE_TEST(covarianceNodeEqualsUpdate), MNE_TEST(spectrumNode), MNE_TEST(acceptance_offlineAndRealTimeAreBitIdentical), MNE_TEST(acceptance_swapDuringRealTimeLosesNoSample), MNE_TEST(acceptance_processAllocatesNothing), MNE_TEST(sourceEstimateNodeAllocatesNothing), MNE_TEST(sourceEstimateNodeEstimatesOnlyWhatIsRead), MNE_TEST(acceptance_parallelGraphUnderLoadIsBitIdentical))
