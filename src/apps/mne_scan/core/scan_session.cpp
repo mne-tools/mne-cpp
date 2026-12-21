@@ -21,6 +21,7 @@
 #include <mne/acq/acq.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
 
@@ -36,6 +37,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <format>
+#include <fstream>
 #include <iterator>
 #include <optional>
 #include <tuple>
@@ -61,6 +63,37 @@ constexpr int kRunning = 2;
 constexpr int kStopped = 3;
 
 constexpr std::array<const char*, 4> kStateNames{"idle", "ready", "running", "stopped"};
+
+/** Use the condition labels and pass band of this branch, not a filter on another branch of the setup. */
+void describe_averages(EvokedSet& set, const PipelineNode* node, const EngineSetup& setup, const CompiledGraph& graph)
+{
+    if (!node) {
+        return;
+    }
+    const JSONObject names = node->attributes["event_names"].to_object();
+    for (Evoked& response : set.evoked) {
+        const std::string label = names[response.comment].to_std_string();
+        if (!label.empty()) {
+            response.comment = label;
+        }
+    }
+    while (node && node->inputs.size() == 1) {
+        const std::string& source = node->inputs.front().source_node_id;
+        node = setup.graph.find_node(source);
+        const auto filter = graph.node_as<FilterStream>(source);
+        if (!filter || !filter->settings().picks.empty()) {
+            continue;
+        }
+        const auto& settings = filter->settings();
+        if (settings.type == IIRFilter::HighPass || settings.type == IIRFilter::BandPass) {
+            set.info.highpass = std::max(set.info.highpass, static_cast<float>(settings.l_freq));
+        }
+        if (settings.type == IIRFilter::LowPass || settings.type == IIRFilter::BandPass) {
+            const auto cutoff = static_cast<float>(settings.h_freq);
+            set.info.lowpass = set.info.lowpass > 0 ? std::min(set.info.lowpass, cutoff) : cutoff;
+        }
+    }
+}
 
 /** @return The schema of an object with these properties. */
 JSONObject object_schema(JSONObject properties, const std::vector<std::string>& required = {})
@@ -543,8 +576,8 @@ void ScanSession::read_source_events_locked()
 void ScanSession::register_commands()
 {
     const auto state_is = [this](std::initializer_list<int> states) {
-        return [this, states = std::vector<int>(states)]() {
-            return std::ranges::find(states, m_state.load()) != states.end();
+        return [this, allowed = std::vector<int>(states)]() {
+            return std::ranges::find(allowed, m_state.load()) != allowed.end();
         };
     };
     const auto add = [this](CommandEntry entry) {
@@ -1233,6 +1266,7 @@ EngineExpected<JSONObject> ScanSession::load_setup_locked(EngineSetup setup)
     m_fitsBefore.clear();
     apply_digitization_locked();
     m_finished.store(false);
+    m_resultFiles.clear();
     m_reportedLost = 0;
     m_state.store(kReady);
     for (const std::string& id : m_compiled->graph->order()) {
@@ -1615,11 +1649,16 @@ void ScanSession::finish_run_locked(const std::string& why)
             slot.started = false;
         }
     }
-    std::string error;
-    {
-        const std::lock_guard runLock(m_runMutex);
-        error = m_runError;
+    if (!m_options.output_dir.empty()) {
+        if (auto written = write_results_locked(); !written) {
+            const std::lock_guard runLock(m_runMutex);
+            if (!m_runError.empty()) {
+                m_runError += "; ";
+            }
+            m_runError += written.error().message;
+        }
     }
+    const std::string error = run_error();
     m_state.store(kStopped);
     m_finished.store(true);
     const RunStats stats = m_executor ? m_executor->stats() : RunStats{};
@@ -1968,6 +2007,7 @@ JSONObject ScanSession::status_locked() const
     json["setup"] = m_loaded ? m_setup.name : std::string();
     json["project"] = m_projectFile.string();
     json["devices"] = devices_locked();
+    json["result_files"] = JSONArray::from_string_list(m_resultFiles);
     if (m_executor) {
         const RunStats stats = m_executor->stats();
         const double sfreq = m_compiled && !m_compiled->graph->source_ids().empty()
@@ -2404,45 +2444,66 @@ EngineExpected<JSONObject> ScanSession::result(std::string_view node, std::strin
 
 //=============================================================================================================
 
-EngineExpected<std::vector<std::filesystem::path>> ScanSession::write_results(const std::filesystem::path& dir) const
+EngineExpected<void> ScanSession::write_results_locked()
 {
-    std::shared_ptr<CompiledGraph> graph;
-    {
-        const std::lock_guard lock(m_mutex);
-        if (m_executor) {
-            graph = m_executor->graph();
+    const auto component = [](std::string text) {
+        for (char& c : text) {
+            if (static_cast<unsigned char>(c) < 32 || std::string_view("/\\:*?\"<>|").find(c) != std::string_view::npos) {
+                c = '_';
+            }
         }
-    }
-    std::vector<std::filesystem::path> files;
-    if (!graph) {
-        return files;
-    }
-    std::error_code error;
-    std::filesystem::create_directories(dir, error);
+        return text;
+    };
+    std::string stamp = format_iso8601(std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now()), true);
+    std::erase(stamp, ':');
+    std::erase(stamp, '-');
+    const std::string prefix = std::format("{}_{}", component(m_setup.name), stamp);
+    const auto save = [&](const std::string& id, std::string_view suffix, const auto& write) -> EngineExpected<void> {
+        std::error_code error;
+        std::filesystem::create_directories(m_options.output_dir, error);
+        if (error) {
+            return engine_error(EngineErrorCode::Failed, std::format("cannot create {}: {}", utf8_from_path(m_options.output_dir), error.message()));
+        }
+        // Reserve the name before the FIFF writer opens it, including when two services finish in the same millisecond.
+        for (int attempt = 0;; ++attempt) {
+            const std::string extra = attempt == 0 ? std::string() : std::format("_{}", attempt);
+            const auto file = m_options.output_dir / path_from_utf8(std::format("{}{}_{}{}", prefix, extra, component(id), suffix));
+            if (!std::ofstream(file, std::ios::out | std::ios::noreplace)) {
+                if (std::filesystem::exists(file, error)) {
+                    continue;
+                }
+                return engine_error(EngineErrorCode::Failed, std::format("cannot create {}", utf8_from_path(file)));
+            }
+            if (auto written = write(file); !written) {
+                std::filesystem::remove(file, error);
+                return engine_error(EngineErrorCode::Failed, std::format("cannot write {}: {}", utf8_from_path(file), written.error().what()));
+            }
+            m_resultFiles.push_back(utf8_from_path(file));
+            return {};
+        }
+    };
+    const auto graph = m_executor->graph();
     for (const std::string& id : graph->order()) {
         if (const auto evoked = graph->node_as<EvokedStream>(id)) {
             EvokedSet set;
             if (evoked->latest(set) == 0 || set.evoked.empty()) {
                 continue;
             }
-            const std::filesystem::path file = dir / std::format("{}-ave.fif", id);
-            if (auto written = write_evokeds(file, set); !written) {
-                return engine_error(EngineErrorCode::Failed, std::format("cannot write {}: {}", file.string(), written.error().what()));
+            describe_averages(set, m_setup.graph.find_node(id), m_setup, *graph);
+            if (auto saved = save(id, "-ave.fif", [&](const auto& file) { return write_evokeds(file, set); }); !saved) {
+                return saved;
             }
-            files.push_back(file);
         } else if (const auto covariance = graph->node_as<CovarianceStream>(id)) {
             Covariance cov;
             if (covariance->latest(cov) == 0) {
                 continue;
             }
-            const std::filesystem::path file = dir / std::format("{}-cov.fif", id);
-            if (auto written = write_cov(file, cov); !written) {
-                return engine_error(EngineErrorCode::Failed, std::format("cannot write {}: {}", file.string(), written.error().what()));
+            if (auto saved = save(id, "-cov.fif", [&](const auto& file) { return write_cov(file, cov); }); !saved) {
+                return saved;
             }
-            files.push_back(file);
         }
     }
-    return files;
+    return {};
 }
 
 //=============================================================================================================
@@ -3147,12 +3208,12 @@ bool ScanSession::guard_agent_writes(std::string_view id, std::vector<std::strin
         return false;
     }
     const bool folders = id == "digitize.save_bids";
-    entry->handler = [this, command = std::string(id), params = std::move(params), own_files, folders, enforce, handler = std::move(entry->handler)](const JSONObject& given) -> CommandOutcome {
+    entry->handler = [this, command = std::string(id), pathKeys = std::move(params), own_files, folders, enforce, handler = std::move(entry->handler)](const JSONObject& given) -> CommandOutcome {
         if (!called_by_agent()) {
             return handler(given);
         }
         JSONObject checked = given;
-        for (const std::string& key : params) {
+        for (const std::string& key : pathKeys) {
             if (!enforce) {
                 break;
             }

@@ -160,7 +160,7 @@ public:
     {
         std::string application{"mne_scan"};  /**< Name in instance files and control.hello. */
         std::string version{};                /**< Version in instance files and control.hello. */
-        std::filesystem::path output_dir{};   /**< Folder of recordings and results; empty for the working directory. */
+        std::filesystem::path output_dir{};   /**< Folder of recordings and results; empty disables automatic result export. */
         std::filesystem::path presets_file{}; /**< Presets; empty for resources/mne_scan/presets.json. */
         bool shared_displays = true;          /**< Display rings in named shared memory, for views in other processes. */
         bool timing = true;                   /**< Time every block, for observe.latency. */
@@ -479,17 +479,6 @@ public:
 
     //=========================================================================================================
     /**
-     * Writes the published results into a folder: the evoked responses of every evoked_stream as
-     * "<node>-ave.fif", the covariance of every covariance_stream as "<node>-cov.fif".
-     *
-     * @param[in] dir   The folder; created if missing.
-     *
-     * @return The files written, or Failed.
-     */
-    EngineExpected<std::vector<std::filesystem::path>> write_results(const std::filesystem::path& dir) const;
-
-    //=========================================================================================================
-    /**
      * Housekeeping on the control path: retires parameter changes into the event log, turns executor events and lost
      * samples into alerts, logs the events of source streams without a stimulus channel as "trigger" events, notices
      * the end of a run (and stops a recording then), and publishes "observe.status" to subscribed clients about once a
@@ -570,6 +559,7 @@ private:
     EngineExpected<void> reopen_devices_locked();
     EngineExpected<JSONObject> stop_locked(const std::string& why);
     void finish_run_locked(const std::string& why);
+    EngineExpected<void> write_results_locked();
     void register_agent_commands();
     JSONArray note_recording_closed(const RecordingStatus& finished);
     JSONObject log_file(const JSONObject& by, const std::filesystem::path& file, std::string_view kind, std::string_view started = {});
@@ -606,6 +596,7 @@ private:
     std::optional<CompiledSetup> m_compiled;
     std::shared_ptr<BlockExecutor> m_executor;
     std::thread m_runThread;
+    std::vector<std::string> m_resultFiles; /**< Published FIFF files of the last run, in UTF-8. */
     std::chrono::steady_clock::time_point m_startedAt{};
     std::uint64_t m_reportedLost = 0;
     std::chrono::steady_clock::time_point m_lastPublished{};

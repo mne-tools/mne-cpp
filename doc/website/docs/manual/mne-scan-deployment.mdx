@@ -37,7 +37,7 @@ mne_scan --headless [<project.mna>] [options]
 | `--uri <uri>` | Replaces the URI of the setup's reference source, e.g. `fiff:///data/raw.fif?realtime=0` |
 | `--duration <s>` | Stops after this many seconds of acquisition; 0 runs until the sources end or a stop |
 | `--record <file>` | Records the setup's `recording_output` to this file from the start |
-| `--output <dir>` | Folder of recordings and results (`<node>-ave.fif`, `<node>-cov.fif`); the operator's recording folder, below which agents write |
+| `--output <dir>` | Operator's recording folder, below which agents write. Each run saves `<setup>_<UTC>_<node>-ave.fif` and `<setup>_<UTC>_<node>-cov.fif` for published results when stopped or when the source ends, even while the service stays open. `observe.status` lists the paths in `result_files`. |
 | `--json` | Progress, events and errors as JSON lines on standard output |
 | `--registry-json <file>` | Writes the command registry, with the setup's entries, as JSON; given alone (without a project or `--control`) it writes the registry and exits |
 | `--presets <file>` | Presets file; `resources/mne_scan/presets.json` if not given |

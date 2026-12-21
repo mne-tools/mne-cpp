@@ -375,10 +375,14 @@ void TestScanSession::runsTheAuditorySetup()
     MNE_COMPARE(session.result("nobody", "evoked", "json").error().code, EngineErrorCode::UnknownData);
     MNE_VERIFY(session.registry().invoke("observe.result", JSONObject{{"node", "average"}, {"name", "evoked"}}));
 
-    const auto files = session.write_results(output);
-    MNE_VERIFY2(files, files ? "" : files.error().message.c_str());
-    MNE_COMPARE(files->size(), std::size_t{2});
-    const auto evoked = read_evokeds(output / "average-ave.fif");
+    const auto files = status["result_files"].to_array().to_string_list();
+    MNE_COMPARE(files.size(), std::size_t{2});
+    const auto average = std::ranges::find_if(files, [](const std::string& name) { return name.ends_with("_average-ave.fif"); });
+    MNE_VERIFY(average != files.end());
+    const auto path = path_from_utf8(*average);
+    MNE_COMPARE(path.parent_path(), output);
+    MNE_VERIFY(utf8_from_path(path.filename()).starts_with("mna_scan_auditory_"));
+    const auto evoked = read_evokeds(path);
     MNE_VERIFY(evoked);
     MNE_VERIFY(!evoked->evoked.empty());
     MNE_COMPARE(evoked->evoked.front().data.rows(), Eigen::Index{376});
@@ -386,6 +390,15 @@ void TestScanSession::runsTheAuditorySetup()
     // A finished run starts again from the beginning
     const auto restarted = session.start();
     MNE_VERIFY2(restarted, restarted ? "" : restarted.error().message.c_str());
+    MNE_VERIFY((*restarted)["result_files"].to_array().empty());
+    MNE_TRY_VERIFY_WITH_TIMEOUT(session.finished(), 120000);
+    const auto second = session.status()["result_files"].to_array().to_string_list();
+    MNE_COMPARE(second.size(), files.size());
+    for (const auto& file : files) {
+        MNE_VERIFY(std::filesystem::exists(path_from_utf8(file)));
+        MNE_VERIFY(std::ranges::find(second, file) == second.end());
+    }
+    MNE_VERIFY(session.start());
     MNE_VERIFY(session.stop());
     MNE_COMPARE(session.state(), std::string("stopped"));
     const auto ended = session.events().since(0, 0, "session");

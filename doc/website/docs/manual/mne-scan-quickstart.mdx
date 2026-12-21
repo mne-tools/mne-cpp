@@ -68,8 +68,9 @@ The same run works headless, e.g. on a server or in CI:
     --duration 60 --record audvis_raw.fif --output run1 --json
 ```
 
-`--json` reports progress, events and errors as JSON lines; the averages and the covariance are written as
-`run1/average-ave.fif` and `run1/covariance-cov.fif`. See [Setups, projects and the service](mne-scan-deployment.mdx).
+`--json` reports progress, events and errors as JSON lines. The final `result` lists the files in `files`:
+`run1/mna_scan_auditory_<UTC>_average-ave.fif` and `run1/mna_scan_auditory_<UTC>_covariance-cov.fif`.
+The timestamp keeps previous runs separate. See [Setups, projects and the service](mne-scan-deployment.mdx).
 
 ## Next steps
 

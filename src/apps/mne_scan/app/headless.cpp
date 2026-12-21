@@ -181,7 +181,7 @@ int mne::run_headless(int argc, char* argv[])
     parser.add_option({{"grant-agents"}, "With --control: the operator's grant for this session: agents may act from the start (the policy and the consent switch still refuse them; stimulation needs a protocol the operator confirms).", "", ""});
     parser.add_option({{"window"}, "With --control: run the window without showing it, attached to this service, which then serves its ui.* commands (ui.inspect, ui.screenshot); with --registry-json: list them.", "", ""});
     parser.add_option({{"port"}, "Port of the control channel; 0 lets the system choose.", "port", "0"});
-    parser.add_option({{"output"}, "Folder of recordings and results (<node>-ave.fif, <node>-cov.fif).", "dir", ""});
+    parser.add_option({{"output"}, "Folder of recordings and timestamped results written at the end of each run.", "dir", ""});
     parser.add_option({{"json"}, "Write progress, events and errors as JSON lines on standard output.", "", ""});
     parser.add_option({{"registry-json"}, "Write the command registry (with the setup's entries) as JSON to <file>; alone, write it and exit.", "file", ""});
     parser.add_option({{"presets"}, "Presets file; resources/mne_scan/presets.json if not given.", "file", ""});
@@ -299,7 +299,6 @@ int mne::run_headless(int argc, char* argv[])
     // Serve: until the run ends (with a project), a client quits the service, or a signal
     const auto started = std::chrono::steady_clock::now();
     auto lastStatus = started;
-    bool runStarted = !project.empty();
     while (!g_interrupted.load() && !session.quit_requested()) {
         session.poll();
         if (headlessWindow) {
@@ -307,7 +306,6 @@ int mne::run_headless(int argc, char* argv[])
         }
         cursor = report_events(session, reporter, cursor);
         const std::string state = session.state();
-        runStarted = runStarted || state == "running";
         if (duration > 0.0 && state == "running" && std::chrono::steady_clock::now() - started >= std::chrono::duration<double>(duration)) {
             std::ignore = session.stop();
         }
@@ -332,18 +330,8 @@ int mne::run_headless(int argc, char* argv[])
     report_events(session, reporter, cursor);
 
     int exitCode = ScanExitSuccess;
-    JSONArray files;
-    if (const std::string output = parser.value("output"); !output.empty() && runStarted) {
-        auto written = session.write_results(output);
-        if (!written) {
-            exitCode = reporter.error("results", written.error().message, ScanExitFailure);
-        } else {
-            for (const auto& file : *written) {
-                files.append(file.string());
-            }
-        }
-    }
     const JSONObject status = session.status();
+    const JSONArray files = status["result_files"].to_array();
     const std::string runError = session.run_error();
     if (!runError.empty() && exitCode == ScanExitSuccess) {
         exitCode = reporter.error("run", runError, ScanExitFailure);

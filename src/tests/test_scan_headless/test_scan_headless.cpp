@@ -260,16 +260,23 @@ void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
     MNE_VERIFY(!lines.contains("error"));
     const auto result = lines.find("result");
     MNE_VERIFY(result != lines.end());
-    MNE_COMPARE(result->second["files"].to_array().size(), std::size_t{2});
+    const auto files = result->second["files"].to_array().to_string_list();
+    MNE_COMPARE(files.size(), std::size_t{2});
+    const auto averageFile = std::ranges::find_if(files, [](const std::string& name) { return name.ends_with("_average-ave.fif"); });
+    const auto covarianceFile = std::ranges::find_if(files, [](const std::string& name) { return name.ends_with("_covariance-cov.fif"); });
+    MNE_VERIFY(averageFile != files.end());
+    MNE_VERIFY(covarianceFile != files.end());
+    MNE_COMPARE(std::distance(std::filesystem::directory_iterator(output), std::filesystem::directory_iterator()), std::ptrdiff_t{2});
     MNE_VERIFY(result->second["status"]["run"]["samples"].to_integer() > 166000);
     MNE_COMPARE(result->second["status"]["run"]["lost"].to_integer(), std::int64_t{0});
 
-    const auto ours = read_evokeds(output / "average-ave.fif");
+    const auto ours = read_evokeds(path_from_utf8(*averageFile));
     MNE_VERIFY2(ours, ours ? "" : ours.error().what());
     const auto file = read_evokeds(data / "MEG" / "sample" / "sample_audvis-ave.fif");
     MNE_VERIFY(file);
     MNE_COMPARE(ours->evoked.size(), std::size_t{4});
-    const std::map<std::string, std::string> codes{{"Left Auditory", "1"}, {"Right Auditory", "2"}, {"Left visual", "3"}, {"Right visual", "4"}};
+    MNE_COMPARE(ours->info.lowpass, 40.0f);
+    const std::map<std::string, std::string> codes{{"Left Auditory", "Auditory left"}, {"Right Auditory", "Auditory right"}, {"Left visual", "Visual left"}, {"Right visual", "Visual right"}};
     for (const Evoked& expected : file->evoked) {
         const auto found = std::ranges::find(ours->evoked, codes.at(expected.comment), &Evoked::comment);
         MNE_VERIFY2(found != ours->evoked.end(), expected.comment.c_str());
@@ -320,7 +327,7 @@ void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
     }
 
     // The running covariance of the whole recording
-    const auto covariance = read_cov(output / "covariance-cov.fif");
+    const auto covariance = read_cov(path_from_utf8(*covarianceFile));
     MNE_VERIFY2(covariance, covariance ? "" : covariance.error().what());
     MNE_COMPARE(covariance->dim, 366); // the MEG and EEG channels CovarianceStream selects
     MNE_VERIFY(covariance->nfree > 166000);
