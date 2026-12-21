@@ -54,6 +54,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <format>
@@ -200,8 +201,12 @@ std::vector<double> drainPhysical(StreamReader& reader, const StreamInfo& info)
     return values;
 }
 
+/** MNE_CPP_TEST_PYTHON (an environment with MNE-Python, mne-bids and h5py), else python3 or python. */
 std::filesystem::path python()
 {
+    if (const char* chosen = std::getenv("MNE_CPP_TEST_PYTHON"); chosen != nullptr && *chosen != '\0') { // NOLINT(concurrency-mt-unsafe): read-only
+        return std::filesystem::path(chosen);
+    }
     const std::filesystem::path exe = mne::test::find_executable("python3");
     return exe.empty() ? mne::test::find_executable("python") : exe;
 }
@@ -225,7 +230,14 @@ std::string checkWithMne(const TemporaryDirectory& dir, const JSONObject& spec)
         return "FAIL check_stream_recording.py did not finish";
     }
     const std::string output(trimmed(process.std_out));
-    const std::string text(trimmed(output + '\n' + process.std_err));
+    // stderr without the import timings that stand in for notices (a traceback, a warning)
+    std::string errors;
+    for (const std::string& line : split(process.std_err, '\n')) {
+        if (!line.starts_with("import time:")) {
+            errors += line + '\n';
+        }
+    }
+    const std::string text(trimmed(output + '\n' + errors));
     if (process.exit_code == 2) {
         return "SKIP " + text;
     }
