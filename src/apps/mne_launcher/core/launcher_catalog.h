@@ -102,6 +102,23 @@ std::optional<CatalogLayout> parse_catalog_layout(std::string_view name) noexcep
 
 //=============================================================================================================
 /**
+ * @brief What the window knows of the channel's catalog: only what was checked is claimed (LA-003).
+ *
+ * @since 3.0.0
+ */
+enum class CatalogState
+{
+    Unchecked,  /**< The channel's catalog was not read since the window opened (or the channel changed). */
+    Current,    /**< The channel's catalog was read and verified at the last check. */
+    Stale,      /**< The last check failed; the catalog verified before is shown. */
+    Unavailable /**< The last check failed and no catalog was ever verified: nothing can be installed. */
+};
+
+/** @param[in] state A state. @return "unchecked", "current", "stale" or "unavailable". @since 3.0.0 */
+std::string_view catalog_state_name(CatalogState state) noexcept;
+
+//=============================================================================================================
+/**
  * @brief The components of the channel and the computer, from Launcher::status(), for the window.
  *
  * Installed components come first (the applications, then tools, SDK, data, models, Python and the runtime, each by
@@ -117,7 +134,9 @@ class LauncherCatalog
 public:
     //=========================================================================================================
     /**
-     * Takes the components and the channel of Launcher::status(); the progress of busy components is kept.
+     * Takes the components and the channel of Launcher::status(); the progress of busy components is kept. Only a
+     * status read online ("online": true) changes what is known of the catalog (state(), manifest_error()); another
+     * channel starts unchecked.
      *
      * @param[in] status   The status.
      *
@@ -158,8 +177,17 @@ public:
     /** @return When the channel's manifest was published; empty without one. @since 3.0.0 */
     [[nodiscard]] const std::string& published() const noexcept;
 
-    /** @return Why the manifest could not be read now; empty if it could. @since 3.0.0 */
+    /** @return Why the manifest could not be read at the last check; empty if it could or was not checked. @since 3.0.0 */
     [[nodiscard]] const std::string& manifest_error() const noexcept;
+
+    /** @return What a person can do about manifest_error(); empty without one. @since 3.0.0 */
+    [[nodiscard]] const std::string& manifest_hint() const noexcept;
+
+    /** @return Whether the last check found the channel not published (HTTP 404, no such file). @since 3.0.0 */
+    [[nodiscard]] bool manifest_unpublished() const noexcept;
+
+    /** @return What is known of the channel's catalog. @since 3.0.0 */
+    [[nodiscard]] CatalogState state() const noexcept;
 
     /** @return Why nothing may change now (MNE Scan acquires); empty if it may. @since 3.0.0 */
     [[nodiscard]] const std::string& locked_out() const noexcept;
@@ -229,7 +257,7 @@ public:
     /** @return Whether a job changes a component now. @since 3.0.0 */
     [[nodiscard]] bool busy() const;
 
-    /** @return {"channel", "layout", "show", "query", "selected", "installed": [ids], "available": [ids], "updates", "busy": [ids], "self": the launcher's card or null}. @since 3.0.0 */
+    /** @return {"channel", "catalog" (catalog_state_name()), "layout", "show", "query", "selected", "installed": [ids], "available": [ids], "updates", "busy": [ids], "self": the launcher's card or null}. @since 3.0.0 */
     [[nodiscard]] JSONObject to_json() const;
 
 private:
@@ -243,6 +271,9 @@ private:
     std::string m_scope{"user"};
     std::string m_published;
     std::string m_manifestError;
+    std::string m_manifestHint;
+    bool m_unpublished = false;
+    CatalogState m_state = CatalogState::Unchecked;
     std::string m_lockedOut;
     std::string m_version;
     std::string m_folder;

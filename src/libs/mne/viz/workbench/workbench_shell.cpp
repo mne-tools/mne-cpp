@@ -935,6 +935,13 @@ void WorkbenchShell::set_alerts(std::vector<AlertEntry> alerts)
 
 //=============================================================================================================
 
+const std::vector<AlertEntry>& WorkbenchShell::alerts() const noexcept
+{
+    return m_alerts;
+}
+
+//=============================================================================================================
+
 void WorkbenchShell::set_alert_centre_open(bool open)
 {
     m_alertsOpen = open;

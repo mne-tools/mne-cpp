@@ -24,9 +24,11 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <filesystem>
 #include <format>
 #include <map>
@@ -68,8 +70,6 @@ std::span<const std::uint8_t> launcher_icon_runtime_png();
 
 namespace
 {
-
-constexpr const char* kDot = " \xC2\xB7 ";
 
 /** The applications with a control channel, whose grant of agents the operator may remember (D67). */
 constexpr std::array<std::pair<std::string_view, std::string_view>, 7> kGrantedApps = {
@@ -146,6 +146,49 @@ std::string shown_folder(const std::string& folder)
     }
 #endif
     return folder;
+}
+
+/** @return @p folder for a row of a panel: its first two and last two parts around an ellipsis when it is long. */
+std::string short_folder(const std::string& folder)
+{
+    const std::string shown = shown_folder(folder);
+    constexpr std::size_t kLongest = 40;
+    if (shown.size() <= kLongest) {
+        return shown;
+    }
+    std::vector<std::string_view> parts;
+    for (const auto part : std::views::split(std::string_view(shown), '/')) {
+        parts.emplace_back(part.begin(), part.end());
+    }
+    if (parts.size() <= 4) {
+        return shown;
+    }
+    return std::format("{}/{}/\xE2\x80\xA6/{}/{}", parts[0], parts[1], parts[parts.size() - 2], parts.back());
+}
+
+/** @return The day of an ISO 8601 time, e.g. "2026-12-12T06:00:00Z" as "12 Dec 2026"; @p iso itself if it is none. */
+std::string shown_day(const std::string& iso)
+{
+    constexpr std::array<const char*, 12> kMonths{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    const std::optional<int> month = iso.size() >= 10 ? to_int(iso.substr(5, 2)) : std::nullopt;
+    const std::optional<int> day = iso.size() >= 10 ? to_int(iso.substr(8, 2)) : std::nullopt;
+    if (!month || !day || *month < 1 || *month > 12) {
+        return iso;
+    }
+    return std::format("{} {} {}", *day, kMonths[static_cast<std::size_t>(*month - 1)], iso.substr(0, 4));
+}
+
+/** @return The local time now as "hh:mm:ss", for the alert centre. */
+std::string local_clock_time()
+{
+    const auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    std::tm local{};
+#if defined(_WIN32)
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    return std::format("{:02}:{:02}:{:02}", local.tm_hour, local.tm_min, local.tm_sec);
 }
 
 /** The name of a component, for messages. */
@@ -275,9 +318,14 @@ EngineExpected<void> mne::register_launcher_commands(viz::Application& applicati
 {
     std::vector<LauncherCommand> commands = launcher_commands(session.launcher(), session.turns());
     LauncherCommand::Work update;
-    for (const LauncherCommand& command : commands) {
+    // The menu Components of the window (LA-008): what the cards and the palette do, for a person who looks in the menus
+    const std::map<std::string, std::string, std::less<>> menus{{"launcher.update_all", "Components/Update All"}, {"launcher.install", "Components/Install"}, {"launcher.update", "Components/Update"}, {"launcher.repair", "Components/Repair"}, {"launcher.rollback", "Components/Roll Back"}, {"launcher.remove", "Components/Remove"}, {"launcher.channel", "Components/Channel"}, {"launcher.scope", "Components/Install For"}};
+    for (LauncherCommand& command : commands) {
         if (command.entry.id == "launcher.update") {
             update = command.work;
+        }
+        if (const auto menu = menus.find(command.entry.id); menu != menus.end()) {
+            command.entry.menu_path = menu->second;
         }
     }
     for (LauncherCommand& command : commands) {
@@ -485,6 +533,7 @@ LauncherWindow::LauncherWindow(ApplicationFrame& frame, Application& application
     m_listener = session.add_listener([this](LauncherSession::Change change) { on_change(change); });
     session.set_job_listener([this](const std::string& command, const CommandOutcome& outcome) { on_job(command, outcome); });
 
+    frame.set_menu_layout("Components", {"launcher.update_all", "-", "launcher.install", "launcher.update", "launcher.repair", "launcher.rollback", "launcher.remove", "-", "launcher.channel", "launcher.scope"});
     frame.shell().set_rail(rail_entries(), "apps");
     frame.add_view(tile_of("catalog", "Catalog", Icon::Grid, m_view.get()));
     frame.workspace().set_empty_text("No catalog", "MNE-CPP shows its components here.");
@@ -619,12 +668,148 @@ void LauncherWindow::update_and_restart()
 {
     const std::string version = m_session.catalog().self_update();
     if (version.empty()) {
-        m_frame.notify("MNE-CPP is up to date", "This is the newest MNE-CPP of the " + m_session.catalog().channel() + " channel.", StatusSeverity::Info);
+        const SelfUpdate self = self_update_state();
+        m_frame.notify(self.label, self.reason, StatusSeverity::Info);
         return;
     }
     m_restartAfterUpdate = true;
     m_frame.notify("Updating MNE-CPP to " + version, "MNE-CPP restarts when the update is in place.", StatusSeverity::Info);
     run("launcher.update", JSONObject{{"components", JSONArray{"launcher"}}});
+}
+
+//=============================================================================================================
+
+LauncherWindow::SelfUpdate LauncherWindow::self_update_state() const
+{
+    const LauncherCatalog& listing = m_session.catalog();
+    if (const std::string newer = listing.self_update(); !newer.empty()) {
+        return SelfUpdate{.label = "Update MNE-CPP to " + newer + " and restart", .enabled = !listing.busy(), .reason = "Busy: wait for the download or installation"};
+    }
+    if (listing.state() == CatalogState::Unchecked || listing.state() == CatalogState::Unavailable) {
+        return SelfUpdate{.label = "MNE-CPP " + version() + ": not checked",
+                          .enabled = false,
+                          .reason = listing.state() == CatalogState::Unchecked ? "The catalog of the " + listing.channel() + " channel was not read yet"
+                                                                               : capitalized(listing.manifest_error())};
+    }
+    // A newer MNE-CPP that this one cannot update to: it was not installed from the channel
+    if (const LauncherCard* self = listing.self(); self != nullptr && !self->available.empty() && compare_versions(self->available, version()) > 0) {
+        return SelfUpdate{.label = "MNE-CPP " + self->available + " is available",
+                          .enabled = false,
+                          .reason = "This MNE-CPP was not installed from the channel; install " + self->available + " from https://mne-cpp.github.io/download"};
+    }
+    return SelfUpdate{.label = "MNE-CPP " + version() + " is the newest",
+                      .enabled = false,
+                      .reason = "The newest MNE-CPP of the " + listing.channel() + " channel" +
+                          (listing.state() == CatalogState::Stale ? " at the last check, " + shown_day(listing.published()) : std::string())};
+}
+
+//=============================================================================================================
+
+std::string LauncherWindow::catalog_text() const
+{
+    const LauncherCatalog& listing = m_session.catalog();
+    switch (listing.state()) {
+        case CatalogState::Current:
+            return "verified, published " + shown_day(listing.published());
+        case CatalogState::Stale:
+            return "could not be read; the one of " + shown_day(listing.published()) + " is shown";
+        case CatalogState::Unavailable:
+            return listing.manifest_unpublished() ? std::string("the channel is not published") : std::string("cannot be read");
+        case CatalogState::Unchecked:
+            break;
+    }
+    return m_session.refreshing() ? std::string("being read") : std::string("not read yet");
+}
+
+//=============================================================================================================
+
+std::string LauncherWindow::background_text(const JSONObject& background, bool brief) const
+{
+    // What is so, not what was asked for (LA-003): running, registered to start at login, or only started by this window
+    if (background["running"].to_bool()) {
+        if (brief) {
+            return "on";
+        }
+        return std::format("runs (pid {}){}", background["pid"].to_integer(), background["gateway"]["open"].to_bool() ? ", MCP gateway ready" : "");
+    }
+    if (!background["enabled"].to_bool()) {
+        return "off";
+    }
+    if (background["autostart"]["registered"].to_bool()) {
+        return brief ? "at login" : "starts at the next login";
+    }
+    if (m_menuBar) {
+        return brief ? "when closed" : "starts when this window closes";
+    }
+    return brief ? "not running" : "on, but not running";
+}
+
+//=============================================================================================================
+
+void LauncherWindow::fail(const std::string& title, const std::string& hint, const std::string& detail)
+{
+    m_frame.notify(title, hint, StatusSeverity::Negative);
+    // The alert centre keeps it until it is acknowledged (LA-005, FR-008)
+    std::vector<AlertEntry> alerts = m_frame.shell().alerts();
+    AlertEntry entry;
+    entry.id = std::format("launcher.{}", ++m_alertCount);
+    entry.priority = StatusSeverity::Negative;
+    entry.title = title;
+    entry.detail = detail.empty() ? hint : detail + (hint.empty() ? std::string() : " " + hint);
+    entry.time = local_clock_time();
+    alerts.push_back(std::move(entry));
+    // The newest 50
+    constexpr std::size_t kKept = 50;
+    if (alerts.size() > kKept) {
+        alerts.erase(alerts.begin(), alerts.end() - static_cast<std::ptrdiff_t>(kKept));
+    }
+    m_frame.shell().set_alerts(std::move(alerts));
+}
+
+//=============================================================================================================
+
+void LauncherWindow::alert_catalog()
+{
+    const LauncherCatalog& listing = m_session.catalog();
+    if (listing.state() != CatalogState::Stale && listing.state() != CatalogState::Unavailable) {
+        if (listing.state() == CatalogState::Current) {
+            m_catalogAlert.clear();
+        }
+        return;
+    }
+    // Once per cause, not at every check that fails again
+    if (listing.manifest_error() == m_catalogAlert) {
+        return;
+    }
+    m_catalogAlert = listing.manifest_error();
+    fail(listing.manifest_unpublished() ? "The " + listing.channel() + " channel has no catalog" : "The catalog of the " + listing.channel() + " channel cannot be read",
+         listing.manifest_hint(), capitalized(listing.manifest_error()) + ".");
+}
+
+//=============================================================================================================
+
+void LauncherWindow::choose_channel(const std::string& channel)
+{
+    if (channel == m_session.catalog().channel()) {
+        return;
+    }
+    if (channel == "stable") {
+        run("launcher.channel", JSONObject{{"value", channel}});
+        return;
+    }
+    // A pre-release channel is a decision of the person: say what it brings (LA-008)
+    m_pendingChannel = channel;
+    ConfirmationDialog dialog;
+    dialog.id = "launcher.channel";
+    dialog.title = channel == "beta" ? std::string("Follow the beta channel?") : std::string("Follow the nightly channel?");
+    dialog.message = channel == "beta" ? std::string("Beta brings the next release before it is final, to try it. Its versions are tested less than the stable "
+                                                     "ones; the stable channel takes you back at its next release.")
+                                       : std::string("Nightly brings every night's build of the development branch. It may be broken on any day: use it "
+                                                     "to try a fix, not for measurements.");
+    dialog.severity = StatusSeverity::Warning;
+    dialog.confirm_label = channel == "beta" ? std::string("Follow beta") : std::string("Follow nightly");
+    dialog.details = {row_of("Now", capitalized(m_session.catalog().channel())), row_of("Then", capitalized(channel))};
+    m_frame.shell().show_dialog(dialog);
 }
 
 //=============================================================================================================
@@ -644,7 +829,7 @@ void LauncherWindow::restart()
     }
     const std::filesystem::path program = launcher_program(*m_session.launcher(), environment.program, true);
     if (const Expected<std::int64_t> started = environment.start ? environment.start(program, arguments) : start_detached_process(program, arguments); !started) {
-        m_frame.notify("MNE-CPP does not restart", started.error().what(), StatusSeverity::Negative);
+        fail("MNE-CPP does not restart", started.error().what());
         return;
     }
     m_restarting = true;
@@ -665,7 +850,7 @@ void LauncherWindow::run(const std::string& id, const JSONObject& params)
     const CommandOutcome done = m_application.run(id, params);
     if (!done) {
         const CommandError& error = done.error();
-        m_frame.notify(error.message.empty() ? id + " failed" : capitalized(error.message), error.hint, StatusSeverity::Negative);
+        fail(error.message.empty() ? id + " failed" : capitalized(error.message), error.hint);
     }
 }
 
@@ -689,7 +874,7 @@ void LauncherWindow::act(const std::string& action, const std::string& id, const
         if (opened) {
             m_frame.notify("Opening " + card->name, {}, StatusSeverity::Info);
         } else {
-            m_frame.notify(capitalized(opened.error().message), opened.error().hint, StatusSeverity::Negative);
+            fail(capitalized(opened.error().message), opened.error().hint);
         }
     } else if (action == "select") {
         run("launcher.view", JSONObject{{"selected", listing.selected() == id ? std::string() : id}});
@@ -703,7 +888,7 @@ void LauncherWindow::act(const std::string& action, const std::string& id, const
         m_session.refresh(true);
         m_frame.notify("Checking for updates", "MNE-CPP reads the catalog of the " + listing.channel() + " channel.", StatusSeverity::Info);
     } else if (action == "channel") {
-        run("launcher.channel", JSONObject{{"value", value}});
+        choose_channel(value);
     } else if (action == "search") {
         m_frame.shell().open_palette();
     } else if (action == "clear_search") {
@@ -757,6 +942,18 @@ bool LauncherWindow::chrome_command(const std::string& command)
         }
         return true;
     }
+    if (command == "dialog.confirm.launcher.channel") {
+        const std::string channel = std::exchange(m_pendingChannel, {});
+        run("launcher.channel", JSONObject{{"value", channel}});
+        read_settings();
+        return true;
+    }
+    if (command == "dialog.cancel.launcher.channel") {
+        m_pendingChannel.clear();
+        // The settings show the channel followed again
+        read_settings();
+        return true;
+    }
     if (command == "status.theme") {
         run("view.theme");
         return true;
@@ -776,6 +973,9 @@ bool LauncherWindow::chrome_command(const std::string& command)
 
 void LauncherWindow::on_change(LauncherSession::Change change)
 {
+    if (change == LauncherSession::Change::Catalog) {
+        alert_catalog();
+    }
     if (change == LauncherSession::Change::Catalog || change == LauncherSession::Change::Progress) {
         m_figure->refresh();
         update_identity();
@@ -809,7 +1009,7 @@ void LauncherWindow::on_job(const std::string& command, const CommandOutcome& ou
         if (error.code == "cancelled") {
             m_frame.notify("Stopped", "The download resumes where it stopped next time.", StatusSeverity::Info);
         } else {
-            m_frame.notify(capitalized(error.message), error.hint, StatusSeverity::Negative);
+            fail(capitalized(error.message), error.hint);
         }
         return;
     }
@@ -886,26 +1086,24 @@ void LauncherWindow::show_side_panel(const std::string& id)
         title = "About MNE-CPP";
         const LauncherCatalog& listing = m_session.catalog();
         const JSONObject background = m_session.background_status();
-        const std::string newer = listing.self_update();
-        form->add_info("version", "Version", newer.empty() ? version() : version() + std::string(kDot) + newer + " is available");
+        const SelfUpdate self = self_update_state();
+        form->add_info("version", "Version", version());
         SettingField update;
         update.key = "self_update";
         update.kind = SettingField::Kind::Action;
-        update.label = newer.empty() ? std::string("MNE-CPP is up to date") : "Update MNE-CPP to " + newer + " and restart";
-        update.secondary = newer.empty();
+        update.label = self.label;
+        update.secondary = !self.enabled;
         form->add(update);
-        form->set_enabled("self_update", !newer.empty() && !listing.busy(), newer.empty() ? "Up to date" : "Busy: wait for the download or installation");
-        form->add_info("what", "MNE-CPP",
-                       "Installs, updates and opens every part of MNE-CPP from the signed catalog of a channel; its icon in the menu bar opens the "
-                       "applications. Every action is also a command (Ctrl+K), reachable by agents through mne_mcp; mne_launcher does the same "
-                       "without a window.");
-        form->add_info("channel", "Channel", capitalized(listing.channel()) + (listing.published().empty() ? std::string() : ", published " + listing.published()));
-        form->add_info("folder", "Components", listing.components_folder().empty() ? std::string("\xE2\x80\x94") : shown_folder(listing.components_folder()));
-        const JSONValue& schedule = background["schedule"];
-        form->add_info("background", "Background",
-                       background["running"].to_bool() ? std::format("runs (pid {}), next check {}", background["pid"].to_integer(),
-                                                                     schedule["next_check"].to_string().empty() ? std::string("soon") : schedule["next_check"].to_std_string())
-                                                       : (background["enabled"].to_bool() ? std::string("on, starts at the next login") : std::string("off")));
+        form->set_enabled("self_update", self.enabled, self.reason);
+        form->add_info("what", "", "Installs, updates and opens MNE-CPP.");
+        form->add_info("channel", "Channel", capitalized(listing.channel()));
+        form->add_info("catalog", "Catalog", catalog_text());
+        const std::size_t updates = listing.updates().size();
+        form->add_info("updates", "Component updates",
+                       listing.state() == CatalogState::Current || listing.state() == CatalogState::Stale ? (updates == 0 ? std::string("none") : plural(updates, "update", "updates"))
+                                                                                                          : std::string("not checked"));
+        form->add_info("folder", "Components", listing.components_folder().empty() ? std::string("\xE2\x80\x94") : short_folder(listing.components_folder()));
+        form->add_info("background", "Background", capitalized(background_text(background, true)));
         form->add_info("license", "License", "BSD-3-Clause \xC2\xB7 MNE-CPP Authors");
         form->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
             if (key == "self_update") {
@@ -969,9 +1167,11 @@ void LauncherWindow::build_settings(SettingsForm& form)
     SettingField update;
     update.key = "self_update";
     update.kind = SettingField::Kind::Action;
-    update.label = "MNE-CPP is up to date";
+    update.label = "Update MNE-CPP";
     update.group = "Updates";
+    update.secondary = true;
     form.add(update);
+    form.add_info("catalog", "Catalog", "", "Updates");
 
     segmented("scope", "Install for", {SettingChoice{"user", "Only me"}, SettingChoice{"all", "Everyone"}}, "Installation");
     form.add_info("folder", "Folder", "", "Installation");
@@ -1019,7 +1219,7 @@ void LauncherWindow::on_setting(const std::string& key, const SettingValue& valu
         return std::holds_alternative<std::string>(value) ? std::get<std::string>(value) : std::string();
     };
     if (key == "channel") {
-        run("launcher.channel", JSONObject{{"value", text()}});
+        choose_channel(text());
     } else if (key == "scope") {
         run("launcher.scope", JSONObject{{"value", text()}});
     } else if (key == "check") {
@@ -1042,7 +1242,7 @@ void LauncherWindow::on_setting(const std::string& key, const SettingValue& valu
     } else if (key.starts_with("act.")) {
         // The operator's remembered grant of agents in an application: a person's decision, never a command (D67)
         if (Expected<void> set = m_session.set_remembered_grant(key.substr(4), flag()); !set) {
-            m_frame.notify("The grant was not changed", set.error().what(), StatusSeverity::Negative);
+            fail("The grant was not changed", set.error().what());
         }
     } else if (key.starts_with("client.")) {
         const std::optional<McpClient> client = parse_mcp_client(key.substr(7));
@@ -1052,7 +1252,7 @@ void LauncherWindow::on_setting(const std::string& key, const SettingValue& valu
         const bool present = mcp_client_state(*client, m_session.environment().clients).has_entry;
         Expected<McpClientEdit> edit = present ? m_session.remove_from_client(*client) : m_session.add_to_client(*client);
         if (!edit) {
-            m_frame.notify(std::format("{} was not changed", mcp_client_name(*client)), edit.error().what(), StatusSeverity::Negative);
+            fail(std::format("{} was not changed", mcp_client_name(*client)), edit.error().what());
         } else {
             m_frame.notify(std::format("{} {} {}", present ? "Removed MNE-CPP from" : "Added MNE-CPP to", mcp_client_name(*client), present ? "" : "(restart it)"),
                            utf8_from_path(edit->config_file), StatusSeverity::Positive);
@@ -1074,11 +1274,12 @@ void LauncherWindow::read_settings()
     m_applying = true;
     form.set_value("channel", listing.channel());
     form.set_enabled("channel", !listing.channel_managed(), "Set by your organization");
-    const std::string newer = listing.self_update();
-    form.set_label("self_update", newer.empty() ? "MNE-CPP " + version() + " is up to date" : "Update MNE-CPP to " + newer + " and restart");
-    form.set_enabled("self_update", !newer.empty() && !listing.busy(), newer.empty() ? "Up to date" : "Busy: wait for the download or installation");
+    const SelfUpdate self = self_update_state();
+    form.set_label("self_update", self.label);
+    form.set_enabled("self_update", self.enabled, self.reason);
+    form.set_value("catalog", catalog_text());
     form.set_value("scope", listing.default_scope());
-    form.set_value("folder", shown_folder(listing.components_folder()));
+    form.set_value("folder", short_folder(listing.components_folder()));
     const JSONObject background = m_session.background_status();
     const JSONValue& settings = background["settings"];
     form.set_value("background", background["enabled"].to_bool());
@@ -1087,14 +1288,7 @@ void LauncherWindow::read_settings()
     form.set_value("install", settings["install"].to_bool());
     form.set_enabled("metered", background["enabled"].to_bool(), "Switch \"Run in the background\" on to choose");
     form.set_enabled("install", background["enabled"].to_bool(), "Switch \"Run in the background\" on to choose");
-    std::string state = background["running"].to_bool() ? std::string("Runs") : (background["enabled"].to_bool() ? std::string("Starts at the next login") : std::string("Off"));
-    if (background["autostart"]["registered"].to_bool()) {
-        state += std::string(kDot) + "starts at login";
-    }
-    if (background["gateway"]["open"].to_bool()) {
-        state += std::string(kDot) + "MCP gateway ready";
-    }
-    form.set_value("background_state", state);
+    form.set_value("background_state", capitalized(background_text(background, false)));
     const AgentConsent consent = m_session.agents();
     const bool agents = consent.allowed.value_or(false);
     form.set_value("agents", agents);
@@ -1139,7 +1333,9 @@ void LauncherWindow::read_details()
     m_detailsForm->set_enabled("primary", (primary == "open" || free) && primary != "installed" && primary != "unavailable" && !card->busy());
     m_detailsForm->set_enabled("notes", !card->release_notes_url.empty(), "This release has no notes");
     m_detailsForm->set_enabled("repair", managed && free, !managed ? "Not installed by MNE Launcher" : "Busy or running: wait or close it");
-    m_detailsForm->set_label("rollback", card->previous.empty() ? std::string("Roll back") : "Roll back to " + card->previous);
+    // After a rollback the version kept is the newer one: going back to it is no rollback
+    const bool newer = !card->previous.empty() && compare_versions(card->previous, card->installed) > 0;
+    m_detailsForm->set_label("rollback", card->previous.empty() ? std::string("Roll back") : (newer ? "Switch back to " : "Roll back to ") + card->previous);
     m_detailsForm->set_enabled("rollback", managed && free && !card->previous.empty(),
                                !managed ? "Not installed by MNE Launcher" : card->previous.empty() ? "No earlier version kept"
                                                                                                    : "Busy or running: wait or close it");
@@ -1164,14 +1360,43 @@ void LauncherWindow::update_status()
     const AgentConsent consent = m_session.agents();
     std::vector<StatusItem> items;
     items.push_back(status_of("channel", capitalized(listing.channel()) + " channel", Icon::Signal));
-    items.push_back(status_of("installed", plural(listing.installed().size(), "installed", "installed"), Icon::Layers));
-    items.push_back(status_of("updates", updates == 0 ? std::string("Up to date") : plural(updates, "update", "updates"), Icon::Download,
-                              updates == 0 ? StatusSeverity::Positive : StatusSeverity::Info));
+    const auto installed = std::ranges::count_if(listing.cards(), [](const LauncherCard& card) { return card.is_installed(); });
+    items.push_back(status_of("installed", plural(static_cast<std::size_t>(installed), "installed", "installed"), Icon::Layers));
+    // Only what was checked is claimed (LA-003)
+    std::string updatesText = plural(updates, "update", "updates");
+    StatusSeverity updatesSeverity = StatusSeverity::Info;
+    std::string updatesTip = "Updates of the installed components in the " + listing.channel() + " channel";
+    switch (listing.state()) {
+        case CatalogState::Unchecked:
+            updatesText = m_session.refreshing() ? std::string("Checking\xE2\x80\xA6") : std::string("Not checked");
+            updatesSeverity = StatusSeverity::Neutral;
+            updatesTip = "The catalog of the " + listing.channel() + " channel was not read yet";
+            break;
+        case CatalogState::Unavailable:
+            updatesText = listing.manifest_unpublished() ? std::string("No catalog") : std::string("Catalog unreachable");
+            updatesSeverity = StatusSeverity::Warning;
+            updatesTip = capitalized(listing.manifest_error());
+            break;
+        case CatalogState::Stale:
+            if (updates == 0) {
+                updatesText = "Not checked";
+            }
+            updatesSeverity = StatusSeverity::Warning;
+            updatesTip = capitalized(listing.manifest_error()) + "; the catalog of " + shown_day(listing.published()) + " is shown";
+            break;
+        case CatalogState::Current:
+            if (updates == 0) {
+                updatesText = installed == 0 ? std::string("Nothing to update") : std::string("Up to date");
+                updatesSeverity = installed == 0 ? StatusSeverity::Neutral : StatusSeverity::Positive;
+            }
+            break;
+    }
+    items.push_back(status_of("updates", updatesText, Icon::Download, updatesSeverity, false, updatesTip));
     if (listing.busy()) {
         items.push_back(status_of("busy", "Working", Icon::Refresh, StatusSeverity::Info));
     }
-    items.push_back(status_of("background", background["running"].to_bool() ? std::string("Background: on") : (background["enabled"].to_bool() ? std::string("Background: at login") : std::string("Background: off")),
-                              Icon::Clock, StatusSeverity::Neutral, true, "The background process: update checks, downloads, the menu-bar icon and the MCP gateway"));
+    items.push_back(status_of("background", "Background: " + background_text(background, true), Icon::Clock, StatusSeverity::Neutral, true,
+                              "The background process (update checks, downloads, the menu-bar icon and the MCP gateway): " + background_text(background, false)));
     // What applies: on (MNE-CPP is offered to the MCP clients), off (refused, by the switch or the administrator), or
     // unset, where agents of an MCP client set up by hand may use the apps as each grants them
     std::string agentsText = "Agents: allowed";

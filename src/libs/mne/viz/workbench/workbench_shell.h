@@ -1024,6 +1024,9 @@ public:
      */
     void set_alerts(std::vector<AlertEntry> alerts);
 
+    /** @return The alerts of the alert centre, as acknowledged: an application adds one to them. @since 3.0.0 */
+    [[nodiscard]] const std::vector<AlertEntry>& alerts() const noexcept;
+
     //=========================================================================================================
     /**
      * Opens or closes the alert centre.

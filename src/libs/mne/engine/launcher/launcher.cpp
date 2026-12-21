@@ -866,7 +866,7 @@ LauncherExpected<const ComponentManifest*> Launcher::manifest(bool refresh, cons
         const std::string_view name = launcher_channel_name(channel());
         const bool unpublished = why.code == ErrorCode::NotFound;
         LauncherError failure = unpublished ? launcher_error("manifest_unavailable", std::format("the {} channel has no catalog at {}", name, url),
-                                                             "The channel is not published. Choose another channel, or give a mirror or a local copy with --manifest.",
+                                                             "Choose another channel, or give a mirror or a local copy of the catalog (mne_launcher --manifest).",
                                                              JSONObject{{"reason", "not_published"}, {"url", url}, {"channel", std::string(name)}, {"cause", why.what()}})
                                             : launcher_error("manifest_unavailable", std::format("the catalog of the {} channel cannot be read: {}", name, why.what()),
                                                              "Check the network connection and try again, or give a mirror or a local copy with --manifest.",
@@ -1203,7 +1203,7 @@ LauncherExpected<std::filesystem::path> Launcher::download(const std::string& id
         }
         const JSONObject details{{"url", url}, {"bytes", static_cast<std::int64_t>(size_of(part))}, {"cause", fetched.error().what()}};
         if (fetched.error().code == ErrorCode::NotFound) {
-            return refuse("download_failed", std::format("the archive of {} is missing from the catalog", what),
+            return refuse("download_failed", std::format("the archive of {} is missing", what),
                           "The channel's catalog names an archive that is not published. Try again later, or choose another channel.", details);
         }
         return refuse("download_failed", std::format("{} could not be downloaded: {}", what, fetched.error().what()),
@@ -1845,7 +1845,8 @@ JSONObject Launcher::status(bool online, const LauncherTask& task)
                    {"manifest_url", manifest_url()},
                    {"launcher_version", m_options.launcher_version},
                    {"platform", m_options.platform},
-                   {"architecture", m_options.architecture}};
+                   {"architecture", m_options.architecture},
+                   {"online", online}};
     if (online) {
         if (auto loaded = manifest(true, task); !loaded) {
             out.insert("manifest_error", loaded.error().to_json());

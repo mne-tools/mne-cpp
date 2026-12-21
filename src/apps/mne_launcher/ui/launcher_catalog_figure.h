@@ -143,6 +143,20 @@ private:
         std::string value;
     };
 
+    /** The widths of the toolbar's parts. */
+    struct ToolbarWidths
+    {
+        double tabs = 0.0;    // the kinds
+        double left = 0.0;    // the kinds and the search
+        double channel = 0.0; // the channel's select box
+        double update = 0.0;  // Update all
+        double right = 0.0;   // the controls on the right
+    };
+    [[nodiscard]] ToolbarWidths toolbar_widths(const viz::ChromePainter& painter) const;
+    [[nodiscard]] bool toolbar_wraps() const;
+    [[nodiscard]] double toolbar_height() const;
+    [[nodiscard]] std::string channel_label() const;
+    [[nodiscard]] std::string update_label() const;
     void draw_toolbar(viz::Canvas& canvas, const viz::ChromePainter& painter) const;
     double draw_banner(viz::Canvas& canvas, const viz::ChromePainter& painter, double y) const;
     double draw_section(viz::Canvas& canvas, const viz::ChromePainter& painter, double y, const std::string& title, const std::string& note,

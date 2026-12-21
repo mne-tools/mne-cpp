@@ -67,6 +67,23 @@ std::string_view mne::catalog_layout_name(CatalogLayout layout) noexcept
 
 //=============================================================================================================
 
+std::string_view mne::catalog_state_name(CatalogState state) noexcept
+{
+    switch (state) {
+        case CatalogState::Current:
+            return "current";
+        case CatalogState::Stale:
+            return "stale";
+        case CatalogState::Unavailable:
+            return "unavailable";
+        case CatalogState::Unchecked:
+            break;
+    }
+    return "unchecked";
+}
+
+//=============================================================================================================
+
 std::optional<CatalogLayout> mne::parse_catalog_layout(std::string_view name) noexcept
 {
     if (name == "grid") {
@@ -197,11 +214,27 @@ void LauncherCatalog::set_status(const JSONObject& status)
         }
     }
     m_cards = std::move(fresh);
-    m_channel = status["channel"].to_string("stable");
+    const std::string channel(status["channel"].to_string("stable"));
+    if (channel != m_channel) {
+        m_state = CatalogState::Unchecked;
+        m_manifestError.clear();
+        m_manifestHint.clear();
+        m_unpublished = false;
+    }
+    m_channel = channel;
     m_channelManaged = status["channel_managed"].to_bool(false);
     m_scope = status["default_scope"].to_string("user");
-    m_published = status["manifest"].is_object() ? status["manifest"]["published"].to_std_string() : std::string();
-    m_manifestError = status["manifest_error"].is_object() ? status["manifest_error"]["message"].to_std_string() : std::string();
+    const bool shown = status["manifest"].is_object();
+    m_published = shown ? status["manifest"]["published"].to_std_string() : std::string();
+    if (status["online"].to_bool(false)) {
+        const JSONValue& failure = status["manifest_error"];
+        m_manifestError = failure.is_object() ? failure["message"].to_std_string() : std::string();
+        m_manifestHint = failure.is_object() ? failure["hint"].to_std_string() : std::string();
+        m_unpublished = failure.is_object() && failure["details"]["reason"].to_string() == "not_published";
+        m_state = !failure.is_object() ? CatalogState::Current : (shown ? CatalogState::Stale : CatalogState::Unavailable);
+    } else if (m_state == CatalogState::Unavailable && shown) {
+        m_state = CatalogState::Stale;
+    }
     m_lockedOut = status["locked_out"].to_std_string();
     m_version = status["launcher_version"].to_std_string();
     for (const JSONValue& layout : status["layouts"].to_array()) {
@@ -347,6 +380,27 @@ const std::string& LauncherCatalog::published() const noexcept
 const std::string& LauncherCatalog::manifest_error() const noexcept
 {
     return m_manifestError;
+}
+
+//=============================================================================================================
+
+const std::string& LauncherCatalog::manifest_hint() const noexcept
+{
+    return m_manifestHint;
+}
+
+//=============================================================================================================
+
+bool LauncherCatalog::manifest_unpublished() const noexcept
+{
+    return m_unpublished;
+}
+
+//=============================================================================================================
+
+CatalogState LauncherCatalog::state() const noexcept
+{
+    return m_state;
 }
 
 //=============================================================================================================
@@ -504,6 +558,7 @@ JSONObject LauncherCatalog::to_json() const
         }
     }
     return JSONObject{{"channel", m_channel},
+                      {"catalog", std::string(catalog_state_name(m_state))},
                       {"layout", std::string(catalog_layout_name(m_layout))},
                       {"show", m_show},
                       {"query", m_query},

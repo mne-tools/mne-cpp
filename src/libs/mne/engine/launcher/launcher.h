@@ -326,9 +326,9 @@ public:
      * @param[in] online    Whether to fetch the manifest (else the last verified one, if any).
      * @param[in] task      Cancellation.
      *
-     * @return {"channel", "channel_managed", "default_scope", "layouts", "manifest" (serial, published, url),
-     *         "manifest_error" (online, when the channel's manifest was not read: also when the last verified one is
-     *         used), "locked_out", "components": [{"id", "name", "kind", "description", "available",
+     * @return {"channel", "channel_managed", "default_scope", "layouts", "online" (@p online), "manifest" (serial,
+     *         published, url), "manifest_error" (online, when the channel's manifest was not read: also when the last
+     *         verified one is used; details.reason "not_published" or "unreachable"), "locked_out", "components": [{"id", "name", "kind", "description", "available",
      *         "installed" (the record or null), "update_available", "update_downloaded" (its archive is downloaded and
      *         checked, prefetch()), "download_size", "release_notes_url", "running"}]}.
      *

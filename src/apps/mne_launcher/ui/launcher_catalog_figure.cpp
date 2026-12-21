@@ -43,14 +43,17 @@ using namespace mne::viz;
 namespace
 {
 
-constexpr double kPad = 28.0;      // around the content
-constexpr double kGap = 16.0;      // between cards
-constexpr double kToolbar = 68.0;  // the toolbar
-constexpr double kSection = 52.0;  // the title of a section
-constexpr double kCard = 184.0;    // a card
-constexpr double kRow = 68.0;      // a row of the list
-constexpr double kListHead = 34.0; // the column titles of the list
-constexpr double kBanner = 52.0;   // a banner under the toolbar
+constexpr double kPad = 28.0;           // around the content
+constexpr double kGap = 16.0;           // between cards
+constexpr double kToolbar = 68.0;       // the toolbar
+constexpr double kToolbarRow = 44.0;    // its second row, when the kinds and the controls do not fit beside each other
+constexpr double kControl = 34.0;       // the height of the toolbar's controls
+constexpr double kLayoutSwitch = 132.0; // the switch between grid and list
+constexpr double kSection = 52.0;       // the title of a section
+constexpr double kCard = 184.0;         // a card
+constexpr double kRow = 68.0;           // a row of the list
+constexpr double kListHead = 34.0;      // the column titles of the list
+constexpr double kBanner = 52.0;        // a banner under the toolbar
 constexpr const char* kDot = " \xC2\xB7 ";
 constexpr const char* kArrow = " \xE2\x86\x92 ";
 
@@ -112,6 +115,14 @@ std::string stage_label(std::string_view stage)
         return "Waiting for programs to close";
     }
     return "Waiting";
+}
+
+std::string capital(std::string text)
+{
+    if (!text.empty()) {
+        text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+    }
+    return text;
 }
 
 Font semibold(const Theme& theme, double size)
@@ -262,8 +273,8 @@ double LauncherCatalogFigure::section_height(std::size_t count) const
 
 double LauncherCatalogFigure::content_height() const
 {
-    double height = kToolbar;
-    if (!m_catalog.manifest_error().empty() || !m_catalog.locked_out().empty()) {
+    double height = toolbar_height();
+    if (m_catalog.state() == CatalogState::Stale || m_catalog.state() == CatalogState::Unavailable || !m_catalog.locked_out().empty()) {
         height += kBanner + 8.0;
     }
     return height + section_height(m_catalog.installed().size()) + section_height(m_catalog.available().size()) + kPad;
@@ -303,15 +314,20 @@ void LauncherCatalogFigure::draw(Canvas& canvas, const TextMetrics& metrics, con
     m_drawn.clear();
     const ChromePainter painter(canvas, m_theme, metrics);
     draw_toolbar(canvas, painter);
-    double y = draw_banner(canvas, painter, kToolbar);
+    double y = draw_banner(canvas, painter, toolbar_height());
     const std::vector<const LauncherCard*> installed = m_catalog.installed();
     const std::vector<const LauncherCard*> available = m_catalog.available();
     if (installed.empty() && available.empty()) {
         const Rect rest{0.0, y, m_width, std::max(240.0, m_height - y)};
         if (!m_catalog.query().empty()) {
             painter.empty_state(rest, Icon::Search, std::format("Nothing matches \xE2\x80\x9C{}\xE2\x80\x9D", m_catalog.query()), "Try another word, or clear the search");
+        } else if (m_catalog.state() == CatalogState::Unavailable) {
+            // Why there is nothing to install, and what helps (LA-001)
+            const std::string channel = capital(m_catalog.channel());
+            painter.empty_state(rest, Icon::Download, m_catalog.manifest_unpublished() ? "The " + channel + " channel is not published" : std::string("The catalog cannot be read"),
+                                m_catalog.manifest_hint());
         } else {
-            painter.empty_state(rest, Icon::Download, "No catalog yet", "MNE-CPP reads the channel's catalog when the network is there (\xE2\x86\xBB checks again)");
+            painter.empty_state(rest, Icon::Download, "Reading the catalog", "MNE-CPP reads the catalog of the " + m_catalog.channel() + " channel (\xE2\x86\xBB checks again)");
         }
     } else {
         const std::size_t updates = m_catalog.updates().size();
@@ -326,20 +342,71 @@ void LauncherCatalogFigure::draw(Canvas& canvas, const TextMetrics& metrics, con
 
 //=============================================================================================================
 
+LauncherCatalogFigure::ToolbarWidths LauncherCatalogFigure::toolbar_widths(const ChromePainter& painter) const
+{
+    ToolbarWidths widths;
+    const Font body = m_theme.font(m_theme.font_size);
+    double widest = 0.0;
+    for (const char* kind : {"All", "Applications", "Tools & SDK", "Data & models"}) {
+        widest = std::max(widest, painter.text_width(body, kind));
+    }
+    widths.tabs = 4.0 * (widest + 32.0);
+    widths.left = widths.tabs;
+    if (!m_catalog.query().empty()) {
+        widths.left += 12.0 + painter.chip_width("\xE2\x80\x9C" + m_catalog.query() + "\xE2\x80\x9D", false) + 24.0;
+    }
+    widths.channel = std::max(150.0, painter.text_width(body, channel_label()) + 48.0);
+    widths.update = painter.button_width(update_label(), true) + 8.0;
+    widths.right = kLayoutSwitch + 10.0 + kControl + 10.0 + widths.update + 10.0 + widths.channel;
+    return widths;
+}
+
+//=============================================================================================================
+
+bool LauncherCatalogFigure::toolbar_wraps() const
+{
+    if (m_metrics == nullptr) {
+        return false;
+    }
+    Canvas scratch(1.0, 1.0);
+    const ChromePainter painter(scratch, m_theme, *m_metrics);
+    const ToolbarWidths widths = toolbar_widths(painter);
+    return widths.left + 24.0 + widths.right > m_width - 2.0 * kPad;
+}
+
+//=============================================================================================================
+
+double LauncherCatalogFigure::toolbar_height() const
+{
+    return toolbar_wraps() ? kToolbar + kToolbarRow : kToolbar;
+}
+
+//=============================================================================================================
+
+std::string LauncherCatalogFigure::channel_label() const
+{
+    return capital(m_catalog.channel().empty() ? std::string("stable") : m_catalog.channel()) + " channel";
+}
+
+//=============================================================================================================
+
+std::string LauncherCatalogFigure::update_label() const
+{
+    const std::size_t updates = m_catalog.updates().size();
+    return updates == 0 ? std::string("Update all") : std::format("Update all ({})", updates);
+}
+
+//=============================================================================================================
+
 void LauncherCatalogFigure::draw_toolbar(Canvas& canvas, const ChromePainter& painter) const
 {
     const double y = 18.0;
-    const double h = 34.0;
+    const double h = kControl;
+    const ToolbarWidths widths = toolbar_widths(painter);
     // The kinds shown, as tabs; a search (the palette, Ctrl+K, or launcher.view) as a chip after them
     const std::array<std::string, 4> kinds{"All", "Applications", "Tools & SDK", "Data & models"};
     const std::array<const char*, 4> shows{"all", "applications", "tools", "data"};
-    const Font body = m_theme.font(m_theme.font_size);
-    double widest = 0.0;
-    for (const std::string& kind : kinds) {
-        widest = std::max(widest, painter.text_width(body, kind));
-    }
-    const double tabsWidth = 4.0 * (widest + 32.0);
-    const Rect tabs{kPad, y, tabsWidth, h};
+    const Rect tabs{kPad, y, widths.tabs, h};
     ControlState tabsState;
     int selected = 0;
     int hoveredTab = -1;
@@ -364,12 +431,14 @@ void LauncherCatalogFigure::draw_toolbar(Canvas& canvas, const ChromePainter& pa
         m_hits.push_back(Hit{chip, "clear_search", {}, {}});
     }
 
-    // On the right: grid or list, refresh, Update all and the channel
+    // On the right: grid or list, refresh, Update all and the channel; in a row of their own when the kinds and they
+    // do not fit beside each other, so that nothing covers the kinds (LA-007)
+    const bool wraps = widths.left + 24.0 + widths.right > m_width - 2.0 * kPad;
+    const double rowY = wraps ? y + kToolbarRow : y;
     double x = m_width - kPad;
     const std::array<std::string, 2> layouts{"Grid", "List"};
-    const double segmentedWidth = 132.0;
-    x -= segmentedWidth;
-    const Rect segmented{x, y, segmentedWidth, h};
+    x -= kLayoutSwitch;
+    const Rect segmented{x, rowY, kLayoutSwitch, h};
     ControlState segmentedState;
     const int hovered = m_hovered == "layout/grid" ? 0 : (m_hovered == "layout/list" ? 1 : -1);
     painter.segmented(segmented, layouts, m_catalog.layout() == CatalogLayout::List ? 1 : 0, hovered, segmentedState);
@@ -377,7 +446,7 @@ void LauncherCatalogFigure::draw_toolbar(Canvas& canvas, const ChromePainter& pa
     m_hits.push_back(Hit{Rect{segmented.x + segmented.width / 2.0, segmented.y, segmented.width / 2.0, h}, "layout", "list", {}});
 
     x -= 10.0 + h;
-    const Rect refresh{x, y, h, h};
+    const Rect refresh{x, rowY, h, h};
     ControlState refreshState;
     refreshState.hovered = m_hovered == "refresh/";
     painter.surface(refresh, m_theme.radius_medium, m_theme.surface, m_theme.border);
@@ -385,27 +454,24 @@ void LauncherCatalogFigure::draw_toolbar(Canvas& canvas, const ChromePainter& pa
     m_hits.push_back(Hit{refresh, "refresh", {}, {}});
 
     const std::size_t updates = m_catalog.updates().size();
-    const std::string updateLabel = updates == 0 ? std::string("Update all") : std::format("Update all ({})", updates);
-    const double updateWidth = painter.button_width(updateLabel, true) + 8.0;
-    x -= 10.0 + updateWidth;
-    button(painter, Rect{x, y, updateWidth, h}, updateLabel, updates == 0 ? ButtonKind::Secondary : ButtonKind::Primary, "update_all", {}, Icon::Download,
+    x -= 10.0 + widths.update;
+    button(painter, Rect{x, rowY, widths.update, h}, update_label(), updates == 0 ? ButtonKind::Secondary : ButtonKind::Primary, "update_all", {}, Icon::Download,
            updates > 0 && !m_catalog.busy());
 
     // The channel, a select box opening its menu
-    const std::string channel = std::format("{} channel", m_catalog.channel().empty() ? std::string("Stable") : std::string(1, static_cast<char>(std::toupper(static_cast<unsigned char>(m_catalog.channel()[0])))) + m_catalog.channel().substr(1));
-    const double channelWidth = std::max(150.0, painter.text_width(body, channel) + 48.0);
-    x -= 10.0 + channelWidth;
-    const Rect channelBox{x, y, channelWidth, h};
+    x -= 10.0 + widths.channel;
+    const Rect channelBox{x, rowY, widths.channel, h};
     ControlState channelState;
     channelState.enabled = !m_catalog.channel_managed();
     channelState.hovered = m_hovered == "channel/";
     channelState.active = m_menuOwner == "channel";
-    painter.select_box(channelBox, channel, channelState);
+    painter.select_box(channelBox, channel_label(), channelState);
     if (channelState.enabled) {
         m_hits.push_back(Hit{channelBox, "channel", {}, {}});
     }
+    const double line = (wraps ? kToolbar + kToolbarRow : kToolbar) - 0.5;
     canvas.set_pen(m_theme.separator);
-    canvas.draw_line(Point{kPad, kToolbar - 0.5}, Point{m_width - kPad, kToolbar - 0.5});
+    canvas.draw_line(Point{kPad, line}, Point{m_width - kPad, line});
 }
 
 //=============================================================================================================
@@ -417,8 +483,10 @@ double LauncherCatalogFigure::draw_banner(Canvas& canvas, const ChromePainter& p
     if (!m_catalog.locked_out().empty()) {
         text = "Changes wait while MNE Scan acquires: " + m_catalog.locked_out();
         severity = StatusSeverity::Info;
-    } else if (!m_catalog.manifest_error().empty()) {
-        text = "The catalog could not be read now; the last one is shown. " + m_catalog.manifest_error();
+    } else if (m_catalog.state() == CatalogState::Stale) {
+        text = "The catalog of " + m_catalog.published().substr(0, 10) + " is shown: " + m_catalog.manifest_error();
+    } else if (m_catalog.state() == CatalogState::Unavailable) {
+        text = capital(m_catalog.manifest_error());
     } else {
         return y;
     }

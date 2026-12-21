@@ -204,6 +204,19 @@ private:
     void update_palette();
     void update_menu_bar();
     void restart();
+    /** What the action "Update MNE-CPP" can do now. */
+    struct SelfUpdate
+    {
+        std::string label;
+        bool enabled = false;
+        std::string reason;
+    };
+    [[nodiscard]] SelfUpdate self_update_state() const;
+    [[nodiscard]] std::string catalog_text() const;
+    [[nodiscard]] std::string background_text(const JSONObject& background, bool brief) const;
+    void fail(const std::string& title, const std::string& hint, const std::string& detail = {});
+    void alert_catalog();
+    void choose_channel(const std::string& channel);
     [[nodiscard]] std::string version() const;
     [[nodiscard]] std::vector<viz::RailEntry> rail_entries() const;
 
@@ -229,6 +242,9 @@ private:
     bool m_applying = false;
     bool m_restartAfterUpdate = false; /**< The update of the launcher itself runs: restart when it ends. */
     bool m_restarting = false;         /**< The new version starts: the icon is not handed over. */
+    std::string m_pendingChannel;      /**< The pre-release channel waiting for the person's confirmation. */
+    std::string m_catalogAlert;        /**< The catalog's failure in the alert centre, once per cause. */
+    int m_alertCount = 0;
 };
 
 } // namespace mne

@@ -504,6 +504,29 @@ void TestLauncherWindow::catalogOrdersFiltersAndTracksProgress()
     MNE_VERIFY(!catalog.busy());
     MNE_COMPARE(catalog.find("analyze")->to_json()["primary"].to_std_string(), std::string("update"));
 
+    // Only a check online claims anything of the catalog (LA-003): unchecked, current, stale, unavailable
+    LauncherCatalog checked;
+    checked.set_status(status_of(JSONArray{}));
+    MNE_COMPARE(checked.state(), CatalogState::Unchecked);
+    JSONObject online = status_of(JSONArray{});
+    online.insert("online", true);
+    checked.set_status(online);
+    MNE_COMPARE(checked.state(), CatalogState::Current);
+    MNE_COMPARE(checked.to_json()["catalog"].to_std_string(), std::string("current"));
+    online.insert("manifest_error", JSONObject{{"message", "the beta channel has no catalog at x"}, {"hint", "Choose another channel"}, {"details", JSONObject{{"reason", "not_published"}}}});
+    checked.set_status(online);
+    MNE_COMPARE(checked.state(), CatalogState::Stale);
+    MNE_VERIFY(checked.manifest_unpublished() && checked.manifest_hint() == "Choose another channel");
+    online.remove("manifest");
+    checked.set_status(online);
+    MNE_COMPARE(checked.state(), CatalogState::Unavailable);
+    // Another channel starts unchecked
+    online.insert("channel", "nightly");
+    online.insert("online", false);
+    checked.set_status(online);
+    MNE_COMPARE(checked.state(), CatalogState::Unchecked);
+    MNE_VERIFY(checked.manifest_error().empty() && !checked.manifest_unpublished());
+
     // Sizes for people
     MNE_COMPARE(launcher_size_text(512), std::string("512 B"));
     MNE_COMPARE(launcher_size_text(820000), std::string("820 KB"));
@@ -738,9 +761,15 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
         MNE_VERIFY(pump(frame, [&]() { return !session.catalog().find("mne_analyze")->is_installed() && !session.catalog().busy() && !session.refreshing(); }));
         window->act("menu.install_user", "mne_analyze", {});
         MNE_VERIFY(pump(frame, [&]() { return session.catalog().find("mne_analyze")->is_installed() && !session.catalog().busy() && !session.refreshing(); }));
-        // A failing command says so in a toast; cancel of a job that ran is nothing
         window->act("menu.install_all", "mne_analyze", {});
         MNE_VERIFY(pump(frame, [&]() { return !session.catalog().busy() && !session.refreshing(); }));
+        // A failing command says so in a toast, and the alert centre keeps it (LA-005, FR-008); cancel of a job that
+        // ran is nothing
+        MNE_VERIFY(frame.shell().alerts().empty());
+        window->act("menu.install_user", "nothing", {});
+        MNE_COMPARE(frame.shell().alerts().size(), std::size_t{1});
+        MNE_COMPARE(frame.shell().alerts().back().priority, viz::StatusSeverity::Negative);
+        MNE_COMPARE(frame.shell().alerts().back().title, frame.shell().toast_titles().back());
         window->act("cancel", "tools", "launcher-999");
 
         // The channel and the palette
@@ -800,7 +829,15 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
         MNE_VERIFY(pump(frame, [&]() { return !mcp_client_state(McpClient::ClaudeDesktop, session.environment().clients).has_entry; }));
         window->settings_form()->set_value("scope", std::string("all"));
         MNE_VERIFY(pump(frame, [&]() { return session.catalog().default_scope() == "all" && !session.refreshing(); }));
+        // A pre-release channel is followed only after the person confirmed it (LA-008)
         window->settings_form()->set_value("channel", std::string("beta"));
+        MNE_VERIFY(pump(frame, [&]() { return frame.shell().dialog() != nullptr && frame.shell().dialog()->id == "launcher.channel"; }));
+        frame.trigger("dialog.cancel.launcher.channel");
+        MNE_COMPARE(session.catalog().channel(), std::string("stable"));
+        MNE_COMPARE(std::get<std::string>(window->settings_form()->value("channel").value_or(viz::SettingValue(std::string()))), std::string("stable"));
+        window->settings_form()->set_value("channel", std::string("beta"));
+        MNE_VERIFY(pump(frame, [&]() { return frame.shell().dialog() != nullptr; }));
+        frame.trigger("dialog.confirm.launcher.channel");
         MNE_VERIFY(pump(frame, [&]() { return session.catalog().channel() == "beta" && !session.refreshing(); }));
         window->settings_form()->set_value("metered", true);
         MNE_VERIFY(pump(frame, [&]() { return session.background_status()["settings"]["downloads"].to_string() == "always"; }));
