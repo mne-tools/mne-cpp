@@ -180,6 +180,20 @@ frame indicator and Undo/Redo history suit the task. Ctrl+S saves a session; the
 Digitization** (Ctrl+E), not that session command. Use **Export Digitization…** consistently here and in Scan
 (UX-004). Simulator only; live hardware and the unsaved-points close path were not tested.
 
+### 2.7 MNE Launcher
+
+| 1000 × 700 | 1600 × 1000 |
+|---|---|
+| ![Launcher narrow, Settings closed and open](ux-consistency/launcher-narrow.jpg) | ![Launcher wide, Settings closed and open](ux-consistency/launcher-wide.jpg) |
+| ![Scenario catalog, twelve available components](ux-consistency/launcher-catalog.png) | ![Scenario list after installation](ux-consistency/launcher-installed.png) |
+
+Top pair: SDL drawn menus, light left and dark right, no catalog then `rail.settings`. Launcher is SDL-only by
+build design. A single Catalog with a right Settings dock needs neither workflow steps nor drawing tools. Bottom
+pair: separate 1440 × 900 `install-and-update` fixture, **not** a channel check. Install becomes Open for Analyze
+and the runtime is listed separately; sensible type icons and text distinguish actions. The fixture has the newer
+version/channel badge and “Nothing to update” with zero installed. It does not retest the **no catalog** case.
+No downloads, launches, background changes or tray interactions were performed for this audit.
+
 ## 3. Findings
 
 | ID | Severity | Applications | Finding |
@@ -232,6 +246,10 @@ Digitization** (Ctrl+E), not that session command. Use **Export Digitization…*
 | UX-047 | High | Digitize | After a montage change, Order still says 94 electrodes while the sample task says 61/61. |
 | UX-048 | Medium | Digitize | Narrow mode loses point instructions, progress, coordinates, visible distance units and the head legend. |
 | UX-049 | Medium | Digitize | Point type and threshold exceptions rely on colour in the scene or table; the scope of a clear check is ambiguous. |
+| UX-050 | High | Launcher | At 1000 px the channel picker and Update all cover catalog filters, especially with Settings open. |
+| UX-051 | High | Launcher | “No catalog yet” and green “Up to date” coexist without a successful check. |
+| UX-052 | High | Launcher | “Agents: allowed” beside an off switch or “Agents may act” conflates client access with a per-app grant. App names are cut off. |
+| UX-053 | Medium | Launcher | The window calls itself MNE-CPP. About replaces rail Help; the File menu prioritizes sessions over catalog settings. |
 
 ### UX-001 · The macOS menus of the Qt window
 
@@ -458,6 +476,24 @@ images, not evidence that every interactive open behaves this way.
   the checks actually run, distinguish surface distance from digitization checks and flag outliers by symbol/text,
   not just red numbers. Differentiate landmarks by shape or short labels. Require a frame-aware placement check
   before treating this illustration as alignment evidence; do not move the recorded point to tidy the figure.
+
+### UX-050 to UX-053 · The catalog and its settings
+
+- **050 (§2.7 narrow):** *Data & models* already meets the channel selector; opening Settings superimposes the
+  two control groups in both themes. `LauncherCatalogFigure::draw_toolbar` lays them out from opposite ends.
+  Measure their combined width including any query chip; wrap the action group or collapse filters into a named
+  selector before hit areas intersect. Preserve category, channel and keyboard order on resize.
+- **051 (§2.7 top):** `LauncherWindow::update_status` treats zero known updates as success and Settings similarly
+  treats no newer launcher as current. Use **Not checked · Retry** without a catalog, **Nothing installed** for an
+  empty installation, and **Up to date** only after verification. Distinguish the launcher itself from components.
+- **052 (§2.7 wide and catalog):** The [manual](../../website/docs/manual/launcher.mdx) distinguishes unset
+  (manually configured clients allowed), off and on. `read_settings` maps unset to a switch that looks off.
+  Show all three policies explicitly, name the other badge **This window: may act** and put full application names
+  first under **Remembered grants**. Preserve policy locks and Scan's session-only exceptions. This is a display
+  ambiguity, not evidence of an unauthorized action.
+- **053 (§2.7 top):** Keep suite branding but name the window/Help **MNE Launcher** like the manual, add rail Help
+  and expose Settings via the platform menu and shortcut. Keep session commands only where their saved state is
+  explained; do not invent a primary file just to fill the menu.
 
 ## 4. Proposed fix packages
 
