@@ -4,6 +4,18 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+### Recording, epoch selection and interactive performance
+
+- `mne_acq record` selects a writer by extension or `--format`. `RawWriter` and `write_raw()` support FIFF,
+  BrainVision, EDF+, BDF+, XDF and SNIRF. `StreamRecorder` handles live data; `RecordingSession` writes a BIDS
+  session with events mapped to each modality's samples. MNE Scan operators can select FIFF or a BIDS session.
+- MNE Scan saves published averages and covariance at each run end, including when a replay ends while the service
+  stays open. Scripts should read `result_files` from `observe.status` instead of assuming fixed output names.
+- MNE Browse shares named conditions between averaging and epoch covariance, reports rejection reasons by channel
+  and validates the baseline against the epoch samples. `EpochGroup::dropped` now holds a list of reasons per event.
+  Filtered export and covariance use blocks of double-precision samples instead of a second complete recording.
+- MNE Analyze loads raw preview samples on first use and reuses the brain scene when unrelated files change.
+
 ### For developers
 
 **Breaking changes**
