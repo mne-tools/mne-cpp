@@ -98,8 +98,8 @@ struct HeadPositionFit
  * event ring (CompiledGraph::take_events()) is the graph's; results come from the node.
  *
  * As a node (since 3.0.0) it replaces the MNE Scan 2.x hpi plugin: every accepted fit is published as "head_position"
- * into a latest-value slot (latest(), result_summary()), with the movement and rotation since the reference position
- * and whether they exceed their thresholds, after which the fit becomes the new reference. The live parameters are
+ * into a latest-value slot (latest(), result_summary()), with movement and rotation relative to the initial device-to-head
+ * transform of the measurement info. A large movement flags the fit without changing that reference. The live parameters are
  * the 2.x settings: coil_frequencies, window, hop, continuous, max_error, movement_threshold, rotation_threshold, ssp
  * and compensator. Unlike 2.x, the movement threshold is compared in the unit it is given in (mm): 2.x compared the
  * movement in m with the threshold in mm, so only rotations could flag a large head movement.
@@ -132,7 +132,7 @@ public:
         Eigen::VectorXd gof;                                      /**< Goodness of fit per coil. */
         double movement = 0.0;                                    /**< Movement in m since the reference position. */
         double rotation = 0.0;                                    /**< Rotation in degrees since the reference position. */
-        bool large_movement = false;                              /**< Movement or rotation above its threshold; the fit became the reference. */
+        bool large_movement = false;                              /**< Movement or rotation from the initial pose above its threshold. */
         std::uint64_t end_sample = 0;                             /**< First sample after the fitted window, counted from the node's first sample. */
     };
 
@@ -397,8 +397,8 @@ private:
     /** @return The SSP and compensation projectors of m_info as the ssp and compensator settings ask; identity else. */
     [[nodiscard]] Eigen::MatrixXd make_projectors() const;
 
-    /** Movement, rotation and the large-movement flag of an accepted fit; moves the reference. Fit lock held. */
-    void track_movement(HPIFit& fit);
+    /** Measures an accepted fit against the initial device-to-head transform. Fit lock held. */
+    void track_movement(HPIFit& fit) const;
 
     /** Publishes an accepted fit into the slot of prepare(); on the thread that fitted. */
     void publish_fit(const HPIFit& fit, std::uint64_t end);
@@ -462,7 +462,6 @@ private:
     std::optional<DigPointSet> m_digitizers;             /**< Digitized points replacing those of the info. */
     bool m_ssp = false;                                  /**< Apply the SSP projectors of the info (all of them on) in the fit. */
     int m_compensator = 0;                               /**< CTF/BabyMEG compensation grade applied in the fit; 0 for none. */
-    Transform m_reference;                               /**< Head position movements are measured from. */
     FitMode m_mode;                                      /**< Real-time side: every hop or one window. */
     int m_hop = 0;                                       /**< Control side: the hop set last. */
     bool m_continuous = true;                            /**< Control side: continuous as set last. */

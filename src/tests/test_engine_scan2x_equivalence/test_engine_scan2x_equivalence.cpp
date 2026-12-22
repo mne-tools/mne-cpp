@@ -22,6 +22,7 @@
 
 #include "../common/scan2x_reference.h"
 #include <mne/base/string_utils.h>
+#include <mne/core/constants.h>
 #include <mne/core/covariance.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/info.h>
@@ -43,6 +44,7 @@
 //=============================================================================================================
 
 #include <Eigen/Core>
+#include <Eigen/Geometry>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -453,11 +455,14 @@ void head_position_stream_equals_hpi()
                           {"rotation_threshold", settings["rotation_threshold_deg"].to_double()},
                           {"ssp", settings["ssp"].to_bool()}};
 
-    // 2.x compared the movement in m with the threshold in mm: a threshold of 3 mm acted as 3 m. Given as 3000 mm,
-    // the node reproduces 2.x, reference positions included
-    JSONObject as2x = attributes;
-    as2x.insert("movement_threshold", 1000.0 * settings["movement_threshold_mm"].to_double());
-    const std::vector<HeadPositionStream::Published> fits = head_positions(*data, as2x, blockSize, blocks);
+    if (!check(data->info->dev_head_t.from == FIFFV_COORD_DEVICE && data->info->dev_head_t.to == FIFFV_COORD_HEAD, "the reference maps device to head coordinates")) {
+        return;
+    }
+    const Eigen::Matrix4d initial = data->info->dev_head_t.trans.cast<double>();
+    const double threshold = settings["movement_threshold_mm"].to_double() / 1000.0;
+    const double rotation = settings["rotation_threshold_deg"].to_double();
+    attributes.insert("movement_threshold", settings["movement_threshold_mm"].to_double());
+    const std::vector<HeadPositionStream::Published> fits = head_positions(*data, attributes, blockSize, blocks);
     const JSONValue& results = capture["results"];
     if (!check(std::ssize(fits) == results["fits"].to_int(), std::format("{} fits are accepted and published, as 2.x emitted {}", fits.size(), results["fits"].to_int()))) {
         return;
@@ -467,39 +472,50 @@ void head_position_stream_equals_hpi()
     Eigen::MatrixXd transforms(16, count);
     Eigen::MatrixXd errors(coils, count);
     Eigen::MatrixXd gof(coils, count);
-    Eigen::MatrixXd movement(2, count);
+    const auto motion = [](const Eigen::Matrix4d& origin, const Eigen::Matrix4d& pose) {
+        const Eigen::Matrix3d relative = pose.topLeftCorner<3, 3>() * origin.topLeftCorner<3, 3>().transpose();
+        const double angle = Eigen::AngleAxisd(relative).angle() * 180.0 / std::numbers::pi;
+        return Eigen::Vector2d((pose.topRightCorner<3, 1>() - origin.topRightCorner<3, 1>()).norm(), angle);
+    };
+    Eigen::Matrix4d legacyReference = initial;
+    Eigen::MatrixXd legacyMovement(2, count);
     std::vector<int> ends;
     bool sameFlags = true;
+    bool retained = true;
     for (Eigen::Index i = 0; i < count; ++i) {
         const HeadPositionStream::Published& fit = fits[static_cast<std::size_t>(i)];
         transforms.col(i) = fit.dev_head_t.reshaped();
         errors.col(i) = Eigen::Map<const Eigen::VectorXd>(fit.errors.data(), coils);
         gof.col(i) = fit.gof;
-        movement(0, i) = fit.movement;
-        movement(1, i) = fit.rotation;
         ends.push_back(static_cast<int>(data->first + static_cast<std::int64_t>(fit.end_sample)));
-        sameFlags = sameFlags && fit.large_movement == results["large_movement"][static_cast<std::size_t>(i)].to_bool();
+        const Eigen::Vector2d expected = motion(initial, fit.dev_head_t);
+        retained = retained && std::abs(fit.movement - expected.x()) < 1e-7 && std::abs(fit.rotation - expected.y()) < 1e-4 &&
+            fit.large_movement == (expected.x() > threshold || expected.y() > rotation);
+
+        // Reconstruct 2.x from the same poses: a 3 mm threshold acted as 3 m, and each alarm moved the reference.
+        legacyMovement.col(i) = motion(legacyReference, fit.dev_head_t);
+        const bool flagged = legacyMovement(0, i) > settings["movement_threshold_mm"].to_double() || legacyMovement(1, i) > rotation;
+        sameFlags = sameFlags && flagged == results["large_movement"][static_cast<std::size_t>(i)].to_bool();
+        if (flagged) {
+            legacyReference = fit.dev_head_t;
+        }
     }
     check(ends == int_list(results["end_samples"]), "the fitted windows end where those of 2.x ended");
-    check(sameFlags, "large head movements are flagged where 2.x flagged them (2.x thresholds)");
+    check(sameFlags, "the same transforms reproduce the 2.x movement flags under its rolling reference");
     matches_array(*ref, "default/transforms", transforms);
     matches_array(*ref, "default/errors", errors);
     matches_array(*ref, "default/gof", gof);
-    matches_array(*ref, "default/movement", movement);
+    matches_array(*ref, "default/movement", legacyMovement);
+    check(retained && fits.back().large_movement && fits.back().movement > 0.006, "the head stays over 6 mm from the initial dev_head_t after the alarms");
 
-    // 3.0: the threshold in mm. The head moves 6 mm in the replay, so movements now flag fits that 2.x did not
-    JSONObject fixed = attributes;
-    fixed.insert("movement_threshold", settings["movement_threshold_mm"].to_double());
-    const std::vector<HeadPositionStream::Published> tracked = head_positions(*data, fixed, blockSize, blocks);
-    const double threshold = settings["movement_threshold_mm"].to_double() / 1000.0;
-    const double rotation = settings["rotation_threshold_deg"].to_double();
-    bool consistent = tracked.size() == fits.size();
-    int byMovement = 0;
-    for (const HeadPositionStream::Published& fit : tracked) {
-        consistent = consistent && fit.large_movement == (fit.movement > threshold || fit.rotation > rotation);
-        byMovement += fit.large_movement && fit.movement > threshold ? 1 : 0;
+    // The rotation and movement cross their thresholds on the same fit here. Isolate the millimetre limit too.
+    attributes.insert("rotation_threshold", 180.0);
+    const auto translationOnly = head_positions(*data, attributes, blockSize, blocks);
+    bool consistent = translationOnly.size() == fits.size();
+    for (const auto& fit : translationOnly) {
+        consistent = consistent && fit.large_movement == (motion(initial, fit.dev_head_t).x() > threshold);
     }
-    check(consistent && byMovement > 0, std::format("with the movement threshold in mm, {} fit(s) are flagged by their movement (2.x: none)", byMovement));
+    check(consistent && translationOnly.back().large_movement, "the movement limit alone keeps flagging the displaced head");
 }
 
 

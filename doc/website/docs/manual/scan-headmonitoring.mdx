@@ -33,7 +33,7 @@ Add the node after the MEG source (a MEG preset, the FIFF replay or the FieldTri
 | `window`, `hop` | Samples per fit and new samples between fits (2.x fitted every half window) |
 | `continuous` | Fit every hop; off fits one window and keeps that head position |
 | `max_error` | Mean coil error (mm) up to which a fit is accepted |
-| `movement_threshold`, `rotation_threshold` | Movement (mm) and rotation (degrees) since the reference above which a fit is a large head movement; it becomes the new reference |
+| `movement_threshold`, `rotation_threshold` | Flag each fit whose translation (mm) or rotation (degrees) from the initial `dev_head_t` exceeds its threshold |
 | `ssp`, `compensator` | Apply SSP and the compensator before fitting |
 | `asynchronous` | Fit on a side thread (default); off fits on the engine's thread |
 
@@ -45,6 +45,9 @@ system, open the example **Head position** (*File → Examples*, `scan_hpi.mna`)
 ![The head position layout](/img/manual/auto/mne-scan/layout-hpi.png)
 
 ## Following the head
+
+Each accepted fit seeds the next fit, but it never replaces the measurement's initial device-to-head transform as
+reference. If the head moves 6 mm and stays there, the node continues to report 6 mm, even after a 3 mm alarm.
 
 A [`forward_stream`](scan-forward.mdx) with `"head_position_from": "hpi"` recomputes the forward solution when the head
 moved beyond its own thresholds. `ex_engine_scan` runs this head-tracking setup on the HPI recording of the test data.

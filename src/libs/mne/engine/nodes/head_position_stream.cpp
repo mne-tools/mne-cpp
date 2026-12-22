@@ -118,7 +118,6 @@ void HeadPositionStream::initialize()
     m_initial = m_info->dev_head_t;
     m_initial.from = FIFFV_COORD_DEVICE;
     m_initial.to = FIFFV_COORD_HEAD;
-    m_reference = m_initial;
     set_window(m_settings.window, m_settings.hop);
     // The first fit starts from the head position of the measurement info
     m_last = HPIFit(m_updater->getSensors());
@@ -251,18 +250,15 @@ std::optional<HPIFit> HeadPositionStream::fit_window(const MatrixXd& window, std
 
 //=============================================================================================================
 
-void HeadPositionStream::track_movement(HPIFit& fit)
+void HeadPositionStream::track_movement(HPIFit& fit) const
 {
     // Movement in m and rotation in degrees, each against its threshold in the same unit (2.x compared the movement in
     // m with a threshold given in mm, so 3 mm acted as 3 m)
-    const double movement = m_reference.translation_to(fit.devHeadTrans.trans);
-    const double rotation = m_reference.angle_to(fit.devHeadTrans.trans);
+    const double movement = m_initial.translation_to(fit.devHeadTrans.trans);
+    const double rotation = m_initial.angle_to(fit.devHeadTrans.trans);
     fit.fHeadMovementDistance = static_cast<float>(movement);
     fit.fHeadMovementAngle = static_cast<float>(rotation);
     fit.bIsLargeHeadMovement = movement > m_settings.movement_threshold || rotation > m_settings.rotation_threshold;
-    if (fit.bIsLargeHeadMovement) {
-        m_reference = fit.devHeadTrans;
-    }
 }
 
 //=============================================================================================================
