@@ -47,12 +47,15 @@ class EvidenceBundleTest(unittest.TestCase):
     def test_bundle_maps_every_gate_and_verifies_offline(self):
         index = self.build(onboarding=self.onboarding.parent, signing=self.signing)
         self.assertEqual(evidence_bundle.verify(self.bundle), [])
-        self.assertEqual(sorted(index["gates"]), sorted([*evidence_bundle.REPORT_GATES, "G7_signing"]))
+        expected = evidence_bundle.report_gates(index["version"])
+        self.assertEqual(sorted(index["gates"]), sorted([*expected, "G7_signing"]))
+        if index["version"] == "3.0.0":
+            self.assertEqual(index["gates"]["G20_ubm_integration"]["files"], ["reports/ubm-integration.json"])
         self.assertEqual(index["gates"]["G7_signing"]["files"], ["signing/release-evidence.json"])
         self.assertEqual(index["gates"]["G8_onboarding"]["files"],
                          ["reports/onboarding-results.json", "onboarding/onboarding-linux.json",
                           "onboarding/onboarding-windows.json"])
-        for gate in evidence_bundle.REPORT_GATES:
+        for gate in expected:
             for name in index["gates"][gate]["files"]:
                 self.assertTrue((self.bundle / name).is_file(), name)
 

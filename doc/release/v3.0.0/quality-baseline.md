@@ -31,6 +31,9 @@ Coverage from `a29ae40e3` (https://github.com/chdinh/mne-cpp/actions/runs/509495
 | G13 | Command-line tools Qt-free except window code | 1 of 89 tools use Qt (acquisition/mne_acq); 0 Qt tokens in 0 non-window files, 0 std-replaceable tokens in window files | met |
 | G13 | Applications: no Qt in non-UI files | 0 non-UI files with 0 Qt tokens in 0 of 7 applications and MNE Scan plugins; 0 UI files, 0 Qt tokens in all | met |
 | G13 | Examples Qt-free | 0 of 95 examples use Qt; 0 Qt tokens | met |
+| G20 | MNE Analyze: offline decoding and probe export | Pretrained UBM evidence pending | **open** |
+| G20 | MNE Scan: replay accuracy, event timing and latency | Pretrained UBM evidence pending | **open** |
+| G20 | MNE Browse: embedding search and annotation parity | Pretrained UBM evidence pending | **open** |
 
 Detailed reports: [test inventory](test-inventory.md), [coverage](coverage-baseline.md), [API evidence](api-evidence-baseline.md), [visual](visual-baseline.md), [maintainability](maintainability-baseline.md), [parity evidence](parity-baseline.md), [MNE-Python gap](mne-python-gap.md), [parity matrix](parity-matrix.md), [Qt usage](qt-usage-baseline.md).
 

@@ -272,61 +272,61 @@
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 307,
+      "line": 324,
       "text": "100% line in the local coverage build, oracle values from MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 308,
+      "line": 325,
       "text": "100% line in the local coverage build, oracle values from MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 309,
+      "line": 326,
       "text": "98.4% in the local coverage build; oracle values from MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 686,
+      "line": 703,
       "text": "2.4 % as MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 794,
+      "line": 811,
       "text": "parity, 308 partial, 447 missing, 242 out of scope; 17.3 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 794,
+      "line": 811,
       "text": "parity, 25.9 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 794,
+      "line": 811,
       "text": "parity, 28.8 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 794,
+      "line": 811,
       "text": "28.1 %), gap analysis 60.3 % (from 59.4 %); MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 797,
+      "line": 814,
       "text": "parity (57.9 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 858,
+      "line": 875,
       "text": "Parity 243 -> 264 APIs (28.1 %",
       "status": "unsupported"
     }

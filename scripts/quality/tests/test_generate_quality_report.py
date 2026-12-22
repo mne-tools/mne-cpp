@@ -68,6 +68,23 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue(row.endswith("| **open** |"), row)
         self.assertIn("test_new", row)
 
+    def test_g20_requires_pretrained_workflow_evidence_for_each_application(self) -> None:
+        dashboard = json.loads(self.files["quality-baseline.json"])
+        gates = dashboard["gates"]
+        gates.pop("G20_ubm_integration", None)
+
+        def statuses():
+            return [row[3] for row in report.dashboard_rows(dashboard) if row[0] == "G20"]
+
+        self.assertEqual(statuses(), ["**open**"] * 3)
+        result = {"model_id": "universal-brain", "weights": "pretrained", "passed": True,
+                  "evidence": "https://example.org/comparison/1"}
+        gates["G20_ubm_integration"] = {app: result.copy() for app in ("mne_analyze", "mne_scan", "mne_browse")}
+        self.assertEqual(statuses(), ["met"] * 3)
+        for change in ({"weights": "random"}, {"passed": "skipped"}, {"passed": False}, {"evidence": ""}, {"model_id": None}):
+            gates["G20_ubm_integration"]["mne_scan"] = {**result, **change}
+            self.assertEqual(statuses(), ["met", "**open**", "met"], change)
+
     def test_dashboard_has_a_g13_row_per_scope(self) -> None:
         """AC-T10.1-2 / AC-T10.8-2 / T10.11: libraries, tools, applications and examples each have a G13 row with an honest status."""
         dashboard = json.loads(self.files["quality-baseline.json"])

@@ -11,7 +11,12 @@ nothing is tested again there.
 ## Pre-release checklist
 
 1. All tasks in `doc/dev-notes/vX.Y.Z-requirements.md` are DONE or
-   explicitly deferred.
+   explicitly deferred. For 3.0, UBM integration is a **release blocker** (D70, G20). Review the pretrained
+   Analyze decoding, Scan replay and Browse annotation results against the G20 criteria before recording them
+   in `doc/release/v3.0.0/ubm-integration.json`. Replace each application's `null` with a record containing
+   `weights: "pretrained"`, the `model_id`, an `evidence` URL to the reviewed comparison report and `passed: true`
+   only after the full workflow passes. Do not commit weights or personal licence records. Regenerate the dashboard
+   with `python3 scripts/quality/generate_quality_report.py` and check `--gates` before requesting approval.
 2. `staging.yml` is green on the latest `staging` commit (the push run of the CI pipeline), and the last
    nightly passed.
 3. The onboarding results are pinned: download the `onboarding-linux`, `onboarding-macos` and

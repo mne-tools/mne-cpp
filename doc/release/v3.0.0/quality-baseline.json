@@ -183,6 +183,11 @@
       "without_figure": 0,
       "ratchet_ceiling": 0
     },
+    "G20_ubm_integration": {
+      "mne_analyze": null,
+      "mne_scan": null,
+      "mne_browse": null
+    },
     "G8_onboarding": {
       "run": "https://github.com/mne-tools/mne-cpp/actions/runs/39457174548",
       "results": {

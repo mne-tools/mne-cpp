@@ -7,7 +7,7 @@
 ``build`` collects the generated release reports (``doc/release/v<version>``), the
 onboarding reports of the documented setup path and, once a release exists, its
 signing evidence into one directory with a checksummed ``index.json`` that maps
-every gate G1-G8 to the files that justify it::
+gates G1-G8 and, for 3.0.0, the UBM integration gate G20 to their evidence::
 
     python3 scripts/release/evidence_bundle.py build --out bundle \\
         [--onboarding DIR] [--signing release-evidence.json] [--ci-run URL]
@@ -45,6 +45,12 @@ REPORT_GATES = {
     "G6_parity": ["parity-baseline.json", "mne-python-gap.json"],
     "G8_onboarding": ["onboarding-results.json"],
 }
+
+
+def report_gates(version: str) -> dict[str, list[str]]:
+    if version == "3.0.0":
+        return {**REPORT_GATES, "G20_ubm_integration": ["ubm-integration.json"]}
+    return REPORT_GATES
 
 
 def _sha256(path: Path) -> str:
@@ -95,7 +101,7 @@ def build(out: Path, reports: Path, onboarding: Path | None, signing: Path | Non
     for path in sorted(reports.iterdir()):
         if path.is_file():
             shutil.copy2(path, out / "reports" / path.name)
-    gates = {gate: {"files": [f"reports/{name}" for name in names]} for gate, names in REPORT_GATES.items()}
+    gates = {gate: {"files": [f"reports/{name}" for name in names]} for gate, names in report_gates(version).items()}
 
     gates["G7_signing"] = {"files": [], "status": "pending until the tagged release publishes its assets"}
     if signing:
@@ -138,7 +144,8 @@ def verify(bundle: Path) -> list[str]:
             problems.append(f"{name} does not match its checksum")
     present = {p.relative_to(bundle).as_posix() for p in bundle.rglob("*") if p.is_file()} - {"index.json"}
     problems += [f"{name} is not listed in index.json" for name in sorted(present - set(listed))]
-    expected = [*REPORT_GATES, "G7_signing"]
+    reports = report_gates(index["version"])
+    expected = [*reports, "G7_signing"]
     gates = index.get("gates", {})
     for gate in expected:
         if gate not in gates:
@@ -147,7 +154,7 @@ def verify(bundle: Path) -> list[str]:
         for name in gates[gate]["files"]:
             if name not in listed:
                 problems.append(f"{gate} refers to {name}, which is not in the bundle")
-        if gate in REPORT_GATES and not gates[gate]["files"]:
+        if gate in reports and not gates[gate]["files"]:
             problems.append(f"{gate} has no evidence")
     return problems
 

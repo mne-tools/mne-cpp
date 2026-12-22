@@ -43,6 +43,7 @@ import json
 import sys
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audit_api_evidence  # noqa: E402
@@ -119,6 +120,28 @@ def _parity_matrix() -> dict[str, Any]:
         "parity_share": summary["parity_share"],
         "parity_share_floor": policy["parity_share_floor"],
     }
+
+
+UBM_WORKFLOWS = {
+    "mne_analyze": "MNE Analyze: offline decoding and probe export",
+    "mne_scan": "MNE Scan: replay accuracy, event timing and latency",
+    "mne_browse": "MNE Browse: embedding search and annotation parity",
+}
+
+
+def ubm_verified(record: Any) -> bool:
+    """A reviewed application result, not an encoder-only run with deterministic random weights."""
+    if not isinstance(record, dict) or record.get("passed") is not True or record.get("weights") != "pretrained":
+        return False
+    model = record.get("model_id")
+    reference = record.get("evidence")
+    if not isinstance(model, str) or not model.strip() or not isinstance(reference, str):
+        return False
+    try:
+        url = urlsplit(reference)
+        return url.scheme == "https" and bool(url.hostname) and bool(url.path.strip("/"))
+    except ValueError:
+        return False
 
 
 def build_dashboard(sections: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -205,6 +228,8 @@ def build_dashboard(sections: dict[str, dict[str, Any]]) -> dict[str, Any]:
         "without_figure": len(figures["without_figure"]),
         "ratchet_ceiling": len(audit_example_figures.load_policy().get("without_figure", [])),
     }
+    if VERSION == "3.0.0":
+        gates["G20_ubm_integration"] = _load("ubm-integration.json")
     onboarding = RELEASE_DIR / "onboarding-results.json"
     if onboarding.is_file():
         pinned = json.loads(onboarding.read_text(encoding="utf-8"))
@@ -298,6 +323,12 @@ def dashboard_rows(report: dict[str, Any]) -> list[tuple[str, str, str, str]]:
     if "G13_less_qt" in g:
         rows += [("G13", criterion, current, status(ok))
                  for criterion, current, ok in audit_qt_usage.g13_rows(g["G13_less_qt"])]
+    if VERSION == "3.0.0":
+        evidence = g.get("G20_ubm_integration", {})
+        for app, criterion in UBM_WORKFLOWS.items():
+            verified = ubm_verified(evidence.get(app))
+            rows.append(("G20", criterion, "Pretrained UBM verified" if verified else "Pretrained UBM evidence pending",
+                         status(verified)))
     return rows
 
 
