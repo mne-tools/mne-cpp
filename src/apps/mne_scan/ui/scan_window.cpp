@@ -572,15 +572,15 @@ void ScanWindow::update(std::int64_t now_ms)
 void ScanWindow::call(const std::string& method, JSONObject params, std::function<void(const JSONValue&)> done, bool quiet)
 {
     // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): the link owns the callback until it ran
-    m_link.call(method, std::move(params), [this, method, done = std::move(done), quiet](const CommandOutcome& outcome) {
+    m_link.call(method, std::move(params), [this, method, onSuccess = std::move(done), quiet](const CommandOutcome& outcome) {
         if (!outcome) {
             if (!quiet) {
                 show_error(std::format("{} failed", method), outcome.error());
             }
             return;
         }
-        if (done) {
-            done(*outcome);
+        if (onSuccess) {
+            onSuccess(*outcome);
         }
     });
 }
@@ -1316,9 +1316,9 @@ void ScanWindow::choose_file(const FileDialogRequest& request, std::function<voi
 {
     // The host's native dialog through the window's surface, in the Qt and the SDL host alike
     RenderSurface* host = m_root->surface();
-    const bool shown = host != nullptr && host->show_file_dialog(request, [this, chosen = std::move(chosen)](const std::vector<std::string>& paths) {
+    const bool shown = host != nullptr && host->show_file_dialog(request, [this, onSelection = std::move(chosen)](const std::vector<std::string>& paths) {
         if (!paths.empty()) {
-            post([chosen, file = paths.front()]() { chosen(file); });
+            post([onSelection, file = paths.front()]() { onSelection(file); });
         }
     });
     if (!shown) {

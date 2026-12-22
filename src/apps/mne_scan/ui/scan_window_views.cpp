@@ -1090,10 +1090,10 @@ void ScanWindow::open_review()
         specs.emplace_back(std::move(spec), type);
     }
     // The colours of the channel types follow the theme, also after a later switch (set_dark reloads them)
-    m_reviewBuffer->set_spec_provider([this, specs = std::move(specs)]() {
+    m_reviewBuffer->set_spec_provider([this, reviewSpecs = std::move(specs)]() {
         std::vector<TraceBuffer::ChannelSpec> themed;
-        themed.reserve(specs.size());
-        for (const auto& [spec, type] : specs) {
+        themed.reserve(reviewSpecs.size());
+        for (const auto& [spec, type] : reviewSpecs) {
             themed.push_back(spec);
             themed.back().color = m_theme.trace_color(scan_trace_type(type));
         }

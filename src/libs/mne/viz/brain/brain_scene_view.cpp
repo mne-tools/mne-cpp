@@ -142,10 +142,10 @@ bool write_png(const Image& image, const std::filesystem::path& path)
 /** Runs the tasks of @p inner only while @p alive exists, on the thread @p inner runs them on. */
 Dispatcher guarded(Dispatcher inner, const std::shared_ptr<int>& alive)
 {
-    return [inner = std::move(inner), weak = std::weak_ptr<int>(alive)](std::function<void()> task) {
-        inner([weak, task = std::move(task)]() {
+    return [dispatch = std::move(inner), weak = std::weak_ptr<int>(alive)](std::function<void()> task) {
+        dispatch([weak, work = std::move(task)]() {
             if (weak.lock()) {
-                task();
+                work();
             }
         });
     };

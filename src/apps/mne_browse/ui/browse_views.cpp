@@ -505,10 +505,10 @@ void BrowseTraces::reload_overview()
         task.cancel->store(true);
     }
     Task task;
-    task.thread = std::thread([input = std::move(input), cancel = task.cancel, done = task.done, post = m_post, alive = std::weak_ptr<bool>(m_alive), this]() mutable {
-        std::optional<BrowseOverview> overview = browse_overview(input, cancel.get());
-        if (overview && !cancel->load()) {
-            post([alive, this, key = std::move(input.key), overview = std::move(*overview)]() mutable {
+    task.thread = std::thread([source = std::move(input), cancel = task.cancel, done = task.done, post = m_post, alive = std::weak_ptr<bool>(m_alive), this]() mutable {
+        std::optional<BrowseOverview> result = browse_overview(source, cancel.get());
+        if (result && !cancel->load()) {
+            post([alive, this, key = std::move(source.key), overview = std::move(*result)]() mutable {
                 // On the window's thread: shown if nothing changed meanwhile
                 if (alive.expired() || key != m_overviewKey || !m_session.adopt_overview(std::move(overview), key)) {
                     return;

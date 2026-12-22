@@ -538,13 +538,13 @@ void BrowseCommands::remember(std::string command, std::string label, std::funct
     m_application.history().push(viz::UndoableChange{.command = std::move(command),
                                                      .label = std::move(label),
                                                      .undo =
-                                                         [this, undo = std::move(undo)]() {
-                                                             undo();
+                                                         [this, revert = std::move(undo)]() {
+                                                             revert();
                                                              m_application.session().set_dirty();
                                                          },
                                                      .redo =
-                                                         [this, redo = std::move(redo)]() {
-                                                             redo();
+                                                         [this, reapply = std::move(redo)]() {
+                                                             reapply();
                                                              m_application.session().set_dirty();
                                                          }});
     m_application.session().set_dirty();
@@ -1010,8 +1010,8 @@ void BrowseCommands::add_bad_channel_commands()
     const auto change = [this](std::string label, StringList before) {
         StringList after = m_session.bads();
         return viz::UndoableChange{.label = std::move(label),
-                                   .undo = [this, before = std::move(before)]() { std::ignore = m_session.set_bads(before); },
-                                   .redo = [this, after = std::move(after)]() { std::ignore = m_session.set_bads(after); }};
+                                   .undo = [this, bads = std::move(before)]() { std::ignore = m_session.set_bads(bads); },
+                                   .redo = [this, bads = std::move(after)]() { std::ignore = m_session.set_bads(bads); }};
     };
 
     add_undoable(CommandEntry{.id = "browse.bads.set",
@@ -1158,8 +1158,8 @@ void BrowseCommands::add_filter_commands()
     const auto change = [this](std::string label, RawFilter before) {
         RawFilter after = m_session.filter();
         return viz::UndoableChange{.label = std::move(label),
-                                   .undo = [this, before = std::move(before)]() { std::ignore = m_session.set_filter(before); },
-                                   .redo = [this, after = std::move(after)]() { std::ignore = m_session.set_filter(after); }};
+                                   .undo = [this, filter = std::move(before)]() { std::ignore = m_session.set_filter(filter); },
+                                   .redo = [this, filter = std::move(after)]() { std::ignore = m_session.set_filter(filter); }};
     };
 
     add_undoable(CommandEntry{.id = "browse.filter",
@@ -1277,8 +1277,8 @@ void BrowseCommands::add_event_commands()
     const auto change = [this](std::string label, Eigen::MatrixXi before) {
         Eigen::MatrixXi after = m_session.events();
         return viz::UndoableChange{.label = std::move(label),
-                                   .undo = [this, before = std::move(before)]() { m_session.set_events(before); },
-                                   .redo = [this, after = std::move(after)]() { m_session.set_events(after); }};
+                                   .undo = [this, events = std::move(before)]() { m_session.set_events(events); },
+                                   .redo = [this, events = std::move(after)]() { m_session.set_events(events); }};
     };
 
     add_undoable(CommandEntry{.id = "browse.events.find",
@@ -1520,8 +1520,8 @@ void BrowseCommands::add_annotation_commands()
     const auto change = [this](std::string label, Annotations before) {
         Annotations after = m_session.annotations();
         return viz::UndoableChange{.label = std::move(label),
-                                   .undo = [this, before = std::move(before)]() { m_session.set_annotations(before); },
-                                   .redo = [this, after = std::move(after)]() { m_session.set_annotations(after); }};
+                                   .undo = [this, annotations = std::move(before)]() { m_session.set_annotations(annotations); },
+                                   .redo = [this, annotations = std::move(after)]() { m_session.set_annotations(annotations); }};
     };
 
     add_undoable(CommandEntry{.id = "browse.annotations.add",
@@ -1648,8 +1648,8 @@ void BrowseCommands::add_projector_commands()
     const auto change = [this](std::string label, std::vector<Projection> before) {
         std::vector<Projection> after = m_session.projectors();
         return viz::UndoableChange{.label = std::move(label),
-                                   .undo = [this, before = std::move(before)]() { m_session.set_projectors(before); },
-                                   .redo = [this, after = std::move(after)]() { m_session.set_projectors(after); }};
+                                   .undo = [this, projectors = std::move(before)]() { m_session.set_projectors(projectors); },
+                                   .redo = [this, projectors = std::move(after)]() { m_session.set_projectors(projectors); }};
     };
 
     add(CommandEntry{.id = "browse.proj.list",
@@ -2083,7 +2083,8 @@ void BrowseCommands::add_average_commands()
                          }
                          std::vector<BrowseAverage> before = m_session.averages();
                          m_session.set_averages(averages);
-                         remember("browse.average.load", std::format("Open {} averages", averages.size()), [this, before = std::move(before)]() { m_session.set_averages(before); }, [this, after = std::move(averages)]() { m_session.set_averages(after); });
+                         const auto label = std::format("Open {} averages", averages.size());
+                         remember("browse.average.load", label, [this, previous = std::move(before)]() { m_session.set_averages(previous); }, [this, after = std::move(averages)]() { m_session.set_averages(after); });
                          return m_application.run("browse.average.list");
                      }});
 
@@ -2144,7 +2145,7 @@ void BrowseCommands::add_covariance_commands()
                              !computed) {
                              return std::unexpected(failed(computed.error(), "Give a span with data and a positive tstep; loosen the rejection limits."));
                          }
-                         remember("browse.covariance.raw", "Covariance of the raw data", [this, before = std::move(before)]() { m_session.set_covariance(before); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
+                         remember("browse.covariance.raw", "Covariance of the raw data", [this, previous = std::move(before)]() { m_session.set_covariance(previous); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
                          return m_application.run("browse.covariance.info");
                      }});
 
@@ -2179,7 +2180,7 @@ void BrowseCommands::add_covariance_commands()
                          if (Expected<void> computed = m_session.compute_epochs_covariance(ids, optional_number(params, "tmin"), optional_number(params, "tmax")); !computed) {
                              return std::unexpected(failed(computed.error(), "Use event ids of browse.events.list; loosen the rejection limits (browse.average.parameters)."));
                          }
-                         remember("browse.covariance.epochs", "Covariance of the epochs", [this, before = std::move(before)]() { m_session.set_covariance(before); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
+                         remember("browse.covariance.epochs", "Covariance of the epochs", [this, previous = std::move(before)]() { m_session.set_covariance(previous); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
                          return m_application.run("browse.covariance.info");
                      }});
 
