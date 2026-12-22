@@ -17,8 +17,22 @@ mne_add_test(${PROJECT_NAME}_gpu COMMAND $<TARGET_FILE:${PROJECT_NAME}> --gpu
     LABELS unit
     TIMEOUT 120
     REQUIRES_TARGETS mne_viz_sdl)
+mne_add_test(${PROJECT_NAME}_browser
+    LABELS unit
+    TIMEOUT 60
+    REQUIRES_TARGETS mne_viz_sdl)
 if(MNE_TEST_SKIPPED)
     return()
+endif()
+
+# Run the C++ side of the Emscripten bridge against in-process page callbacks, never a real picker or clipboard.
+add_executable(${PROJECT_NAME}_browser test_viz_sdl_browser.cpp)
+set(bridge ../../libs/mne/viz/backends/sdl/services/sdl_browser_services.cpp)
+mne_test_private_sources(${PROJECT_NAME}_browser ${bridge})
+target_link_libraries(${PROJECT_NAME}_browser PRIVATE mne_viz mne_base)
+if(WITH_CODE_COV OR (WITH_SDL_CODE_COV AND NOT APPLE))
+    set_source_files_properties(${bridge} PROPERTIES COMPILE_OPTIONS "--coverage;-O1;-g" SKIP_PRECOMPILE_HEADERS ON)
+    target_link_options(${PROJECT_NAME}_browser PRIVATE --coverage)
 endif()
 
 # Qt-free: the SDL3 host on SDL's dummy video driver, and SDLOffscreenRenderer against the software renderer where a

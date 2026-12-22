@@ -1674,11 +1674,16 @@ void TestAcqDevices::testTmsiInvalidParameters()
 void TestAcqDevices::testTmsiHardwareUnavailable()
 {
 #if defined(_WIN32)
-    MNE_SKIP("Windows looks for the TMSi SDK");
-#else
+    if (!std::getenv("MNE_TEST_NO_AMPLIFIER_SDK")) { // NOLINT(concurrency-mt-unsafe): read-only
+        MNE_SKIP("Windows looks for the TMSi SDK");
+    }
+#endif
     auto device = AcquisitionDevice::open("tmsi://");
     MNE_VERIFY(!device);
     MNE_COMPARE(device.error().code(), StreamErrorCode::BackendUnavailable);
+#if defined(_WIN32)
+    MNE_VERIFY(device.error().text().find("TMSi SDK is not installed") != std::string::npos);
+#else
     MNE_VERIFY(device.error().text().find("simulate=1") != std::string::npos);
 #endif
 }
@@ -1828,11 +1833,16 @@ void TestAcqDevices::testGusbampInvalidParameters()
 void TestAcqDevices::testGusbampHardwareUnavailable()
 {
 #if defined(_WIN32)
-    MNE_SKIP("Windows looks for the g.USBamp API");
-#else
+    if (!std::getenv("MNE_TEST_NO_AMPLIFIER_SDK")) { // NOLINT(concurrency-mt-unsafe): read-only
+        MNE_SKIP("Windows looks for the g.USBamp API");
+    }
+#endif
     auto device = AcquisitionDevice::open("gusbamp://");
     MNE_VERIFY(!device);
     MNE_COMPARE(device.error().code(), StreamErrorCode::BackendUnavailable);
+#if defined(_WIN32)
+    MNE_VERIFY(device.error().text().find("g.USBamp API is not installed") != std::string::npos);
+#else
     MNE_VERIFY(device.error().text().find("simulate=1") != std::string::npos);
 #endif
 }

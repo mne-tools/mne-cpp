@@ -16,8 +16,15 @@
 
 #include "sdl_browser_services.h"
 
+#ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
 #include <emscripten/eventloop.h>
+#else
+// The native bridge test supplies the page callbacks, a virtual clock and an isolated filesystem.
+#define EMSCRIPTEN_KEEPALIVE
+extern "C" double emscripten_get_now();
+extern "C" [[noreturn]] void emscripten_unwind_to_js_event_loop();
+#endif
 
 //=============================================================================================================
 // STL INCLUDES
@@ -72,10 +79,15 @@ struct Written
     double unchanged_since_ms = 0.0;
 };
 
+#ifdef __EMSCRIPTEN__
 constexpr std::string_view kFilesFolder = "/home/web_user/files";         // what the file picker copies in
 constexpr std::string_view kDownloadsFolder = "/home/web_user/Downloads"; // where saved files go
-constexpr double kLookEveryMs = 500.0;                                    // how often the folders are looked at
-constexpr double kUnchangedMs = 1000.0;                                   // a file that kept its size and time this long is written
+#else
+constexpr std::string_view kFilesFolder = "files";
+constexpr std::string_view kDownloadsFolder = "Downloads";
+#endif
+constexpr double kLookEveryMs = 500.0;  // how often the folders are looked at
+constexpr double kUnchangedMs = 1000.0; // a file that kept its size and time this long is written
 
 std::mutex g_mutex;                       // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): the page calls back into C
 std::map<int, PendingChoice> g_pending;   // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)

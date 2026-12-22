@@ -196,6 +196,10 @@ target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_DL_LIBS}) # runtime-loaded
 if(WIN32)
     target_link_libraries(${PROJECT_NAME} PRIVATE avrt) # MMCSS for realtime threads
 endif()
+if(MSVC AND WITH_WIN_DRIVER_COV)
+    set_property(SOURCE devices/tmsi/tmsi_driver_win32.cpp devices/gusbamp/gusbamp_driver_win32.cpp APPEND PROPERTY COMPILE_OPTIONS /Z7)
+    target_link_options(${PROJECT_NAME} PRIVATE /PROFILE /DEBUG:FULL)
+endif()
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 

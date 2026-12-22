@@ -28,7 +28,7 @@ on:
         required: false
     inputs:
       coverage:
-        description: "Linux: supplement the Qt coverage upload with the SDL-only sources"
+        description: "Supplement Qt coverage with SDL, the browser service bridge, Metal, AppKit and Windows bindings"
         required: false
         default: false
         type: boolean
@@ -177,7 +177,7 @@ jobs:
       run: |
         env -u CMAKE_PREFIX_PATH cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON \
               -DMNE_WARNINGS_AS_ERRORS=ON -DMNE_BUILD_QT=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON \
-              -DWITH_SDL_CODE_COV="$SDL_COVERAGE" \
+              -DWITH_SDL_CODE_COV=${{ inputs.coverage && 'ON' || 'OFF' }} \
               -DBUILD_VIZ_SDL=ON -DSDL3_DIR="$SDL3_DIR" 2>&1 | tee configure.log
         python3 scripts/ci/sdl_build.py configure-check configure.log --without-qt
         cmake --build build -j "$(getconf _NPROCESSORS_ONLN)"
@@ -195,6 +195,7 @@ jobs:
         # As UI build (Qt backend): Ninja, no precompiled headers and no debug information, so ccache caches it
         cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON `
               -DMNE_BUILD_QT=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DBUILD_VIZ_SDL=ON "-DSDL3_DIR=$env:SDL3_DIR" `
+              -DWITH_WIN_DRIVER_COV=${{ inputs.coverage && 'ON' || 'OFF' }} `
               -DMNE_PRECOMPILED_HEADERS=OFF -DCMAKE_POLICY_DEFAULT_CMP0141=NEW 2>&1 | Tee-Object -FilePath configure.log
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         python scripts/ci/sdl_build.py configure-check configure.log --without-qt
@@ -232,6 +233,7 @@ jobs:
       shell: bash
       env:
         SDL_VIDEODRIVER: ${{ runner.os == 'Linux' && 'offscreen' || '' }}
+        LLVM_PROFILE_FILE: ${{ runner.temp }}/sdl-%m.profraw
       run: |
         [ -n "$SDL_VIDEODRIVER" ] || unset SDL_VIDEODRIVER
         if [ "$SDL_COVERAGE" = ON ]; then
@@ -309,6 +311,59 @@ jobs:
           echo "::error::test_viz_sdl_gpu did not draw on ${driver}"
           exit 1
         }
+
+    - name: Collect Metal and AppKit coverage
+      if: runner.os == 'macOS' && inputs.coverage
+      shell: bash
+      run: |
+        sdl=src/libs/mne/viz/backends/sdl
+        xcrun llvm-profdata merge -sparse "$RUNNER_TEMP"/sdl-*.profraw -o "$RUNNER_TEMP/sdl.profdata"
+        xcrun llvm-cov export -format=lcov -instr-profile="$RUNNER_TEMP/sdl.profdata" \
+          out/Release/lib/libmne_viz_sdl.dylib \
+          "$PWD/$sdl/renderer/sdl_gpu_renderer.cpp" "$PWD/$sdl/renderer/sdl_offscreen_renderer.cpp" \
+          "$PWD/$sdl/services/sdl_mac_menus_appkit.mm" "$PWD/$sdl/services/sdl_mac_menus.cpp" \
+          "$PWD/$sdl/services/sdl_tray.cpp" > "$RUNNER_TEMP/metal.info"
+        python scripts/quality/platform_coverage.py macos "$RUNNER_TEMP/metal.info" coverage_macos.info
+
+    - name: Collect Windows acquisition binding coverage without vendor SDKs
+      if: runner.os == 'Windows' && inputs.coverage
+      shell: pwsh
+      run: |
+        foreach ($sdk in 'TMSiSDK.dll', 'TMSiSDK32bit.dll', 'gUSBamp.dll') {
+          if (Test-Path (Join-Path ([Environment]::SystemDirectory) $sdk)) { throw "Expected an SDK-free runner: $sdk present" }
+        }
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        $tool = Join-Path $vs 'Common7\IDE\Extensions\Microsoft\CodeCoverage.Console\Microsoft.CodeCoverage.Console.exe'
+        $bin = Resolve-Path out/Release/bin
+        $env:MNE_TEST_NO_AMPLIFIER_SDK = '1'
+        $env:MNE_CPP_OPEN_URLS = '0'
+        $env:MNE_CPP_SETTINGS_DIR = Join-Path $env:RUNNER_TEMP 'driver-coverage-settings'
+        $xml = Join-Path $env:RUNNER_TEMP 'bindings.xml'
+        & $tool instrument "$bin\mne_acq.dll"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        & $tool collect --output-format cobertura --output $xml "$bin\test_acq_devices.exe" testTmsiHardwareUnavailable testGusbampHardwareUnavailable
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        python scripts/quality/platform_coverage.py windows $xml coverage_windows.info
+
+    - name: Archive platform coverage
+      if: runner.os != 'Linux' && inputs.coverage
+      uses: actions/upload-artifact@v7
+      with:
+        name: platform-coverage-${{ matrix.platform }}
+        path: coverage_${{ matrix.platform }}.info
+        if-no-files-found: error
+        retention-days: 30
+
+    - name: Upload platform coverage to Codecov
+      if: runner.os != 'Linux' && inputs.coverage
+      uses: codecov/codecov-action@v7
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
+        use_oidc: ${{ env.HAS_CODECOV_TOKEN != 'true' }}
+        files: coverage_${{ matrix.platform }}.info
+        disable_search: true
+        disable_file_fixes: true
+        fail_ci_if_error: true
 
     # Every not-run test and every skip must carry a reason (gate G1).
     - name: Summarize test run

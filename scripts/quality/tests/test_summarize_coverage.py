@@ -31,6 +31,8 @@ assert _spec is not None and _spec.loader is not None
 coverage = importlib.util.module_from_spec(_spec)
 sys.modules["summarize_coverage"] = coverage
 _spec.loader.exec_module(coverage)
+sys.path.insert(0, str(_QUALITY_DIR))
+import platform_coverage  # noqa: E402
 
 
 def _record(path: str, lines: dict[int, int], branches: tuple[str, ...] = ()) -> str:
@@ -78,7 +80,7 @@ class TestLcovParsing(CoverageTestCase):
                          [item.path for item in files])
         self.assertEqual("src/apps/mne_scan", files[0].component)
 
-    def test_sdl_upload_includes_unexecuted_native_units_but_not_shared_or_browser_code(self) -> None:
+    def test_sdl_upload_includes_the_browser_bridge_and_zero_hits_but_not_shared_code(self) -> None:
         host = "src/libs/mne/viz/backends/sdl/host/sdl_host.cpp"
         tray = "src/libs/mne/viz/backends/sdl/services/sdl_tray.cpp"
         view = "src/tools/acquisition/mne_acq/acq_view_sdl.cpp"
@@ -91,10 +93,10 @@ class TestLcovParsing(CoverageTestCase):
         with patch.object(coverage, "tracked_sources", return_value=[host, tray, view, browser, shared]):
             self.assertEqual(coverage.main(args), 0)
             files = {item.path: item.lines_hit for item in coverage.parse_lcov(out)}
-            self.assertEqual(files, {host: 1, tray: 0, view: 1})
+            self.assertEqual(files, {host: 1, tray: 0, view: 1, browser: 1})
             (self.root / tray).parent.mkdir(parents=True)
             (self.root / tray).write_text("void draw() {}", encoding="utf-8")
-            lcov.write_text(_record(host, {2: 1}) + _record(view, {3: 0}), encoding="utf-8")
+            lcov.write_text(_record(host, {2: 1}) + _record(view, {3: 0}) + _record(browser, {5: 1}), encoding="utf-8")
             with redirect_stderr(io.StringIO()) as errors:
                 self.assertEqual(coverage.main(args), 1)
             self.assertIn(f"missing from the report: {tray}", errors.getvalue())
@@ -188,6 +190,36 @@ class TestCompleteness(unittest.TestCase):
     def test_untracked_report_entries_are_flagged(self) -> None:
         result = self.check({"src/libs/mne/a/reported.cpp", "src/libs/mne/a/generated.cpp"})
         self.assertEqual(["src/libs/mne/a/generated.cpp"], result["untracked"])
+
+
+class TestPlatformCoverage(CoverageTestCase):
+    def test_windows_cobertura_keeps_zero_lines_and_folds_overlapping_class_ranges(self) -> None:
+        def binding(path: str, hits: int) -> str:
+            filename = "D:\\a\\mne-cpp\\" + path.replace("/", "\\")
+            return (f'<class filename="{filename}"><lines><line number="3" hits="{hits}"/>'
+                    '<line number="6" hits="0"/></lines></class>')
+
+        amp, tmsi = sorted(platform_coverage.WINDOWS)
+        report = self.write("native.xml", "<coverage>" + binding(amp, 2) + binding(amp, 0) + binding(tmsi, 1)
+                            + binding("src/libs/mne/other.cpp", 2) + "</coverage>")
+        out = self.root / "windows.info"
+        platform_coverage.export("windows", report, out)
+        records = {item.path: item.lines for item in coverage.parse_lcov(out)}
+        self.assertEqual(records, {amp: {3: 2, 6: 0}, tmsi: {3: 1, 6: 0}})
+        report.write_text("<coverage>" + binding(amp, 1) + binding(tmsi, 0) + "</coverage>", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "no executed lines"):
+            platform_coverage.export("windows", report, out)
+
+    def test_macos_requires_appkit_and_excludes_unrelated_sources(self) -> None:
+        appkit = "src/libs/mne/viz/backends/sdl/services/sdl_mac_menus_appkit.mm"
+        native = "".join(_record(path, {3: 1}) for path in sorted(platform_coverage.MACOS - {appkit}))
+        report = self.write("metal.info", native + _record("src/libs/mne/viz/other.cpp", {4: 1}))
+        out = self.root / "macos.info"
+        with self.assertRaisesRegex(ValueError, "sdl_mac_menus_appkit"):
+            platform_coverage.export("macos", report, out)
+        report.write_text(report.read_text(encoding="utf-8") + _record(appkit, {3: 0}), encoding="utf-8")
+        platform_coverage.export("macos", report, out)
+        self.assertEqual({item.path for item in coverage.parse_lcov(out)}, platform_coverage.MACOS)
 
 
 class TestCodecovModel(CoverageTestCase):

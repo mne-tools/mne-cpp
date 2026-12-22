@@ -186,8 +186,7 @@ def native_sdl_source(path: str) -> bool:
     """The Linux SDL sources that cannot be compiled by the Qt-only coverage job."""
     if path == SDL_VIEW:
         return True
-    return (path.startswith(SDL_BACKEND) and path.endswith((*TRANSLATION_UNIT_SUFFIXES, ".h", ".hpp"))
-            and not path.startswith(SDL_BACKEND + "services/sdl_browser_services."))
+    return path.startswith(SDL_BACKEND) and path.endswith((*TRANSLATION_UNIT_SUFFIXES, ".h", ".hpp"))
 
 
 def has_executable_code(source: str) -> bool:
