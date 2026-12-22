@@ -206,7 +206,7 @@ public:
     // Results, set by fit(); devHeadTrans and errorDistances also seed the next fit
 
     std::vector<int> hpiFreqs;           /**< The coil frequencies in the order of the digitized coils (set when fit() orders them). */
-    mne::DigPointSet fittedCoils;        /**< The fitted coil positions in device coordinates. */
+    mne::DigPointSet fittedCoils;        /**< HPI points in device coordinates, numbered from one in fit order. */
     mne::Transform devHeadTrans;         /**< The device to head transformation. */
     std::vector<double> errorDistances;  /**< Distance between each fitted coil, transformed to head space, and its digitized position. */
     Eigen::VectorXd GoF;                 /**< Goodness of fit per coil. */

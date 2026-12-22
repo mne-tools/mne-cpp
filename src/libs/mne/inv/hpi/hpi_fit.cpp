@@ -36,6 +36,7 @@
 #include "hpi_signal_model.h"
 #include "hpi_model_parameters.h"
 #include <mne/base/log.h>
+#include <mne/core/constants.h>
 #include <mne/core/covariance.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/fwd/compute/sensor_coil_set.h>
@@ -372,7 +373,7 @@ mne::Transform HPIFit::computeDeviceHeadTransformation(const Eigen::MatrixXd& ma
                                                        const Eigen::MatrixXd& matCoilsHead)
 {
     const MatrixXd matTrans = computeTransformation(matCoilsHead, matCoilsDev);
-    return mne::Transform(1, 4, matTrans.cast<float>(), true);
+    return mne::Transform(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, matTrans.cast<float>(), true);
 }
 
 //=============================================================================================================
@@ -469,8 +470,9 @@ mne::DigPointSet HPIFit::getFittedPointSet(const Eigen::MatrixXd& matCoilsDev)
 
     for (int i = 0; i < iNumCoils; ++i) {
         DigPoint digPoint;
-        digPoint.kind = FIFFV_POINT_EEG; //Store as EEG so they have a different color
-        digPoint.ident = i;
+        digPoint.kind = FIFFV_POINT_HPI;
+        digPoint.coord_frame = FIFFV_COORD_DEVICE;
+        digPoint.ident = i + 1;
         digPoint.r[0] = matCoilsDev(i, 0);
         digPoint.r[1] = matCoilsDev(i, 1);
         digPoint.r[2] = matCoilsDev(i, 2);

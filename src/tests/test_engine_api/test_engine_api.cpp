@@ -638,6 +638,20 @@ void TestEngineApi::headPositionNodeFitsAsynchronously()
     MNE_COMPARE(fits.size(), expected.size());
     for (std::size_t i = 0; i < fits.size(); ++i) {
         MNE_VERIFY(fits[i].fit.devHeadTrans.trans == expected[i].devHeadTrans.trans);
+        const auto& fit = fits[i].fit;
+        const auto headCoils = info->dig.pick_types({FIFFV_POINT_HPI});
+        MNE_COMPARE(fit.fittedCoils.size(), headCoils.size());
+        for (std::size_t coil = 0; coil < headCoils.size(); ++coil) {
+            const auto& device = fit.fittedCoils[coil];
+            const auto& head = headCoils[coil];
+            MNE_COMPARE(device.kind, FIFFV_POINT_HPI);
+            MNE_COMPARE(device.coord_frame, FIFFV_COORD_DEVICE);
+            MNE_COMPARE(head.coord_frame, FIFFV_COORD_HEAD);
+            MNE_COMPARE(device.ident, head.ident);
+            const Eigen::Vector4f placed = fit.devHeadTrans.trans * Eigen::Vector4f(device.r[0], device.r[1], device.r[2], 1.0F);
+            const double distance = (placed.head<3>() - Eigen::Vector3f(head.r[0], head.r[1], head.r[2])).norm();
+            MNE_VERIFY(std::abs(distance - fit.errorDistances.at(coil)) < 1e-6);
+        }
         MNE_COMPARE(fits[i].accepted, reference.accepted(expected[i]));
         MNE_COMPARE(fits[i].end_sample, static_cast<std::uint64_t>(400 + 200 * i));
     }
