@@ -61,6 +61,8 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <limits>
+#include <memory>
 #include <span>
 #include <string>
 #include <vector>
@@ -279,6 +281,26 @@ Expected<void> write_streams(const std::filesystem::path& path, const Raw& sourc
     return writer.finish();
 }
 
+/** Use identical float64 input for byte comparisons: libm sine and fused multiply-add can differ in the last bits. */
+bool use_reference_samples(Raw& synthetic, const std::filesystem::path& file)
+{
+    const auto reference = read_raw_fif(file);
+    MatrixXd expected, generated, times;
+    if (!reference || reference->first_samp != synthetic.first_samp || reference->last_samp != synthetic.last_samp ||
+        reference->info.ch_names != synthetic.info.ch_names || !reference->read_raw_segment(expected, times) ||
+        !synthetic.read_raw_segment(generated, times) || expected.rows() != generated.rows() || expected.cols() != generated.cols()) {
+        return false;
+    }
+    for (Index row = 0; row < expected.rows(); ++row) {
+        const double tolerance = 8.0 * std::numeric_limits<double>::epsilon() * expected.row(row).cwiseAbs().maxCoeff();
+        if (!((generated.row(row) - expected.row(row)).cwiseAbs().array() <= tolerance).all()) {
+            return false;
+        }
+    }
+    synthetic.source = std::make_unique<test::MatrixRawSource>(std::move(expected));
+    return true;
+}
+
 /** The files of a written recording: a BrainVision header with its marker and data files. */
 std::vector<std::filesystem::path> parts(const std::filesystem::path& file)
 {
@@ -313,7 +335,12 @@ void TestIoRawWriterPython::writesTheCommittedFiles()
 {
     const char* fixtures = std::getenv("MNE_CPP_RAW_WRITER_FIXTURE_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
     const std::filesystem::path out = fixtures != nullptr ? std::filesystem::path(fixtures) : m_dir.path();
-    const Raw source = test::make_recording();
+    Raw source = test::make_recording();
+    Raw nirs = test::make_nirs_recording();
+    if (!fixtures) {
+        MNE_VERIFY(use_reference_samples(source, kData / "mnecpp_truth_raw.fif"));
+        MNE_VERIFY(use_reference_samples(nirs, kData / "mnecpp_nirs_truth_raw.fif"));
+    }
     RawWriterOptions truth;
     truth.sampleType = RawSampleType::Float64;
     MNE_VERIFY(write_raw(out / "mnecpp_truth_raw.fif", source, truth).has_value());
@@ -328,7 +355,6 @@ void TestIoRawWriterPython::writesTheCommittedFiles()
         }
     }
     // SNIRF: an fNIRS recording (its float64 truth next to it), byte for byte as committed.
-    const Raw nirs = test::make_nirs_recording();
     MNE_VERIFY(write_raw(out / "mnecpp_nirs_truth_raw.fif", nirs, truth).has_value());
     MNE_VERIFY(write_raw(out / "mnecpp.snirf", nirs).has_value());
     MNE_VERIFY2(read_file_bytes(out / "mnecpp.snirf").value() == read_file_bytes(kData / "mnecpp.snirf").value(), "mnecpp.snirf: the bytes changed; regenerate the fixtures and the oracle");
