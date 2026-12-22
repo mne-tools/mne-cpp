@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 391,
+      "registered": 395,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -29,7 +29,26 @@
         "ubuntu-24.04": 18,
         "windows-2025-vs2026": 18
       },
-      "ci_not_executed": {},
+      "ci_not_executed": {
+        "macos-26": [
+          "test_acq_recording_session",
+          "test_acq_stream_recorder",
+          "test_io_raw_writer",
+          "test_io_raw_writer_python"
+        ],
+        "ubuntu-24.04": [
+          "test_acq_recording_session",
+          "test_acq_stream_recorder",
+          "test_io_raw_writer",
+          "test_io_raw_writer_python"
+        ],
+        "windows-2025-vs2026": [
+          "test_acq_recording_session",
+          "test_acq_stream_recorder",
+          "test_io_raw_writer",
+          "test_io_raw_writer_python"
+        ]
+      },
       "ci_failures": 0,
       "ci_platform_exclusions": {},
       "retry_paths": 0
@@ -51,12 +70,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 931,
+      "public_api_units": 950,
       "exported_not_registered": 0,
-      "example_eligible": 659,
+      "example_eligible": 678,
       "eligible_backed_percent": 100.0,
-      "snippets": 718,
-      "registered_test_percent": 90.55
+      "snippets": 737,
+      "registered_test_percent": 90.74
     },
     "G4_screenshots": {
       "referenced_images": 134,

@@ -1,0 +1,303 @@
+---
+id: stream-recorder
+title: "mne::StreamRecorder"
+sidebar_label: StreamRecorder
+sidebar_position: 81
+---
+
+# StreamRecorder
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/fiff/stream_recorder.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/stream_recorder.h)
+
+`#include <mne/acq/fiff/stream_recorder.h>`
+
+```cpp
+class mne::StreamRecorder
+```
+
+Records one stream into a [`RawWriter`](/docs/api/io/raw-writer) on its own threads (reader and writer, double-buffered).
+
+Move-only; the destructor equals `stop()`.
+
+```cpp title="src/examples/ex_acq_record/main.cpp"
+auto source = AcquisitionDevice::open("synthetic://?eeg=4&duration=2&realtime=0");
+if (!source) {
+    return 1;
+}
+StreamRecorderOptions streamOptions;
+streamOptions.device = source->description();
+auto live = StreamRecorder::start(source->stream(), directory / "live.edf", streamOptions);
+if (!live || !source->start().ok()) {
+    return 1;
+}
+while (live->isRecording()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+source->close();
+if (!live->stop().ok() || live->stats().lost != 0) {
+    return 1;
+}
+```
+
+---
+
+## Public Methods
+
+### StreamRecorder()
+
+---
+
+### ~StreamRecorder()
+
+---
+
+### StreamRecorder(other)
+
+---
+
+### operator=(other)
+
+---
+
+### StreamRecorder()
+
+---
+
+### operator=()
+
+---
+
+### isRecording()
+
+**Returns:**
+
+- *bool* — true from `start()` until `stop()`, or until the stream ended and everything is on disk.
+
+---
+
+### inputEnded()
+
+**Returns:**
+
+- *bool* — Whether the reader has drained the stream, even when the file awaits `stop()`.
+
+---
+
+### stop()
+
+Records every sample committed until now, writes the annotations and closes the files (and writes the BIDS sidecars).
+
+Idempotent.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — The first error of the recording (DeviceIo), or success.
+
+---
+
+### setPaused(paused)
+
+Switches between recording input and writing zeros marked BAD_ACQ_SKIP at the committed stream position.
+
+Stream events remain on their original sample axis. Pauses do not count as overruns.
+
+**Parameters:**
+
+- **paused** : *bool*
+  True to pause, false to resume.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; std::uint64_t &gt;* — First sample affected, or InvalidState if not recording or already in that state.
+
+---
+
+### annotate(sample, duration, description)
+
+Adds a text annotation, e.g.
+
+a marker or a change an operator or agent made, written into the file with the next block, or when the recording stops (and into events.tsv of a BIDS recording). Thread-safe.
+
+**Parameters:**
+
+- **sample** : *std::uint64_t*
+  Stream sample index of the onset; one before the first recorded sample counts as the first.
+
+- **duration** : *std::uint64_t*
+  Duration in samples; 0 for an instant.
+
+- **description** : *std::string*
+  The annotation's text.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success, or InvalidState (not recording, or the annotations are written already).
+
+---
+
+### addEvent(event)
+
+Adds an event that the stream does not carry itself, e.g.
+
+one of another modality of a BIDS session mapped onto this stream's samples; recorded as an annotation (not into the stim channel). Thread-safe.
+
+**Parameters:**
+
+- **event** : *const [StreamEvent](/docs/api/acq/stream-event) &*
+  Stream sample index, duration in samples, and code (labelled by `StreamInfo::eventLabels`).
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success, or InvalidState (not recording, or the annotations are written already).
+
+---
+
+### stats()
+
+**Returns:**
+
+- *[StreamRecorderStats](/docs/api/acq/stream-recorder-stats)* — Progress counters.
+
+---
+
+### files()
+
+**Returns:**
+
+- *std::vector&lt; std::filesystem::path &gt;* — The files written so far, in split order.
+
+---
+
+### info()
+
+**Returns:**
+
+- *[Info](/docs/api/core/info)* — The measurement info the file was begun with (channels, calibrations, meas_date); empty before `start()`.
+
+---
+
+### events()
+
+**Returns:**
+
+- *std::vector&lt; [RecorderEvent](/docs/api/acq/recorder-event) &gt;* — The events and text annotations recorded so far; complete once `stop()` has returned.
+
+---
+
+### origin()
+
+**Returns:**
+
+- *std::uint64_t* — Stream samples removed when rebasing a start beyond int32, otherwise zero. A replay's original offset is added separately.
+
+---
+
+### capabilities()
+
+**Returns:**
+
+- *[RawWriterCapabilities](/docs/api/io/raw-writer-capabilities)* — What the file keeps; see `RawWriter::capabilities()`.
+
+---
+
+## Static Methods
+
+### start(stream, path, options)
+
+Starts recording `stream` to `path` from its next sample, in the format of its extension (`make_raw_writer()`); the header is on disk on return.
+
+**Parameters:**
+
+- **stream** : *const [SampleStream](/docs/api/acq/sample-stream) &*
+  An input or output stream of real, continuous samples in host memory.
+
+- **path** : *const std::filesystem::path &*
+  The file to create (.fif, .vhdr, .edf, .bdf, .xdf, .snirf).
+
+- **options** : *const [StreamRecorderOptions](/docs/api/acq/stream-recorder-options) &*
+  Buffering, splitting, I/O mode, device description, thread policy.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; StreamRecorder &gt;* — The recorder, or UnsupportedFormat (complex or segmented stream, an extension without a writer, channels the format cannot store), DeviceMemory (the ring is in GPU memory), InvalidParameter (options that do not fit the format), InvalidState (a stream without a description), TooManyReaders, or DeviceIo.
+
+---
+
+### start(stream, writer, path, options)
+
+Starts recording `stream` into `writer`.
+
+**Parameters:**
+
+- **stream** : *const [SampleStream](/docs/api/acq/sample-stream) &*
+  As `start(const SampleStream&, const std::filesystem::path&, const StreamRecorderOptions&)`.
+
+- **writer** : *std::unique_ptr&lt; [RawWriter](/docs/api/io/raw-writer) &gt;*
+  A writer that has not begun.
+
+- **path** : *const std::filesystem::path &*
+  The file the writer creates.
+
+- **options** : *const [StreamRecorderOptions](/docs/api/acq/stream-recorder-options) &*
+  As `start(const SampleStream&, const std::filesystem::path&, const StreamRecorderOptions&)`.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; StreamRecorder &gt;* — As `start(const SampleStream&, const std::filesystem::path&, const StreamRecorderOptions&)`.
+
+---
+
+### start(stream, bids, options)
+
+Starts recording `stream` into a BIDS dataset; `stop()` writes the sidecars (channels.tsv, events.tsv, the datatype's JSON, scans.tsv, participants.tsv, dataset_description.json) as mne-bids does.
+
+The extension of `bids` chooses the format and with it the datatype: .fif is stored under meg (whatever the channel types, as BIDS stores FIFF), .vhdr, .edf and .bdf under eeg, .snirf under nirs; none means .fif. The recorder numbers split parts itself.
+
+**Parameters:**
+
+- **stream** : *const [SampleStream](/docs/api/acq/sample-stream) &*
+  As `start(const SampleStream&, const std::filesystem::path&, const StreamRecorderOptions&)`.
+
+- **bids** : *const [BIDSPath](/docs/api/io/bids-path) &*
+  Dataset root (created if missing) and entities; subject and task are required.
+
+- **options** : *const [StreamRecorderOptions](/docs/api/acq/stream-recorder-options) &*
+  As `start(const SampleStream&, const std::filesystem::path&, const StreamRecorderOptions&)`; `StreamRecorderOptions::datasetName` names a new dataset.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; StreamRecorder &gt;* — As `start(const SampleStream&, const std::filesystem::path&, const StreamRecorderOptions&)`, or InvalidParameter for a missing root, subject or task, a label that is not alphanumeric, a split entity, or a format BIDS does not store.
+
+---
+
+## Example
+
+- Start here: [ex_acq_record](../../examples/acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+- Full source: [`src/examples/ex_acq_record/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_record/main.cpp)
+- Build target: `ex_acq_record` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
+
+Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+
+````cpp title="src/examples/ex_acq_record/main.cpp, line 184"
+StreamRecorderOptions streamOptions;
+streamOptions.device = source->description();
+auto live = StreamRecorder::start(source->stream(), directory / "live.edf", streamOptions);
+if (!live || !source->start().ok()) {
+    return 1;
+}
+while (live->isRecording()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+source->close();
+if (!live->stop().ok() || live->stats().lost != 0) {
+    return 1;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

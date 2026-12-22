@@ -1,0 +1,268 @@
+---
+id: xdf-reader
+title: "mne::XDFReader"
+sidebar_label: XDFReader
+sidebar_position: 91
+---
+
+# XDFReader
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/xdf/xdf_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/xdf/xdf_reader.h)
+
+`#include <mne/io/xdf/xdf_reader.h>`
+
+```cpp
+class mne::XDFReader
+```
+
+Reads the streams of an XDF file; see the file description.
+
+```cpp title="src/examples/ex_acq_record/main.cpp"
+XDFReader xdf;
+if (!xdf.open(directory / "oddball.xdf")) {
+    return 1;
+}
+const auto stamps = xdf.time_stamps(xdf.selected());
+std::printf("XDF: %zu streams, %zu sample times in the selected stream\n", xdf.streams().size(), stamps.size());
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RawReader <|-- XDFReader
+    click RawReader href "../../io/raw-reader/"
+```
+
+---
+
+## Public Methods
+
+### XDFReader()
+
+---
+
+### ~XDFReader()
+
+---
+
+### XDFReader()
+
+---
+
+### operator=()
+
+---
+
+### open(path)
+
+Open and parse the file header.
+
+Must be called before reading data.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  Path to the primary data file.
+
+**Returns:**
+
+- *bool* — True if the file was opened and parsed successfully.
+
+---
+
+### info()
+
+**Returns:**
+
+- *[Info](/docs/api/core/info)* — Measurement metadata populated from the native format header.
+
+---
+
+### read_raw_segment(first, last)
+
+Read a segment of raw data.
+
+**Parameters:**
+
+- **first** : *long*
+  First sample index (0-based, inclusive).
+
+- **last** : *long*
+  Last sample index (0-based, exclusive).
+
+**Returns:**
+
+- *Eigen::MatrixXf* — Matrix of shape (n_channels x n_samples) in SI units; empty for an invalid range.
+
+---
+
+### read_raw_segment_double(first, last)
+
+Read a segment of raw data in double precision, which [`RawReaderSource`](/docs/api/io/raw-reader-source) gives its callers.
+
+Formats that store doubles, or whose scaling to SI units MNE-Python does in double precision (EEGLAB, SNIRF), override it so the values are MNE-Python's; the default widens `read_raw_segment()`.
+
+**Parameters:**
+
+- **first** : *long*
+  First sample index (0-based, inclusive).
+
+- **last** : *long*
+  Last sample index (0-based, exclusive).
+
+**Returns:**
+
+- *Eigen::MatrixXd* — Matrix of shape (n_channels x n_samples) in SI units; empty for an invalid range.
+
+---
+
+### sample_count()
+
+**Returns:**
+
+- *long* — Number of samples per channel in the whole recording.
+
+---
+
+### sfreq()
+
+**Returns:**
+
+- *float* — Sampling frequency in Hz.
+
+---
+
+### channel_count()
+
+**Returns:**
+
+- *int* — Number of measurement channels (rows returned by read_raw_segment).
+
+---
+
+### format_name()
+
+**Returns:**
+
+- *std::string_view* — Human-readable format name (e.g. "EDF", "BrainVision").
+
+---
+
+### supports_extension(extension)
+
+**Parameters:**
+
+- **extension** : *std::string_view*
+  File extension including the dot (e.g. ".edf", ".vhdr"), in any letter case.
+
+**Returns:**
+
+- *bool* — True if this reader supports the extension.
+
+---
+
+### streams()
+
+**Returns:**
+
+- *const std::vector&lt; [XDFStreamInfo](/docs/api/io/xdf-stream-info) &gt; &* — Every stream of the file, in the order of their headers.
+
+---
+
+### select_stream(index)
+
+Selects the stream that `info()` and `read_raw_segment()` read.
+
+**Parameters:**
+
+- **index** : *std::size_t*
+  Index into `streams()` of a stream with a nominal rate and numeric samples.
+
+**Returns:**
+
+- *bool* — Whether there is such a stream.
+
+---
+
+### select_stream(nameOrType)
+
+Selects the first stream of a name or type, as `select_stream(std::size_t)`.
+
+**Parameters:**
+
+- **nameOrType** : *std::string_view*
+  LSL name, or else LSL type.
+
+**Returns:**
+
+- *bool* — Whether there is such a stream.
+
+---
+
+### selected()
+
+**Returns:**
+
+- *std::size_t* — The index into `streams()` of the stream read.
+
+---
+
+### time_stamps(index)
+
+**Parameters:**
+
+- **index** : *std::size_t*
+  Index into `streams()`.
+
+**Returns:**
+
+- *std::vector&lt; double &gt;* — Each sample's time in seconds, corrected by the stream's clock offsets.
+
+---
+
+### strings(index)
+
+**Parameters:**
+
+- **index** : *std::size_t*
+  Index of a string stream in `streams()`.
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The values sample after sample, channel after channel.
+
+---
+
+### annotations()
+
+**Returns:**
+
+- *[Annotations](/docs/api/core/annotations)* — The marker streams as annotations of the stream read: onsets from its first sample, in seconds.
+
+---
+
+## Example
+
+- Start here: [ex_acq_record](../../examples/acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+- Full source: [`src/examples/ex_acq_record/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_record/main.cpp)
+- Build target: `ex_acq_record` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
+
+Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+
+````cpp title="src/examples/ex_acq_record/main.cpp, line 216"
+XDFReader xdf;
+if (!xdf.open(directory / "oddball.xdf")) {
+    return 1;
+}
+const auto stamps = xdf.time_stamps(xdf.selected());
+std::printf("XDF: %zu streams, %zu sample times in the selected stream\n", xdf.streams().size(), stamps.size());
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

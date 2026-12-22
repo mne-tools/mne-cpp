@@ -130,7 +130,19 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/mef-reader',
         'api/io/mef-subject',
         'api/io/epochs-file',
-        'api/io/timed-annotations'
+        'api/io/timed-annotations',
+        'api/io/raw-block-view',
+        'api/io/raw-writer',
+        'api/io/raw-writer-capabilities',
+        'api/io/raw-writer-options',
+        'api/io/raw-writer-status',
+        'api/io/xdf-reader',
+        'api/io/xdf-stream-info',
+        'api/io/fiff-raw-writer',
+        'api/io/brain-vision-writer',
+        'api/io/edf-writer',
+        'api/io/xdf-writer',
+        'api/io/snirf-writer'
       ],
     },
     {
@@ -1135,7 +1147,14 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/acq/digitization-verification',
         'api/acq/digitization-distances',
         'api/acq/simulated-digitizer',
-        'api/acq/brain-flow-streamer'
+        'api/acq/brain-flow-streamer',
+        'api/acq/stream-recorder',
+        'api/acq/stream-recorder-options',
+        'api/acq/stream-recorder-stats',
+        'api/acq/recorder-event',
+        'api/acq/recording-session',
+        'api/acq/recording-session-options',
+        'api/acq/session-modality'
       ],
     },
     {type: 'doc', id: 'api/acq-fiff/index', label: "Acquisition: FIFF Bridge"}

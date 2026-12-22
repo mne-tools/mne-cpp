@@ -116,7 +116,7 @@ Removes the directory and its contents, unless set_auto_remove(false) was called
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 65"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 69"
 const TemporaryDirectory temporary("ex_acq_record");
 const std::filesystem::path directory = argc > 1 ? std::filesystem::path(argv[1]) : temporary.path();
 std::filesystem::create_directories(directory);

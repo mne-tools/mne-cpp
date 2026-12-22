@@ -6,8 +6,8 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50949515030 (commit 
 
 ## Registration
 
-- Test directories: 392
-- Registered unconditionally: 387
+- Test directories: 396
+- Registered unconditionally: 391
 - Registered behind a CMake condition or early `return()`: 4
 - Not registered: 1
 - Registered without `LABELS`: 0
@@ -18,16 +18,16 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50949515030 (commit 
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 505 | 0 | 17 | - |
-| ubuntu-24.04 | 505 | 0 | 18 | - |
-| windows-2025-vs2026 | 505 | 0 | 18 | - |
+| macos-26 | 505 | 0 | 17 | `test_acq_recording_session`, `test_acq_stream_recorder`, `test_io_raw_writer`, `test_io_raw_writer_python` |
+| ubuntu-24.04 | 505 | 0 | 18 | `test_acq_recording_session`, `test_acq_stream_recorder`, `test_io_raw_writer`, `test_io_raw_writer_python` |
+| windows-2025-vs2026 | 505 | 0 | 18 | `test_acq_recording_session`, `test_acq_stream_recorder`, `test_io_raw_writer`, `test_io_raw_writer_python` |
 
 ## Run-time requirements (lexical signals)
 
 | Requirement | Tests |
 |---|---:|
 | freesurfer | 5 |
-| python | 16 |
+| python | 18 |
 | sample-data | 60 |
 | test-data | 136 |
 | GUI (`QTEST_MAIN`) | 3 |

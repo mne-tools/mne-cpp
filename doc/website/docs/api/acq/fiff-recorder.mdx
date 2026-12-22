@@ -121,6 +121,19 @@ Idempotent.
 
 ---
 
+### setPaused(paused)
+
+**Parameters:**
+
+- **paused** : *bool*
+  True to write zeros under BAD_ACQ_SKIP, false to record samples again.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; std::uint64_t &gt;* — First stream sample affected, or InvalidState if not recording or already in that state.
+
+---
+
 ### annotate(sample, duration, description)
 
 Adds a text annotation, e.g.
@@ -239,7 +252,7 @@ m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 76"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 80"
 FIFFRecorderOptions options;
 options.device = device->description(); // device and URI go into the file's measurement info
 const std::string path = utf8_from_path(directory / "oddball_raw.fif");

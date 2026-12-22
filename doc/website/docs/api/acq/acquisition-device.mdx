@@ -359,7 +359,7 @@ if (mode == Mode::Recording) {
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 71"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 75"
 auto device = AcquisitionDevice::open(uri);
 if (!device) {
     std::fprintf(stderr, "%s\n", device.error().text().c_str());

@@ -107,6 +107,21 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `BrainVisionReader`, `BrainVisionMarker`, `BrainVisionChannelInfo` | `brainvision/brainvision_reader.h` | BrainVision header, marker and binary data files (INT_16, INT_32, IEEE_FLOAT_32; multiplexed or vectorized) | `mne.io.read_raw_brainvision()` |
 | `RawReaderSource` | `raw_reader.h` | The `RawSource` of a `Raw` opened by a reader: segments in physical units, with the compensator and projector of the `Raw` applied | — |
 
+### Writing raw data
+
+Include `<mne/io/raw_writer.h>` for `write_raw(path, raw)` or `make_raw_writer(path)`.
+The extension selects FIFF, BrainVision, EDF+, BDF+, XDF or SNIRF. Check `capabilities()` before
+choosing a format. For streaming, call `begin()`, then `append()` with a non-owning `RawBlockView` and
+`annotate()` for events. Pass `RawBlockUnits::Physical` for SI samples rather than uncalibrated counts.
+Check `finish()` for errors. The default BrainVision output is float32. For int16, set
+`RawWriterOptions::resolution` in SI units: values beyond 32767 steps saturate, so a 0.1 µV step is not
+suitable for volt-scale stimulus pulses. Keep such recordings in float32 or FIFF. Formats without a first-sample field date the file at its first sample, not
+at stream sample zero. See [recording formats](/docs/manual/tools-acq#recording-formats) for resolution and recovery.
+
+XDF can hold several rates: `add_stream()` returns a stream index for `append()` and `clock_offset()`.
+`read_raw()` opens the first numeric stream. Include `<mne/io/xdf/xdf_reader.h>` to select another
+stream with `XDFReader::select_stream()` and inspect its corrected timestamps with `time_stamps()`.
+
 ### BIDS Datasets (`io/bids`)
 
 `BIDSPath` builds and matches the entity file names (`sub-01_ses-01_task-rest_ieeg.vhdr`) and the paths of their

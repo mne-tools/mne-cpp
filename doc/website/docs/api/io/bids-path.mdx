@@ -553,7 +553,7 @@ ok &= expect(ieeg.exists() && ieeg.basename() == "sub-01_ses-01_task-rest_ieeg.v
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 134"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 142"
 const BIDSPath bids(directory / "bids", "01", "1", "oddball");
 FIFFRecorderOptions bidsOptions = options;
 bidsOptions.datasetName = "Simulated oddball";

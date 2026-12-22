@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 846 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 853 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -158,6 +158,7 @@ stop, picks, mode, average, strict): the first sample of the window with the lar
 - **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.    Real formats yield a zero imaginary part.
 - **decode_bits** `[fn]` in [mne](/docs/api/core/) — Extracts the `StreamInfo::bitFields` of `view`; row f of `out` holds field f for every sample.
 - **decode_part** `[fn]` in [mne](/docs/api/core/) — Decodes one raw run, for adopted device buffers that are not read through a [`StreamReader`](/docs/api/acq/stream-reader).
+- **decode_part** `[fn]` in [mne](/docs/api/core/) — Decodes one raw run whose channels may carry digital bits ([`StreamInfo`](/docs/api/acq/stream-info) channels with digitalBits) in double precision, e.g.
 - **deface_mri** `[fn]` in [mne](/docs/api/core/) — Blacks out the voxels in front of a nearly vertical plane through the nasion, as mne_bids.deface_mri(image,
 landmarks, offset, theta): in the RAS axes of the image (mm), centred on the nasion moved by `offset` mm along the anterior axis, the voxels in front of the plane tilted by `theta` degrees from the vertical are set to zero, so that a surface made of the MRI has no face.
 - **default_stim_channel** `[fn]` in [mne](/docs/api/core/)
@@ -416,6 +417,7 @@ h_freq): the QRS detector of find_ecg_events on the source band-passed `l_freq` 
 - **make_head_surface** `[fn]` in [mne](/docs/api/core/) — The dense head surface of a subject as mne.bem.make_scalp_surfaces writes it to bem/&lt;subject&gt;-head-dense.fif: surf/lh.seghead (or lh.smseghead) of mkheadsurf, checked, as a BEM surface of the head (id 4, sigma 1) in MRI coordinates in m.
 - **make_indices** `[fn]` in [mne](/docs/api/core/) — Makes indices of the ints of a list, e.g.
 - **make_interpolation_matrix** `[fn]` in [mne](/docs/api/core/) — The spherical-spline interpolation matrix of MNE-Python's _make_interpolation_matrix: the positions projected on the unit sphere, the spline g(cos) = sum over n = 1 ... 50 of (2 n + 1) / (n^4 (n + 1)^4 4 pi) P_n(cos), the matrix of the good positions regularised by `alpha` on its diagonal and bordered by ones, its pseudo-inverse.
+- **make_raw_writer** `[fn]` in [mne](/docs/api/core/) — Creates the writer of a file from the extension of its name (in any letter case):
 - **make_sphara_projector** `[fn]` in [mne](/docs/api/core/) — Constructs a SPHARA operator.
 - **make_standard_montage** `[fn]` in [mne](/docs/api/core/) — Makes a standard EEG montage of MNE-Python's positions, as mne.channels.make_standard_montage does.
 - **map** `[fn]` in [mne](/docs/api/core/) — Maps part `i` of `view` as a channels x samples matrix of the native type, without copy.
@@ -573,6 +575,8 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **raw_filter_margin** `[fn]` in [mne](/docs/api/core/)
 - **raw_filter_problem** `[fn]` in [mne](/docs/api/core/)
 - **raw_projectors** `[fn]` in [mne](/docs/api/core/)
+- **RawBlockUnits** `[enum]` in [mne](/docs/api/core/) — How the values of a block relate to physical units.
+- **RawSampleType** `[enum]` in [mne](/docs/api/core/) — Numeric type of the values of a [`RawBlockView`](/docs/api/io/raw-block-view), and of the samples a format stores.
 - **reaches_person** `[fn]` in [mne](/docs/api/core/)
 - **reaches_person** `[fn]` in [mne](/docs/api/core/) — An output stream that reaches a person underruns to zero unless the application declares otherwise (T14.6, D36): `StreamWriter::create()`, `DeviceBackend::addOutputStream()` and `StreamWriter::updateInfo()` reject an implicit `UnderrunFill::HoldLast` for it, and accept one with `StreamInfo::holdLastDeclared`.
 - **read** `[fn]` in [mne](/docs/api/core/) — Reads samples into an Eigen matrix, resizing it only when its shape differs (so a reused matrix does not allocate).
@@ -631,6 +635,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_raw_fif** `[fn]` in [mne](/docs/api/core/) — Opens raw FIFF data held in bytes that are not a file, e.g.
 - **read_raw_mef** `[fn]` in [mne](/docs/api/core/) — Opens a MEF 3.0 session, like mne.io.read_raw_mef(path, password=password, preload=False).
 - **read_raw_snirf** `[fn]` in [mne](/docs/api/core/) — Opens a SNIRF file, like mne.io.read_raw_snirf(path, preload=False).
+- **read_raw_xdf** `[fn]` in [mne](/docs/api/core/) — Opens one stream of an XDF file as raw data, with the file's marker streams as annotations.
 - **read_remembered_grant** `[fn]` in [mne](/docs/api/core/)
 - **read_scalp_vertices** `[fn]` in [mne](/docs/api/core/) — Reads the vertices of a head surface for a [`HeadToMriFit`](/docs/api/fwd/head-to-mri-fit) as MNE-Python's coregistration reads them: a FreeSurfer surface's millimetres in double precision times 1e-3, a BEM file's stored metres.
 - **read_setting** `[fn]` in [mne](/docs/api/core/)
@@ -708,6 +713,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **SampleScaling** `[enum]` in [mne](/docs/api/core/) — Whether converters apply the per-channel scale and offset.
 - **save_raw** `[fn]` in [mne](/docs/api/core/) — Writes a recording held in memory to a FIFF file as raw.save(fname, fmt="single") of a preloaded [`Raw`](/docs/api/core/raw): the measurement info (its projectors as they are), FIFF_FIRST_SAMPLE and the data in buffers of 2000 samples, in single precision divided by each channel's calibration, and the annotations as raw.save writes raw.annotations.
 - **savgol_filter** `[fn]` in [mne](/docs/api/core/) — Low-passes every row with a Savitzky-Golay filter as raw.savgol_filter(h_freq): scipy.signal.savgol_filter with polyorder 5 and a window of round(sfreq / h_freq) rounded down to an even number plus one samples (mode "interp": the samples within half a window of the ends from a polynomial fitted to the first and last window).
+- **SessionEegFormat** `[enum]` in [mne](/docs/api/core/) — The format EEG is recorded to in a session (D69).
 - **SessionGrant** `[enum]` in [mne](/docs/api/core/) — The operator's grant for this session: none yet, granted or revoked (which also suspends a remembered grant).
 - **set_annotations** `[fn]` in [mne](/docs/api/core/) — The annotations of a recording as raw.set_annotations(annotations) keeps them: those that overlap the recording (0 to n_times / sfreq s from its first sample) clipped to it.
 - **set_bipolar_reference** `[fn]` in [mne](/docs/api/core/) — Create bipolar derivations from EEG channels.
@@ -845,6 +851,7 @@ aseg, labels): every source of the volume source space belongs to the label of t
 - **write_matrix** `[fn]` in [mne](/docs/api/core/) — Writes a dense matrix as whitespace-separated text, one row per line.
 - **write_meas_info** `[fn]` in [mne](/docs/api/core/) — Writes the measurement info to a FIFF stream: the FIFFB_MEAS block with its FIFFB_MEAS_INFO, as mne._fiff.meas_info.write_meas_info.
 - **write_mri_fiducials** `[fn]` in [mne](/docs/api/core/) — Writes MRI fiducials, as mne.io.write_fiducials with coord_frame "mri".
+- **write_raw** `[fn]` in [mne](/docs/api/core/) — Writes raw data in any format of `make_raw_writer()`, like mne.export.export_raw(path, raw): the samples in physical units, read from `raw` in blocks, and its annotations.
 - **write_raw_fif** `[fn]` in [mne](/docs/api/core/) — Save raw data to a FIFF file, optionally with decimation and channel picking, with every annotation of the recording as raw.save writes them (mne.io.read_raw_fif crops them to the data written).
 - **write_raw_snirf** `[fn]` in [mne](/docs/api/core/) — Writes fNIRS raw data as mne_nirs.io.write_raw_snirf does (SNIRF 1.1, one data block in SI units, LengthUnit m, the optode positions of loc, the digitization points as landmarks, one stimulus per annotation description), so that mne.io.read_raw_snirf reads the same channels, positions, data and annotations.
 - **write_remembered_grant** `[fn]` in [mne](/docs/api/core/) — Remembers the grant of an application, or forgets it; the rest of the settings stays.

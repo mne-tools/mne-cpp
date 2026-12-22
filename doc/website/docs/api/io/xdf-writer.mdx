@@ -1,0 +1,219 @@
+---
+id: xdf-writer
+title: "mne::XDFWriter"
+sidebar_label: XDFWriter
+sidebar_position: 96
+---
+
+# XDFWriter
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/xdf/xdf_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/xdf/xdf_writer.h)
+
+`#include <mne/io/xdf/xdf_writer.h>`
+
+```cpp
+class mne::XDFWriter
+```
+
+Writes raw data to XDF, several streams at their own rates; see the file description.
+
+```cpp title="src/examples/ex_acq_record/main.cpp"
+// Offline export chooses a writer by extension. For blocks, supply their units explicitly.
+if (!write_raw(directory / "oddball.xdf", raw)) {
+    return 1;
+}
+const auto copy = directory / "copy_raw.fif";
+auto writer = make_raw_writer(copy);
+RawWriterOptions exportOptions;
+exportOptions.firstSample = raw.first_samp;
+Eigen::MatrixXd samples, seconds;
+if (!writer || !raw.read_raw_segment(samples, seconds) || !(*writer)->begin(copy, raw.info, exportOptions) ||
+    !(*writer)->append(0, RawBlockView::of(samples, RawBlockUnits::Physical)) || !(*writer)->finish()) {
+    return 1;
+}
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RawWriter <|-- XDFWriter
+    click RawWriter href "../../io/raw-writer/"
+```
+
+---
+
+## Public Methods
+
+### XDFWriter()
+
+---
+
+### ~XDFWriter()
+
+---
+
+### XDFWriter()
+
+---
+
+### operator=()
+
+---
+
+### begin(path, info, options)
+
+Creates the file and writes its header.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The file (for BrainVision its header file); its directory is created if missing.
+
+- **info** : *const [Info](/docs/api/core/info) &*
+  Channels, sampling rate and measurement date of stream 0.
+
+- **options** : *const [RawWriterOptions](/docs/api/io/raw-writer-options) &*
+  Stored type, buffering, splitting, I/O mode.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the file cannot be written: Io, InvalidArgument (options that do not fit), or Unsupported (channels or rates the format cannot store).
+
+---
+
+### add_stream(info)
+
+Adds a stream at its own rate, for formats with `capabilities()`.multiRate; call after `begin()` and before the first `append()`.
+
+**Parameters:**
+
+- **info** : *const [Info](/docs/api/core/info) &*
+  Channels and sampling rate of the stream.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::size_t &gt;* — The index of the stream for `append()`, or Unsupported.
+
+---
+
+### append(stream, block)
+
+Appends samples to a stream.
+
+**Parameters:**
+
+- **stream** : *std::size_t*
+  0, or an index of `add_stream()`.
+
+- **block** : *const [RawBlockView](/docs/api/io/raw-block-view) &*
+  The samples of every channel of the stream; at most `RawWriterOptions::bufferSamples`.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or Io, or InvalidArgument for a block of other channels.
+
+---
+
+### annotate(annotations)
+
+Adds annotations, written as the format allows: at once (BrainVision markers, XDF markers, EDF+ annotations of the next data record) or in `finish()` (FIFF).
+
+**Parameters:**
+
+- **annotations** : *std::span&lt; const [Annotation](/docs/api/core/annotation) &gt;*
+  Onsets in seconds from meas_date, where sample s of stream 0 lies at s / sfreq (as `Raw::annotations`).
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or Io.
+
+---
+
+### clock_offset(stream, collectionTime, offset)
+
+Records the offset between a stream's clock and the clock of the file, for formats with time stamps (XDF ClockOffset chunks); others ignore it.
+
+**Parameters:**
+
+- **stream** : *std::size_t*
+  The stream.
+
+- **collectionTime** : *double*
+  When the offset was measured, in seconds of the file's clock.
+
+- **offset** : *double*
+  Seconds to add to the stream's time stamps.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or Io.
+
+---
+
+### finish()
+
+Completes the file: what is written in the end (FIFF annotations, EDF record count, the SNIRF conversion) and closes it.
+
+Idempotent.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or Io.
+
+---
+
+### capabilities()
+
+**Returns:**
+
+- *[RawWriterCapabilities](/docs/api/io/raw-writer-capabilities)* — What the format keeps.
+
+---
+
+### status()
+
+**Returns:**
+
+- *[RawWriterStatus](/docs/api/io/raw-writer-status)* — Progress counters.
+
+---
+
+### files()
+
+**Returns:**
+
+- *std::vector&lt; std::filesystem::path &gt;* — The data files written so far, in split order (for BrainVision the header file).
+
+---
+
+### format_name()
+
+**Returns:**
+
+- *std::string_view* — Human-readable format name (e.g. "FIFF", "BrainVision").
+
+---
+
+### supports_extension(extension)
+
+**Parameters:**
+
+- **extension** : *std::string_view*
+  File extension including the dot (e.g. ".fif", ".vhdr"), in any letter case.
+
+**Returns:**
+
+- *bool* — True if this writer writes files with the extension.
+
+---
+
+## Example
+
+- Start here: [ex_acq_record](../../examples/acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+- Full source: [`src/examples/ex_acq_record/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_record/main.cpp)
+- Build target: `ex_acq_record` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

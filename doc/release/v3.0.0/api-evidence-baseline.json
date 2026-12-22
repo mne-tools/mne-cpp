@@ -3,37 +3,37 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 627,
-    "exported_free_functions": 590,
-    "registered_classes": 931,
+    "exported_classes": 636,
+    "exported_free_functions": 591,
+    "registered_classes": 950,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
-    "registered_header_only": 291,
+    "registered_header_only": 301,
     "registered_stale": 0,
-    "registered_with_test": 843,
+    "registered_with_test": 862,
     "registered_test_unresolved": 0,
-    "registered_with_example": 662,
+    "registered_with_example": 681,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 163,
     "registered_without_api_page": 10,
-    "with_snippet": 718,
-    "public_api_units": 931,
-    "example_eligible": 659,
+    "with_snippet": 737,
+    "public_api_units": 950,
+    "example_eligible": 678,
     "example_exempt": 272,
-    "eligible_backed_by_registry_example": 659,
-    "eligible_used_by_some_example": 31,
+    "eligible_backed_by_registry_example": 678,
+    "eligible_used_by_some_example": 45,
     "examples_on_disk": 95,
     "examples_built": 95
   },
   "by_library": {
     "acq": {
-      "public": 78,
-      "registered": 78,
-      "with_test": 78,
-      "eligible": 50,
-      "eligible_with_registry_example": 50,
-      "eligible_used_by_example": 5,
-      "with_snippet": 63
+      "public": 85,
+      "registered": 85,
+      "with_test": 85,
+      "eligible": 57,
+      "eligible_with_registry_example": 57,
+      "eligible_used_by_example": 12,
+      "with_snippet": 70
     },
     "base": {
       "public": 46,
@@ -117,13 +117,13 @@
       "with_snippet": 49
     },
     "io": {
-      "public": 57,
-      "registered": 57,
-      "with_test": 39,
-      "eligible": 36,
-      "eligible_with_registry_example": 36,
-      "eligible_used_by_example": 2,
-      "with_snippet": 40
+      "public": 69,
+      "registered": 69,
+      "with_test": 51,
+      "eligible": 48,
+      "eligible_with_registry_example": 48,
+      "eligible_used_by_example": 9,
+      "with_snippet": 52
     },
     "math": {
       "public": 11,
@@ -416,6 +416,11 @@
     },
     {
       "name": "encode_bits",
+      "header": "acq/sample_convert.h",
+      "library": "acq"
+    },
+    {
+      "name": "decode_part",
       "header": "acq/sample_convert.h",
       "library": "acq"
     },
@@ -3845,6 +3850,81 @@
       "exempt_reason": "registry: Value type of HeadDigitization's API (a stylus sample, the next point, a taken point, a montage electrode, thresholds, a warning or the distances of a point); exercised with HeadDigitization by test_acq_fiff_head_digitization."
     },
     {
+      "name": "RecordingSession",
+      "header": "acq/fiff/recording_session.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_recording_session",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#acq_record_session",
+        "ex_acq_record/main.cpp#acq_record_session",
+        "ex_acq_record/main.cpp#acq_record_session"
+      ],
+      "api_page": "doc/website/docs/api/acq/recording-session.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RecordingSessionOptions",
+      "header": "acq/fiff/recording_session.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_recording_session",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#acq_record_session",
+        "ex_acq_record/main.cpp#acq_record_session",
+        "ex_acq_record/main.cpp#acq_record_session"
+      ],
+      "api_page": "doc/website/docs/api/acq/recording-session-options.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SessionModality",
+      "header": "acq/fiff/recording_session.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_recording_session",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#acq_record_session",
+        "ex_acq_record/main.cpp#acq_record_session",
+        "ex_acq_record/main.cpp#acq_record_session"
+      ],
+      "api_page": "doc/website/docs/api/acq/session-modality.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "SimulatedDigitizer",
       "header": "acq/fiff/simulated_digitizer.h",
       "library": "acq",
@@ -3862,6 +3942,110 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Simulated stylus and head reference sensor behind HeadDigitization for tests, doc shots and headless runs of MNE Digitize; exercised by test_acq_fiff_head_digitization and test_digitize_core."
+    },
+    {
+      "name": "RecorderEvent",
+      "header": "acq/fiff/stream_recorder.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_recorder",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats"
+      ],
+      "api_page": "doc/website/docs/api/acq/recorder-event.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamRecorder",
+      "header": "acq/fiff/stream_recorder.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_recorder",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-recorder.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamRecorderOptions",
+      "header": "acq/fiff/stream_recorder.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_recorder",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-recorder-options.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamRecorderStats",
+      "header": "acq/fiff/stream_recorder.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_recorder",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats",
+        "ex_acq_record/main.cpp#acq_record_formats"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-recorder-stats.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "LSLChannelDescription",
@@ -14403,6 +14587,27 @@
       "exempt_reason": null
     },
     {
+      "name": "BrainVisionWriter",
+      "header": "io/brainvision/brainvision_writer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_record/main.cpp#raw_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/brain-vision-writer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "DICOMImage",
       "header": "io/dicom/dicom_file.h",
       "library": "io",
@@ -14490,6 +14695,27 @@
         "ex_bids/main.cpp#edf_reader_usage"
       ],
       "api_page": "doc/website/docs/api/io/edf-reader.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "EDFWriter",
+      "header": "io/edf/edf_writer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_record/main.cpp#raw_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/edf-writer.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -14781,6 +15007,27 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: The RawSource that read_raw_fif() gives Raw: the FIFF stream and its data-buffer directory; callers read segments through Raw::read_raw_segment()."
+    },
+    {
+      "name": "FIFFRawWriter",
+      "header": "io/fiff/fiff_raw_writer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_record/main.cpp#raw_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-raw-writer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "FIFFSparseMatrix",
@@ -15261,6 +15508,141 @@
       "exempt_reason": null
     },
     {
+      "name": "RawBlockView",
+      "header": "io/raw_writer.h",
+      "library": "io",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/raw-block-view.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RawWriter",
+      "header": "io/raw_writer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/raw-writer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RawWriterCapabilities",
+      "header": "io/raw_writer.h",
+      "library": "io",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/raw-writer-capabilities.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RawWriterOptions",
+      "header": "io/raw_writer.h",
+      "library": "io",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/raw-writer-options.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RawWriterStatus",
+      "header": "io/raw_writer.h",
+      "library": "io",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage",
+        "ex_acq_record/main.cpp#raw_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/raw-writer-status.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "SNIRFReader",
       "header": "io/snirf/snirf_reader.h",
       "library": "io",
@@ -15278,6 +15660,96 @@
       "python_equiv": "mne.io.read_raw_snirf",
       "example_eligible": false,
       "exempt_reason": "registry: The RawReader of SNIRF fNIRS files (T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_snirf in test_io_snirf_python."
+    },
+    {
+      "name": "SNIRFWriter",
+      "header": "io/snirf/snirf_writer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_record/main.cpp#raw_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/snirf-writer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "XDFReader",
+      "header": "io/xdf/xdf_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#xdf_reader_usage",
+        "ex_acq_record/main.cpp#xdf_reader_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/xdf-reader.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "XDFStreamInfo",
+      "header": "io/xdf/xdf_reader.h",
+      "library": "io",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_record"
+      ],
+      "snippets": [
+        "ex_acq_record/main.cpp#xdf_reader_usage",
+        "ex_acq_record/main.cpp#xdf_reader_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/xdf-stream-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "XDFWriter",
+      "header": "io/xdf/xdf_writer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_raw_writer",
+      "test_resolves": true,
+      "example": "ex_acq_record",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_record/main.cpp#raw_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/xdf-writer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "KMeans",

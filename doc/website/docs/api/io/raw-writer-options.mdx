@@ -1,0 +1,64 @@
+---
+id: raw-writer-options
+title: "mne::RawWriterOptions"
+sidebar_label: RawWriterOptions
+sidebar_position: 89
+---
+
+# RawWriterOptions
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/raw_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/raw_writer.h)
+
+`#include <mne/io/raw_writer.h>`
+
+```cpp
+struct mne::RawWriterOptions
+```
+
+How a file is written; fixed at `RawWriter::begin()`.
+
+```cpp title="src/examples/ex_acq_record/main.cpp"
+// Offline export chooses a writer by extension. For blocks, supply their units explicitly.
+if (!write_raw(directory / "oddball.xdf", raw)) {
+    return 1;
+}
+const auto copy = directory / "copy_raw.fif";
+auto writer = make_raw_writer(copy);
+RawWriterOptions exportOptions;
+exportOptions.firstSample = raw.first_samp;
+Eigen::MatrixXd samples, seconds;
+if (!writer || !raw.read_raw_segment(samples, seconds) || !(*writer)->begin(copy, raw.info, exportOptions) ||
+    !(*writer)->append(0, RawBlockView::of(samples, RawBlockUnits::Physical)) || !(*writer)->finish()) {
+    return 1;
+}
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_record](../../examples/acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+- Full source: [`src/examples/ex_acq_record/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_record/main.cpp)
+- Build target: `ex_acq_record` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
+
+Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+
+````cpp title="src/examples/ex_acq_record/main.cpp, line 204"
+const auto copy = directory / "copy_raw.fif";
+auto writer = make_raw_writer(copy);
+RawWriterOptions exportOptions;
+exportOptions.firstSample = raw.first_samp;
+Eigen::MatrixXd samples, seconds;
+if (!writer || !raw.read_raw_segment(samples, seconds) || !(*writer)->begin(copy, raw.info, exportOptions) ||
+    !(*writer)->append(0, RawBlockView::of(samples, RawBlockUnits::Physical)) || !(*writer)->finish()) {
+    return 1;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

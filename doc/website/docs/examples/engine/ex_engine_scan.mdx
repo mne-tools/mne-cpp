@@ -393,8 +393,8 @@ int main(int argc, char* argv[])
         chart.add_series(seconds, movement, "movement (mm)", viz::Color{1, 76, 163});
         chart.add_series(seconds, rotation, "rotation (degrees)", viz::Color{141, 198, 63});
         viz::FigureWriter::save(chart.render(900, 420, metrics, font), "head_movement",
-                                std::format("Movement and rotation of the head since the reference position, of {} accepted fits; a fit that moved more "
-                                            "than 3 mm or 5 degrees becomes the new reference. forward_stream computed its solution {} time(s).",
+                                std::format("Movement and rotation from the initial device-to-head transform for {} accepted fits. Each fit beyond "
+                                            "3 mm or 5 degrees is flagged. forward_stream computed its solution {} time(s).",
                                             movement.size(), solution["computation"].to_integer()));
     }
 

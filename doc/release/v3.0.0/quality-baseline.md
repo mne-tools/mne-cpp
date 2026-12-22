@@ -5,7 +5,7 @@ Coverage from `a29ae40e3` (https://github.com/chdinh/mne-cpp/actions/runs/509495
 
 | Gate | Criterion | Current | Status |
 |---|---|---|---|
-| G1 | Every registered test runs in CI | 391 registered; CI ran 505 on macos-26 (17 declared skips), 505 on ubuntu-24.04 (18 declared skips), 505 on windows-2025-vs2026 (18 declared skips) | met |
+| G1 | Every registered test runs in CI | 395 registered; CI ran 505 on macos-26 (17 declared skips), 505 on ubuntu-24.04 (18 declared skips), 505 on windows-2025-vs2026 (18 declared skips); not run on macos-26: test_acq_recording_session, test_acq_stream_recorder, test_io_raw_writer, test_io_raw_writer_python; not run on ubuntu-24.04: test_acq_recording_session, test_acq_stream_recorder, test_io_raw_writer, test_io_raw_writer_python; not run on windows-2025-vs2026: test_acq_recording_session, test_acq_stream_recorder, test_io_raw_writer, test_io_raw_writer_python | **open** |
 | G1 | Tests carry labels and timeouts | 0 unlabelled, 0 untimed | met |
 | G1 | No retry-to-pass path | 0 retry lines in local scripts | met |
 | G2 | Combined line coverage >= 82.0% | 92.57% (0 lines short) | met |
@@ -13,7 +13,7 @@ Coverage from `a29ae40e3` (https://github.com/chdinh/mne-cpp/actions/runs/509495
 | G2 | Applications >= 70.0% line | 90.36% | met |
 | G2 | Tools >= 85.0% line | 92.98% | met |
 | G2 | Libraries >= 70.0% branch | 72.08% | met |
-| G3 | Eligible APIs have an executable example | 100.0% of 659; 718 snippets | met |
+| G3 | Eligible APIs have an executable example | 100.0% of 678; 737 snippets | met |
 | G3 | Exported API is registered | 0 exported classes unregistered | met |
 | G4 | Documentation images generated in CI | 134 referenced, 0 without producer, placeholders in 0 workflows | met |
 | G4 | Visual regression compares to goldens | 2 golden comparisons | met |

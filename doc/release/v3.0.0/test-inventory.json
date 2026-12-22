@@ -6,9 +6,9 @@
     "commit": "a29ae40e3d92cd08d08623d1814e945cd31a8d7d"
   },
   "summary": {
-    "directories": 392,
+    "directories": 396,
     "registration": {
-      "unconditional": 387,
+      "unconditional": 391,
       "conditional": 4,
       "unregistered": 1
     },
@@ -23,7 +23,7 @@
     "without_timeout": 0,
     "requirements": {
       "freesurfer": 5,
-      "python": 16,
+      "python": 18,
       "sample-data": 60,
       "test-data": 136
     },
@@ -36,7 +36,12 @@
         "executed": 505,
         "failures": 0,
         "skipped": 17,
-        "registered_not_executed": [],
+        "registered_not_executed": [
+          "test_acq_recording_session",
+          "test_acq_stream_recorder",
+          "test_io_raw_writer",
+          "test_io_raw_writer_python"
+        ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_devices_brainflow",
@@ -115,7 +120,12 @@
         "executed": 505,
         "failures": 0,
         "skipped": 18,
-        "registered_not_executed": [],
+        "registered_not_executed": [
+          "test_acq_recording_session",
+          "test_acq_stream_recorder",
+          "test_io_raw_writer",
+          "test_io_raw_writer_python"
+        ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_devices_brainflow",
@@ -194,7 +204,12 @@
         "executed": 505,
         "failures": 0,
         "skipped": 18,
-        "registered_not_executed": [],
+        "registered_not_executed": [
+          "test_acq_recording_session",
+          "test_acq_stream_recorder",
+          "test_io_raw_writer",
+          "test_io_raw_writer_python"
+        ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_devices_brainflow",
@@ -615,6 +630,41 @@
       ]
     },
     {
+      "name": "test_acq_recording_session",
+      "cmake": "src/tests/test_acq_recording_session/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_acq_recording_session"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "python"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": [
+        "RecordingSession",
+        "RecordingSessionOptions",
+        "SessionModality"
+      ]
+    },
+    {
       "name": "test_acq_sample_convert",
       "cmake": "src/tests/test_acq_sample_convert/CMakeLists.txt",
       "registration": {
@@ -733,6 +783,42 @@
         "StreamError",
         "StreamErrorInfo",
         "StreamExpected"
+      ]
+    },
+    {
+      "name": "test_acq_stream_recorder",
+      "cmake": "src/tests/test_acq_stream_recorder/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_acq_stream_recorder"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "python"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": [
+        "RecorderEvent",
+        "StreamRecorder",
+        "StreamRecorderOptions",
+        "StreamRecorderStats"
       ]
     },
     {
@@ -8480,6 +8566,78 @@
       ]
     },
     {
+      "name": "test_io_raw_writer",
+      "cmake": "src/tests/test_io_raw_writer/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_raw_writer"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": [
+        "BrainVisionWriter",
+        "EDFWriter",
+        "FIFFRawWriter",
+        "RawBlockView",
+        "RawWriter",
+        "RawWriterCapabilities",
+        "RawWriterOptions",
+        "RawWriterStatus",
+        "SNIRFWriter",
+        "XDFReader",
+        "XDFStreamInfo",
+        "XDFWriter"
+      ]
+    },
+    {
+      "name": "test_io_raw_writer_python",
+      "cmake": "src/tests/test_io_raw_writer_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_raw_writer_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_io_read_raw",
       "cmake": "src/tests/test_io_read_raw/CMakeLists.txt",
       "registration": {
@@ -11129,7 +11287,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 4,
+      "qskip_sites": 5,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {

@@ -76,7 +76,7 @@ Pick an acquisition device or its simulator, watch it, record it to FIFF and pla
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 92"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 96"
 const FIFFRecorderStats stats = recorder->stats();
 std::printf("recorded %llu samples (%llu lost) and %llu events in %llu buffers, %.1f MB, direct I/O %s\n",
             static_cast<unsigned long long>(stats.samples), static_cast<unsigned long long>(stats.lost),

@@ -1,0 +1,72 @@
+---
+id: recording-session-options
+title: "mne::RecordingSessionOptions"
+sidebar_label: RecordingSessionOptions
+sidebar_position: 86
+---
+
+# RecordingSessionOptions
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/fiff/recording_session.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/recording_session.h)
+
+`#include <mne/acq/fiff/recording_session.h>`
+
+```cpp
+struct mne::RecordingSessionOptions
+```
+
+Options of a session; fixed at start().
+
+```cpp title="src/examples/ex_acq_record/main.cpp"
+auto multimodal = AcquisitionDevice::open("synthetic://?eeg=4&fnirs=3&duration=5&realtime=0");
+if (!multimodal) {
+    return 1;
+}
+RecordingSessionOptions modalities;
+modalities.eeg = SessionEegFormat::BrainVision;
+auto run = RecordingSession::start(multimodal->streams(), BIDSPath(directory / "multimodal", "01", "1", "oddball"), modalities);
+if (!run || !multimodal->start().ok()) {
+    return 1;
+}
+while (!run->recorder(0).inputEnded() || !run->recorder(1).inputEnded()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+if (!run->stop().ok()) { // aligns the events and converts the fNIRS spool
+    return 1;
+}
+multimodal->close();
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_record](../../examples/acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+- Full source: [`src/examples/ex_acq_record/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_record/main.cpp)
+- Build target: `ex_acq_record` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
+
+Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+
+````cpp title="src/examples/ex_acq_record/main.cpp, line 164"
+RecordingSessionOptions modalities;
+modalities.eeg = SessionEegFormat::BrainVision;
+auto run = RecordingSession::start(multimodal->streams(), BIDSPath(directory / "multimodal", "01", "1", "oddball"), modalities);
+if (!run || !multimodal->start().ok()) {
+    return 1;
+}
+while (!run->recorder(0).inputEnded() || !run->recorder(1).inputEnded()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+if (!run->stop().ok()) { // aligns the events and converts the fNIRS spool
+    return 1;
+}
+multimodal->close();
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

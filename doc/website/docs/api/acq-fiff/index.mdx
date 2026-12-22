@@ -23,7 +23,9 @@ target_link_libraries(my_app PRIVATE MNE-CPP::acq_fiff)
 ```
 
 ```cpp
-#include <mne/acq/fiff/acq_fiff.h>   // the whole library
+#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/fiff/stream_recorder.h>    // opt-in, any RawWriter
+#include <mne/acq/fiff/recording_session.h>  // opt-in, multimodal BIDS
 ```
 
 Dependencies: `mne_acq`, `mne_io`, `mne_base` (public), Eigen3 (private).
@@ -32,6 +34,8 @@ Dependencies: `mne_acq`, `mne_io`, `mne_base` (public), Eigen3 (private).
 
 | Class / Function | Header | Description |
 |---|---|---|
+| `StreamRecorder` | `acq/fiff/stream_recorder.h` | Double-buffered reader and writer threads for one input. `stop()` drains committed samples and reports write failures. |
+| `RecordingSession` | `acq/fiff/recording_session.h` | One recorder per BIDS modality, with sample-exact shared events for phase-locked streams. Stop before reading the sidecars. |
 | `FIFFRecorder` | `acq/fiff/fiff_recorder.h` | Records a stream to a FIFF file or a BIDS dataset while it is acquired; lost samples are written as zeros under a `BAD_ACQ_SKIP` annotation |
 | `FIFFRecorderOptions` | `acq/fiff/fiff_recorder.h` | Device description, buffer size, split size, direct I/O, thread placement and the BIDS dataset name of a recording |
 | `FIFFRecorderStats` | `acq/fiff/fiff_recorder.h` | Samples, lost samples, events, buffers and bytes written |

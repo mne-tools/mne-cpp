@@ -1,0 +1,187 @@
+---
+id: recording-session
+title: "mne::RecordingSession"
+sidebar_label: RecordingSession
+sidebar_position: 85
+---
+
+# RecordingSession
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/fiff/recording_session.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/recording_session.h)
+
+`#include <mne/acq/fiff/recording_session.h>`
+
+```cpp
+class mne::RecordingSession
+```
+
+Records several streams as one BIDS session; see the file description.
+
+Move-only; the destructor equals `stop()`.
+
+```cpp title="src/examples/ex_acq_record/main.cpp"
+auto multimodal = AcquisitionDevice::open("synthetic://?eeg=4&fnirs=3&duration=5&realtime=0");
+if (!multimodal) {
+    return 1;
+}
+RecordingSessionOptions modalities;
+modalities.eeg = SessionEegFormat::BrainVision;
+auto run = RecordingSession::start(multimodal->streams(), BIDSPath(directory / "multimodal", "01", "1", "oddball"), modalities);
+if (!run || !multimodal->start().ok()) {
+    return 1;
+}
+while (!run->recorder(0).inputEnded() || !run->recorder(1).inputEnded()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+if (!run->stop().ok()) { // aligns the events and converts the fNIRS spool
+    return 1;
+}
+multimodal->close();
+```
+
+---
+
+## Public Methods
+
+### RecordingSession()
+
+---
+
+### ~RecordingSession()
+
+---
+
+### RecordingSession(other)
+
+---
+
+### operator=(other)
+
+---
+
+### RecordingSession()
+
+---
+
+### operator=()
+
+---
+
+### isRecording()
+
+**Returns:**
+
+- *bool* — true from `start()` until `stop()`.
+
+---
+
+### stop()
+
+Stops the event stream's recorder, gives its events and annotations to every other modality on its own samples, and stops the others; every file and sidecar is complete on return.
+
+Idempotent.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — The first error of a recorder, or success.
+
+---
+
+### annotate(sample, duration, description)
+
+Adds a text annotation for every modality.
+
+Thread-safe.
+
+**Parameters:**
+
+- **sample** : *std::uint64_t*
+  Sample index of the onset in the event stream.
+
+- **duration** : *std::uint64_t*
+  Duration in samples of the event stream.
+
+- **description** : *std::string*
+  The annotation's text.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — As `StreamRecorder::annotate()`.
+
+---
+
+### modalities()
+
+**Returns:**
+
+- *std::vector&lt; [SessionModality](/docs/api/acq/session-modality) &gt;* — The modalities in stream order.
+
+---
+
+### recorder(index)
+
+**Parameters:**
+
+- **index** : *std::size_t*
+  Zero-based stream index in the session.
+
+**Returns:**
+
+- *const [StreamRecorder](/docs/api/acq/stream-recorder) &* — Its recorder, e.g. for events() and info().
+
+---
+
+## Static Methods
+
+### start(streams, bids, options)
+
+Starts recording every stream from its next sample into the BIDS session of `bids`.
+
+**Parameters:**
+
+- **streams** : *std::span&lt; const [SampleStream](/docs/api/acq/sample-stream) &gt;*
+  The streams, e.g. `AcquisitionDevice::streams()`; every one of a different modality.
+
+- **bids** : *const [BIDSPath](/docs/api/io/bids-path) &*
+  Dataset root (created if missing) and entities; subject and task are required.
+
+- **options** : *const [RecordingSessionOptions](/docs/api/acq/recording-session-options) &*
+  Formats, the event stream, buffering, devices.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; RecordingSession &gt;* — The session, or InvalidParameter (no stream, an event stream out of range, two streams of one modality, labels as `StreamRecorder::start(const SampleStream&, const BIDSPath&, const StreamRecorderOptions&)` refuses them), or the error of a recorder.
+
+---
+
+## Example
+
+- Start here: [ex_acq_record](../../examples/acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+- Full source: [`src/examples/ex_acq_record/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_record/main.cpp)
+- Build target: `ex_acq_record` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
+
+Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+
+````cpp title="src/examples/ex_acq_record/main.cpp, line 164"
+RecordingSessionOptions modalities;
+modalities.eeg = SessionEegFormat::BrainVision;
+auto run = RecordingSession::start(multimodal->streams(), BIDSPath(directory / "multimodal", "01", "1", "oddball"), modalities);
+if (!run || !multimodal->start().ok()) {
+    return 1;
+}
+while (!run->recorder(0).inputEnded() || !run->recorder(1).inputEnded()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+if (!run->stop().ok()) { // aligns the events and converts the fNIRS spool
+    return 1;
+}
+multimodal->close();
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

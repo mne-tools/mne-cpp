@@ -1,0 +1,50 @@
+---
+id: recorder-event
+title: "mne::RecorderEvent"
+sidebar_label: RecorderEvent
+sidebar_position: 84
+---
+
+# RecorderEvent
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/fiff/stream_recorder.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/stream_recorder.h)
+
+`#include <mne/acq/fiff/stream_recorder.h>`
+
+```cpp
+struct mne::RecorderEvent
+```
+
+An event or text annotation of a recording, in samples of the recorded stream.
+
+```cpp title="src/examples/ex_acq_record/main.cpp"
+auto source = AcquisitionDevice::open("synthetic://?eeg=4&duration=2&realtime=0");
+if (!source) {
+    return 1;
+}
+StreamRecorderOptions streamOptions;
+streamOptions.device = source->description();
+auto live = StreamRecorder::start(source->stream(), directory / "live.edf", streamOptions);
+if (!live || !source->start().ok()) {
+    return 1;
+}
+while (live->isRecording()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+source->close();
+if (!live->stop().ok() || live->stats().lost != 0) {
+    return 1;
+}
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_record](../../examples/acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+- Full source: [`src/examples/ex_acq_record/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_record/main.cpp)
+- Build target: `ex_acq_record` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

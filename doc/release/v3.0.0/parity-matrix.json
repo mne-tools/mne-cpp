@@ -2934,11 +2934,13 @@
      "oracle": "test_browse_core",
      "generators": [
       "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
       "src/tests/test_browse_core/data/make_browse_oracle.py",
       "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_epochs_oracle.json",
       "src/tests/test_browse_core/data/browse_oracle.json",
       "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
@@ -3410,11 +3412,13 @@
      "oracle": "test_browse_core",
      "generators": [
       "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
       "src/tests/test_browse_core/data/make_browse_oracle.py",
       "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_epochs_oracle.json",
       "src/tests/test_browse_core/data/browse_oracle.json",
       "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
@@ -3573,11 +3577,13 @@
      "oracle": "test_browse_core",
      "generators": [
       "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
       "src/tests/test_browse_core/data/make_browse_oracle.py",
       "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_epochs_oracle.json",
       "src/tests/test_browse_core/data/browse_oracle.json",
       "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
@@ -3766,11 +3772,13 @@
      "oracle": "test_browse_core",
      "generators": [
       "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
       "src/tests/test_browse_core/data/make_browse_oracle.py",
       "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_epochs_oracle.json",
       "src/tests/test_browse_core/data/browse_oracle.json",
       "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
@@ -6585,11 +6593,13 @@
      "oracle": "test_browse_core",
      "generators": [
       "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
       "src/tests/test_browse_core/data/make_browse_oracle.py",
       "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_epochs_oracle.json",
       "src/tests/test_browse_core/data/browse_oracle.json",
       "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
@@ -6627,11 +6637,13 @@
      "oracle": "test_browse_core",
      "generators": [
       "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
       "src/tests/test_browse_core/data/make_browse_oracle.py",
       "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_epochs_oracle.json",
       "src/tests/test_browse_core/data/browse_oracle.json",
       "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
@@ -6661,11 +6673,13 @@
      "oracle": "test_browse_core",
      "generators": [
       "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
       "src/tests/test_browse_core/data/make_browse_oracle.py",
       "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_epochs_oracle.json",
       "src/tests/test_browse_core/data/browse_oracle.json",
       "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
@@ -6903,11 +6917,13 @@
      "oracle": "test_browse_core",
      "generators": [
       "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
       "src/tests/test_browse_core/data/make_browse_oracle.py",
       "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_epochs_oracle.json",
       "src/tests/test_browse_core/data/browse_oracle.json",
       "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
@@ -9356,11 +9372,13 @@
      "oracle": "test_browse_core",
      "generators": [
       "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
       "src/tests/test_browse_core/data/make_browse_oracle.py",
       "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_epochs_oracle.json",
       "src/tests/test_browse_core/data/browse_oracle.json",
       "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]
@@ -9425,11 +9443,13 @@
      "oracle": "test_browse_core",
      "generators": [
       "src/tests/test_browse_core/data/make_browse_annotations_oracle.py",
+      "src/tests/test_browse_core/data/make_browse_epochs_oracle.py",
       "src/tests/test_browse_core/data/make_browse_oracle.py",
       "src/tests/test_browse_core/data/make_browse_workflow_oracle.py"
      ],
      "fixtures": [
       "src/tests/test_browse_core/data/browse_annotations_oracle.json",
+      "src/tests/test_browse_core/data/browse_epochs_oracle.json",
       "src/tests/test_browse_core/data/browse_oracle.json",
       "src/tests/test_browse_core/data/browse_workflow_oracle.json"
      ]

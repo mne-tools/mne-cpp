@@ -7,7 +7,7 @@ sidebar_position: 2
 
 # Class List
 
-All 921 documented public classes in MNE-CPP, sorted alphabetically.
+All 940 documented public classes in MNE-CPP, sorted alphabetically.
 
 | Class | Library | Header |
 |-------|---------|--------|
@@ -106,6 +106,7 @@ All 921 documented public classes in MNE-CPP, sorted alphabetically.
 | [BrainVisionChannelInfo](/docs/api/io/brain-vision-channel-info) | IO Library | `io/brainvision/brainvision_reader.h` |
 | [BrainVisionMarker](/docs/api/io/brain-vision-marker) | IO Library | `io/brainvision/brainvision_reader.h` |
 | [BrainVisionReader](/docs/api/io/brain-vision-reader) | IO Library | `io/brainvision/brainvision_reader.h` |
+| [BrainVisionWriter](/docs/api/io/brain-vision-writer) | IO Library | `io/brainvision/brainvision_writer.h` |
 | [BridgedElectrodeParams](/docs/api/dsp/bridged-electrode-params) | DSP Library | `dsp/artifacts/bridged_electrodes.h` |
 | [BridgedElectrodes](/docs/api/dsp/bridged-electrodes) | DSP Library | `dsp/artifacts/bridged_electrodes.h` |
 | [Brush](/docs/api/viz/brush) | Visualization Library | `viz/figures/style.h` |
@@ -250,6 +251,7 @@ All 921 documented public classes in MNE-CPP, sorted alphabetically.
 | [ECGEventParams](/docs/api/dsp/ecg-event-params) | DSP Library | `dsp/artifacts/artifact_detector.h` |
 | [EDFChannelInfo](/docs/api/io/edf-channel-info) | IO Library | `io/edf/edf_reader.h` |
 | [EDFReader](/docs/api/io/edf-reader) | IO Library | `io/edf/edf_reader.h` |
+| [EDFWriter](/docs/api/io/edf-writer) | IO Library | `io/edf/edf_writer.h` |
 | [EEGLABEpochs](/docs/api/io/eeglab-epochs) | IO Library | `io/eeglab/eeglab_reader.h` |
 | [EEGLABOptions](/docs/api/io/eeglab-options) | IO Library | `io/eeglab/eeglab_reader.h` |
 | [EEGLABReader](/docs/api/io/eeglab-reader) | IO Library | `io/eeglab/eeglab_reader.h` |
@@ -302,6 +304,7 @@ All 921 documented public classes in MNE-CPP, sorted alphabetically.
 | [FIFFId](/docs/api/io/fiff-id) | IO Library | `io/fiff/fiff_id.h` |
 | [FIFFRawDir](/docs/api/io/fiff-raw-dir) | IO Library | `io/fiff/fiff_raw_dir.h` |
 | [FIFFRawSource](/docs/api/io/fiff-raw-source) | IO Library | `io/fiff/fiff_raw_io.h` |
+| [FIFFRawWriter](/docs/api/io/fiff-raw-writer) | IO Library | `io/fiff/fiff_raw_writer.h` |
 | [FIFFRecorder](/docs/api/acq/fiff-recorder) | Acquisition Library | `acq/fiff/fiff_recorder.h` |
 | [FIFFRecorderOptions](/docs/api/acq/fiff-recorder-options) | Acquisition Library | `acq/fiff/fiff_recorder.h` |
 | [FIFFRecorderStats](/docs/api/acq/fiff-recorder-stats) | Acquisition Library | `acq/fiff/fiff_recorder.h` |
@@ -652,6 +655,7 @@ All 921 documented public classes in MNE-CPP, sorted alphabetically.
 | [RasterImage](/docs/api/base/raster-image) | Base Library | `base/raster_image.h` |
 | [RasterOptions](/docs/api/viz/raster-options) | Visualization Library | `viz/figures/raster_renderer.h` |
 | [Raw](/docs/api/core/raw) | Core Library | `core/raw.h` |
+| [RawBlockView](/docs/api/io/raw-block-view) | IO Library | `io/raw_writer.h` |
 | [RawDisplayBuffer](/docs/api/engine/raw-display-buffer) | Engine Library | `engine/nodes/raw_display_buffer.h` |
 | [RawFilter](/docs/api/dsp/raw-filter) | DSP Library | `dsp/raw_filter.h` |
 | [RawFilterDesign](/docs/api/dsp/raw-filter-design) | DSP Library | `dsp/raw_filter.h` |
@@ -660,13 +664,20 @@ All 921 documented public classes in MNE-CPP, sorted alphabetically.
 | [RawSource](/docs/api/core/raw-source) | Core Library | `core/raw.h` |
 | [RawStreamBrowser](/docs/api/viz/raw-stream-browser) | Visualization Library | `viz/host/raw_stream_browser.h` |
 | [RawTraceBuffer](/docs/api/viz/raw-trace-buffer) | Visualization Library | `viz/views/raw_trace_buffer.h` |
+| [RawWriter](/docs/api/io/raw-writer) | IO Library | `io/raw_writer.h` |
+| [RawWriterCapabilities](/docs/api/io/raw-writer-capabilities) | IO Library | `io/raw_writer.h` |
+| [RawWriterOptions](/docs/api/io/raw-writer-options) | IO Library | `io/raw_writer.h` |
+| [RawWriterStatus](/docs/api/io/raw-writer-status) | IO Library | `io/raw_writer.h` |
 | [Ray](/docs/api/viz/ray) | Visualization Library | `viz/views/ray_picking.h` |
 | [RealtimeExemption](/docs/api/base/realtime-exemption) | Base Library | `base/realtime.h` |
 | [RecentSetup](/docs/api/viz/recent-setup) | Visualization Library | `viz/workbench/workbench_shell.h` |
 | [ReconstructionRank](/docs/api/dsp/reconstruction-rank) | DSP Library | `dsp/projection_reconstruction.h` |
+| [RecorderEvent](/docs/api/acq/recorder-event) | Acquisition Library | `acq/fiff/stream_recorder.h` |
 | [Recording](/docs/api/mna/recording) | MNA Library | `mna/recording.h` |
 | [RecordingHeadInfo](/docs/api/engine/recording-head-info) | Engine Library | `engine/nodes/recording_output.h` |
 | [RecordingOutput](/docs/api/engine/recording-output) | Engine Library | `engine/nodes/recording_output.h` |
+| [RecordingSession](/docs/api/acq/recording-session) | Acquisition Library | `acq/fiff/recording_session.h` |
+| [RecordingSessionOptions](/docs/api/acq/recording-session-options) | Acquisition Library | `acq/fiff/recording_session.h` |
 | [RecordingSource](/docs/api/engine/recording-source) | Engine Library | `engine/nodes/recording_source.h` |
 | [RecordingStatus](/docs/api/engine/recording-status) | Engine Library | `engine/nodes/recording_output.h` |
 | [Rect](/docs/api/viz/rect) | Visualization Library | `viz/figures/geometry.h` |
@@ -722,6 +733,7 @@ All 921 documented public classes in MNE-CPP, sorted alphabetically.
 | [SequenceFeedbackOutput](/docs/api/engine/sequence-feedback-output) | Engine Library | `engine/nodes/sequence_feedback_output.h` |
 | [SerialPort](/docs/api/acq/serial-port) | Acquisition Library | `acq/devices/serial_port.h` |
 | [Session](/docs/api/mna/session) | MNA Library | `mna/session.h` |
+| [SessionModality](/docs/api/acq/session-modality) | Acquisition Library | `acq/fiff/recording_session.h` |
 | [SettingChoice](/docs/api/viz/setting-choice) | Visualization Library | `viz/forms/settings_form.h` |
 | [SettingField](/docs/api/viz/setting-field) | Visualization Library | `viz/forms/settings_form.h` |
 | [SettingsForm](/docs/api/viz/settings-form) | Visualization Library | `viz/forms/settings_form.h` |
@@ -744,6 +756,7 @@ All 921 documented public classes in MNE-CPP, sorted alphabetically.
 | [SimulatedDigitizer](/docs/api/acq/simulated-digitizer) | Acquisition Library | `acq/fiff/simulated_digitizer.h` |
 | [SimulateSTCParams](/docs/api/dsp/simulate-stc-params) | DSP Library | `dsp/simulate.h` |
 | [SNIRFReader](/docs/api/io/snirf-reader) | IO Library | `io/snirf/snirf_reader.h` |
+| [SNIRFWriter](/docs/api/io/snirf-writer) | IO Library | `io/snirf/snirf_writer.h` |
 | [SNREstimate](/docs/api/inv/snr-estimate) | Inverse Library | `inv/minimum_norm/snr_estimate.h` |
 | [SoftwareBindings](/docs/api/viz/software-bindings) | Visualization Library | `viz/gpu/software_renderer.h` |
 | [SoftwareFragment](/docs/api/viz/software-fragment) | Visualization Library | `viz/gpu/software_renderer.h` |
@@ -805,6 +818,9 @@ All 921 documented public classes in MNE-CPP, sorted alphabetically.
 | [StreamReaderOptions](/docs/api/acq/stream-reader-options) | Acquisition Library | `acq/stream_reader.h` |
 | [StreamReaderStats](/docs/api/acq/stream-reader-stats) | Acquisition Library | `acq/stream_reader.h` |
 | [StreamReadResult](/docs/api/acq/stream-read-result) | Acquisition Library | `acq/stream_reader.h` |
+| [StreamRecorder](/docs/api/acq/stream-recorder) | Acquisition Library | `acq/fiff/stream_recorder.h` |
+| [StreamRecorderOptions](/docs/api/acq/stream-recorder-options) | Acquisition Library | `acq/fiff/stream_recorder.h` |
+| [StreamRecorderStats](/docs/api/acq/stream-recorder-stats) | Acquisition Library | `acq/fiff/stream_recorder.h` |
 | [StreamSegmentation](/docs/api/acq/stream-segmentation) | Acquisition Library | `acq/stream_info.h` |
 | [StreamSource](/docs/api/engine/stream-source) | Engine Library | `engine/nodes/stream_source.h` |
 | [StreamTimebase](/docs/api/acq/stream-timebase) | Acquisition Library | `acq/stream_timebase.h` |
@@ -930,5 +946,8 @@ All 921 documented public classes in MNE-CPP, sorted alphabetically.
 | [WorkflowStep](/docs/api/viz/workflow-step) | Visualization Library | `viz/workbench/workbench_shell.h` |
 | [Xdawn](/docs/api/dsp/xdawn) | DSP Library | `dsp/xdawn.h` |
 | [XdawnTransformer](/docs/api/dsp/xdawn-transformer) | DSP Library | `dsp/xdawn.h` |
+| [XDFReader](/docs/api/io/xdf-reader) | IO Library | `io/xdf/xdf_reader.h` |
+| [XDFStreamInfo](/docs/api/io/xdf-stream-info) | IO Library | `io/xdf/xdf_reader.h` |
+| [XDFWriter](/docs/api/io/xdf-writer) | IO Library | `io/xdf/xdf_writer.h` |
 | [XMLElement](/docs/api/base/xml-element) | Base Library | `base/xml.h` |
 | [ZeroPoleGain](/docs/api/dsp/zero-pole-gain) | DSP Library | `dsp/filter/iir_design.h` |

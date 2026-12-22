@@ -1,0 +1,39 @@
+---
+id: xdf-stream-info
+title: "mne::XDFStreamInfo"
+sidebar_label: XDFStreamInfo
+sidebar_position: 92
+---
+
+# XDFStreamInfo
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/xdf/xdf_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/xdf/xdf_reader.h)
+
+`#include <mne/io/xdf/xdf_reader.h>`
+
+```cpp
+struct mne::XDFStreamInfo
+```
+
+One stream of an XDF file, as its header and footer describe it.
+
+```cpp title="src/examples/ex_acq_record/main.cpp"
+XDFReader xdf;
+if (!xdf.open(directory / "oddball.xdf")) {
+    return 1;
+}
+const auto stamps = xdf.time_stamps(xdf.selected());
+std::printf("XDF: %zu streams, %zu sample times in the selected stream\n", xdf.streams().size(), stamps.size());
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_record](../../examples/acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+- Full source: [`src/examples/ex_acq_record/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_record/main.cpp)
+- Build target: `ex_acq_record` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
