@@ -16,7 +16,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "tmsi_transport.h"
+#include "tmsi_driver_p.h"
 #include "../../detail/shared_library.h"
 #include <windows.h>
 
@@ -24,10 +24,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <algorithm>
-#include <cmath>
 #include <format>
-#include <thread>
+#include <iterator>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -120,7 +118,7 @@ std::string narrow(const WCHAR* text, std::size_t size)
     return out;
 }
 
-class TmsiDriver final : public TMSiTransport
+class TmsiDriver final : public TMSiAcquisition
 {
 public:
     ~TmsiDriver() override
@@ -198,23 +196,6 @@ public:
         return m_description;
     }
 
-    std::vector<TMSiChannel> channels() const override
-    {
-        return m_channels;
-    }
-
-    StreamExpected<double> setup(const TMSiSetup& setup) override
-    {
-        m_setup = setup;
-        if (!m_setMeasuringMode(m_handle, kModeNormal, 0)) {
-            return error("the TMSi amplifier refused normal mode");
-        }
-        if (!m_setRefCalculation(m_handle, setup.commonAverage ? 1 : 0)) {
-            return error("the TMSi amplifier refused the reference");
-        }
-        return setRate();
-    }
-
     StreamError start() override
     {
         return m_start(m_handle) ? StreamError() : error("the TMSi amplifier did not start");
@@ -225,57 +206,32 @@ public:
         m_stop(m_handle);
     }
 
-    StreamExpected<std::size_t> read(std::span<std::int32_t> frames) override
+private:
+    StreamExpected<std::size_t> readBytes(std::span<std::int32_t> frames) override
     {
         const LONG bytes = m_getSamples(m_handle, reinterpret_cast<PULONG>(frames.data()), static_cast<ULONG>(frames.size_bytes()));
         if (bytes < 0) {
             return error("reading the TMSi amplifier failed");
         }
-        return static_cast<std::size_t>(bytes) / (m_channels.size() * sizeof(std::int32_t));
+        return static_cast<std::size_t>(bytes);
     }
 
-    StreamExpected<std::vector<double>> impedances(std::chrono::milliseconds timeout) override
+    StreamError setImpedanceMode(bool enabled) override
     {
-        if (!m_setMeasuringMode(m_handle, kModeImpedance, kImpedanceLimit5k)) {
-            return error("the TMSi amplifier refused impedance mode");
+        if (!m_setMeasuringMode(m_handle, enabled ? kModeImpedance : kModeNormal, enabled ? kImpedanceLimit5k : 0)) {
+            return error(enabled ? "the TMSi amplifier refused impedance mode" : "the TMSi amplifier refused normal mode");
         }
-        auto restore = [this] {
-            m_stop(m_handle);
-            m_setMeasuringMode(m_handle, kModeNormal, 0);
-        };
-        if (auto rate = setRate(); !rate || !m_start(m_handle)) {
-            restore();
-            return rate ? error("the TMSi amplifier did not start") : rate.error();
-        }
-        // In impedance mode each sample holds the ExG impedances in ohms
-        std::vector<std::int32_t> sample(m_channels.size() * 16);
-        const auto deadline = std::chrono::steady_clock::now() + timeout;
-        while (true) {
-            auto got = read(sample);
-            if (!got) {
-                restore();
-                return got.error();
-            }
-            if (*got > 0) {
-                break;
-            }
-            if (std::chrono::steady_clock::now() >= deadline) {
-                restore();
-                return StreamError(StreamErrorCode::Timeout, "the TMSi amplifier sent no impedances");
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        }
-        restore();
-        std::vector<double> ohms;
-        for (std::size_t c = 0; c < m_channels.size(); ++c) {
-            if (m_channels[c].type == TMSiChannelType::Exg) {
-                ohms.push_back(static_cast<double>(sample[c]));
-            }
-        }
-        return ohms;
+        return {};
     }
 
-private:
+    StreamError setReference(bool commonAverage) override
+    {
+        if (!m_setRefCalculation(m_handle, commonAverage ? 1 : 0)) {
+            return error("the TMSi amplifier refused the reference");
+        }
+        return {};
+    }
+
     template<typename Function>
     StreamError load(Function& function, const char* name)
     {
@@ -286,14 +242,14 @@ private:
         return {};
     }
 
-    StreamExpected<double> setRate()
+    StreamExpected<std::uint32_t> setRateMilliHz(std::uint32_t requested) override
     {
-        auto milliHertz = static_cast<ULONG>(std::lround(m_setup.rate * 1000.0));
+        ULONG milliHertz = requested;
         ULONG buffer = 0xFFFFFFFF; // the largest buffer the SDK allows
         if (!m_setSignalBuffer(m_handle, &milliHertz, &buffer)) {
             return error("the TMSi amplifier refused the sampling rate");
         }
-        return milliHertz / 1000.0;
+        return static_cast<std::uint32_t>(milliHertz);
     }
 
     StreamError error(const std::string& what) const
@@ -304,8 +260,6 @@ private:
     SharedLibrary m_library;
     HANDLE m_handle = nullptr;
     std::string m_description;
-    std::vector<TMSiChannel> m_channels;
-    TMSiSetup m_setup;
 
     POPEN m_open = nullptr;
     PCLOSE m_close = nullptr;

@@ -103,6 +103,7 @@ set(PRIVATE_HEADERS
   devices/brainamp/brainamp_transport.h
   devices/brainamp/brainamp_driver_p.h
   devices/tmsi/tmsi_transport.h
+  devices/tmsi/tmsi_driver_p.h
   devices/gusbamp/gusbamp_transport.h
   devices/eego/eego_transport.h
   devices/neuromag/neuromag_fiff.h

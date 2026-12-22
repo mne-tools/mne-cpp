@@ -16,18 +16,21 @@
 
 #include "../common/mne_test.h"
 #include <mne/acq/devices/brainamp/brainamp_driver_p.h>
+#include <mne/acq/devices/tmsi/tmsi_driver_p.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <array>
+#include <chrono>
 #include <cstring>
 #include <string>
 #include <vector>
 
 using namespace mne;
 using namespace mne::detail;
+using namespace std::chrono_literals;
 
 namespace
 {
@@ -87,6 +90,70 @@ struct FakeAdapter
         }
         if (bytes && *bytes <= sizeof(samples)) {
             std::memcpy(block.data(), samples, *bytes);
+        }
+        return bytes;
+    }
+};
+
+class FakeTMSi final : public TMSiAcquisition
+{
+public:
+    FakeTMSi()
+    {
+        m_channels = {{"aux", TMSiChannelType::Aux}, {"Cz", TMSiChannelType::Exg, TMSiUnit::Volt, 0.5, -2.0, -6}, {"word", TMSiChannelType::Dig}, {"Fz", TMSiChannelType::Exg}};
+    }
+
+    std::vector<std::string> calls;
+    std::string failAt;
+    std::size_t bytes = 32;
+    std::uint32_t requestedRate = 0;
+
+    std::string description() const override
+    {
+        return "fake";
+    }
+    StreamError start() override
+    {
+        return record("start");
+    }
+    void stop() override
+    {
+        record("stop");
+    }
+
+private:
+    StreamError record(const std::string& operation)
+    {
+        calls.push_back(operation);
+        return operation == failAt ? StreamError(StreamErrorCode::DeviceIo, operation) : StreamError();
+    }
+
+    StreamError setImpedanceMode(bool enabled) override
+    {
+        return record(enabled ? "impedance" : "normal");
+    }
+    StreamError setReference(bool commonAverage) override
+    {
+        return record(commonAverage ? "average" : "reference");
+    }
+
+    StreamExpected<std::uint32_t> setRateMilliHz(std::uint32_t requested) override
+    {
+        requestedRate = requested;
+        if (auto error = record("rate"); !error.ok()) {
+            return error;
+        }
+        return 1024250U;
+    }
+
+    StreamExpected<std::size_t> readBytes(std::span<std::int32_t> frames) override
+    {
+        if (auto error = record("read"); !error.ok()) {
+            return error;
+        }
+        constexpr std::int32_t samples[] = {-1, 5600, 255, 2300, 4, 8, 0, 15};
+        if (bytes <= sizeof(samples) && bytes <= frames.size_bytes()) {
+            std::memcpy(frames.data(), samples, bytes);
         }
         return bytes;
     }
@@ -154,6 +221,72 @@ public:
         const std::array<std::int16_t, 6> expected = {-32768, 42, 0, 32767, -8, 512};
         MNE_COMPARE(block, expected);
     }
+
+    void tmsiRateAndFrames()
+    {
+        FakeTMSi device;
+        const auto rate = device.setup({1000.1256, true});
+        MNE_VERIFY(rate);
+        MNE_COMPARE(device.calls, std::vector<std::string>({"normal", "average", "rate"}));
+        MNE_COMPARE(device.requestedRate, 1000126U);
+        MNE_COMPARE(*rate, 1024.25);
+        MNE_VERIFY(device.start().ok());
+        std::array<std::int32_t, 8> frames{};
+        const auto got = device.read(frames);
+        MNE_VERIFY(got && *got == 2);
+        MNE_COMPARE(frames[4], 4);
+        device.bytes = 0;
+        const auto empty = device.read(frames);
+        MNE_VERIFY(empty && *empty == 0);
+        // Four 32-bit channels: neither a partial frame nor a third frame fits this read.
+        for (std::size_t count : {1U, 20U, 48U}) {
+            device.bytes = count;
+            MNE_VERIFY(device.read(frames).error() == StreamErrorCode::DeviceIo);
+        }
+        device.stop();
+    }
+
+    void tmsiImpedances()
+    {
+        FakeTMSi device;
+        MNE_VERIFY(device.setup({512.5, false}));
+        device.calls.clear();
+        const auto result = device.impedances(0ms);
+        MNE_VERIFY(result);
+        // First frame only, ExG at indices 1 and 3 in device order. Signal calibration does not apply to ohms.
+        MNE_COMPARE(*result, std::vector<double>({5600.0, 2300.0}));
+        MNE_COMPARE(device.calls, std::vector<std::string>({"impedance", "rate", "start", "read", "stop", "normal"}));
+        MNE_COMPARE(device.requestedRate, 512500U);
+    }
+
+    void tmsiRestoresModeOnFailure()
+    {
+        for (const char* operation : {"impedance", "rate", "start", "read", "normal", "timeout"}) {
+            FakeTMSi device;
+            MNE_VERIFY(device.setup({}));
+            device.calls.clear();
+            device.failAt = operation;
+            if (device.failAt == "timeout") {
+                device.bytes = 0;
+            }
+            const auto result = device.impedances(0ms);
+            MNE_VERIFY(!result);
+            if (device.failAt == "timeout") {
+                MNE_VERIFY(result.error() == StreamErrorCode::Timeout);
+            } else {
+                MNE_VERIFY(result.error() == StreamErrorCode::DeviceIo);
+                MNE_COMPARE(result.error().context(), std::string_view(operation));
+            }
+            if (device.failAt == "impedance") {
+                MNE_COMPARE(device.calls, std::vector<std::string>({"impedance"}));
+            } else {
+                MNE_VERIFY(device.calls.size() >= 3);
+                MNE_COMPARE(device.calls[device.calls.size() - 2], std::string("stop"));
+                MNE_COMPARE(device.calls.back(), std::string("normal"));
+            }
+        }
+    }
 };
 
-MNE_TEST_MAIN(TestAcqDriverProtocols, MNE_TEST(brainAmpLifecycle), MNE_TEST(brainAmpBlockPolling))
+MNE_TEST_MAIN(TestAcqDriverProtocols, MNE_TEST(brainAmpLifecycle), MNE_TEST(brainAmpBlockPolling), MNE_TEST(tmsiRateAndFrames),
+              MNE_TEST(tmsiImpedances), MNE_TEST(tmsiRestoresModeOnFailure))
