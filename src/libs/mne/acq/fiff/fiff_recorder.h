@@ -179,6 +179,13 @@ public:
      */
     StreamError stop();
 
+    /**
+     * @param[in] paused   True to write zeros under BAD_ACQ_SKIP, false to record samples again.
+     * @return First stream sample affected, or InvalidState if not recording or already in that state.
+     * @since 3.0.0
+     */
+    [[nodiscard]] StreamExpected<std::uint64_t> setPaused(bool paused);
+
     //=========================================================================================================
     /**
      * Adds a text annotation, e.g. a marker or a change an operator or agent made, written into the file with the

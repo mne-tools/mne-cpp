@@ -233,6 +233,16 @@ public:
      */
     StreamError stop();
 
+    /**
+     * Switches between recording input and writing zeros marked BAD_ACQ_SKIP at the committed stream position.
+     * Stream events remain on their original sample axis. Pauses do not count as overruns.
+     *
+     * @param[in] paused   True to pause, false to resume.
+     * @return First sample affected, or InvalidState if not recording or already in that state.
+     * @since 3.0.0
+     */
+    [[nodiscard]] StreamExpected<std::uint64_t> setPaused(bool paused);
+
     //=========================================================================================================
     /**
      * Adds a text annotation, e.g. a marker or a change an operator or agent made, written into the file with the

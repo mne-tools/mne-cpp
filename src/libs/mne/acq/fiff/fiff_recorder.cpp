@@ -142,6 +142,16 @@ StreamError FIFFRecorder::stop()
 
 //=============================================================================================================
 
+StreamExpected<std::uint64_t> FIFFRecorder::setPaused(bool paused)
+{
+    if (!m_pImpl) {
+        return StreamError(StreamErrorCode::InvalidState, "the recorder does not record");
+    }
+    return m_pImpl->recorder.setPaused(paused);
+}
+
+//=============================================================================================================
+
 StreamError FIFFRecorder::annotate(std::uint64_t sample, std::uint64_t duration, std::string description)
 {
     if (!m_pImpl) {

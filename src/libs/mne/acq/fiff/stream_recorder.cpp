@@ -264,7 +264,13 @@ struct StreamRecorder::Impl
     std::atomic<bool> recording{false};
     bool stopped = false;
 
-    mutable std::mutex notesMutex;       // annotate() and addEvent() on any thread, events on the writer thread
+    mutable std::mutex notesMutex; // annotate() and addEvent() on any thread, events on the writer thread
+    struct Pause
+    {
+        std::uint64_t first;
+        std::uint64_t end = UINT64_MAX;
+    };
+    std::deque<Pause> pauses;            // protected by notesMutex; discarded as the writer catches up
     std::vector<RecorderEvent> recorded; // events and text annotations, in recording order
     std::vector<RecorderEvent> pending;  // annotate() and addEvent() not yet passed to the writer
     bool annotationsWritten = false;     // the writer has finished: later notes would not reach the file
@@ -485,7 +491,7 @@ struct StreamRecorder::Impl
 
     /** Decodes the runs of @p chunk into the columns of @p carrier (rows: the stream's channels, then the stim channel). */
     template<typename T>
-    void decodeChunk(const Chunk& chunk, Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>& carrier)
+    void decodeChunk(Chunk& chunk, Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>& carrier)
     {
         const SampleScaling scaling = physical || siBlocks ? SampleScaling::Physical : SampleScaling::Raw;
         std::size_t column = 0;
@@ -538,6 +544,24 @@ struct StreamRecorder::Impl
                 column += run.samples;
             }
         }
+        // The control path takes the same lock before reading the committed position. A pause therefore
+        // cannot begin inside an already encoded chunk, even when the producer runs ahead of the writer.
+        const std::lock_guard lock(notesMutex);
+        const auto end = chunk.first + chunk.samples;
+        while (!pauses.empty() && pauses.front().first < end) {
+            const Pause& pause = pauses.front();
+            const auto first = std::max(chunk.first, pause.first);
+            const auto last = std::min(end, pause.end);
+            if (first < last) {
+                carrier.middleCols(static_cast<Eigen::Index>(first - chunk.first), static_cast<Eigen::Index>(last - first)).setZero();
+                chunk.skips.push_back({first, last - first});
+            }
+            if (pause.end > end) {
+                break;
+            }
+            pauses.pop_front();
+        }
+        std::ranges::sort(chunk.skips, {}, &Skip::first);
     }
 
     /** The annotations of @p chunk: its events, its lost ranges once they end, and the pending notes. */
@@ -564,8 +588,8 @@ struct StreamRecorder::Impl
         }
         if (chunk) {
             for (const Skip& s : chunk->skips) {
-                if (pendingSkip && pendingSkip->first + pendingSkip->count == s.first) {
-                    pendingSkip->count += s.count;
+                if (pendingSkip && pendingSkip->first + pendingSkip->count >= s.first) {
+                    pendingSkip->count = std::max(pendingSkip->count, s.first + s.count - pendingSkip->first);
                     continue;
                 }
                 if (pendingSkip) {
@@ -583,7 +607,7 @@ struct StreamRecorder::Impl
         return list;
     }
 
-    StreamError process(const Chunk& chunk)
+    StreamError process(Chunk& chunk)
     {
         if (chunk.samples > 0) {
             RawBlockView block;
@@ -1075,6 +1099,28 @@ bool StreamRecorder::inputEnded() const
 StreamError StreamRecorder::stop()
 {
     return m_pImpl ? m_pImpl->finish() : StreamError();
+}
+
+//=============================================================================================================
+
+StreamExpected<std::uint64_t> StreamRecorder::setPaused(bool paused)
+{
+    if (!isRecording()) {
+        return StreamError(StreamErrorCode::InvalidState, "the recorder does not record");
+    }
+    const std::lock_guard lock(m_pImpl->notesMutex);
+    auto& pauses = m_pImpl->pauses;
+    const bool open = !pauses.empty() && pauses.back().end == UINT64_MAX;
+    if (m_pImpl->annotationsWritten || paused == open) {
+        return StreamError(StreamErrorCode::InvalidState, "the recorder cannot change pause state");
+    }
+    const auto at = m_pImpl->stream.stats().committed;
+    if (paused) {
+        pauses.push_back({at, UINT64_MAX});
+    } else {
+        pauses.back().end = at;
+    }
+    return at;
 }
 
 //=============================================================================================================

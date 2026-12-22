@@ -12,11 +12,11 @@
  * The node copies every block of its input, in physical units, into a stream ring of its own; a FIFFRecorder of
  * mne_acq_fiff reads that ring on its own threads and writes the FIFF file (split into parts at the split size), so
  * the graph never waits for the disk. The node writes into the ring from the first block on; a recording starts
- * with the next sample, its FIFF first sample is the stream index of that sample, and stopping writes everything
+ * with the next sample, its FIFF first sample includes any original replay offset, and stopping writes everything
  * committed until then.
  *
- * Pause and resume: while paused the node writes nothing into the ring, so the file holds the recorded samples
- * without the pause; the pause and the resumption are annotated at the sample where the file continues. Text
+ * Pause and resume: the recorder replaces paused samples with zeros under BAD_ACQ_SKIP. Pause and resumption
+ * are annotated at their respective boundaries without shortening the timeline. Text
  * annotations (markers, every change a client made, D40) are written into the file with the sample of the input they
  * refer to (annotate()). If the disk falls behind by more than the ring holds, the recorder stores the lost samples
  * as zeros under BAD_ACQ_SKIP annotations, so the file's sample axis stays that of the input.
@@ -183,7 +183,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Copies the block into the ring unless paused; never waits.
+     * Copies the block into the ring; never waits. The recorder masks pauses on the writer thread.
      *
      * @param[in] inputs    One block.
      * @param[in] outputs   None.
@@ -221,7 +221,7 @@ public:
      */
     EngineExpected<void> start_session(std::span<const SampleStream> streams, const BIDSPath& bids, const RecordingSessionOptions& options);
 
-    /** @return Nothing, or InvalidParameter (not recording or a continuous BIDS session). Stops writing; the recording stays open. */
+    /** @return Nothing, or InvalidParameter (not recording or a continuous BIDS session). Starts a BAD_ACQ_SKIP interval. */
     EngineExpected<void> pause();
 
     /** @return Nothing, or InvalidParameter (it is not paused). Writes again from the next block. */
@@ -242,7 +242,7 @@ public:
      *
      * @param[in] text       Its text, e.g. "marker 1" or "agent set pipeline/filter/h_freq = 30".
      * @param[in] sample     Sample index of the input (BlockView::first_sample()) it refers to; kLatest for the newest
-     *                       sample taken. A sample of a pause refers to where the file continues.
+     *                       sample taken. A sample in a pause keeps its position inside the skipped interval.
      * @param[in] duration   Duration in samples; 0 for an instant.
      *
      * @return Nothing, or InvalidParameter (it does not record) or Failed.

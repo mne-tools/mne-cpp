@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Tests RecordingOutput (D39): the file holds exactly the samples of its input, without a pause, with the
+ * @brief    Tests RecordingOutput (D39): the file holds the input with zeros during a pause, with the
  *           markers and the pause as annotations at their samples; parameters, status and errors.
  */
 
@@ -147,7 +147,7 @@ void TestEngineRecordingOutput::recordsTheInputWithAPauseAndAnnotations()
     const auto finished = recorder->stop();
     MNE_VERIFY2(finished, finished ? "" : finished.error().message.c_str());
     MNE_COMPARE(finished->state, RecordingOutputState::Idle);
-    MNE_COMPARE(finished->samples, std::uint64_t{1500});
+    MNE_COMPARE(finished->samples, std::uint64_t{2000});
     MNE_COMPARE(finished->lost, std::uint64_t{0});
     MNE_COMPARE(finished->annotations, std::uint64_t{5}); // the three above, the pause and the resumption
     MNE_COMPARE(finished->files.size(), std::size_t{1});
@@ -155,7 +155,7 @@ void TestEngineRecordingOutput::recordsTheInputWithAPauseAndAnnotations()
     MNE_VERIFY(finished->to_json()["bytes"].to_integer() > 0);
     MNE_COMPARE(recorder->status().file, file.string());
 
-    // The file holds exactly the samples of the input, without the pause
+    // The pause crosses a writer buffer boundary. The following samples retain their original indices.
     auto recorded = read_raw_fif(file);
     MNE_VERIFY2(recorded, recorded ? "" : recorded.error().what());
     auto original = read_raw_fif(m_raw);
@@ -165,7 +165,7 @@ void TestEngineRecordingOutput::recordsTheInputWithAPauseAndAnnotations()
     MNE_COMPARE(recorded->info.meas_date[0], original->info.meas_date[0]);
     MNE_COMPARE(recorded->info.meas_date[1], original->info.meas_date[1]);
     MNE_COMPARE(recorded->first_samp, original->first_samp);
-    MNE_COMPARE(recorded->last_samp, original->first_samp + 1499);
+    MNE_COMPARE(recorded->last_samp, original->first_samp + 1999);
     Eigen::MatrixXd data;
     Eigen::MatrixXd times;
     MNE_VERIFY(recorded->read_raw_segment(data, times));
@@ -174,6 +174,7 @@ void TestEngineRecordingOutput::recordsTheInputWithAPauseAndAnnotations()
     MNE_VERIFY(original->read_raw_segment(before, times, original->first_samp, original->first_samp + 999));
     MNE_VERIFY(original->read_raw_segment(after, times, original->first_samp + 1500, original->first_samp + 1999));
     MNE_VERIFY(data.leftCols(1000) == before);
+    MNE_VERIFY(data.middleCols(1000, 500).isZero(0.0));
     MNE_VERIFY(data.rightCols(500) == after);
 
     // The annotations at their samples of the file
@@ -182,7 +183,7 @@ void TestEngineRecordingOutput::recordsTheInputWithAPauseAndAnnotations()
     Annotations annotations;
     fiff_int_t origin[2] = {0, 0};
     MNE_VERIFY(stream.read_annotations(stream.dirtree(), annotations, origin));
-    MNE_COMPARE(annotations.size(), std::size_t{5});
+    MNE_COMPARE(annotations.size(), std::size_t{6});
     const double sfreq = recorded->info.sfreq;
     const auto sample_of = [&](const std::string& text) {
         for (const auto& annotation : annotations) {
@@ -194,9 +195,15 @@ void TestEngineRecordingOutput::recordsTheInputWithAPauseAndAnnotations()
     };
     MNE_COMPARE(sample_of("marker one"), 250);
     MNE_COMPARE(sample_of("recording paused"), 1000);
-    MNE_COMPARE(sample_of("during the pause"), 1000);
-    MNE_COMPARE(sample_of("recording resumed"), 1000);
-    MNE_COMPARE(sample_of("now"), 1500);
+    MNE_COMPARE(sample_of("during the pause"), 1200);
+    MNE_COMPARE(sample_of("recording resumed"), 1500);
+    MNE_COMPARE(sample_of("now"), 2000);
+    MNE_COMPARE(sample_of("BAD_ACQ_SKIP"), 1000);
+    for (const auto& annotation : annotations) {
+        if (annotation.description == "BAD_ACQ_SKIP") {
+            MNE_COMPARE(std::lround(annotation.duration * sfreq), 500L);
+        }
+    }
 }
 
 //=============================================================================================================
@@ -228,7 +235,9 @@ void TestEngineRecordingOutput::startsFromItsSettingsAndItsParameter()
     MNE_COMPARE(std::get<std::string>(*recorder->parameter("file")), second.string());
     MNE_COMPARE(std::get<double>(*recorder->parameter("split_size")), 100.0);
     MNE_VERIFY(compiled->set_parameter("record", "recording", true));
-    run(*compiled, 2);
+    run(*compiled, 1);
+    MNE_VERIFY(recorder->pause());
+    run(*compiled, 1);
     MNE_COMPARE(recorder->published_results().size(), std::size_t{1});
     const auto status = recorder->result_summary("status");
     MNE_VERIFY(status);
@@ -244,6 +253,14 @@ void TestEngineRecordingOutput::startsFromItsSettingsAndItsParameter()
     MNE_VERIFY(original);
     MNE_COMPARE(recorded->first_samp, original->first_samp + 300);
     MNE_COMPARE(recorded->last_samp, original->first_samp + 499);
+    FIFFStream stream(second.u16string());
+    MNE_VERIFY(stream.open());
+    Annotations annotations;
+    fiff_int_t origin[2] = {0, 0};
+    MNE_VERIFY(stream.read_annotations(stream.dirtree(), annotations, origin));
+    MNE_COMPARE(annotations.size(), std::size_t{2});
+    MNE_COMPARE(annotations[1].description, std::string("BAD_ACQ_SKIP"));
+    MNE_COMPARE(std::lround(annotations[1].duration * recorded->info.sfreq), 100L);
 }
 
 //=============================================================================================================

@@ -111,8 +111,8 @@ struct RecordingOutput::Impl
     double elapsedBefore = 0.0;                      /**< Seconds recorded before the current stretch. */
     std::chrono::steady_clock::time_point stretch{}; /**< Start of the current stretch of recording. */
 
-    std::atomic<RecordingOutputState> state{RecordingOutputState::Idle}; /**< Read by process(). */
-    std::atomic<std::int64_t> offset{0};                                 /**< Input sample index minus ring sample index, of the last block written. */
+    std::atomic<RecordingOutputState> state{RecordingOutputState::Idle};
+    std::atomic<std::int64_t> offset{0}; /**< Input sample index minus ring sample index, of the last block written. */
 
     /** Progress of a session on the event stream's sample axis. */
     void session_progress(FIFFRecorderStats& stats, std::vector<std::string>& paths) const
@@ -280,7 +280,7 @@ BlockResult RecordingOutput::process(std::span<const BlockView> inputs, std::spa
         return std::unexpected(EngineErrorCode::NotPrepared);
     }
     const BlockView& block = inputs.front();
-    if (block.samples() < 1 || d.state.load(std::memory_order_acquire) == RecordingOutputState::Paused) {
+    if (block.samples() < 1) {
         return {};
     }
     const auto samples = static_cast<std::size_t>(block.samples());
@@ -368,9 +368,13 @@ EngineExpected<void> RecordingOutput::pause()
     if (d.eventStream) {
         return engine_error(EngineErrorCode::InvalidParameter, "a BIDS session records continuous device clocks; stop it to start another run");
     }
+    const auto at = d.recorder.setPaused(true);
+    if (!at) {
+        return engine_error(EngineErrorCode::Failed, at.error().text());
+    }
     d.elapsedBefore = d.elapsed();
     d.state.store(RecordingOutputState::Paused, std::memory_order_release);
-    d.note(d.writer->writePosition(), 0, "recording paused");
+    d.note(*at, 0, "recording paused");
     return {};
 }
 
@@ -383,7 +387,11 @@ EngineExpected<void> RecordingOutput::resume()
     if (d.state.load() != RecordingOutputState::Paused) {
         return engine_error(EngineErrorCode::InvalidParameter, "the recording output is not paused");
     }
-    d.note(d.writer->writePosition(), 0, "recording resumed");
+    const auto at = d.recorder.setPaused(false);
+    if (!at) {
+        return engine_error(EngineErrorCode::Failed, at.error().text());
+    }
+    d.note(*at, 0, "recording resumed");
     d.stretch = std::chrono::steady_clock::now();
     d.state.store(RecordingOutputState::Recording, std::memory_order_release);
     return {};
@@ -428,7 +436,7 @@ EngineExpected<void> RecordingOutput::annotate(std::string text, std::uint64_t s
     if (d.state.load() == RecordingOutputState::Idle) {
         return engine_error(EngineErrorCode::InvalidParameter, "the recording output does not record");
     }
-    std::uint64_t at = d.eventStream ? d.eventStream->stats().committed : d.writer->writePosition();
+    std::uint64_t at = d.eventStream ? d.eventStream->stats().committed : d.writer->stream().stats().committed;
     if (sample != kLatest && d.eventStream) {
         at = sample;
     } else if (sample != kLatest) {

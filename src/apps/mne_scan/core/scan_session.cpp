@@ -952,7 +952,7 @@ void ScanSession::register_commands()
     add({.id = "recording.pause",
          .label = "Pause recording",
          .group = "Recording",
-         .description = "Stops writing the input; the file continues where the recording resumes, both annotated.",
+         .description = "Replaces paused input with zeros marked BAD_ACQ_SKIP, retaining the sample timeline and both pause boundaries.",
          .kind = CommandKind::Instant,
          .params = noParams,
          .result = result_schema("The recording status."),
