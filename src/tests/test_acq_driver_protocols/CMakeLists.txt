@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+
+cmake_minimum_required(VERSION 3.14)
+project(test_acq_driver_protocols LANGUAGES CXX)
+
+# Exercise the Windows drivers' portable protocol code without loading a driver or opening a device.
+add_executable(${PROJECT_NAME} test_acq_driver_protocols.cpp)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq)
+set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE FALSE MACOSX_BUNDLE FALSE)
+
+mne_add_test(${PROJECT_NAME}
+    LABELS unit
+    TIMEOUT 30)

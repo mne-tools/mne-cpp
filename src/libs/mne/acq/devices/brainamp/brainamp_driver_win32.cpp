@@ -20,7 +20,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "brainamp_transport.h"
+#include "brainamp_driver_p.h"
 #include <windows.h>
 #include <BrainAmpIoCtl.h>
 
@@ -28,7 +28,6 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <algorithm>
 #include <cstring>
 #include <format>
 #include <type_traits>
@@ -52,45 +51,22 @@ StreamError ioError(const char* what)
     return {StreamErrorCode::DeviceIo, std::format("BrainAmp {} failed, Windows error {}", what, ::GetLastError())};
 }
 
-class BrainAmpDriver final : public BrainAmpTransport
+struct WindowsAdapter
 {
-public:
-    BrainAmpDriver(HANDLE device, bool usb, DWORD version)
-    : m_device(device)
-    , m_usb(usb)
-    , m_version(version)
-    {
-    }
+    HANDLE m_device;
 
-    ~BrainAmpDriver() override
+    void close()
     {
-        stop();
         ::CloseHandle(m_device);
     }
 
-    BrainAmpDriver(const BrainAmpDriver&) = delete;
-    BrainAmpDriver& operator=(const BrainAmpDriver&) = delete;
-
-    std::string description() const override
+    bool queryTypes(std::array<std::uint16_t, 4>& types)
     {
-        return std::format("{} adapter, driver {}.{:02}.{:04}", m_usb ? "USB" : "ISA/PCI", m_version / 1000000,
-                           (m_version % 1000000) / 10000, m_version % 10000);
-    }
-
-    std::array<BrainAmpAmplifier, 4> amplifiers() override
-    {
-        USHORT types[4] = {};
         DWORD returned = 0;
-        std::array<BrainAmpAmplifier, 4> slots{};
-        if (::DeviceIoControl(m_device, IOCTL_BA_AMPLIFIER_TYPE, nullptr, 0, types, sizeof(types), &returned, nullptr)) {
-            for (std::size_t i = 0; i < slots.size(); ++i) {
-                slots[i] = static_cast<BrainAmpAmplifier>(types[i]);
-            }
-        }
-        return slots;
+        return ::DeviceIoControl(m_device, IOCTL_BA_AMPLIFIER_TYPE, nullptr, 0, types.data(), sizeof(types), &returned, nullptr) != FALSE;
     }
 
-    StreamError setup(const BrainAmpSetup& setup) override
+    StreamError configure(const BrainAmpSetup& setup)
     {
         BA_SETUP ba;
         std::memset(&ba, 0, sizeof(ba));
@@ -107,6 +83,12 @@ public:
         if (!::DeviceIoControl(m_device, IOCTL_BA_SETUP, &ba, sizeof(ba), nullptr, 0, &returned, nullptr)) {
             return ioError("setup");
         }
+        return {};
+    }
+
+    StreamError setActiveHigh()
+    {
+        DWORD returned = 0;
         USHORT pullUp = 0; // trigger inputs are active high
         if (!::DeviceIoControl(m_device, IOCTL_BA_DIGITALINPUT_PULL_UP, &pullUp, sizeof(pullUp), nullptr, 0, &returned, nullptr)) {
             return ioError("trigger input set-up");
@@ -114,48 +96,40 @@ public:
         return {};
     }
 
-    StreamError start() override
+    StreamError start()
     {
         LONG type = 1; // impedance measurement is 0, data acquisition 1
         DWORD returned = 0;
         if (!::DeviceIoControl(m_device, IOCTL_BA_START, &type, sizeof(type), nullptr, 0, &returned, nullptr)) {
             return ioError("start");
         }
-        m_running = true;
         return {};
     }
 
-    void stop() override
+    void stop()
     {
-        if (m_running) {
-            DWORD returned = 0;
-            ::DeviceIoControl(m_device, IOCTL_BA_STOP, nullptr, 0, nullptr, 0, &returned, nullptr);
-            m_running = false;
-        }
+        DWORD returned = 0;
+        ::DeviceIoControl(m_device, IOCTL_BA_STOP, nullptr, 0, nullptr, 0, &returned, nullptr);
     }
 
-    StreamExpected<bool> read(std::span<std::int16_t> block) override
+    StreamExpected<std::int32_t> errorState()
     {
         LONG state = 0;
         DWORD returned = 0;
         if (!::DeviceIoControl(m_device, IOCTL_BA_ERROR_STATE, nullptr, 0, &state, sizeof(state), &returned, nullptr)) {
             return ioError("error state query");
         }
-        if (state != 0) {
-            return StreamError(StreamErrorCode::DeviceIo, std::format("BrainAmp reports acquisition error {}", state));
-        }
-        const auto bytes = static_cast<DWORD>(block.size_bytes());
-        if (!::ReadFile(m_device, block.data(), bytes, &returned, nullptr)) {
-            return ioError("read");
-        }
-        return returned == bytes;
+        return static_cast<std::int32_t>(state);
     }
 
-private:
-    HANDLE m_device;
-    bool m_usb;
-    DWORD m_version;
-    bool m_running = false;
+    StreamExpected<std::size_t> readBytes(std::span<std::byte> block)
+    {
+        DWORD returned = 0;
+        if (!::ReadFile(m_device, block.data(), static_cast<DWORD>(block.size()), &returned, nullptr)) {
+            return ioError("read");
+        }
+        return static_cast<std::size_t>(returned);
+    }
 };
 
 } // namespace
@@ -179,5 +153,5 @@ StreamExpected<std::unique_ptr<BrainAmpTransport>> mne::detail::openBrainAmpDriv
     DWORD version = 0;
     DWORD returned = 0;
     ::DeviceIoControl(device, IOCTL_BA_DRIVERVERSION, nullptr, 0, &version, sizeof(version), &returned, nullptr);
-    return std::unique_ptr<BrainAmpTransport>(std::make_unique<BrainAmpDriver>(device, usb, version));
+    return std::unique_ptr<BrainAmpTransport>(std::make_unique<BrainAmpDriver<WindowsAdapter>>(WindowsAdapter{device}, usb, version));
 }
