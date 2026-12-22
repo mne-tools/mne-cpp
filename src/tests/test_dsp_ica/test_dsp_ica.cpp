@@ -8,16 +8,22 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.10
  * @date     March, 2026
- * @brief    Unit tests for the ICA (FastICA) class.
+ * @brief    Unit tests for batch FastICA and online recursive ICA.
  */
 
 #include "../common/mne_test.h"
-#include <Eigen/Dense>
-#include <cmath>
-
 #include <mne/dsp/ica/ica.h>
-#include <numbers>
+#include <mne/dsp/ica/orica_p.h>
+
+#include <Eigen/Dense>
+
+#include <array>
+#include <cmath>
 #include <format>
+#include <iterator>
+#include <limits>
+#include <numbers>
+#include <random>
 
 using namespace mne;
 using namespace Eigen;
@@ -191,6 +197,102 @@ public:
         MNE_COMPARE(res.matMixing.rows(), 5);
         MNE_COMPARE(res.matMixing.cols(), 1);
     }
+
+    void oricaRecursiveOracle()
+    {
+        // Independent NumPy oracle: invert the mixing updates directly (Hsu et al., Eq. 3), not by Eq. 4.
+        // M = W = eye(3); for n, x in enumerate(samples, 1):
+        //     l = 1/(60*n**.25); v = M@x; y = W@v; f = -2*tanh(y)
+        //     M = inv((1-l)*inv(M) + l*outer(x,v))
+        //     U, _, Vt = svd(inv((1-l)*inv(W) + l*outer(v,f))); W = U@Vt
+        // Compare each causal y and the columns of W@M after learning.
+        using Sample = std::array<double, 3>;
+        constexpr Sample samples[]{{1.2, -0.4, 1.3}, {-0.3, 2.1, -1.5}, {0.9, 0.3, 0.2}, {-0.5, 0.8, 1.7}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        constexpr Sample expected[]{{1.2, -0.4, 1.3},
+                                    {-0.2466540235429776, 2.1106484770917766, -1.464341826932913},
+                                    {0.9046782881931325, 0.3097742483493875, 0.1875676243058901},
+                                    {-0.5533529437276014, 0.8549927795598067, 1.738078123165836},
+                                    {1.017522683567962, 0.012840079726121, -0.0221140590791287},
+                                    {0.0203184238352189, 0.9826615749776052, 0.0407169376796612},
+                                    {-0.0198899155663529, 0.0220809092623211, 0.9649128221391717}};
+        mne::detail::ORICA orica(3);
+        for (int pass = 0; pass < 2; ++pass) {
+            for (std::size_t i = 0; i < std::size(samples); ++i) {
+                if (i == 4) {
+                    orica.setFrozen(true);
+                }
+                const auto y = orica.process(samples[i]);
+                MNE_COMPARE(y.size(), samples[i].size());
+                for (std::size_t j = 0; j < y.size(); ++j) {
+                    MNE_VERIFY(std::abs(y[j] - expected[i][j]) < 1e-12);
+                }
+            }
+            orica.reset();
+        }
+    }
+
+    void oricaPauseAndInvalidSamples()
+    {
+        using Sample = std::array<double, 2>;
+        const Sample x{1.2, -0.4};
+        mne::detail::ORICA disabled(1);
+        MNE_VERIFY(disabled.process(std::array{1.0}).empty());
+        mne::detail::ORICA orica(2);
+        mne::detail::ORICA control(2);
+        MNE_VERIFY(!orica.process(x).empty());
+        MNE_VERIFY(!control.process(x).empty());
+        MNE_VERIFY(orica.process(std::array{1.0}).empty());
+        MNE_VERIFY(orica.process(Sample{0.0, std::numeric_limits<double>::quiet_NaN()}).empty());
+        MNE_VERIFY(orica.process(Sample{std::numeric_limits<double>::infinity(), 0.0}).empty());
+        MNE_VERIFY(orica.process(Sample{100.0, -100.0}).empty()); // Eq. 4 would cross a pole
+        orica.setFrozen(true);
+        MNE_VERIFY(!orica.process(Sample{2.0, 1.0}).empty());
+        orica.setFrozen(false);
+        // The first sample probes both matrices, the next also detects a drift in the annealing clock.
+        for (const auto& probe : {Sample{-0.3, 2.1}, x}) {
+            const auto actual = orica.process(probe);
+            const auto expected = control.process(probe);
+            MNE_COMPARE(actual.size(), probe.size());
+            MNE_COMPARE(expected.size(), probe.size());
+            MNE_VERIFY(std::abs(actual[0] - expected[0]) < 1e-12);
+            MNE_VERIFY(std::abs(actual[1] - expected[1]) < 1e-12);
+        }
+    }
+
+    void oricaHeldOutRecovery()
+    {
+        // Two unit-variance Laplace sources from inverse CDF draws. Non-orthogonal mixing needs both
+        // whitening and ICA; test the fixed model only on new samples, allowing either signed permutation.
+        std::mt19937 generator(1729);
+        const auto laplace = [&generator]() {
+            const double u = (static_cast<double>(generator()) + 0.5) / 4294967296.0 - 0.5;
+            return std::copysign(-std::log1p(-2.0 * std::abs(u)) / std::numbers::sqrt2, u);
+        };
+        constexpr int train = 4000;
+        constexpr int test = 2000;
+        MatrixXd sources(2, test);
+        MatrixXd recovered(2, test);
+        mne::detail::ORICA orica(2);
+        for (int i = 0; i < train + test; ++i) {
+            if (i == train) {
+                orica.setFrozen(true);
+            }
+            const double a = laplace();
+            const double b = laplace();
+            const auto y = orica.process(std::array{0.8 * a - 0.6 * b, 0.9 * a + 1.1 * b});
+            MNE_COMPARE(y.size(), std::size_t{2});
+            if (i >= train) {
+                sources.col(i - train) << a, b;
+                recovered.col(i - train) << y[0], y[1];
+            }
+        }
+        for (auto* data : {&sources, &recovered}) {
+            data->colwise() -= data->rowwise().mean().eval();
+            data->rowwise().normalize();
+        }
+        const Matrix2d correlation = (recovered * sources.transpose()).cwiseAbs();
+        MNE_VERIFY((correlation(0, 0) > 0.99 && correlation(1, 1) > 0.99) || (correlation(0, 1) > 0.99 && correlation(1, 0) > 0.99));
+    }
 };
 
-MNE_TEST_MAIN(TestDspIca, MNE_TEST(resultDimensions_allComponents), MNE_TEST(resultDimensions_reducedComponents), MNE_TEST(sourceUncorrelated), MNE_TEST(reconstructionNoExclusion), MNE_TEST(reconstructionWithExclusion), MNE_TEST(applyUnmixingConsistency), MNE_TEST(meanCentering), MNE_TEST(singleComponent))
+MNE_TEST_MAIN(TestDspIca, MNE_TEST(resultDimensions_allComponents), MNE_TEST(resultDimensions_reducedComponents), MNE_TEST(sourceUncorrelated), MNE_TEST(reconstructionNoExclusion), MNE_TEST(reconstructionWithExclusion), MNE_TEST(applyUnmixingConsistency), MNE_TEST(meanCentering), MNE_TEST(singleComponent), MNE_TEST(oricaRecursiveOracle), MNE_TEST(oricaPauseAndInvalidSamples), MNE_TEST(oricaHeldOutRecovery))
