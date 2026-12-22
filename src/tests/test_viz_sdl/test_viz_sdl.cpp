@@ -21,6 +21,7 @@
 #include <mne/viz/backends/sdl/renderer/sdl_offscreen_renderer.h>
 #include <mne/viz/backends/sdl/services/sdl_mac_menus.h>
 #include <mne/viz/backends/sdl/services/sdl_tray.h>
+#include <mne/viz/backends/sdl/services/sdl_tray_p.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/gpu/brain_frame.h>
@@ -45,6 +46,7 @@
 #include <algorithm>
 #include <optional>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -340,6 +342,78 @@ void test_host_on_dummy_driver()
     CHECK(workbench.run(client, [&](std::int64_t) { workbench.close(); }) == 0 && asked == 2);
     workbench.close();
     CHECK(workbench.run(client, [](std::int64_t) {}) == 0);
+}
+
+//=============================================================================================================
+
+void test_tray_image()
+{
+    CHECK(detail::tray_surface(Image{}) == nullptr);
+    Image image = Image::transparent(3, 2);
+    image.set_pixel(2, 1, Color{42, 123, 244, 80});
+    SDL_Surface* surface = detail::tray_surface(image);
+    CHECK(surface != nullptr);
+    if (surface) {
+        // The native menu keeps the copy when the application changes or releases its icon.
+        image.set_pixel(2, 1, Color::black());
+        Uint8 red = 0, green = 0, blue = 0, alpha = 0;
+        CHECK(SDL_ReadSurfacePixel(surface, 2, 1, &red, &green, &blue, &alpha));
+        CHECK(red == 42 && green == 123 && blue == 244 && alpha == 80);
+        CHECK(SDL_ReadSurfacePixel(surface, 2, 0, &red, &green, &blue, &alpha) && alpha == 0);
+        SDL_DestroySurface(surface);
+    }
+    image.rgba.pop_back();
+    CHECK(detail::tray_surface(image) == nullptr);
+}
+
+//=============================================================================================================
+
+void test_headless_tray()
+{
+    using namespace std::chrono_literals;
+    CHECK(SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "no-such-video", SDL_HINT_OVERRIDE));
+    CHECK(!make_tray_icon({}));
+    CHECK(SDLOffscreenRenderer::gpu_drivers().empty());
+    {
+        SDLOffscreenRenderer renderer;
+        CHECK(!renderer.is_available() && !renderer.error().empty());
+    }
+    CHECK(!SDL_WasInit(SDL_INIT_VIDEO));
+
+    CHECK(SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "dummy", SDL_HINT_OVERRIDE));
+    CHECK(!make_tray_icon({}));
+    CHECK(!SDL_WasInit(SDL_INIT_VIDEO));
+    // A failed tray must not shut down video already in use by another client.
+    CHECK(SDL_InitSubSystem(SDL_INIT_VIDEO));
+    CHECK(!make_tray_icon({}) && SDL_WasInit(SDL_INIT_VIDEO));
+    detail::TrayEvents events;
+    CHECK(!events.wait(0ms));
+    std::string id = "launch";
+    events.choose(id);
+    id = "settings";
+    events.choose(id);
+    CHECK(SDL_HasEvents(SDL_EVENT_USER, SDL_EVENT_LAST));
+    CHECK(events.wait(0ms) == "launch");
+    CHECK(events.wait(0ms) == "settings");
+    CHECK(!events.wait(0ms));
+
+    SDL_Event quit{};
+    quit.type = SDL_EVENT_QUIT;
+#if !defined(__APPLE__)
+    // Without a window the macOS implementation sleeps in AppKit, which needs a desktop.
+    CHECK(SDL_PushEvent(&quit));
+    CHECK(events.wait(1s) == "quit");
+#endif
+    SDL_Window* window = SDL_CreateWindow("Tray", 16, 16, SDL_WINDOW_HIDDEN);
+    CHECK(window != nullptr);
+    if (window) {
+        CHECK(SDL_PushEvent(&quit));
+        CHECK(!events.wait(0ms) && SDL_HasEvent(SDL_EVENT_QUIT));
+        CHECK(events.wait(1s) == "quit");
+        SDL_DestroyWindow(window);
+    }
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    CHECK(!SDL_WasInit(SDL_INIT_VIDEO));
 }
 
 //=============================================================================================================
@@ -643,8 +717,8 @@ int main(int argc, char* argv[])
         // SDL's own choice, as SDLHost makes it: Metal, else Direct3D 12, else Vulkan
         CHECK(drivers.empty() || SDLOffscreenRenderer().backend_name().starts_with(drivers.front() + "/") || !SDLOffscreenRenderer().is_available());
     } else {
-        // No tray without a desktop: SDL's dummy driver has none
-        CHECK(mne::viz::sdl::make_tray_icon(TrayIconOptions{}) == nullptr);
+        test_tray_image();
+        test_headless_tray();
         test_gpu_preflight_without_device();
         test_host_on_dummy_driver();
         test_mac_menu_bar();

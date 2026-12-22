@@ -60,6 +60,7 @@ set(PRIVATE_HEADERS
   renderer/sdl_gpu_shaders.h
   services/sdl_host_services.h
   services/sdl_mac_menus.h
+  services/sdl_tray_p.h
 )
 
 # The shaders of SDLGPURenderer, precompiled from viz/gpu/shaders by scripts/viz/generate_sdl_shaders.py (SPIR-V, MSL

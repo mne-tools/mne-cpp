@@ -24,6 +24,7 @@
 #include <mne/viz/backends/qt/host/render_surface_view.h>
 #include <mne/viz/backends/qt/host/workbench_window.h>
 #include <mne/viz/backends/qt/renderer/rhiframerenderer.h>
+#include <mne/viz/backends/qt/services/qt_tray.h>
 #include <mne/viz/brain/brain_scene_view.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/theme.h>
@@ -845,11 +846,17 @@ void TestVizQtSurfaceView::host_runsTheWindow()
     options.height = 400;
     QtWorkbenchHost host(options);
     host.window().view()->setApi(QRhiWidget::Api::Null);
-    QVERIFY(host.is_open() && host.error().empty() && host.native_menus());
+    QVERIFY(host.is_open() && host.error().empty() && host.renderer_name().starts_with("QRhi"));
     QCOMPARE(host.window().windowTitle(), QStringLiteral("Host"));
-    QVERIFY(host.renderer_name().starts_with("QRhi"));
 
-    // The menus are native; choosing an entry reaches the command handler
+    // Qt provides native window menus, but no tray menu even with a running host.
+    TrayIconOptions tray;
+    tray.tooltip = options.title;
+    tray.icon = Image::transparent(2, 2);
+    tray.menu = {{"open", "Open"}, {}, {"quit", "Quit"}};
+    QVERIFY(host.native_menus() && !make_tray_icon(tray));
+
+    // Choosing a window menu entry reaches the command handler
     MenuItemDescription dark;
     dark.id = "view.dark";
     dark.label = "Dark";

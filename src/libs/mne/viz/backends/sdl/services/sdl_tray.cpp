@@ -16,6 +16,8 @@
 
 #include "sdl_tray.h"
 
+#include "sdl_tray_p.h"
+
 #include <SDL3/SDL.h>
 #if defined(__APPLE__)
 #include <objc/message.h>
@@ -30,12 +32,12 @@
 #include <chrono>
 #include <cstdint>
 #include <cstring>
-#include <deque>
 #include <limits>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -43,16 +45,11 @@
 //=============================================================================================================
 
 using namespace mne::viz;
+using namespace mne::viz::sdl::detail;
 
 //=============================================================================================================
-// DEFINE STATICS AND LOCAL METHODS
-//=============================================================================================================
 
-namespace
-{
-
-/** An RGBA surface with the pixels of @p image; nullptr for an empty image. */
-SDL_Surface* surface_of(const Image& image)
+SDL_Surface* mne::viz::sdl::detail::tray_surface(const Image& image)
 {
     if (image.width <= 0 || image.height <= 0 || image.rgba.size() < static_cast<std::size_t>(image.width) * static_cast<std::size_t>(image.height) * 4U) {
         return nullptr;
@@ -68,6 +65,13 @@ SDL_Surface* surface_of(const Image& image)
     }
     return surface;
 }
+
+//=============================================================================================================
+// DEFINE STATICS AND LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
 
 #if defined(__APPLE__)
 /** Sends a message of the Objective-C runtime: SDL offers neither template images nor activation. */
@@ -165,9 +169,9 @@ public:
         if (driver == "dummy" || driver == "offscreen") {
             return false;
         }
-        m_wake = SDL_RegisterEvents(1);
+        m_events.emplace();
         m_monochrome = options.monochrome;
-        m_surface = surface_of(options.icon);
+        m_surface = tray_surface(options.icon);
         m_tray = SDL_CreateTray(m_surface, options.tooltip.c_str());
         if (m_tray == nullptr) {
             return false;
@@ -207,7 +211,7 @@ public:
             if (entry == nullptr) {
                 continue;
             }
-            m_slots.push_back(std::make_unique<Slot>(Slot{this, item.id}));
+            m_slots.push_back(std::make_unique<Slot>(Slot{*m_events, item.id}));
             SDL_SetTrayEntryCallback(entry, &SDLTrayIcon::chosen, m_slots.back().get());
         }
     }
@@ -219,7 +223,7 @@ public:
 
     void set_icon(const Image& icon) override
     {
-        SDL_Surface* surface = surface_of(icon);
+        SDL_Surface* surface = tray_surface(icon);
         if (surface == nullptr) {
             return;
         }
@@ -251,68 +255,10 @@ public:
 
     std::optional<std::string> wait(std::chrono::milliseconds timeout) override
     {
-        const auto deadline = std::chrono::steady_clock::now() + timeout;
-        while (m_chosen.empty()) {
-            const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
-            if (left <= 0) {
-                break;
-            }
-            if (has_windows()) {
-                // Sleeps in the platform's event loop until an event (a click on the menu wakes it) or the time is up
-                SDL_Event event;
-                if (SDL_WaitEventTimeout(&event, static_cast<Sint32>(std::min<std::int64_t>(left, std::numeric_limits<Sint32>::max()))) && event.type == SDL_EVENT_QUIT) {
-                    return std::string("quit");
-                }
-            } else if (wait_without_windows(std::chrono::milliseconds(left))) {
-                return std::string("quit");
-            }
-        }
-        if (m_chosen.empty()) {
-            return std::nullopt;
-        }
-        std::string id = std::move(m_chosen.front());
-        m_chosen.pop_front();
-        return id;
+        return m_events->wait(timeout);
     }
 
 private:
-    static bool has_windows()
-    {
-        int count = 0;
-        SDL_Window** windows = SDL_GetWindows(&count);
-        SDL_free(windows);
-        return count > 0;
-    }
-
-    /**
-     * Waits up to @p timeout for a click on the menu without a window (the background process): SDL_WaitEventTimeout()
-     * then polls every millisecond, which costs a little CPU all the time. On macOS it sleeps in Cocoa's event queue
-     * until an event comes (a click opens the menu at once), elsewhere it looks ten times a second.
-     *
-     * @return Whether SDL was asked to quit.
-     */
-    static bool wait_without_windows(std::chrono::milliseconds timeout)
-    {
-#if defined(__APPLE__)
-        const id date = send<id>(reinterpret_cast<id>(objc_getClass("NSDate")), "dateWithTimeIntervalSinceNow:", static_cast<double>(timeout.count()) / 1000.0); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): a class is an object
-        const id mode = send<id>(reinterpret_cast<id>(objc_getClass("NSString")), "stringWithUTF8String:", "kCFRunLoopDefaultMode");                             // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): NSDefaultRunLoopMode
-        const id application = shared_application();
-        if (const id event = send<id>(application, "nextEventMatchingMask:untilDate:inMode:dequeue:", std::numeric_limits<unsigned long>::max(), date, mode, true); event != nullptr) {
-            send<void>(application, "sendEvent:", event);
-        }
-#else
-        SDL_Delay(static_cast<Uint32>(std::clamp<std::int64_t>(timeout.count(), 0, 100)));
-#endif
-        SDL_PumpEvents();
-        SDL_Event event;
-        while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_EVENT_QUIT) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     void mark_templates() const
     {
 #if defined(__APPLE__)
@@ -324,31 +270,111 @@ private:
 
     struct Slot
     {
-        SDLTrayIcon* owner = nullptr;
+        TrayEvents& events;
         std::string id;
     };
 
     static void SDLCALL chosen(void* userdata, SDL_TrayEntry* /*entry*/)
     {
         const auto* slot = static_cast<const Slot*>(userdata);
-        slot->owner->m_chosen.push_back(slot->id);
-        if (slot->owner->m_wake != 0) {
-            SDL_Event event{};
-            event.type = slot->owner->m_wake;
-            SDL_PushEvent(&event);
-        }
+        slot->events.choose(slot->id);
     }
 
     SDL_Tray* m_tray = nullptr;
     SDL_Surface* m_surface = nullptr;
     bool m_video = false;
     bool m_monochrome = false;
-    Uint32 m_wake = 0;
+    std::optional<TrayEvents> m_events;
     std::vector<std::unique_ptr<Slot>> m_slots;
-    std::deque<std::string> m_chosen;
 };
 
+bool has_windows()
+{
+    int count = 0;
+    SDL_Window** windows = SDL_GetWindows(&count);
+    SDL_free(windows);
+    return count > 0;
+}
+
+/**
+ * Waits up to @p timeout for a click on the menu without a window (the background process): SDL_WaitEventTimeout()
+ * then polls every millisecond, which costs a little CPU all the time. On macOS it sleeps in Cocoa's event queue
+ * until an event comes (a click opens the menu at once), elsewhere it looks ten times a second.
+ *
+ * @return Whether SDL was asked to quit.
+ */
+bool wait_without_windows(std::chrono::milliseconds timeout)
+{
+#if defined(__APPLE__)
+    const id date = send<id>(reinterpret_cast<id>(objc_getClass("NSDate")), "dateWithTimeIntervalSinceNow:", static_cast<double>(timeout.count()) / 1000.0); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): a class is an object
+    const id mode = send<id>(reinterpret_cast<id>(objc_getClass("NSString")), "stringWithUTF8String:", "kCFRunLoopDefaultMode");                             // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): NSDefaultRunLoopMode
+    const id application = shared_application();
+    if (const id event = send<id>(application, "nextEventMatchingMask:untilDate:inMode:dequeue:", std::numeric_limits<unsigned long>::max(), date, mode, true); event != nullptr) {
+        send<void>(application, "sendEvent:", event);
+    }
+#else
+    SDL_Delay(static_cast<Uint32>(std::clamp<std::int64_t>(timeout.count(), 0, 100)));
+#endif
+    SDL_PumpEvents();
+    SDL_Event event{};
+    while (SDL_PollEvent(&event)) {
+        if (event.type == SDL_EVENT_QUIT) {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace
+
+//=============================================================================================================
+// DEFINE MEMBER METHODS
+//=============================================================================================================
+
+TrayEvents::TrayEvents()
+: m_wake(SDL_RegisterEvents(1))
+{
+}
+
+//=============================================================================================================
+
+void TrayEvents::choose(const std::string& id)
+{
+    m_chosen.push_back(id);
+    if (m_wake != 0) {
+        SDL_Event event{};
+        event.type = m_wake;
+        SDL_PushEvent(&event);
+    }
+}
+
+//=============================================================================================================
+
+std::optional<std::string> TrayEvents::wait(std::chrono::milliseconds timeout)
+{
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (m_chosen.empty()) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
+        if (left <= 0) {
+            break;
+        }
+        if (has_windows()) {
+            // Sleeps in the platform's event loop until an event (a click on the menu wakes it) or the time is up
+            SDL_Event event{};
+            if (SDL_WaitEventTimeout(&event, static_cast<Sint32>(std::min<std::int64_t>(left, std::numeric_limits<Sint32>::max()))) && event.type == SDL_EVENT_QUIT) {
+                return std::string("quit");
+            }
+        } else if (wait_without_windows(std::chrono::milliseconds(left))) {
+            return std::string("quit");
+        }
+    }
+    if (m_chosen.empty()) {
+        return std::nullopt;
+    }
+    std::string id = std::move(m_chosen.front());
+    m_chosen.pop_front();
+    return id;
+}
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
