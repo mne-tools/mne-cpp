@@ -56,6 +56,8 @@ using namespace Eigen;
 namespace
 {
 
+using RawEpochReader = std::function<void(Index first, const std::vector<int>& rows, Ref<MatrixXd> destination)>;
+
 /** @return The type of channel @p k as mne.channel_type names it; empty for an unknown kind. */
 std::string type_of(const Info& info, int k)
 {

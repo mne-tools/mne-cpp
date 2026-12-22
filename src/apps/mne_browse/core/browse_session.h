@@ -887,8 +887,10 @@ public:
                              std::optional<std::pair<int, int>> range = std::nullopt) const;
 
 private:
+    using EpochReader = std::function<void(Eigen::Index first, const std::vector<int>& rows, Eigen::Ref<Eigen::MatrixXd> destination)>;
+
     void reset();
-    [[nodiscard]] RawEpochReader epoch_reader() const;
+    [[nodiscard]] EpochReader epoch_reader() const;
     void notify(Change change);
     void changed(Change change);
     [[nodiscard]] std::string saved_form(Change change) const;

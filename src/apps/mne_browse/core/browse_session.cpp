@@ -743,7 +743,7 @@ MatrixXd BrowseSession::segment(int first, int last) const
 
 //=============================================================================================================
 
-RawEpochReader BrowseSession::epoch_reader() const
+BrowseSession::EpochReader BrowseSession::epoch_reader() const
 {
     if (!m_filter.applies()) {
         return {};
@@ -1465,7 +1465,7 @@ Expected<int> BrowseSession::average(const std::vector<BrowseCondition>& conditi
     if (Expected<void> valid = check_conditions(conditions); !valid) {
         return std::unexpected(valid.error());
     }
-    const RawEpochReader reader = epoch_reader();
+    const EpochReader reader = epoch_reader();
     const std::vector<BadSpan> spans = bad_spans();
     std::vector<BrowseAverage> averages;
     for (const BrowseCondition& condition : conditions) {
