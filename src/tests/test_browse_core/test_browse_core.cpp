@@ -420,6 +420,12 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(!session.filter().active);
     run(application, "edit.undo");
     CHECK(session.filter().active);
+    // An overview computed for the same band but a different phase must not replace the current one.
+    const auto originalInput = session.trace_input(8);
+    auto oldOverview = browse_overview(originalInput);
+    run(application, "browse.filter", JSONObject{{"phase", "linear"}});
+    CHECK(oldOverview && !session.adopt_overview(std::move(*oldOverview), originalInput.key));
+    run(application, "edit.undo");
     // A band-stop whose automatic transitions swallow its stop band cannot be realised (MNE-Python: "not sufficiently separated")
     CHECK(fails(application, "browse.filter", JSONObject{{"highpass", 12.0}, {"lowpass", 10.0}}));
     CHECK(fails(application, "browse.filter", JSONObject{{"family", "chebyshev"}}));

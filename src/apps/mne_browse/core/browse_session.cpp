@@ -409,6 +409,9 @@ void BrowseSession::notify(Change change)
     if (change != Change::View) {
         ++m_analysisRevision;
     }
+    if (change == Change::Recording || change == Change::Filter || change == Change::Projectors || change == Change::Bads) {
+        ++m_traceRevision;
+    }
     // A listener may add or remove listeners
     const std::vector<std::pair<int, Listener>> listeners = m_listeners;
     for (const auto& [id, listener] : listeners) {
@@ -817,18 +820,8 @@ BrowseTraceInput BrowseSession::trace_input(int bins) const
         input.removed_u = m_projectorRemoval->first;
         input.removed_w = m_projectorRemoval->second;
     }
-    // What the overview depends on besides the data: the filter, the projectors that are on and the bad channels
-    // (the projector leaves them out)
-    input.key = std::format("{}|{}|{}|{}|{}|{}|", utf8_from_path(m_file), input.bins, m_filter.applies(), m_filter.highpass, m_filter.lowpass, m_filter.active);
-    for (const double f : m_filter.notch) {
-        input.key += std::format("{},", f);
-    }
-    for (const Projection& proj : m_info.projs) {
-        input.key += std::format("|{}:{}", proj.desc, proj.active);
-    }
-    for (const std::string& bad : m_info.bads) {
-        input.key += "|" + bad;
-    }
+    // Edges and projector descriptions alone cannot identify the taps, phase or actual vectors.
+    input.key = std::format("{}|{}|{}", utf8_from_path(m_file), input.bins, m_traceRevision);
     return input;
 }
 

@@ -923,6 +923,7 @@ private:
     std::filesystem::path m_file;
     std::shared_ptr<const Raw> m_raw;
     std::uint64_t m_analysisRevision = 0;
+    std::uint64_t m_traceRevision = 0;
     std::function<void()> m_epochListener;
     Info m_info;
     std::shared_ptr<const Eigen::MatrixXd> m_data = std::make_shared<const Eigen::MatrixXd>();
