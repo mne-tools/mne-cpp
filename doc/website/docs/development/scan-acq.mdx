@@ -31,6 +31,18 @@ device->start();
 
 In a setup the source is a `stream_source` node with the URI; the engine reads it block by block on its own clock.
 
+## Testing Windows drivers without hardware
+
+`test_acq_devices` tests the backends through simulated transports. To test the drivers themselves, keep the
+portable protocol in `<device>_driver_p.h` and the native calls in `<device>_driver_win32.cpp`.
+`test_acq_driver_protocols` runs the same protocol code on every test platform with scripted I/O. It checks
+BrainAmp block completion and adapter shutdown, g.USBamp transfer order and timeout recovery, and TMSi
+rate negotiation, frame boundaries and impedance mode cleanup. It neither opens hardware nor loads a vendor DLL.
+
+Windows builds compile the g.USBamp and TMSi bindings and look for their system DLLs at run time. The BrainAmp
+binding is compiled only on Windows when `MNE_BRAINAMP_SDK_DIR` contains `BrainAmpIoCtl.h`. The portable tests
+do not validate native calls, SDK binary compatibility or physical signals.
+
 ## Device controls
 
 While a source is open, a program can change its settings and run its commands without knowing the device:
