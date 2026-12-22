@@ -384,7 +384,10 @@ public:
         driver.addUnit({trace, "B"});
         const GUSBampSetup setup{{2, 15}, 1200, 3, true};
         MNE_VERIFY(driver.start(setup).ok());
-        MNE_COMPARE(trace.calls, std::vector<std::string>({"A master", "B slave", "B prepare0", "B prepare1", "B prepare2", "B prepare3", "B start", "B queue0", "B queue1", "B queue2", "B queue3", "A prepare0", "A prepare1", "A prepare2", "A prepare3", "A start", "A queue0", "A queue1", "A queue2", "A queue3"}));
+        const std::vector<std::string> startup = {"A master", "B slave", "B prepare0", "B prepare1", "B prepare2", "B prepare3",
+                                                  "B start", "B queue0", "B queue1", "B queue2", "B queue3", "A prepare0",
+                                                  "A prepare1", "A prepare2", "A prepare3", "A start", "A queue0", "A queue1", "A queue2", "A queue3"};
+        MNE_COMPARE(trace.calls, startup);
         MNE_VERIFY(driver.impedances(setup.inputs).error() == StreamErrorCode::InvalidState);
         trace.calls.clear();
         trace.late = "B";
@@ -418,6 +421,13 @@ public:
         {
             GUSBampDriver<FakeUnit> driver;
             driver.addUnit({trace, "A"});
+            GUSBampSetup invalid = setup;
+            invalid.inputs.resize(17);
+            MNE_VERIFY(driver.start(invalid) == StreamErrorCode::InvalidParameter);
+            invalid = setup;
+            invalid.scans = 0;
+            MNE_VERIFY(driver.start(invalid) == StreamErrorCode::InvalidParameter);
+            MNE_VERIFY(trace.calls.empty());
             trace.failAt = "A prepare2";
             MNE_VERIFY(driver.start(setup) == StreamErrorCode::DeviceIo);
             MNE_COMPARE(trace.calls, std::vector<std::string>({"A master", "A prepare0", "A prepare1", "A prepare2", "A release0", "A release1"}));
@@ -425,7 +435,9 @@ public:
             trace.failAt = "A queue1";
             MNE_VERIFY(driver.start(setup) == StreamErrorCode::DeviceIo);
             driver.stop();
-            MNE_COMPARE(trace.calls, std::vector<std::string>({"A master", "A prepare0", "A prepare1", "A prepare2", "A prepare3", "A start", "A queue0", "A queue1", "A drain0", "A stop", "A release0", "A release1", "A release2", "A release3"}));
+            const std::vector<std::string> rollback = {"A master", "A prepare0", "A prepare1", "A prepare2", "A prepare3", "A start",
+                                                       "A queue0", "A queue1", "A drain0", "A stop", "A release0", "A release1", "A release2", "A release3"};
+            MNE_COMPARE(trace.calls, rollback);
             trace.failAt.clear();
             MNE_VERIFY(driver.start(setup).ok());
             trace.shortTransfer = "A";
@@ -434,7 +446,8 @@ public:
             MNE_VERIFY(result.error().context().find("41 of 42 bytes") != std::string_view::npos);
             trace.calls.clear();
         }
-        MNE_COMPARE(trace.calls, std::vector<std::string>({"A drain1", "A drain2", "A drain3", "A stop", "A release0", "A release1", "A release2", "A release3", "A close"}));
+        const std::vector<std::string> shutdown = {"A drain1", "A drain2", "A drain3", "A stop", "A release0", "A release1", "A release2", "A release3", "A close"};
+        MNE_COMPARE(trace.calls, shutdown);
     }
 };
 

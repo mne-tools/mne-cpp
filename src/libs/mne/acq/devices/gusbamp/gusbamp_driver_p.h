@@ -82,6 +82,9 @@ public:
         if (m_units.empty() || !m_transfers.empty()) {
             return StreamErrorCode::InvalidState;
         }
+        if (setup.inputs.empty() || setup.inputs.size() > kGusbampInputs || setup.scans == 0) {
+            return StreamErrorCode::InvalidParameter;
+        }
         for (std::size_t u = 0; u < m_units.size(); ++u) {
             if (auto error = m_units[u].io.configure(setup, u == 0); !error.ok()) {
                 return error;
@@ -175,7 +178,8 @@ private:
         StreamError begin(std::size_t bytes)
         {
             for (std::size_t q = 0; q < kGusbampQueue; ++q) {
-                buffers[q].assign(bytes, std::byte{0});
+                buffers[q].clear();
+                buffers[q].resize(bytes);
                 if (auto error = io.prepare(q); !error.ok()) {
                     return error;
                 }
