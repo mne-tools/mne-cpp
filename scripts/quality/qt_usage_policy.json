@@ -1328,6 +1328,9 @@
       "test_ml_models": {
         "qt_free": true
       },
+      "test_ml_riemannian_mdm": {
+        "qt_free": true
+      },
       "test_ml_spoc": {
         "qt_free": true
       },
