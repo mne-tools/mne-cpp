@@ -16,7 +16,7 @@
 # MNE-Python oracles (*_python, also run by UI build (Qt backend)) and the Qt runs (*_qt*, not built here).
 # GPU: the frames of test_viz_sdl_gpu and test_viz_backend_conformance go to Metal on macOS and to Direct3D 12 on the
 # WARP software adapter on Windows (the runners have no GPU; WARP is the only adapter DXGI lists there), and the job
-# fails unless they did; Linux has no adapter, so those tests skip themselves (SDL's dummy and offscreen drivers).
+# fails unless they did. Linux coverage draws offscreen with Mesa's software Vulkan driver (Lavapipe).
 # Called by _reusable-ci.yml (group "UI build (SDL backend)").
 # ---------------------------------------------------------------------------
 name: Reusable UI build (SDL backend)
@@ -234,12 +234,31 @@ jobs:
         SDL_VIDEODRIVER: ${{ runner.os == 'Linux' && 'offscreen' || '' }}
       run: |
         [ -n "$SDL_VIDEODRIVER" ] || unset SDL_VIDEODRIVER
+        if [ "$SDL_COVERAGE" = ON ]; then
+          # The pinned SDL has Vulkan and the offscreen video driver. Only the system ICD is needed, not an SDK or X server.
+          icd=/usr/share/vulkan/icd.d/lvp_icd
+          if [ ! -r "$icd.x86_64.json" ] && [ ! -r "$icd.json" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+          fi
+          export VK_DRIVER_FILES="$icd.x86_64.json" LP_NUM_THREADS=2
+          [ -r "$VK_DRIVER_FILES" ] || export VK_DRIVER_FILES="$icd.json"
+          test -r "$VK_DRIVER_FILES"
+        fi
         ctest --test-dir build -C Release -R "$SDL_TESTS" -E "$SDL_TESTS_EXCLUDED" \
               --output-on-failure \
               --no-tests=error \
               --output-junit test-results.xml \
               --test-output-size-passed 262144 \
               --timeout 1800
+        # Both tests can succeed by skipping the GPU. Require real Vulkan comparisons in this run, without a retry.
+        if [ "$SDL_COVERAGE" = ON ]; then
+          if ! grep -Fq 'gpu_renderer_matches_software on vulkan/spirv' build/test-results.xml ||
+             ! grep -Fq 'sdl vulkan/spirv vs software' build/test-results.xml; then
+            echo '::error::The SDL GPU and conformance tests must both draw with Lavapipe'
+            exit 1
+          fi
+        fi
 
     # Only the native SDL backend and the SDL implementation of mne_acq view are absent from the Qt build.
     - name: Collect native SDL coverage
