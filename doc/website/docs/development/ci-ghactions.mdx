@@ -57,6 +57,10 @@ against the base of the pull request), Sanitizers and Browser & Docs (with the f
 ## How the Staging Workflow Works
 
 Every push to `staging` runs the CI pipeline with coverage and deploys the dev website.
+The Linux Qt job measures the G2 baseline. The Linux SDL job adds a separate `sdl-coverage-report` artifact and
+uploads `coverage_sdl.info` to Codecov for the native SDL backend and the SDL window of `mne_acq view`.
+Code shared with Qt is not counted twice. Codecov's project total therefore includes more files than the G2
+baseline. Browser-only services, macOS AppKit and hardware-only Windows drivers are not measured on Linux.
 
 GitHub-hosted runners are shared by every repository in the `mne-tools` organization, so the long checks and the
 dev builds run nightly, and only when `staging` moved since the last nightly, or on manual dispatch
@@ -143,7 +147,7 @@ Some workflows require GitHub repository secrets (configured in **Settings → S
 | `GITHUB_TOKEN` | All release workflows | Automatically provided; used to upload release assets |
 | `GH_PAT` | Release workflows | Personal access token for cross-repo operations (optional fallback) |
 | `GIT_CREDENTIALS` | Website + Doxygen deploy | Authentication for pushing to `gh-pages` branches |
-| `CODECOV_TOKEN` | `staging.yml` (UI build (Qt backend)) | Token for uploading coverage to Codecov |
+| `CODECOV_TOKEN` | `staging.yml` (Linux Qt and SDL builds) | Token for uploading coverage to Codecov |
 | `COVERITY_TOKEN` | `static-analysis.yml` | Authentication token for Coverity Scan; without it the Coverity job is skipped with a notice |
 | `COPILOT_TOKEN` | `_reusable-workflow-agent.yml` (WorkflowAgent of `staging.yml` and `release-candidate.yml`) | A fine-grained personal access token with the **Copilot Requests** permission (a classic `ghp_` token is not accepted), billed to its owner's Copilot seat; it reaches only the Copilot CLI. Without it the agent runs are skipped with a notice |
 

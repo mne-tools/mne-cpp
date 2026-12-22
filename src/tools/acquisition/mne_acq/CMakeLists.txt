@@ -21,6 +21,10 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 # either the other commands stay and view reports that it is unavailable.
 if(TARGET mne_viz_sdl)
     target_sources(${PROJECT_NAME} PRIVATE acq_view.cpp acq_view.h acq_view_sdl.cpp)
+    if(WITH_SDL_CODE_COV AND NOT WITH_CODE_COV)
+        set_source_files_properties(acq_view_sdl.cpp PROPERTIES COMPILE_OPTIONS "--coverage;-O1;-g" SKIP_PRECOMPILE_HEADERS ON)
+        target_link_options(${PROJECT_NAME} PRIVATE --coverage)
+    endif()
     target_link_libraries(${PROJECT_NAME} PRIVATE mne_viz_sdl mne_viz)
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_VIEW)
 elseif(TARGET mne_viz_qt)

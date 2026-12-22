@@ -227,7 +227,10 @@ jobs:
     name: UI build (SDL backend)
     uses: ./.github/workflows/_reusable-ui-sdl.yml
     with:
+      coverage: ${{ inputs.coverage }}
       save_ccache: ${{ inputs.save_ccache }}
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   # ── 4. No UI (linux): embedded, Qt-free SDK, static build, real-time standard, AcqBench ──
   NoUI:

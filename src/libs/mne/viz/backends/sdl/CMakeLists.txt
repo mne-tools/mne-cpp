@@ -75,6 +75,10 @@ if(EMSCRIPTEN)
 endif()
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS} ${GENERATED})
+if(WITH_SDL_CODE_COV AND NOT WITH_CODE_COV)
+  target_compile_options(${PROJECT_NAME} PRIVATE --coverage -O1 -g)
+  target_link_options(${PROJECT_NAME} PRIVATE --coverage)
+endif()
 include(${CMAKE_CURRENT_LIST_DIR}/../../../../../../cmake/MneWarnings.cmake)
 mne_warn_on_narrowing(${PROJECT_NAME})
 

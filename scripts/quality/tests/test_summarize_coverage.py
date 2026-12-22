@@ -22,6 +22,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 _QUALITY_DIR = Path(__file__).resolve().parents[1]
 _REPO_ROOT = _QUALITY_DIR.parents[1]
@@ -76,6 +77,28 @@ class TestLcovParsing(CoverageTestCase):
         self.assertEqual(["src/apps/mne_scan/main.cpp", "src/tools/info/x_autogen/moc_a.cpp"],
                          [item.path for item in files])
         self.assertEqual("src/apps/mne_scan", files[0].component)
+
+    def test_sdl_upload_includes_unexecuted_native_units_but_not_shared_or_browser_code(self) -> None:
+        host = "src/libs/mne/viz/backends/sdl/host/sdl_host.cpp"
+        tray = "src/libs/mne/viz/backends/sdl/services/sdl_tray.cpp"
+        view = "src/tools/acquisition/mne_acq/acq_view_sdl.cpp"
+        browser = "src/libs/mne/viz/backends/sdl/services/sdl_browser_services.cpp"
+        shared = "src/libs/mne/viz/brain/brain_scene_view.cpp"
+        lcov = self.write("raw.info", _record(host, {2: 1}) + _record(view, {3: 1}) + _record(shared, {4: 1})
+                          + _record(browser, {5: 1}) + _record(tray, {6: 0}))
+        out = self.root / "sdl.info"
+        args = [str(lcov), "--sdl-only", "--repo-root", str(self.root), "--lcov-out", str(out)]
+        with patch.object(coverage, "tracked_sources", return_value=[host, tray, view, browser, shared]):
+            self.assertEqual(coverage.main(args), 0)
+            files = {item.path: item.lines_hit for item in coverage.parse_lcov(out)}
+            self.assertEqual(files, {host: 1, tray: 0, view: 1})
+            (self.root / tray).parent.mkdir(parents=True)
+            (self.root / tray).write_text("void draw() {}", encoding="utf-8")
+            lcov.write_text(_record(host, {2: 1}) + _record(view, {3: 0}), encoding="utf-8")
+            with redirect_stderr(io.StringIO()) as errors:
+                self.assertEqual(coverage.main(args), 1)
+            self.assertIn(f"missing from the report: {tray}", errors.getvalue())
+            self.assertIn(f"no executed SDL lines in {view}", errors.getvalue())
 
     def test_duplicate_records_are_summed(self) -> None:
         files = self.parse(
@@ -214,6 +237,8 @@ class TestRepositoryConfiguration(unittest.TestCase):
             parent = "libs/mne" if scope == "libs" else scope  # the libraries live under src/libs/mne/
             for module in sorted(p for p in (_REPO_ROOT / "src" / parent).iterdir() if p.is_dir()):
                 expected[f"{scope}_{module.name}"] = f"src/{parent}/{module.name}/**"
+        for backend in ("qt", "sdl"):
+            expected[f"libs_viz_{backend}"] = f"src/libs/mne/viz/backends/{backend}/**"
         self.assertEqual(expected, declared)
 
     def test_codecov_counts_lines_like_the_gate(self) -> None:

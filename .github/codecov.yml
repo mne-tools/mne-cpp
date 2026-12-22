@@ -1,8 +1,6 @@
-# Codecov configuration for release gate G2 (doc/dev-notes/v2.4.0-requirements.md).
-# CI uploads coverage_filtered.info from scripts/quality/summarize_coverage.py:
-# repository-relative paths, reasoned exclusions already applied
-# (scripts/quality/coverage_policy.json), and no uploader file fixes, so the
-# totals here are the totals the CI gate measured.
+# The Qt build uploads the G2 baseline (coverage_filtered.info). The SDL build
+# adds only the native SDL sources absent from that build (coverage_sdl.info).
+# Both use repository-relative paths and disable uploader file fixes.
 codecov:
   require_ci_to_pass: yes
   branch: staging
@@ -77,6 +75,14 @@ component_management:
       name: libs/mne/viz
       paths:
         - src/libs/mne/viz/**
+    - component_id: libs_viz_sdl
+      name: libs/mne/viz/backends/sdl
+      paths:
+        - src/libs/mne/viz/backends/sdl/**
+    - component_id: libs_viz_qt
+      name: libs/mne/viz/backends/qt
+      paths:
+        - src/libs/mne/viz/backends/qt/**
     - component_id: libs_core
       name: libs/mne/core
       paths:

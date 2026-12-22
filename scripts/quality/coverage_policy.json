@@ -188,11 +188,11 @@
     },
     {
       "pattern": "src/libs/mne/viz/backends/sdl/*",
-      "reason": "Built only with BUILD_VIZ_SDL=ON, which needs SDL3; the coverage build has no SDL3. The Qt-free CI job builds the SDL backend and runs ex_viz_sdl with the dummy video driver."
+      "reason": "Not built in the Qt-only G2 job. The Linux SDL job measures the native backend separately and uploads coverage_sdl.info to Codecov."
     },
     {
       "pattern": "src/tools/acquisition/mne_acq/acq_view_sdl.cpp",
-      "reason": "The SDL window of mne_acq view, built only with mne_viz_sdl (BUILD_VIZ_SDL=ON, SDL3); the coverage build has no SDL3 and builds acq_view_qt.cpp instead. The Qt-free CI job builds it."
+      "reason": "The Qt-only G2 job builds acq_view_qt.cpp instead. The Linux SDL job runs mne_acq view on synthetic data and uploads its SDL implementation to Codecov."
     }
   ]
 }

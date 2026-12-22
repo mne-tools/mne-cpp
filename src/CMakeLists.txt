@@ -39,6 +39,7 @@ option(BUILD_TESTS "Build tests" OFF)
 option(BUILD_ALL "Build entire project" OFF)
 
 option(WITH_CODE_COV "Build with code coverage enabled" OFF)
+option(WITH_SDL_CODE_COV "Instrument only native SDL sources missing from the Qt coverage build" OFF)
 
 option(NO_IPC "Build project with no interprocess communication features (shared memory)" OFF)
 

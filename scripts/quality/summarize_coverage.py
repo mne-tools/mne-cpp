@@ -178,6 +178,18 @@ def matching_exclusion(path: str, exclusions: list[dict[str, str]]) -> dict[str,
     return next((entry for entry in exclusions if fnmatch.fnmatchcase(path, entry["pattern"])), None)
 
 
+SDL_BACKEND = "src/libs/mne/viz/backends/sdl/"
+SDL_VIEW = "src/tools/acquisition/mne_acq/acq_view_sdl.cpp"
+
+
+def native_sdl_source(path: str) -> bool:
+    """The Linux SDL sources that cannot be compiled by the Qt-only coverage job."""
+    if path == SDL_VIEW:
+        return True
+    return (path.startswith(SDL_BACKEND) and path.endswith((*TRANSLATION_UNIT_SUFFIXES, ".h", ".hpp"))
+            and not path.startswith(SDL_BACKEND + "services/sdl_browser_services."))
+
+
 def has_executable_code(source: str) -> bool:
     """False for a translation unit holding only comments, directives and using-directives."""
     source = re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
@@ -377,7 +389,8 @@ def render_markdown(summary: dict) -> str:
     totals = summary["totals"]
     model = summary["codecov_model"]
     lines = [
-        f"# MNE-CPP v{release_paths.project_version()} coverage baseline",
+        f"# MNE-CPP v{release_paths.project_version()} "
+        + ("native SDL coverage" if SDL_BACKEND in summary["scope"] else "coverage baseline"),
         "",
         f"Commit: `{summary['source']['commit'] or 'unspecified'}`",
         f"Coverage source: {summary['source']['coverage_url'] or 'local LCOV input'}",
@@ -442,6 +455,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--policy", type=Path, default=POLICY_FILE, help="coverage policy with the exclusions")
     parser.add_argument("--repo-root", type=Path, help="checkout to check completeness and stale exclusions against")
     parser.add_argument("--lcov-out", type=Path, help="write the normalised, filtered LCOV report")
+    parser.add_argument("--sdl-only", action="store_true", help="report the native SDL complement to the Qt build")
     parser.add_argument("--codecov-report", type=Path, help="Codecov API report JSON to reconcile against")
     parser.add_argument("--commit", help="commit represented by the tracefile")
     parser.add_argument("--source-url", help="published workflow or Codecov URL")
@@ -464,12 +478,22 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    if args.sdl_only:
+        if not args.repo_root:
+            parser.error("--sdl-only requires --repo-root to check native SDL source completeness")
+        records = [item for item in records if native_sdl_source(item.path)]
+        exclusions = []
     files = [item for item in records if not matching_exclusion(item.path, exclusions)]
     excluded = [item for item in records if matching_exclusion(item.path, exclusions)]
     failures = []
     tracked = completeness = None
     if args.repo_root:
         tracked = tracked_sources(args.repo_root)
+        if args.sdl_only:
+            tracked = [path for path in tracked if native_sdl_source(path)]
+            for prefix in (SDL_BACKEND, SDL_VIEW):
+                if not any(item.path.startswith(prefix) and item.lines_hit for item in files):
+                    failures.append(f"no executed SDL lines in {prefix}")
         completeness = check_completeness(
             {item.path for item in files}, tracked, exclusions,
             lambda path: (args.repo_root / path).read_text(encoding="utf-8", errors="replace"),
@@ -483,6 +507,9 @@ def main(argv: list[str] | None = None) -> int:
         files, commit=args.commit, source_url=args.source_url, top=args.top,
         exclusions=exclusions, excluded=excluded, tracked=tracked, completeness=completeness,
     )
+    if args.sdl_only:
+        summary["scope"] = [SDL_BACKEND, SDL_VIEW]
+        summary["notes"][0] = "Native SDL sources only; this supplements the Qt coverage baseline on Codecov."
     if args.lcov_out:
         write_lcov(files, args.lcov_out)
     if args.json_path:

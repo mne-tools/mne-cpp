@@ -23,7 +23,15 @@ name: Reusable UI build (SDL backend)
 
 on:
   workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        required: false
     inputs:
+      coverage:
+        description: "Linux: supplement the Qt coverage upload with the SDL-only sources"
+        required: false
+        default: false
+        type: boolean
       save_ccache:
         description: "Save the compiler cache and prune older entries (needs actions: write)"
         required: false
@@ -40,6 +48,9 @@ jobs:
   UISDL:
     name: UI build (SDL backend) (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
+    env:
+      SDL_COVERAGE: ${{ matrix.platform == 'linux' && inputs.coverage && 'ON' || 'OFF' }}
+      HAS_CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN != '' }}
 
     strategy:
       fail-fast: false
@@ -166,6 +177,7 @@ jobs:
       run: |
         env -u CMAKE_PREFIX_PATH cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON \
               -DMNE_WARNINGS_AS_ERRORS=ON -DMNE_BUILD_QT=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON \
+              -DWITH_SDL_CODE_COV="$SDL_COVERAGE" \
               -DBUILD_VIZ_SDL=ON -DSDL3_DIR="$SDL3_DIR" 2>&1 | tee configure.log
         python3 scripts/ci/sdl_build.py configure-check configure.log --without-qt
         cmake --build build -j "$(getconf _NPROCESSORS_ONLN)"
@@ -228,6 +240,44 @@ jobs:
               --output-junit test-results.xml \
               --test-output-size-passed 262144 \
               --timeout 1800
+
+    # Only the native SDL backend and the SDL implementation of mne_acq view are absent from the Qt build.
+    - name: Collect native SDL coverage
+      if: env.SDL_COVERAGE == 'ON'
+      shell: bash
+      run: |
+        SDL_VIDEODRIVER=dummy out/Release/bin/mne_acq view 'synthetic://?eeg=4&sfreq=500&seed=2' --duration 2
+        python -m pip install fastcov==1.17
+        fastcov --gcov gcov-14 --process-gcno --branch-coverage -d build -o coverage.json
+        fastcov -C coverage.json --lcov -o coverage_raw.info --include src/libs/ src/tools/
+        python scripts/quality/summarize_coverage.py coverage_raw.info --sdl-only --repo-root . \
+          --lcov-out coverage_sdl.info --commit "${{ github.sha }}" \
+          --source-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+          --json coverage-sdl.json --markdown coverage-sdl.md
+        cat coverage-sdl.md >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload SDL coverage evidence
+      if: env.SDL_COVERAGE == 'ON'
+      uses: actions/upload-artifact@v7
+      with:
+        name: sdl-coverage-report
+        path: |
+          coverage_sdl.info
+          coverage-sdl.json
+          coverage-sdl.md
+        if-no-files-found: error
+        retention-days: 30
+
+    - name: Upload native SDL coverage to Codecov
+      if: env.SDL_COVERAGE == 'ON'
+      uses: codecov/codecov-action@v7
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
+        use_oidc: ${{ env.HAS_CODECOV_TOKEN != 'true' }}
+        files: coverage_sdl.info
+        disable_search: true
+        disable_file_fixes: true
+        fail_ci_if_error: true
 
     # Where the runner has an adapter, the GPU tests must have drawn on it, not skipped
     - name: Check that the GPU tests drew on Metal (macOS) and WARP (Windows)
