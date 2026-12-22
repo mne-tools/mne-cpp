@@ -178,6 +178,7 @@ std::pair<Index, Index> time_slice(const RowVectorXd& times, double sfreq, std::
  * good one to @p good.
  */
 void for_each_epoch(const MatrixXd& data,
+                    const RawEpochReader& reader,
                     const Info& info,
                     int first_samp,
                     const std::vector<int>& samples,
@@ -231,7 +232,9 @@ void for_each_epoch(const MatrixXd& data,
             dropped.emplace_back(sample, std::vector<std::string>{"TOO_SHORT"});
             continue;
         }
-        if (allRows) {
+        if (reader) {
+            reader(start, rows, epoch);
+        } else if (allRows) {
             epoch = data.middleCols(start, n_times);
         } else {
             for (Index r = 0; r < epoch.rows(); ++r) {
@@ -344,7 +347,8 @@ EpochGroup mne::cut_epochs(const MatrixXd& data,
                            const EpochParameters& parameters,
                            const MatrixXd& projector,
                            const std::vector<BadSpan>& bad_spans,
-                           bool keep)
+                           bool keep,
+                           const RawEpochReader& reader)
 {
     const double sfreq = info.sfreq;
     EpochGroup epochs;
@@ -361,7 +365,7 @@ EpochGroup mne::cut_epochs(const MatrixXd& data,
     epochs.sum = MatrixXd::Zero(info.nchan, n_times);
     epochs.projected = parameters.proj;
     for_each_epoch(
-        data, info, first_samp, samples_of(events, event_id), epochs.first, n_times, rows_of_all(info), parameters,
+        data, reader, info, first_samp, samples_of(events, event_id), epochs.first, n_times, rows_of_all(info), parameters,
         parameters.proj ? &projector : nullptr, bad_spans,
         [&](int sample, const MatrixXd& epoch) {
             epochs.sum += epoch;
@@ -421,7 +425,8 @@ Expected<Covariance> mne::epochs_covariance(const MatrixXd& data,
                                             std::optional<double> tmax,
                                             const CovarianceEstimation* estimation,
                                             int* epochs,
-                                            std::vector<CovarianceEstimate>* estimates)
+                                            std::vector<CovarianceEstimate>* estimates,
+                                            const RawEpochReader& reader)
 {
     const double sfreq = info.sfreq;
     const int start_idx = round_samples(parameters.tmin * sfreq);
@@ -447,7 +452,7 @@ Expected<Covariance> mne::epochs_covariance(const MatrixXd& data,
     std::vector<std::pair<int, std::vector<std::string>>> dropped;
     for (const int id : event_ids) {
         for_each_epoch(
-            data, info, first_samp, samples_of(events, id), start_idx, n_times, rows_of_all(info), parameters,
+            data, reader, info, first_samp, samples_of(events, id), start_idx, n_times, rows_of_all(info), parameters,
             parameters.proj ? &projector : nullptr, bad_spans,
             [&](int, const MatrixXd& epoch) {
                 MatrixXd& x = windows.emplace_back(n, sliceCount);
@@ -503,7 +508,8 @@ Expected<Covariance> mne::raw_covariance(const MatrixXd& data,
                                          const std::vector<BadSpan>& bad_spans,
                                          const CovarianceEstimation* estimation,
                                          int* segments,
-                                         std::vector<CovarianceEstimate>* estimates)
+                                         std::vector<CovarianceEstimate>* estimates,
+                                         const RawEpochReader& reader)
 {
     const double sfreq = info.sfreq;
     const int last_samp = first_samp + static_cast<int>(data.cols()) - 1;
@@ -536,7 +542,7 @@ Expected<Covariance> mne::raw_covariance(const MatrixXd& data,
     int used = 0;
     std::vector<std::pair<int, std::vector<std::string>>> dropped;
     for_each_epoch(
-        data, info, first_samp, samples_of(events, 1), 0, n_times, rows_of_all(info), parameters, nullptr, bad_spans,
+        data, reader, info, first_samp, samples_of(events, 1), 0, n_times, rows_of_all(info), parameters, nullptr, bad_spans,
         [&](int, const MatrixXd& epoch) {
             for (Index i = 0; i < n; ++i) {
                 x.row(i) = epoch.row(picks[static_cast<std::size_t>(i)]);
@@ -606,7 +612,8 @@ std::optional<std::vector<Projection>> mne::raw_projectors(const MatrixXd& data,
                                                            int n_eeg,
                                                            const std::map<std::string, double>& reject,
                                                            const std::map<std::string, double>& flat,
-                                                           const std::vector<BadSpan>& bad_spans)
+                                                           const std::vector<BadSpan>& bad_spans,
+                                                           const RawEpochReader& reader)
 {
     const double sfreq = info.sfreq;
     const int last_samp = first_samp + static_cast<int>(data.cols()) - 1;
@@ -637,7 +644,7 @@ std::optional<std::vector<Projection>> mne::raw_projectors(const MatrixXd& data,
     int used = 0;
     std::vector<std::pair<int, std::vector<std::string>>> dropped;
     for_each_epoch(
-        data, info, first_samp, samples_of(events, 999), 0, n_times, rows, parameters, nullptr, bad_spans,
+        data, reader, info, first_samp, samples_of(events, 999), 0, n_times, rows, parameters, nullptr, bad_spans,
         [&](int, const MatrixXd& epoch) {
             sum.selfadjointView<Lower>().rankUpdate(epoch);
             ++used;

@@ -48,6 +48,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -67,6 +68,16 @@ class Info;
 class Projection;
 struct CovarianceEstimate;
 struct CovarianceEstimation;
+
+/**
+ * @brief Supplies processed samples before baseline correction, projection and rejection, without a processed
+ * copy of the recording. Given a zero-based column of the original data and channel indices in output order,
+ * fill every column of the destination starting at that column. Called synchronously for in-bounds epochs only;
+ * successive requests may overlap or move backwards. An empty reader selects the original matrix directly.
+ *
+ * @since 3.0.0
+ */
+using RawEpochReader = std::function<void(Eigen::Index first, const std::vector<int>& rows, Eigen::Ref<Eigen::MatrixXd> destination)>;
 
 //=============================================================================================================
 /**
@@ -160,6 +171,7 @@ struct BadSpan
  * @param[in] projector     The SSP operator applied when parameters.proj is set (ssp_projector()).
  * @param[in] bad_spans     Segments marked bad; an epoch overlapping one is dropped (reject_by_annotation).
  * @param[in] keep          Whether the good epochs are kept besides their sum.
+ * @param[in] reader        Optional source of processed epochs instead of direct slices of @p data (which still sets the sample bounds).
  *
  * @return The epochs.
  *
@@ -173,7 +185,8 @@ struct BadSpan
                                                      const EpochParameters& parameters,
                                                      const Eigen::MatrixXd& projector,
                                                      const std::vector<BadSpan>& bad_spans = {},
-                                                     bool keep = false);
+                                                     bool keep = false,
+                                                     const RawEpochReader& reader = {});
 
 //=============================================================================================================
 /**
@@ -211,6 +224,7 @@ struct BadSpan
  * @param[in] estimation    The methods and their parameters; nullptr for the empirical covariance.
  * @param[out] epochs       If given, the number of epochs used.
  * @param[out] estimates    If given, the estimate of every method, best first (return_estimators=True).
+ * @param[in] reader        Optional source of processed epochs instead of direct slices of @p data (which still sets the sample bounds).
  *
  * @since 3.0.0
  */
@@ -226,7 +240,8 @@ struct BadSpan
                                                                       std::optional<double> tmax,
                                                                       const CovarianceEstimation* estimation = nullptr,
                                                                       int* epochs = nullptr,
-                                                                      std::vector<CovarianceEstimate>* estimates = nullptr);
+                                                                      std::vector<CovarianceEstimate>* estimates = nullptr,
+                                                                      const RawEpochReader& reader = {});
 
 //=============================================================================================================
 /**
@@ -248,6 +263,7 @@ struct BadSpan
  * @param[in] estimation    The methods and their parameters; nullptr for the empirical covariance.
  * @param[out] segments     If given, the number of segments used.
  * @param[out] estimates    If given, the estimate of every method, best first; empty for the empirical one alone.
+ * @param[in] reader        Optional source of processed epochs instead of direct slices of @p data (which still sets the sample bounds).
  *
  * @since 3.0.0
  */
@@ -262,7 +278,8 @@ struct BadSpan
                                                                    const std::vector<BadSpan>& bad_spans = {},
                                                                    const CovarianceEstimation* estimation = nullptr,
                                                                    int* segments = nullptr,
-                                                                   std::vector<CovarianceEstimate>* estimates = nullptr);
+                                                                   std::vector<CovarianceEstimate>* estimates = nullptr,
+                                                                   const RawEpochReader& reader = {});
 
 //=============================================================================================================
 /**
@@ -283,6 +300,7 @@ struct BadSpan
  * @param[in] reject        Peak-to-peak rejection by channel type.
  * @param[in] flat          Peak-to-peak minimum by channel type.
  * @param[in] bad_spans     Segments marked bad; a segment overlapping one is left out.
+ * @param[in] reader        Optional source of processed epochs instead of direct slices of @p data (which still sets the sample bounds).
  *
  * @since 3.0.0
  */
@@ -297,7 +315,8 @@ struct BadSpan
                                                                                      int n_eeg,
                                                                                      const std::map<std::string, double>& reject,
                                                                                      const std::map<std::string, double>& flat,
-                                                                                     const std::vector<BadSpan>& bad_spans = {});
+                                                                                     const std::vector<BadSpan>& bad_spans = {},
+                                                                                     const RawEpochReader& reader = {});
 
 //=============================================================================================================
 /**

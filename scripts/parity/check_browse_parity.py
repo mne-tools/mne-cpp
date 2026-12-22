@@ -38,7 +38,7 @@ averages
     the pooled auditory condition and its peak channels and samples; rejection by BAD annotations.
 covariance
     ``browse.covariance.epochs`` (tmax 0) against ``mne.compute_covariance(epochs, tmax=0, method="empirical")`` and
-    ``browse.covariance.raw`` against ``mne.compute_raw_covariance(raw, method="empirical")``: channels, nfree and
+    ``browse.covariance.raw`` before and after filtering against ``mne.compute_raw_covariance(raw, method="empirical")``: channels, nfree and
     every value.
 
 Every comparison prints the largest absolute difference and its ratio to the largest value; the script fails when
@@ -135,6 +135,24 @@ class Report:
             return
         diff = float(np.abs(got - want).max()) if got.size else 0.0
         scale = float(np.abs(want).max()) if want.size else 0.0
+        self.difference(name, diff, scale, rtol)
+
+    def compare_raw(self, name: str, got, want, rtol: float, picks=None):
+        """Check every sample using the same global scale as compare, without simultaneous recording-sized arrays."""
+        if got.ch_names != want.ch_names or (got.first_samp, got.last_samp) != (want.first_samp, want.last_samp):
+            self.equal(name + " (channels and sample range)", (got.ch_names, got.first_samp, got.last_samp),
+                       (want.ch_names, want.first_samp, want.last_samp))
+            return
+        diff = scale = 0.0
+        for start in range(0, want.n_times, 4000):
+            stop = min(start + 4000, want.n_times)
+            reference = want.get_data(picks=picks, start=start, stop=stop)
+            delta = got.get_data(picks=picks, start=start, stop=stop) - reference
+            diff = float(np.maximum(diff, np.abs(delta).max()))
+            scale = float(np.maximum(scale, np.abs(reference).max()))
+        self.difference(name, diff, scale, rtol)
+
+    def difference(self, name: str, diff: float, scale: float, rtol: float):
         relative = diff / scale if scale > 0 else diff
         ok = relative <= rtol
         self.rows.append(dict(name=name, ok=ok, max_abs=diff, max_value=scale, relative=relative, tolerance=rtol))
@@ -175,7 +193,7 @@ def main() -> int:
     work.mkdir(parents=True, exist_ok=True)
 
     mne.set_log_level("WARNING")
-    raw = mne.io.read_raw_fif(RAW, preload=True)
+    raw = mne.io.read_raw_fif(RAW)
     report = Report()
     browse = Browse(executable, work / "settings")
     try:
@@ -201,11 +219,11 @@ def main() -> int:
         loaded.load_bad_channels(work / "browse_bads.txt")
         report.equal("bad channels (text file, raw.load_bad_channels)", sorted(loaded.info["bads"]), sorted(["MEG 2443", "EEG 053", "MEG 0113"]))
         browse.call("browse.raw.save", {"file": str(work / "browse_bads_raw.fif"), "filtered": False, "precision": "double"})
-        saved = mne.io.read_raw_fif(work / "browse_bads_raw.fif", preload=True)
+        saved = mne.io.read_raw_fif(work / "browse_bads_raw.fif")
         report.equal("bad channels (raw file)", sorted(saved.info["bads"]), sorted(["MEG 2443", "EEG 053", "MEG 0113"]))
         report.equal("projectors (raw file, inactive)", [(p["desc"], p["active"]) for p in saved.info["projs"]],
                      [(p["desc"], False) for p in raw.info["projs"]])
-        report.compare("raw data written unchanged", saved.get_data(), raw.get_data(), 1e-12)
+        report.compare_raw("raw data written unchanged", saved, raw, 1e-12)
         del saved
         browse.call("edit.undo")
         report.equal("edit.undo of browse.bads.set", browse.call("browse.info")["bads"], ["MEG 2443", "EEG 053"])
@@ -225,9 +243,9 @@ def main() -> int:
         except RuntimeError:
             report.equal("browse.bads.apply without confirm refused", True, True)
         browse.call("browse.bads.apply", {"confirm": True})
-        applied = mne.io.read_raw_fif(copy, preload=True)
+        applied = mne.io.read_raw_fif(copy)
         report.equal("bad channels (browse.bads.apply)", sorted(applied.info["bads"]), sorted(["MEG 2443", "EEG 053", "EEG 001"]))
-        report.compare("data of the file after browse.bads.apply", applied.get_data(), raw.get_data(), 1e-6)
+        report.compare_raw("data of the file after browse.bads.apply", applied, raw, 1e-6)
         report.equal("annotations of the file after browse.bads.apply", (list(applied.annotations.description), list(applied.annotations.onset)),
                      (["BAD_test", "eyes closed"], list(raw.copy().set_annotations(annotations).annotations.onset)))
         report.equal("file size after browse.bads.apply (bytes more)", 0 <= copy.stat().st_size - size < 256, True)
@@ -271,8 +289,8 @@ def main() -> int:
         # An inactive filter is not applied to the saved data
         browse.call("browse.filter", {"highpass": 1.0, "lowpass": 40.0, "notch": [60.0, 120.0, 180.0], "active": False})
         browse.call("browse.raw.save", {"file": str(work / "browse_off_raw.fif"), "precision": "double"})
-        unfiltered = mne.io.read_raw_fif(work / "browse_off_raw.fif", preload=True)
-        report.compare("data saved with an inactive filter (as recorded)", unfiltered.get_data(), raw.get_data(), 1e-12)
+        unfiltered = mne.io.read_raw_fif(work / "browse_off_raw.fif")
+        report.compare_raw("data saved with an inactive filter (as recorded)", unfiltered, raw, 1e-12)
         report.equal("band saved with an inactive filter", (unfiltered.info["highpass"], unfiltered.info["lowpass"]), (raw.info["highpass"], raw.info["lowpass"]))
         del unfiltered
 
@@ -280,12 +298,12 @@ def main() -> int:
         browse.call("browse.filter", {"highpass": 1.0, "lowpass": 40.0, "notch": [60.0, 120.0, 180.0], "active": True})
         response = browse.call("browse.filter.response")
         browse.call("browse.raw.save", {"file": str(work / "browse_filt_raw.fif"), "filtered": True, "precision": "double"})
-        filtered = raw.copy().filter(1.0, 40.0).notch_filter([60.0, 120.0, 180.0])
-        mine = mne.io.read_raw_fif(work / "browse_filt_raw.fif", preload=True)
+        filtered = raw.copy().load_data().filter(1.0, 40.0).notch_filter([60.0, 120.0, 180.0])
+        mine = mne.io.read_raw_fif(work / "browse_filt_raw.fif")
         for kind in ("grad", "mag", "eeg", "eog", "stim"):
             picks = mne.pick_types(raw.info, meg=kind if kind in ("grad", "mag") else False, eeg=kind == "eeg", eog=kind == "eog", stim=kind == "stim")
-            report.compare(f"filtered data ({kind}, 1-40 Hz, notch 60/120/180 Hz, {response['band']['taps']} taps)", mine.get_data(picks=picks),
-                           filtered.get_data(picks=picks), 1e-9)
+            report.compare_raw(f"filtered data ({kind}, 1-40 Hz, notch 60/120/180 Hz, {response['band']['taps']} taps)",
+                               mine, filtered, 1e-9, picks=picks)
         del mine
         browse.call("browse.proj.all", {"on": False})
         start, duration = 100.0, 2.0
@@ -295,15 +313,25 @@ def main() -> int:
         want = filtered.get_data(picks=names, start=first, stop=first + shown.shape[1])
         report.compare("traces, filtered (browse.data)", shown, want, 1e-9)
 
+        # The raw covariance reads filtered blocks without the active SSP projection, even across block boundaries.
+        browse.call("browse.proj.all", {"on": True})
+        browse.call("browse.covariance.raw", {"tstep": 0.2})
+        browse.call("browse.covariance.save", {"file": str(work / "browse_filtered-cov.fif")})
+        got = mne.read_cov(work / "browse_filtered-cov.fif")
+        reference = mne.compute_raw_covariance(filtered, tstep=0.2, method="empirical")
+        report.equal("filtered covariance (channels)", got.ch_names, reference.ch_names)
+        report.equal("filtered covariance (nfree)", int(got["nfree"]), int(reference["nfree"]))
+        report.compare("filtered covariance", got.data, reference.data, 1e-10)
+        del filtered
+
         # Projectors: their effect on the traces
         browse.call("browse.filter", {"active": False})
-        browse.call("browse.proj.all", {"on": True})
         names = [raw.ch_names[k] for k in mne.pick_types(raw.info, meg=True, eeg=True, exclude=[])[::7]]
         shown = data_of(browse.call("browse.data", {"start": start, "duration": duration, "channels": names}))
         projected = raw.copy().apply_proj()
         want = projected.get_data(picks=names, start=first, stop=first + shown.shape[1])
         report.compare("traces with the 3 projectors of the file (raw.apply_proj)", shown, want, 1e-12)
-        del projected, filtered, want
+        del projected, want
         browse.call("browse.proj.all", {"on": False})
         shown = data_of(browse.call("browse.data", {"start": start, "duration": duration, "channels": names}))
         report.compare("traces without projectors", shown, raw.get_data(picks=names, start=first, stop=first + shown.shape[1]), 1e-12)
@@ -415,10 +443,14 @@ def main() -> int:
         browse.call("browse.average", {"conditions": [{"name": "auditory/left", "id": 1}]})
         browse.call("browse.average.save", {"file": str(work / "browse_filt-ave.fif")})
         got = mne.read_evokeds(work / "browse_filt-ave.fif", proj=False)[0]
-        reference = mne.Epochs(raw.copy().filter(1.0, 40.0), events, {"auditory/left": 1}, tmin=-0.2, tmax=0.5, baseline=(None, 0), reject=REJECT,
+        reference = mne.Epochs(raw.copy().load_data().filter(1.0, 40.0), events, {"auditory/left": 1}, tmin=-0.2, tmax=0.5, baseline=(None, 0), reject=REJECT,
                                preload=True).average()
         report.compare("band of the filtered average (highpass, lowpass)", [got.info["highpass"], got.info["lowpass"]], [1.0, 40.0], 1e-7)
         report.compare("filtered evoked auditory/left (32-bit -ave.fif)", got.data, reference.data, 1e-6)
+        report.equal("filtered evoked sample range", (got.first, got.last), (reference.first, reference.last))
+        for kind in ("grad", "mag", "eeg"):
+            report.equal(f"filtered {kind} peak (channel, sample)", got.get_peak(ch_type=kind, time_as_index=True)[:2],
+                         reference.get_peak(ch_type=kind, time_as_index=True)[:2])
     finally:
         browse.quit()
 

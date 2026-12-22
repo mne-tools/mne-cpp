@@ -389,15 +389,6 @@ public:
 
     //=========================================================================================================
     /**
-     * @return The whole recording filtered with the filter if it applies (data channels only, as raw.filter), else
-     *         the data; cached until the filter changes.
-     *
-     * @since 3.0.0
-     */
-    [[nodiscard]] const Eigen::MatrixXd& processed_data();
-
-    //=========================================================================================================
-    /**
      * @return The whole recording as segment() gives it - filtered with the active filter and projected with the
      *         projectors that are on - reduced to the smallest and largest value of every channel in each of
      *         @p bins bins (fewer for a recording of fewer samples); computed when the recording, the filter, the
@@ -756,7 +747,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Averages the epochs of each condition (processed_data(), the projectors that are on), as
+     * Averages the epochs of each condition (active filter, then baseline and the projectors that are on), as
      * mne.Epochs(raw, events, event_id, ...)[name].average(), and replaces the averages.
      *
      * @param[in] conditions    The conditions: unique, non-empty names, each with event ids that have events and that
@@ -874,7 +865,7 @@ public:
     //=========================================================================================================
     /**
      * Writes the recording as a raw FIFF file with the current bad channels, projectors and annotations, as raw.save:
-     * filtered if @p filtered and the filter is active (as the traces show it; the band is stored in the info),
+     * in blocks of double-precision samples, filtered if @p filtered and the filter is active (as the traces show it; the band is stored in the info),
      * projected with the projectors that are on if @p projected. As in MNE-Python a projector is stored active only
      * if it was applied to the data: with @p projected those that are on, without it none; MNE-Python applies the
      * inactive ones by default when it reads the file, so @p drop_off leaves out those that are off.
@@ -897,7 +888,7 @@ public:
 
 private:
     void reset();
-    void invalidate_processing();
+    [[nodiscard]] RawEpochReader epoch_reader() const;
     void notify(Change change);
     void changed(Change change);
     [[nodiscard]] std::string saved_form(Change change) const;
@@ -911,8 +902,6 @@ private:
     Info m_info;
     std::shared_ptr<const Eigen::MatrixXd> m_data = std::make_shared<const Eigen::MatrixXd>();
     RawFilter m_filter;
-    std::optional<RawFilter> m_processedFilter;
-    Eigen::MatrixXd m_processed;
     BrowseOverview m_overview;
     std::string m_overviewKey;
     Eigen::MatrixXi m_events;

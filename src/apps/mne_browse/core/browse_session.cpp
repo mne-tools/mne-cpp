@@ -377,7 +377,8 @@ void BrowseSession::reset()
     m_averages.clear();
     m_conditions.reset();
     m_covariance.reset();
-    invalidate_processing();
+    m_overview = BrowseOverview{};
+    m_overviewKey.clear();
     m_projector.reset();
     m_projectorRemoval.reset();
     m_view = BrowseView{};
@@ -386,16 +387,6 @@ void BrowseSession::reset()
     m_layoutName.clear();
     m_unsaved.clear();
     m_savedForms.clear();
-}
-
-//=============================================================================================================
-
-void BrowseSession::invalidate_processing()
-{
-    m_processedFilter.reset();
-    m_processed.resize(0, 0);
-    m_overview = BrowseOverview{};
-    m_overviewKey.clear();
 }
 
 //=============================================================================================================
@@ -752,25 +743,35 @@ MatrixXd BrowseSession::segment(int first, int last) const
 
 //=============================================================================================================
 
-const MatrixXd& BrowseSession::processed_data()
+RawEpochReader BrowseSession::epoch_reader() const
 {
     if (!m_filter.applies()) {
-        return *m_data;
+        return {};
     }
-    if (!m_processedFilter || !(*m_processedFilter == m_filter)) {
-        const std::vector<int> picks = data_channel_picks(m_info, true);
-        MatrixXd block(static_cast<Index>(picks.size()), m_data->cols());
-        for (Index i = 0; i < block.rows(); ++i) {
-            block.row(i) = m_data->row(picks[static_cast<std::size_t>(i)]);
+    // Keep one unprojected block for this operation only. Epochs may overlap, span blocks or restart
+    // near the beginning when the next named condition is cut.
+    return [source = FilteredSamples(*m_data, data_channel_picks(m_info, true), sfreq(), m_filter),
+            total = m_data->cols(), channels = m_data->rows(), block = MatrixXd{}, offset = Index{0}](
+               Index first, const std::vector<int>& rows, Ref<MatrixXd> epoch) mutable {
+        for (Index at = 0; at < epoch.cols();) {
+            const Index from = first + at;
+            if (from < offset || from >= offset + block.cols()) {
+                offset = from;
+                block.resize(channels, std::min(kProcessingColumns, total - offset));
+                source.read(offset, block);
+            }
+            const Index count = std::min(epoch.cols() - at, offset + block.cols() - from);
+            const auto part = block.middleCols(from - offset, count);
+            if (epoch.rows() == channels) {
+                epoch.middleCols(at, count) = part;
+            } else {
+                for (Index r = 0; r < epoch.rows(); ++r) {
+                    epoch.row(r).segment(at, count) = part.row(rows[static_cast<std::size_t>(r)]);
+                }
+            }
+            at += count;
         }
-        const MatrixXd filtered = filter_raw(block, sfreq(), m_filter);
-        m_processed = *m_data;
-        for (Index i = 0; i < block.rows(); ++i) {
-            m_processed.row(picks[static_cast<std::size_t>(i)]) = filtered.row(i);
-        }
-        m_processedFilter = m_filter;
-    }
-    return m_processed;
+    };
 }
 
 //=============================================================================================================
@@ -1464,7 +1465,7 @@ Expected<int> BrowseSession::average(const std::vector<BrowseCondition>& conditi
     if (Expected<void> valid = check_conditions(conditions); !valid) {
         return std::unexpected(valid.error());
     }
-    const MatrixXd& data = processed_data();
+    const RawEpochReader reader = epoch_reader();
     const std::vector<BadSpan> spans = bad_spans();
     std::vector<BrowseAverage> averages;
     for (const BrowseCondition& condition : conditions) {
@@ -1477,7 +1478,7 @@ Expected<int> BrowseSession::average(const std::vector<BrowseCondition>& conditi
                 events(i, 2) = firstId;
             }
         }
-        const EpochGroup epochs = cut_epochs(data, m_info, first_sample(), events, firstId, m_epochParameters, projector(), spans);
+        const EpochGroup epochs = cut_epochs(*m_data, m_info, first_sample(), events, firstId, m_epochParameters, projector(), spans, false, reader);
         if (epochs.events.empty()) {
             // As mne.Epochs.average(), which refuses empty epochs: say why they were dropped
             std::map<std::string, int> reasons;
@@ -1569,8 +1570,8 @@ Expected<void> BrowseSession::compute_epochs_covariance(const std::vector<int>& 
         }
     }
     int epochs = 0;
-    Expected<Covariance> cov = epochs_covariance(processed_data(), m_info, first_sample(), m_events, event_ids, m_epochParameters, projector(), bad_spans(),
-                                                 tmin, tmax, nullptr, &epochs);
+    Expected<Covariance> cov = epochs_covariance(*m_data, m_info, first_sample(), m_events, event_ids, m_epochParameters, projector(), bad_spans(),
+                                                 tmin, tmax, nullptr, &epochs, nullptr, epoch_reader());
     if (!cov) {
         return fail(ErrorCode::NotFound, "no good epoch of the events to compute a covariance from ({})", cov.error().what());
     }
@@ -1594,7 +1595,7 @@ Expected<void> BrowseSession::compute_raw_covariance(double tmin,
         return fail(ErrorCode::InvalidArgument, "the segment length must be positive");
     }
     int segments = 0;
-    Expected<Covariance> cov = raw_covariance(processed_data(), m_info, first_sample(), tmin, tmax, tstep, reject, flat, bad_spans(), nullptr, &segments);
+    Expected<Covariance> cov = raw_covariance(*m_data, m_info, first_sample(), tmin, tmax, tstep, reject, flat, bad_spans(), nullptr, &segments, nullptr, epoch_reader());
     if (!cov) {
         return fail(ErrorCode::NotFound, "no good segment to compute a covariance from ({})", cov.error().what());
     }
@@ -1653,7 +1654,7 @@ Expected<int> BrowseSession::compute_projectors(double start,
         return fail(ErrorCode::InvalidArgument, "the segment length must be positive");
     }
     std::optional<std::vector<Projection>> projs =
-        raw_projectors(processed_data(), m_info, first_sample(), start, stop, duration, n_grad, n_mag, n_eeg, reject, flat, bad_spans());
+        raw_projectors(*m_data, m_info, first_sample(), start, stop, duration, n_grad, n_mag, n_eeg, reject, flat, bad_spans(), epoch_reader());
     if (!projs) {
         return fail(ErrorCode::NotFound, "no good segment to compute projectors from");
     }

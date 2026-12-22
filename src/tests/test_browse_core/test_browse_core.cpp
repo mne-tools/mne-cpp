@@ -608,6 +608,14 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(std::filesystem::file_size(covFile) > 100000);
     CHECK(session.covariance() && session.covariance()->source == "epochs");
 
+    // Independent whole-record reference on the short fixture only.
+    const auto filtered_data = [&session]() {
+        Eigen::MatrixXd reference = session.data();
+        const auto picks = data_channel_picks(session.info(), true);
+        reference(picks, Eigen::placeholders::all) = filter_raw(session.data()(picks, Eigen::placeholders::all), session.sfreq(), session.filter());
+        return reference;
+    };
+
     // Raw data saved filtered, in single and double precision
     run(application, "browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"active", true}});
     const std::filesystem::path filtFile = dir / "browse_filt_raw.fif";
@@ -615,7 +623,28 @@ void test_commands(const std::filesystem::path& dir)
     {
         BrowseSession reread;
         CHECK(reread.open(filtFile).has_value());
-        CHECK(relative_difference(reread.data(), session.processed_data()) < 1e-12);
+        const Eigen::MatrixXd reference = filtered_data();
+        CHECK(relative_difference(reread.data(), reference) < 1e-12);
+
+        // The epoch reader runs before baseline and projection; SSP fitting requests only a subset of rows.
+        const auto expectedCov = epochs_covariance(reference, session.info(), session.first_sample(), session.events(), {1, 2},
+                                                   session.epoch_parameters(), session.projector(), session.bad_spans(), std::nullopt, 0.0);
+        run(application, "browse.covariance.epochs", JSONObject{{"event_ids", JSONArray{1, 2}}, {"tmax", 0.0}});
+        CHECK(expectedCov && session.covariance() && expectedCov->nfree == session.covariance()->covariance.nfree &&
+              relative_difference(session.covariance()->covariance.data, expectedCov->data) < 1e-12);
+        run(application, "edit.undo");
+        const auto expectedProjs = raw_projectors(reference, session.info(), session.first_sample(), 0.0, std::nullopt, 1.0, 1, 1, 1, {}, {}, session.bad_spans());
+        const auto before = session.projectors().size();
+        run(application, "browse.proj.compute", JSONObject{{"duration", 1.0}, {"n_grad", 1}, {"n_mag", 1}, {"n_eeg", 1}});
+        CHECK(expectedProjs && session.projectors().size() == before + expectedProjs->size());
+        if (expectedProjs) {
+            for (std::size_t i = 0; i < expectedProjs->size() && before + i < session.projectors().size(); ++i) {
+                const auto& got = session.projectors()[before + i].data;
+                const auto& want = (*expectedProjs)[i].data;
+                CHECK(got.col_names == want.col_names && relative_difference(got.data, want.data) < 1e-12);
+            }
+        }
+        run(application, "edit.undo");
     }
     run(application, "browse.raw.save", JSONObject{{"file", utf8_from_path(filtFile)}, {"filtered", false}, {"precision", "single"}});
     {
@@ -640,7 +669,7 @@ void test_commands(const std::filesystem::path& dir)
         BrowseSession reread;
         CHECK(reread.open(filtFile).has_value());
         CHECK(reread.first_sample() == first && reread.last_sample() == last);
-        const Eigen::MatrixXd expected = session.projector() * session.processed_data().middleCols(first - session.first_sample(), last - first + 1);
+        const Eigen::MatrixXd expected = session.projector() * filtered_data().middleCols(first - session.first_sample(), last - first + 1);
         for (Eigen::Index row = 0; row < expected.rows(); ++row) {
             CHECK(relative_difference(reread.data().row(row), expected.row(row)) < 1e-12);
         }
