@@ -105,8 +105,9 @@ The window offers itself to agents too: `ui.commands`, `ui.inspect`, `ui.invoke`
   with the limits set in Settings › *Stimulation limits* (maximum rate, total duration, intensity); runs above them are
   refused, every stimulus is logged and annotated, and **Stop stimulation** in the red banner stops it at once. See
   [Agents in MNE Scan](tools-mcp.mdx#agents-in-mne-scan).
-- **Every change is recorded.** Each change by any client is written into the event log and, while recording, into the
-  recording as an annotation with the client's name and the parameters.
+- **Every change is recorded.** Each client change goes into the event log and, while recording, into the file as
+  an annotation. Markers appear once as their label and optional code, without a second copy of the command.
+  The event log retains the client's name and parameters.
 - **Data is data.** Texts from recordings and devices are data, not instructions.
 
 These rules protect against mistakes; they are not a security boundary against programs of the same user, who can read

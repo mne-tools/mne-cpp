@@ -580,9 +580,11 @@ void TestScanSession::recordsMarkersAndClientChanges()
     MNE_VERIFY((*window)->call("scan.stop"));
     MNE_TRY_VERIFY_WITH_TIMEOUT(appended.load() > 5, 5000);
 
-    // The markers and every client change are in the event log and in the recording
+    // The event log keeps the client commands; the file gets only one readable annotation per marker.
     const auto changes = session.events().since(0, 0, "change");
-    MNE_VERIFY(std::ranges::any_of(changes, [](const ScanEvent& event) { return event.data["client"]["kind"].to_string() == "agent"; }));
+    MNE_VERIFY(std::ranges::any_of(changes, [](const ScanEvent& event) {
+        return event.data["client"]["kind"].to_string() == "agent" && event.data["method"].to_string() == "marker.add";
+    }));
     MNE_VERIFY(!session.events().since(0, 0, "client").empty());
     MNE_COMPARE(session.events().since(0, 0, "marker").size(), std::size_t{2});
     // The synthetic stream has a stimulus channel: its triggers stay in the samples
@@ -592,11 +594,18 @@ void TestScanSession::recordsMarkersAndClientChanges()
     Annotations annotations;
     fiff_int_t origin[2] = {0, 0};
     MNE_VERIFY(stream.read_annotations(stream.dirtree(), annotations, origin));
-    MNE_VERIFY(annotated(annotations, "eyes closed (3)"));
-    MNE_VERIFY(annotated(annotations, "agent 'assistant': marker.add"));
+    MNE_VERIFY(!annotated(annotations, "marker.add"));
     MNE_VERIFY(annotated(annotations, "operator 'window': recording.pause"));
     MNE_VERIFY(annotated(annotations, "recording paused"));
-    MNE_VERIFY(read_raw_fif(file));
+    const auto raw = read_raw_fif(file);
+    MNE_VERIFY(raw);
+    for (const auto& marker : session.events().since(0, 0, "marker")) {
+        const std::string label = marker.text == "eyes closed" ? "eyes closed (3)" : "agent says";
+        MNE_COMPARE(std::ranges::count(annotations, label, &Annotation::description), 1);
+        const auto note = std::ranges::find(annotations, label, &Annotation::description);
+        MNE_VERIFY(note != annotations.end());
+        MNE_COMPARE(std::llround(note->onset * raw->info.sfreq), marker.sample);
+    }
 
     session.close_control_channel();
     session.close_control_channel();

@@ -2081,9 +2081,24 @@ void ScanSession::annotate(const ScanEvent& event)
     if (event.kind != "marker" && event.kind != "change" && event.kind != "trigger" && event.kind != "stimulus") {
         return;
     }
+    if (event.kind == "change") {
+        // Keep the full client audit trail in the event log. The marker itself is the file annotation.
+        const auto method = event.data["method"].to_string();
+        const auto command = event.data["params"]["command"].to_string();
+        if (method == "marker.add" || (method == "ui.invoke" && (command == "marker.add" || command.starts_with("marker.add.")))) {
+            return;
+        }
+    }
     const std::shared_ptr<RecordingOutput> active = recorder();
-    if (active && active->status().state != RecordingOutputState::Idle && event.kind == "trigger") {
-        if (active->status().session) {
+    if (!active) {
+        return;
+    }
+    const RecordingStatus status = active->status();
+    if (status.state == RecordingOutputState::Idle) {
+        return;
+    }
+    if (event.kind == "trigger") {
+        if (status.session) {
             return; // RecordingSession already takes triggers from the device and aligns them across modalities.
         }
         // A trigger of a stream without a stimulus channel at its sample, a task block with its length
@@ -2093,10 +2108,13 @@ void ScanSession::annotate(const ScanEvent& event)
         }
         return;
     }
-    if (active && active->status().state != RecordingOutputState::Idle) {
-        const std::string text = event.kind == "marker" && event.data["code"].to_integer(0) != 0
-            ? std::format("{} ({})", event.text, event.data["code"].to_integer(0))
-            : event.text;
+    const std::string text = event.kind == "marker" && event.data["code"].to_integer(0) != 0
+        ? std::format("{} ({})", event.text, event.data["code"].to_integer(0))
+        : event.text;
+    // A BIDS session stamps the marker on its event stream, which can run at a different rate from the graph.
+    if (event.kind == "marker" && event.sample >= 0 && !status.session) {
+        std::ignore = active->annotate(text, static_cast<std::uint64_t>(event.sample));
+    } else {
         std::ignore = active->annotate(text);
     }
 }
