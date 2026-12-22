@@ -1152,6 +1152,8 @@ void TestInspectLibrary::libraryWindow()
     pump();
     MNE_COMPARE(analyze.files().size(), std::size_t{1});
     MNE_COMPARE(frame.workspace().layout().focused_tile(), std::string("raw"));
+    // The first draw loads the samples; pumping posted commands alone does not draw the focused tile.
+    shot("raw", "library_raw");
     // The viewer shows each channel without its offset, as raw.plot(remove_dc=True): MEG0113 of the HPI run has a mean of
     // 5 % of its range in the file
     const auto* browser = dynamic_cast<const viz::TraceBrowserClient*>(frame.workspace().tile("raw")->client);
