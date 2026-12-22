@@ -23,11 +23,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -125,7 +125,8 @@ double emscripten_get_now()
 }
 [[noreturn]] void emscripten_unwind_to_js_event_loop()
 {
-    throw std::logic_error("unexpected event loop transition");
+    std::fputs("unexpected event loop transition\n", stderr);
+    std::exit(EXIT_FAILURE);
 }
 }
 
