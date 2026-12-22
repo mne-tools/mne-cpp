@@ -28,6 +28,7 @@
 #include <concepts>
 #include <cstddef>
 #include <limits>
+#include <memory_resource>
 #include <new>
 #include <stdexcept>
 #include <utility>
@@ -54,12 +55,12 @@ struct NumericAllocator
         if (count > std::numeric_limits<std::size_t>::max() / sizeof(T)) {
             throw std::bad_array_new_length();
         }
-        return static_cast<T*>(::operator new(count * sizeof(T), std::align_val_t{64}));
+        return static_cast<T*>(std::pmr::new_delete_resource()->allocate(count * sizeof(T), 64));
     }
 
-    void deallocate(T* data, std::size_t) noexcept
+    void deallocate(T* data, std::size_t count) noexcept
     {
-        ::operator delete(data, std::align_val_t{64});
+        std::pmr::new_delete_resource()->deallocate(data, count * sizeof(T), 64);
     }
 
     bool operator==(const NumericAllocator&) const noexcept = default;

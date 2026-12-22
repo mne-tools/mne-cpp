@@ -6,9 +6,9 @@
     "commit": "a29ae40e3d92cd08d08623d1814e945cd31a8d7d"
   },
   "summary": {
-    "directories": 397,
+    "directories": 398,
     "registration": {
-      "unconditional": 392,
+      "unconditional": 393,
       "conditional": 4,
       "unregistered": 1
     },
@@ -42,6 +42,7 @@
           "test_acq_stream_recorder",
           "test_io_raw_writer",
           "test_io_raw_writer_python",
+          "test_math_sdk",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -129,6 +130,7 @@
           "test_acq_stream_recorder",
           "test_io_raw_writer",
           "test_io_raw_writer_python",
+          "test_math_sdk",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -216,6 +218,7 @@
           "test_acq_stream_recorder",
           "test_io_raw_writer",
           "test_io_raw_writer_python",
+          "test_math_sdk",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -9082,6 +9085,35 @@
         "Linalg",
         "Numerics"
       ]
+    },
+    {
+      "name": "test_math_sdk",
+      "cmake": "src/tests/test_math_sdk/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_math_sdk"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
+      },
+      "registry_classes": []
     },
     {
       "name": "test_math_sphere",

@@ -93,7 +93,7 @@ bool project(mne::MatrixView<const double> filters,
 }
 ```
 
-Allocate owners during setup. A view borrows contiguous CPU storage: row stride one, column stride equal to the row count, measured in elements. Pass `.view()` on an lvalue and keep the owner alive. Output storage must not overlap inputs. A row-major tensor cannot be interpreted as the same matrix without changing the layout. For Eigen clients only, include `<mne/interop/eigen.h>` and use `mne::interop::to_eigen(view)` or `mne::interop::from_eigen(matrix)`.
+Allocate owners during setup. A view borrows contiguous CPU storage: row stride one, column stride equal to the row count, measured in elements. Pass `.view()` on an lvalue and keep the owner alive. Output storage must not overlap inputs. To check external storage, include `<mne/interop/span.h>` and call `mne::interop::from_span(buffer, rows, columns, row_stride, column_stride)` with a typed `std::span`. The caller must verify the scalar type, device and lifetime. Incompatible strides or capacity return `std::nullopt`; a row-major tensor cannot be interpreted as the same matrix without changing the layout. For Eigen clients only, include `<mne/interop/eigen.h>` and use `mne::interop::to_eigen(view)` or `mne::interop::from_eigen(matrix)`.
 
 The offline `svd`, `eigh`, `generalized_eigh` and `cholesky` routines use the private Eigen implementation by default. Configure with `-DMNE_USE_LAPACK=ON` to use a system LP64 LAPACK instead, for example `-DBLA_VENDOR=Apple` on macOS. Do not use ILP64 libraries. These routines allocate workspace and must run outside the real-time callback. Backend selection does not change their signatures.
 
