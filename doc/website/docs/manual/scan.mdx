@@ -114,6 +114,10 @@ simulated stylus around the head of the recording a setup replays, with that rec
 montage, **Take every point** takes them all, and **Use digitization of file** takes the points of a `-dig.fif`, of a
 FIFF recording or of a BIDS `_electrodes.tsv` or `_coordsystem.json` instead of digitizing (`digitize.load`).
 
+The scalp is a **template**, not the subject's MRI. The LPA–RPA distance and nasion set its width and depth in head
+coordinates; additional points refine only its height. The front view looks along the nasion axis. **Sphere** in the
+points list measures distance to the sphere fitted to the other points, not to the displayed template.
+
 ![The Digitize step after the fiducials: the scalp of fsaverage scaled to them, the stylus over the first HPI coil, the
 next point to take](/img/manual/auto/mne-scan/digitize-next.png)
 

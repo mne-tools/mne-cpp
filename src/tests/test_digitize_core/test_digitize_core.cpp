@@ -197,6 +197,37 @@ public:
 
     //=========================================================================================================
 
+    void mirroredTemplateKeepsFiducialAlignment()
+    {
+        DigitizeSession service;
+        MNE_VERIFY(service.connect_simulated({}, 1).has_value());
+        for (int i = 0; i < 131; ++i) {
+            MNE_VERIFY(service.take().has_value());
+        }
+        DigitizeSession mirror;
+        mirror.ensure_surface();
+        MNE_VERIFY(mirror.surface().has_value());
+        MNE_VERIFY(mirror.mirror(service.mirror_json()).has_value());
+        const HeadDigitization& measured = mirror.digitization();
+        const DigitizeHeadSurface& scalp = *mirror.surface();
+        const Vector3d scale = scalp.scale_to(measured);
+        const DigPointSet points = measured.dig();
+        MNE_COMPARE(points.size(), std::size_t(131));
+        for (std::size_t i = 0; i < 3; ++i) {
+            MNE_COMPARE(points[i].coord_frame, FIFFV_COORD_HEAD);
+            const Vector3d landmark(points[i].r[0], points[i].r[1], points[i].r[2]);
+            MNE_VERIFY((scalp.fiducials[i].cwiseProduct(scale) - landmark).norm() < 1e-6);
+        }
+        // MNE-Python 1.13.2: apply_trans(get_ras_to_neuromag_trans(nasion, lpa, rpa), read_bem_surfaces(...)[0]['rr'])
+        // with the packaged fsaverage MRI fiducials, then a height-only closest-point fit to the 128 other points.
+        const MatrixX3f placed = scalp.head_vertices(measured);
+        MNE_VERIFY(placed.rows() > 1033);
+        MNE_VERIFY((placed.row(1033).transpose().cast<double>() * 1000.0 - Vector3d(1.070, 124.633, -39.224)).norm() < 0.01);
+        MNE_VERIFY((placed.row(940).transpose().cast<double>() * 1000.0 - Vector3d(-8.025, 4.019, 140.925)).norm() < 0.01);
+    }
+
+    //=========================================================================================================
+
     void headSurfaces()
     {
         const Expected<DigitizeHeadSurface> fsaverage = fsaverage_head_surface();
@@ -650,6 +681,6 @@ private:
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDigitizeCore, MNE_TEST(standardMontageEqualsMnePython), MNE_TEST(montageOfAFiffDigitization), MNE_TEST(simulatedHeadOfTheMontage), MNE_TEST(headSurfaces),
+MNE_TEST_MAIN(TestDigitizeCore, MNE_TEST(standardMontageEqualsMnePython), MNE_TEST(montageOfAFiffDigitization), MNE_TEST(simulatedHeadOfTheMontage), MNE_TEST(mirroredTemplateKeepsFiducialAlignment), MNE_TEST(headSurfaces),
               MNE_TEST(commandsDigitizeTheSample), MNE_TEST(usesTheDigitizationOfAFile), MNE_TEST(megHelmetWhereMnePythonPutsIt),
               MNE_TEST(mirrorsASessionOfAnotherProcess))

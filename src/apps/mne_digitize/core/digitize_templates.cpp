@@ -315,20 +315,15 @@ Vector3d DigitizeHeadSurface::scale_to(const HeadDigitization& digitization) con
     if (points.size() < 8 || vertices.rows() == 0) {
         return scale;
     }
-    // Iterative closest points with a scale of each axis alone: s_i = sum(p_i v_i) / sum(v_i^2) over the pairs
+    // The fiducial plane fixes width and depth. Only height is unconstrained: refine it with closest points
+    // without letting electrodes or coils move the template's nasion or change the interaural distance.
     MatrixX3d template_head(vertices.rows(), 3);
     for (Index i = 0; i < vertices.rows(); ++i) {
         template_head.row(i) = moved(mri_to_head, vertices.row(i).transpose().cast<double>()).transpose();
     }
-    // The fiducials are pairs of known points: together they weigh half as much as the other points
-    const double weight = static_cast<double>(points.size()) / 6.0;
     for (int iteration = 0; iteration < 8; ++iteration) {
-        Vector3d numerator = Vector3d::Zero();
-        Vector3d denominator = Vector3d::Zero();
-        for (std::size_t f = 0; f < 3; ++f) {
-            numerator += weight * taken->at(f).cwiseProduct(fiducials.at(f));
-            denominator += weight * fiducials.at(f).cwiseProduct(fiducials.at(f));
-        }
+        double numerator = 0.0;
+        double denominator = 0.0;
         for (const Vector3d& p : points) {
             Index nearest = 0;
             double best = std::numeric_limits<double>::max();
@@ -339,15 +334,18 @@ Vector3d DigitizeHeadSurface::scale_to(const HeadDigitization& digitization) con
                     nearest = i;
                 }
             }
-            const Vector3d v = template_head.row(nearest).transpose();
-            numerator += p.cwiseProduct(v);
-            denominator += v.cwiseProduct(v);
+            const double z = template_head(nearest, 2);
+            numerator += p.z() * z;
+            denominator += z * z;
         }
-        for (int axis = 0; axis < 3; ++axis) {
-            if (denominator(axis) > 0.0) {
-                scale(axis) = std::clamp(numerator(axis) / denominator(axis), 0.7, 1.4);
-            }
+        if (denominator == 0.0) {
+            break;
         }
+        const double height = std::clamp(numerator / denominator, 0.7, 1.4);
+        if (height == scale.z()) {
+            break;
+        }
+        scale.z() = height;
     }
     return scale;
 }

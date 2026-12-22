@@ -61,18 +61,21 @@ stylus and, once the fiducials are taken, how far the stylus is from where the p
    named `EEG000` ... as `mne.channels.read_dig_fif` names them). An electrode that is not on the head is skipped.
 4. **Head shape**: points on the scalp, the forehead and the nose, as many as you like.
 
-The head view shows the scalp of fsaverage, fitted to the fiducials and then to the points taken, or the subject's own
+The head view shows the fsaverage template in head coordinates, or the subject's own
 scalp (**Head Surface**, `digitize.surface` with a BEM head surface and the `-trans.fif` of a recording); the
 fiducials as large red (LPA), green (nasion) and blue (RPA) spheres, the HPI coils amber, the electrodes teal, the head
 shape points grey, where the next point should be as a glass sphere and the stylus as a white one. **View From**
-(`digitize.view`) looks from the front, the left, the right, the top or the back.
+(`digitize.view`) looks from the front, the left, the right, the top or the back. Front looks straight along the
+nasion axis, with the vertex up. The template matches the measured ear-to-ear width and nasion depth. Its height
+starts at the mean of those scales and is refined from eight non-fiducial points onward. Only the template is
+scaled, never the measured points or the subject's own scalp.
 
 ![The MNE sample subject on its own scalp, from the left: the LPA at the tragus in front of the left ear, the nasion at the bridge of the nose](/img/manual/auto/mne-digitize/sample-head-tile.png)
 
 The **Points** tile lists the points, newest first, with their head coordinates in millimetres, their distance from
-the head shape of the other points and, for an electrode, from its place in the montage. A click selects a point; the
-inspector then takes it **again** (it is the next point until it is taken) or **removes** it (a fiducial, coil or
-electrode is then asked for again in its order).
+the sphere fitted to the other points (not the scalp mesh) and, for an electrode, from its place in the montage.
+Click a point to select it. In the inspector, take it **again** (it becomes the next point) or **remove** it
+(a fiducial, coil or electrode is then requested again in its order).
 
 ![The 10-20 electrodes on the scalp of fsaverage, Cz selected](/img/manual/auto/mne-digitize/standard-1020.png)
 

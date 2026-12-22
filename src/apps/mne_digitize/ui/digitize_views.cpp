@@ -352,7 +352,7 @@ void DigitizePointsFigure::draw(Canvas& canvas, const TextMetrics& metrics, cons
     if (positions) {
         canvas.draw_text(Rect{kSide + labelWidth, y, positionWidth, 18.0}, Align::Left | Align::VCenter, "HEAD X, Y, Z (MM)");
     }
-    canvas.draw_text(Rect{kSide + labelWidth + positionWidth, y, distanceWidth, 18.0}, Align::Right | Align::VCenter, "SHAPE");
+    canvas.draw_text(Rect{kSide + labelWidth + positionWidth, y, distanceWidth, 18.0}, Align::Right | Align::VCenter, "SPHERE");
     canvas.draw_text(Rect{kSide + labelWidth + positionWidth + distanceWidth, y, distanceWidth - 4.0, 18.0}, Align::Right | Align::VCenter, "MONTAGE");
     y += 24.0;
     const std::vector<DigitizationPoint>& points = digitization.points();

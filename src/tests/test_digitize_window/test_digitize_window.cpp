@@ -34,6 +34,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/raster_renderer.h>
+#include <mne/viz/views/camera.h>
 #include <mne/viz/workbench/workbench_shell.h>
 
 //=============================================================================================================
@@ -174,6 +175,10 @@ public:
             const viz::Image image = scene.view().snapshot(320, 240);
             MNE_COMPARE(image.width, 320);
         }
+        // Front looks straight down the nasion axis, without yaw or tilt relative to the fiducial plane.
+        const Eigen::Quaternionf front = scene.view().cameraRotation() * viz::perspective_preset_rotation();
+        MNE_VERIFY((front * Eigen::Vector3f::UnitZ()).isApprox(Eigen::Vector3f::UnitY(), 1e-5F));
+        MNE_VERIFY((front * Eigen::Vector3f::UnitY()).isApprox(Eigen::Vector3f::UnitZ(), 1e-5F));
         MNE_VERIFY(!session.set_view("inside").has_value());
         scene.set_theme(viz::Theme::dark(viz::ThemeAccent::Teal));
         scene.update(DigitizeSession::Change::Saved);

@@ -119,11 +119,9 @@ struct DigitizeHeadSurface
 
     //=========================================================================================================
     /**
-     * The scale of a template's axes that fits it to a digitization: first the distances of the fiducials taken against
-     * the template's (x from LPA to RPA, y to the nasion, z their mean), then, with at least eight other points, the
-     * scale of each axis that brings the template closest to the points (iterative closest points, the head frame
-     * kept, the fiducials paired with the template's and weighing half as much as the other points), within 0.7 to
-     * 1.4. A subject's scalp is not scaled.
+     * The template's width and depth match the measured interaural distance and distance to the nasion in head
+     * coordinates. Height starts at the mean of these scales. With at least eight other points, iterative closest
+     * points refines only the height scale within 0.7 to 1.4. A subject's scalp is not scaled.
      *
      * @param[in] digitization   The digitization shown on it.
      *

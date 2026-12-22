@@ -30,7 +30,9 @@
 
 #include <cmath>
 #include <limits>
+#include <memory>
 #include <utility>
+#include <variant>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -61,7 +63,7 @@ JSONArray json_mm(const Vector3d& r)
 /** The camera looking at the head from a direction (head frame: x right, y to the nasion, z up), the vertex up. */
 Quaternionf camera_from(const std::string& direction)
 {
-    Vector3f from = Vector3f(-0.25F, 0.95F, 0.25F);
+    Vector3f from = Vector3f::UnitY();
     Vector3f up = Vector3f::UnitZ();
     if (direction == "left") {
         from = Vector3f(-1.0F, 0.12F, 0.12F);
@@ -187,9 +189,9 @@ void DigitizeScene::rebuild_surface()
             }
         }
     }
-    // A template is fitted to the points too: refitted when their number doubles
+    // Refine height at eight non-fiducial points, then when their number doubles.
     std::size_t bucket = 0;
-    for (std::size_t count = digitization.points().size(); count >= 8; count /= 2) {
+    for (std::size_t count = digitization.points().size() - static_cast<std::size_t>(digitization.count(FIFFV_POINT_CARDINAL)); count >= 8; count /= 2) {
         ++bucket;
     }
     key.push_back(static_cast<double>(bucket));
@@ -223,10 +225,10 @@ void DigitizeScene::frame_camera()
     // The head, and the helmet around it when it is shown
     Vector3f low = Vector3f::Constant(std::numeric_limits<float>::max());
     Vector3f high = Vector3f::Constant(std::numeric_limits<float>::lowest());
-    if (m_session.surface()) {
-        const MatrixX3f vertices = m_session.surface()->head_vertices(m_session.digitization());
-        low = low.cwiseMin(vertices.colwise().minCoeff().transpose());
-        high = high.cwiseMax(vertices.colwise().maxCoeff().transpose());
+    if (m_headNode >= 0) {
+        const auto& scalp = std::get<std::shared_ptr<const BEMSurface>>(m_tree->node(m_headNode).payload);
+        low = scalp->rr.colwise().minCoeff().transpose();
+        high = scalp->rr.colwise().maxCoeff().transpose();
     }
     if (m_helmet && m_helmet->vertices.rows() > 0) {
         low = low.cwiseMin(m_helmet->vertices.colwise().minCoeff().transpose());
@@ -290,6 +292,9 @@ void DigitizeScene::place_points()
     }
     m_view->setStaticMarkers(m_markers);
     std::vector<BrainViewOverlay::LegendEntry> legend;
+    if (m_session.surface() && m_session.surface()->is_template) {
+        legend.push_back({"fsaverage template", kSkin, false, 1.0});
+    }
     legend.push_back({"LPA", Color{220, 50, 47}, false, 0.9});
     legend.push_back({"Nasion", Color{40, 170, 70}, false, 0.9});
     legend.push_back({"RPA", Color{40, 100, 220}, false, 0.9});
