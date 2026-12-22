@@ -22,20 +22,25 @@ Add the node after the MEG source (a MEG preset, the FIFF replay or the FieldTri
 
 ```json
 {"id": "hpi", "op_type": "head_position_stream",
- "attributes": {"coil_frequencies": [166, 154, 161, 158], "window": 300, "hop": 150, "max_error": 10.0,
+ "attributes": {"window": 300, "hop": 150, "max_error": 10.0,
                 "movement_threshold": 3.0, "rotation_threshold": 5.0}}
 ```
 
 | Parameter | Description |
 |---|---|
 | `digitizer` | FIFF file with the digitized points; empty for the measurement info's |
-| `coil_frequencies` | Frequencies of the HPI coils in the order of the digitized coils (default: VectorView's) |
+| `coil_frequencies` | Optional override in digitized coil order (Hz). Without it the node matches the measured `hpi_meas` tones to the digitized points; it uses the VectorView defaults only if the measurement supplies none. |
 | `window`, `hop` | Samples per fit and new samples between fits (2.x fitted every half window) |
 | `continuous` | Fit every hop; off fits one window and keeps that head position |
 | `max_error` | Mean coil error (mm) up to which a fit is accepted |
 | `movement_threshold`, `rotation_threshold` | Flag each fit whose translation (mm) or rotation (degrees) from the initial `dev_head_t` exceeds its threshold |
 | `ssp`, `compensator` | Apply SSP and the compensator before fitting |
 | `asynchronous` | Fit on a side thread (default); off fits on the engine's thread |
+
+Automatic assignment uses three to six distinct whole-Hz tones below Nyquist. It fits the tones independently, then
+matches their geometry to the digitized coils. For the example, the measured 154/158/161/166 Hz correspond to
+points 2/4/3/1, so `coil_frequencies` in the accepted fit summary is 166/154/161/158 Hz. Use an explicit list for
+larger arrays or ambiguous coil layouts.
 
 All of them except `digitizer` and `asynchronous` are live parameters. The MEGIN and BabyMEG presets offer the **HPI**
 panel, and the **Head position** layout shows the head in the helmet with the coil errors. To try it without a MEG

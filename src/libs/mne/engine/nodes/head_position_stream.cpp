@@ -38,6 +38,7 @@
 #include <deque>
 #include <exception>
 #include <format>
+#include <limits>
 #include <mutex>
 #include <numeric>
 #include <thread>
@@ -79,6 +80,7 @@ struct HeadPositionStream::FitThread
     std::deque<HeadPositionFit> results; /**< Fits not yet taken, oldest first. */
     std::atomic<std::uint64_t> completed{0};
     std::atomic<std::uint64_t> skipped{0};
+    bool measured = false; /**< Reassign the measured tones if the digitization changes. */
 };
 
 //=============================================================================================================
@@ -113,6 +115,10 @@ void HeadPositionStream::initialize()
     if (m_digitizers) {
         m_info->dig = *m_digitizers;
     }
+    if (m_fitThread->measured) {
+        m_settings.coil_frequencies.clear();
+    }
+    resolve_frequencies();
     m_updater.emplace(m_info);
     m_projectors = make_projectors();
     m_initial = m_info->dev_head_t;
@@ -233,13 +239,26 @@ std::optional<HPIFit> HeadPositionStream::fit_window(const MatrixXd& window, std
     }
     m_updater->prepareDataAndProjectors(window, m_projectors);
 
-    const HPIModelParameters model(m_settings.coil_frequencies, m_info->sfreq, m_info->linefreq, false);
-    // The last accepted fit is the start of this one
-    HPIFit result = m_last;
-    result.fit(m_updater->getProjectedData(), m_updater->getProjectors(), model, m_updater->getHpiDigitizer(), std::exchange(m_order, false));
-    if (!result.hpiFreqs.empty()) {
-        m_settings.coil_frequencies = result.hpiFreqs;
+    const auto& coils = m_updater->getHpiDigitizer();
+    if (coils.rows() != std::ssize(m_settings.coil_frequencies) || m_updater->getProjectedData().rows() == 0 ||
+        std::ranges::any_of(m_info->dig, [](const DigPoint& point) { return point.kind == FIFFV_POINT_HPI && point.coord_frame != FIFFV_COORD_HEAD; })) {
+        return std::nullopt;
     }
+    if (m_order) {
+        // Do not seed unknown coil identities with the previous pose. Only commit an assignment that fits, then
+        // refit in digitized order so the coil errors and goodness values refer to the same points.
+        const HPIModelParameters unordered(m_settings.coil_frequencies, m_info->sfreq, m_info->linefreq, false);
+        HPIFit assignment(m_updater->getSensors());
+        assignment.fit(m_updater->getProjectedData(), m_updater->getProjectors(), unordered, coils, true);
+        if (!accepted(assignment) || assignment.hpiFreqs.empty()) {
+            return std::nullopt;
+        }
+        m_settings.coil_frequencies = assignment.hpiFreqs;
+        m_order = false;
+    }
+    const HPIModelParameters model(m_settings.coil_frequencies, m_info->sfreq, m_info->linefreq, false);
+    HPIFit result = m_last;
+    result.fit(m_updater->getProjectedData(), m_updater->getProjectors(), model, coils, false);
     if (accepted(result)) {
         track_movement(result);
         m_last = result;
@@ -272,6 +291,7 @@ void HeadPositionStream::publish_fit(const HPIFit& fit, std::uint64_t end)
     back.dev_head_t = fit.devHeadTrans.trans.cast<double>();
     back.errors = fit.errorDistances;
     back.gof = fit.GoF;
+    back.coil_frequencies = m_settings.coil_frequencies;
     back.movement = fit.fHeadMovementDistance;
     back.rotation = fit.fHeadMovementAngle;
     back.large_movement = fit.bIsLargeHeadMovement;
@@ -339,10 +359,42 @@ void HeadPositionStream::set_projectors(MatrixXd projectors)
 
 //=============================================================================================================
 
+void HeadPositionStream::resolve_frequencies()
+{
+    m_order = false;
+    m_fitThread->measured = false;
+    if (!m_info || !m_settings.coil_frequencies.empty()) {
+        return;
+    }
+    const auto& tones = m_info->hpi_coil_freqs;
+    if (tones.empty()) {
+        m_settings.coil_frequencies = {293, 307, 314, 321};
+        return;
+    }
+    m_fitThread->measured = true;
+    // Ordering is a permutation search. Larger arrays need an explicit assignment, not factorial work on the fit thread.
+    if (tones.size() > 6) {
+        Log::warning("[HeadPositionStream] Supply frequencies in digitized order for more than six HPI coils.");
+        return;
+    }
+    for (const float hz : tones) {
+        if (!(hz > 0 && hz < m_info->sfreq / 2 && hz == std::round(hz) && static_cast<double>(hz) <= std::numeric_limits<int>::max()) || std::ranges::find(m_settings.coil_frequencies, hz) != m_settings.coil_frequencies.end()) {
+            Log::warning("[HeadPositionStream] Measured HPI tones must be distinct whole Hz below Nyquist.");
+            m_settings.coil_frequencies.clear();
+            return;
+        }
+        m_settings.coil_frequencies.push_back(static_cast<int>(hz));
+    }
+    m_order = true;
+}
+
+//=============================================================================================================
+
 void HeadPositionStream::set_coil_frequencies(std::vector<int> frequencies)
 {
     const std::scoped_lock lock(m_fitThread->lock);
     m_settings.coil_frequencies = std::move(frequencies);
+    resolve_frequencies();
 }
 
 //=============================================================================================================
@@ -441,6 +493,7 @@ EngineExpected<std::vector<SignalInfo>> HeadPositionStream::prepare(std::span<co
         m_published = std::make_unique<LatestValue<Published>>(Published{.dev_head_t = Matrix4d::Identity(),
                                                                          .errors = std::vector<double>(coils, 0.0),
                                                                          .gof = VectorXd::Zero(static_cast<Index>(coils)),
+                                                                         .coil_frequencies = {},
                                                                          .movement = 0.0,
                                                                          .rotation = 0.0,
                                                                          .large_movement = false,
@@ -597,11 +650,11 @@ std::vector<NodeParameterInfo> HeadPositionStream::parameter_infos()
     infos.push_back({.id = "coil_frequencies",
                      .label = "Coil frequencies",
                      .group = "HPI",
-                     .description = "Frequencies of the HPI coils in the order of the digitized coils; the 2.x default is VectorView's.",
+                     .description = "Frequencies in digitized coil order. Leave empty for measured tones or, if absent, the VectorView defaults.",
                      .type = NodeParameterType::List,
                      .unit = "Hz",
                      .minimum = 1.0,
-                     .default_value = std::vector<double>{293.0, 307.0, 314.0, 321.0},
+                     .default_value = std::vector<double>{},
                      .apply = ParameterApply::Immediate});
     infos.push_back({.id = "window",
                      .label = "Fitting window",
@@ -755,6 +808,7 @@ EngineExpected<std::unique_ptr<ParameterChange>> HeadPositionStream::stage_param
         const auto& frequencies = std::get<std::vector<double>>(value);
         m_settings.coil_frequencies.assign(frequencies.size(), 0);
         std::ranges::transform(frequencies, m_settings.coil_frequencies.begin(), [](double hz) { return static_cast<int>(std::lround(hz)); });
+        resolve_frequencies();
     } else if (id == "max_error") {
         m_settings.max_error = std::get<double>(value) / 1000.0;
     } else if (id == "movement_threshold") {
@@ -785,6 +839,9 @@ EngineExpected<std::shared_ptr<Node>> HeadPositionStream::replacement(std::strin
     }
     const std::scoped_lock lock(m_fitThread->lock);
     Settings settings = m_settings;
+    if (m_fitThread->measured) {
+        settings.coil_frequencies.clear();
+    }
     settings.window = static_cast<int>(std::get<std::int64_t>(value));
     settings.hop = std::min(m_hop, settings.window);
     settings.continuous = m_continuous;
@@ -839,6 +896,11 @@ EngineExpected<JSONObject> HeadPositionStream::result_summary(std::string_view n
         summary.insert("rotation", published.rotation);
         summary.insert("large_movement", published.large_movement);
         summary.insert("coils", static_cast<std::int64_t>(published.errors.size()));
+        JSONArray frequencies;
+        for (const int hz : published.coil_frequencies) {
+            frequencies.append(JSONValue(hz));
+        }
+        summary.insert("coil_frequencies", frequencies);
     });
     return summary;
 }

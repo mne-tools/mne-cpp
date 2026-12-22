@@ -15,6 +15,7 @@ set(MNE_LIBS_REQUIRED
   mne_core
   mne_dsp
   mne_engine
+  mne_acq_fiff
   mne_fs
   mne_fwd
   mne_inv

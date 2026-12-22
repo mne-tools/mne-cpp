@@ -1492,20 +1492,28 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
     //
     std::vector<std::shared_ptr<FIFFDirNode>> hpi_meas = meas_info[0]->dir_tree_find(FIFFB_HPI_MEAS);
     if (!hpi_meas.empty()) {
-        std::vector<std::shared_ptr<FIFFDirNode>> hpi_coils = hpi_meas[0]->dir_tree_find(FIFFB_HPI_COIL);
+        std::vector<std::shared_ptr<FIFFDirNode>> hpi_coils = hpi_meas.back()->dir_tree_find(FIFFB_HPI_COIL);
 
+        // As in mne.chpi.get_chpi_info, use the last measurement in coil-number order, not directory order.
+        std::vector<std::pair<int, float>> tones;
         for (const auto& hpi_coil : hpi_coils) {
+            int number = static_cast<int>(tones.size()) + 1;
+            std::optional<float> frequency;
             for (std::int32_t e = 0; e < hpi_coil->nent(); ++e) {
-                if (hpi_coil->dir[e].kind != FIFF_HPI_COIL_FREQ) {
-                    continue;
+                const auto& entry = hpi_coil->dir[e];
+                if (entry.kind == FIFF_HPI_COIL_NO) {
+                    number = fiff_int_of(read_tag(entry.pos)).value_or(number);
+                } else if (entry.kind == FIFF_HPI_COIL_FREQ) {
+                    frequency = fiff_float_of(read_tag(entry.pos));
                 }
-
-                t_pTag = this->read_tag(hpi_coil->dir[e].pos);
-                if (const std::optional<float> frequency = fiff_float_of(t_pTag)) {
-                    info.hpi_coil_freqs.push_back(*frequency);
-                }
-                break;
             }
+            if (frequency) {
+                tones.emplace_back(number, *frequency);
+            }
+        }
+        std::ranges::sort(tones);
+        for (const auto& tone : tones) {
+            info.hpi_coil_freqs.push_back(tone.second);
         }
     }
 

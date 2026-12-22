@@ -20,6 +20,7 @@
 
 #include "../common/mne_test.h"
 #include "../common/allocation_counter.h"
+#include <mne/acq/fiff/stream_info_conversion.h>
 #include <mne/connectivity/connectivity.h>
 #include <mne/core/constants.h>
 #include <mne/core/covariance.h>
@@ -569,6 +570,18 @@ void TestEngineApi::headPositionNode()
     for (Index start = 0; start < data.cols(); start += 100) {
         static_cast<void>(reference.update(data.middleCols(start, 100)));
     }
+    // The replay passes through the acquisition metadata bridge, without reopening the file. MNE-Python 1.13.2
+    // reports hpi_meas = 154/158/161/166 Hz and hpi_results order = 2/4/3/1 (one-based digitization indices).
+    const auto replay = to_info(from_info(*info));
+    MNE_VERIFY(replay && replay->hpi_coil_freqs == info->hpi_coil_freqs && !replay->hpi_coil_freqs.empty());
+    HeadPositionStream::Settings automatic = settings;
+    automatic.coil_frequencies.clear();
+    HeadPositionStream measured(std::make_shared<Info>(*replay), automatic);
+    for (Index start = 0; start < data.cols(); start += 100) {
+        static_cast<void>(measured.update(data.middleCols(start, 100)));
+    }
+    MNE_VERIFY(measured.coil_frequencies() == settings.coil_frequencies);
+    MNE_VERIFY(measured.head_transform().trans.isApprox(reference.head_transform().trans, 1e-6F));
     auto node = std::make_shared<HeadPositionStream>(info, settings);
     NodeGraph graph;
     graph.add("s", std::make_shared<RecordingSource>(data, info)).add("hpi", node).connect("s", "hpi");

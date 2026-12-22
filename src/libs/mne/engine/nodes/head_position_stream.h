@@ -114,7 +114,7 @@ public:
     /** @brief Coil frequencies and the sliding window. */
     struct Settings
     {
-        std::vector<int> coil_frequencies; /**< HPI coil frequencies in Hz, in the order of the digitized coils. */
+        std::vector<int> coil_frequencies; /**< Hz in digitized coil order; empty uses measured tones, or VectorView defaults when absent. */
         int window = 1000;                 /**< Samples per fit. */
         int hop = 200;                     /**< New samples between fits; at most the window. */
         double max_error = 0.01;           /**< Mean coil error in m up to which a fit is accepted. */
@@ -130,6 +130,7 @@ public:
         Eigen::Matrix4d dev_head_t = Eigen::Matrix4d::Identity(); /**< Device to head transformation of the fit. */
         std::vector<double> errors;                               /**< Distance in m between each fitted and digitized coil. */
         Eigen::VectorXd gof;                                      /**< Goodness of fit per coil. */
+        std::vector<int> coil_frequencies;                        /**< Effective Hz per digitized coil. @since 3.0.0 */
         double movement = 0.0;                                    /**< Movement in m since the reference position. */
         double rotation = 0.0;                                    /**< Rotation in degrees since the reference position. */
         bool large_movement = false;                              /**< Movement or rotation from the initial pose above its threshold. */
@@ -363,7 +364,7 @@ public:
      * @param[in] name   "head_position".
      *
      * @return name, kind, version, sample, dev_head_t (16 numbers, row major), mean_error (mm), movement (mm), rotation
-     *         (degrees) and large_movement of the newest accepted fit, or UnknownData.
+     *         (degrees), large_movement and coil_frequencies (Hz in digitized order) of the newest accepted fit, or UnknownData.
      *
      * @since 3.0.0
      */
@@ -393,6 +394,9 @@ private:
 
     /** Takes over m_info: the channel selection, the projectors, the window and the start of the first fit. */
     void initialize();
+
+    /** Resolves an empty frequency override against the current input. Fit lock held. */
+    void resolve_frequencies();
 
     /** @return The SSP and compensation projectors of m_info as the ssp and compensator settings ask; identity else. */
     [[nodiscard]] Eigen::MatrixXd make_projectors() const;

@@ -17,6 +17,7 @@
 #include "stream_info_conversion.h"
 
 #include "../detail/fiff_codes.h"
+#include <mne/base/json.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/projection.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -170,6 +171,14 @@ StreamInfo mne::from_info(const Info& info, SampleFormat format)
         }
         stream.channels.push_back(std::move(channel));
     }
+    // The in-memory FIFF header omits the original file's HPI measurement blocks.
+    if (!info.hpi_coil_freqs.empty()) {
+        JSONArray tones;
+        for (const float hz : info.hpi_coil_freqs) {
+            tones.append(JSONValue(static_cast<double>(hz)));
+        }
+        stream.properties.emplace_back("fiff.hpi_coil_freqs", JSONDocument(tones).to_json(JSONDocument::Compact));
+    }
     StreamExtension extension;
     extension.schema = kMeasInfoSchema;
     extension.data = serialize(info);
@@ -192,6 +201,22 @@ StreamExpected<Info> mne::to_info(const StreamInfo& info)
                 return StreamError(StreamErrorCode::InvalidParameter, "corrupt fiff.MeasInfo/1 extension");
             }
             fromFiff = true;
+        }
+    }
+    for (const auto& [key, value] : info.properties) {
+        if (key == "fiff.hpi_coil_freqs") {
+            const JSONDocument tones = JSONDocument::from_json(value);
+            if (!tones.is_array() || tones.array().empty()) {
+                return StreamError(StreamErrorCode::InvalidParameter, "invalid HPI frequencies");
+            }
+            fiff.hpi_coil_freqs.clear();
+            for (const JSONValue& tone : tones.array()) {
+                const double hz = tone.to_double();
+                if (!(hz > 0.0 && std::isfinite(hz))) {
+                    return StreamError(StreamErrorCode::InvalidParameter, "invalid HPI frequency");
+                }
+                fiff.hpi_coil_freqs.push_back(static_cast<float>(hz));
+            }
         }
     }
     if (!fromFiff) {
