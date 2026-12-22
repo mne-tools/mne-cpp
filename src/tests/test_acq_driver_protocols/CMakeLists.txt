@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 MNE-CPP Authors
+#   MNE-CPP Authors <info@mne-cpp.org>
 
 cmake_minimum_required(VERSION 3.14)
 project(test_acq_driver_protocols LANGUAGES CXX)
