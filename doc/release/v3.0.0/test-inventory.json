@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_tests.py",
   "ci_source": {
-    "run_url": "https://github.com/chdinh/mne-cpp/actions/runs/50243551682",
-    "commit": "89ad82849c2dda4113ac222f89a512d00dffe062"
+    "run_url": "https://github.com/chdinh/mne-cpp/actions/runs/50949515030",
+    "commit": "a29ae40e3d92cd08d08623d1814e945cd31a8d7d"
   },
   "summary": {
     "directories": 392,
@@ -33,23 +33,13 @@
     "retry_paths": [],
     "ci": {
       "macos-26": {
-        "executed": 482,
+        "executed": 505,
         "failures": 0,
-        "skipped": 16,
-        "registered_not_executed": [
-          "test_browse_scrolling",
-          "test_connectivity_directed",
-          "test_dsp_filter_design",
-          "test_engine_covariance_stream_python",
-          "test_inspect_readers",
-          "test_io_annotations_python",
-          "test_io_edf_python",
-          "test_mcp_contract",
-          "test_scan_agents",
-          "test_ui_effect_sweep"
-        ],
+        "skipped": 17,
+        "registered_not_executed": [],
         "executed_not_in_inventory": [
           "ex_acq_devices",
+          "ex_acq_devices_brainflow",
           "ex_acq_devices_modalities",
           "ex_acq_devices_sdl",
           "ex_acq_mri",
@@ -118,58 +108,17 @@
           "ex_viz_workbench_detach",
           "ex_viz_workbench_qt",
           "ex_viz_workbench_qt_host",
-          "ex_viz_workbench_window",
-          "mne_analyze_headless",
-          "mne_analyze_qt",
-          "mne_analyze_registry",
-          "mne_analyze_sdl",
-          "mne_anonymize_gui_headless",
-          "mne_anonymize_gui_qt",
-          "mne_anonymize_gui_registry",
-          "mne_anonymize_gui_sdl",
-          "mne_browse_headless",
-          "mne_browse_qt",
-          "mne_browse_registry",
-          "mne_browse_sdl",
-          "mne_digitize_headless",
-          "mne_digitize_qt",
-          "mne_digitize_registry",
-          "mne_digitize_sdl",
-          "mne_inspect_files",
-          "mne_inspect_headless",
-          "mne_inspect_qt",
-          "mne_inspect_registry",
-          "mne_inspect_sdl",
-          "mne_launcher_gui_headless",
-          "mne_launcher_gui_registry",
-          "mne_launcher_gui_sdl",
-          "test_analyze_headless_anatomy",
-          "test_analyze_headless_cookbook",
-          "test_analyze_headless_preprocess",
-          "test_engine_scan2x_equivalence_forward",
-          "test_engine_scan2x_equivalence_inverse",
-          "test_viz_backend_conformance_bench",
-          "test_viz_sdl_gpu"
+          "ex_viz_workbench_window"
         ]
       },
       "ubuntu-24.04": {
-        "executed": 482,
+        "executed": 505,
         "failures": 0,
-        "skipped": 17,
-        "registered_not_executed": [
-          "test_browse_scrolling",
-          "test_connectivity_directed",
-          "test_dsp_filter_design",
-          "test_engine_covariance_stream_python",
-          "test_inspect_readers",
-          "test_io_annotations_python",
-          "test_io_edf_python",
-          "test_mcp_contract",
-          "test_scan_agents",
-          "test_ui_effect_sweep"
-        ],
+        "skipped": 18,
+        "registered_not_executed": [],
         "executed_not_in_inventory": [
           "ex_acq_devices",
+          "ex_acq_devices_brainflow",
           "ex_acq_devices_modalities",
           "ex_acq_devices_sdl",
           "ex_acq_mri",
@@ -238,58 +187,17 @@
           "ex_viz_workbench_detach",
           "ex_viz_workbench_qt",
           "ex_viz_workbench_qt_host",
-          "ex_viz_workbench_window",
-          "mne_analyze_headless",
-          "mne_analyze_qt",
-          "mne_analyze_registry",
-          "mne_analyze_sdl",
-          "mne_anonymize_gui_headless",
-          "mne_anonymize_gui_qt",
-          "mne_anonymize_gui_registry",
-          "mne_anonymize_gui_sdl",
-          "mne_browse_headless",
-          "mne_browse_qt",
-          "mne_browse_registry",
-          "mne_browse_sdl",
-          "mne_digitize_headless",
-          "mne_digitize_qt",
-          "mne_digitize_registry",
-          "mne_digitize_sdl",
-          "mne_inspect_files",
-          "mne_inspect_headless",
-          "mne_inspect_qt",
-          "mne_inspect_registry",
-          "mne_inspect_sdl",
-          "mne_launcher_gui_headless",
-          "mne_launcher_gui_registry",
-          "mne_launcher_gui_sdl",
-          "test_analyze_headless_anatomy",
-          "test_analyze_headless_cookbook",
-          "test_analyze_headless_preprocess",
-          "test_engine_scan2x_equivalence_forward",
-          "test_engine_scan2x_equivalence_inverse",
-          "test_viz_backend_conformance_bench",
-          "test_viz_sdl_gpu"
+          "ex_viz_workbench_window"
         ]
       },
       "windows-2025-vs2026": {
-        "executed": 482,
+        "executed": 505,
         "failures": 0,
-        "skipped": 17,
-        "registered_not_executed": [
-          "test_browse_scrolling",
-          "test_connectivity_directed",
-          "test_dsp_filter_design",
-          "test_engine_covariance_stream_python",
-          "test_inspect_readers",
-          "test_io_annotations_python",
-          "test_io_edf_python",
-          "test_mcp_contract",
-          "test_scan_agents",
-          "test_ui_effect_sweep"
-        ],
+        "skipped": 18,
+        "registered_not_executed": [],
         "executed_not_in_inventory": [
           "ex_acq_devices",
+          "ex_acq_devices_brainflow",
           "ex_acq_devices_modalities",
           "ex_acq_devices_sdl",
           "ex_acq_mri",
@@ -358,38 +266,7 @@
           "ex_viz_workbench_detach",
           "ex_viz_workbench_qt",
           "ex_viz_workbench_qt_host",
-          "ex_viz_workbench_window",
-          "mne_analyze_headless",
-          "mne_analyze_qt",
-          "mne_analyze_registry",
-          "mne_analyze_sdl",
-          "mne_anonymize_gui_headless",
-          "mne_anonymize_gui_qt",
-          "mne_anonymize_gui_registry",
-          "mne_anonymize_gui_sdl",
-          "mne_browse_headless",
-          "mne_browse_qt",
-          "mne_browse_registry",
-          "mne_browse_sdl",
-          "mne_digitize_headless",
-          "mne_digitize_qt",
-          "mne_digitize_registry",
-          "mne_digitize_sdl",
-          "mne_inspect_files",
-          "mne_inspect_headless",
-          "mne_inspect_qt",
-          "mne_inspect_registry",
-          "mne_inspect_sdl",
-          "mne_launcher_gui_headless",
-          "mne_launcher_gui_registry",
-          "mne_launcher_gui_sdl",
-          "test_analyze_headless_anatomy",
-          "test_analyze_headless_cookbook",
-          "test_analyze_headless_preprocess",
-          "test_engine_scan2x_equivalence_forward",
-          "test_engine_scan2x_equivalence_inverse",
-          "test_viz_backend_conformance_bench",
-          "test_viz_sdl_gpu"
+          "ex_viz_workbench_window"
         ]
       }
     }
@@ -941,7 +818,7 @@
         "parity",
         "requires-data"
       ],
-      "timeout": 600,
+      "timeout": 765,
       "requirements": [
         "freesurfer",
         "sample-data",
@@ -1013,13 +890,23 @@
         "test_analyze_headless_cookbook",
         "test_analyze_headless_preprocess"
       ],
+      "test_timeouts": {
+        "mne_analyze_registry": 120,
+        "mne_analyze_headless": 120,
+        "mne_analyze_qt": 120,
+        "mne_analyze_sdl": 120,
+        "test_analyze_headless": 900,
+        "test_analyze_headless_anatomy": 900,
+        "test_analyze_headless_cookbook": 1030,
+        "test_analyze_headless_preprocess": 900
+      },
       "labels": [
         "integration",
         "parity",
         "requires-data",
         "unit"
       ],
-      "timeout": 900,
+      "timeout": 1030,
       "requirements": [
         "sample-data",
         "test-data"
@@ -1152,6 +1039,13 @@
         "mne_anonymize_gui_sdl",
         "test_anonymize_headless"
       ],
+      "test_timeouts": {
+        "mne_anonymize_gui_registry": 120,
+        "mne_anonymize_gui_headless": 120,
+        "mne_anonymize_gui_qt": 120,
+        "mne_anonymize_gui_sdl": 120,
+        "test_anonymize_headless": 300
+      },
       "labels": [
         "integration",
         "requires-data",
@@ -2160,6 +2054,13 @@
         "mne_browse_sdl",
         "test_browse_headless"
       ],
+      "test_timeouts": {
+        "mne_browse_registry": 120,
+        "mne_browse_headless": 120,
+        "mne_browse_qt": 120,
+        "mne_browse_sdl": 120,
+        "test_browse_headless": 900
+      },
       "labels": [
         "integration",
         "parity",
@@ -2205,9 +2106,9 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "ubuntu-24.04": "absent",
-        "windows-2025-vs2026": "absent"
+        "macos-26": "run",
+        "ubuntu-24.04": "run",
+        "windows-2025-vs2026": "run"
       },
       "registry_classes": []
     },
@@ -2226,6 +2127,11 @@
         "test_browse_window_one_thread",
         "test_browse_window_two_threads"
       ],
+      "test_timeouts": {
+        "test_browse_window": 900,
+        "test_browse_window_one_thread": 600,
+        "test_browse_window_two_threads": 600
+      },
       "labels": [
         "integration",
         "parity",
@@ -2530,9 +2436,9 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "ubuntu-24.04": "absent",
-        "windows-2025-vs2026": "absent"
+        "macos-26": "run",
+        "ubuntu-24.04": "run",
+        "windows-2025-vs2026": "run"
       },
       "registry_classes": [
         "DirectedTransferFunction",
@@ -3281,6 +3187,13 @@
         "mne_digitize_sdl",
         "test_digitize_window"
       ],
+      "test_timeouts": {
+        "mne_digitize_registry": 120,
+        "mne_digitize_headless": 120,
+        "mne_digitize_qt": 120,
+        "mne_digitize_sdl": 120,
+        "test_digitize_window": 300
+      },
       "labels": [
         "integration",
         "unit"
@@ -3881,9 +3794,9 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "ubuntu-24.04": "absent",
-        "windows-2025-vs2026": "absent"
+        "macos-26": "run",
+        "ubuntu-24.04": "run",
+        "windows-2025-vs2026": "run"
       },
       "registry_classes": [
         "DesignedFilter",
@@ -5044,9 +4957,9 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "ubuntu-24.04": "absent",
-        "windows-2025-vs2026": "absent"
+        "macos-26": "run",
+        "ubuntu-24.04": "run",
+        "windows-2025-vs2026": "run"
       },
       "registry_classes": []
     },
@@ -5542,6 +5455,11 @@
         "test_engine_scan2x_equivalence_inverse",
         "test_engine_scan2x_equivalence_forward"
       ],
+      "test_timeouts": {
+        "test_engine_scan2x_equivalence": 600,
+        "test_engine_scan2x_equivalence_inverse": 600,
+        "test_engine_scan2x_equivalence_forward": 900
+      },
       "labels": [
         "integration",
         "requires-data"
@@ -7462,6 +7380,14 @@
         "mne_inspect_files",
         "test_inspect_profile"
       ],
+      "test_timeouts": {
+        "mne_inspect_registry": 120,
+        "mne_inspect_headless": 120,
+        "mne_inspect_qt": 120,
+        "mne_inspect_sdl": 120,
+        "mne_inspect_files": 120,
+        "test_inspect_profile": 300
+      },
       "labels": [
         "integration",
         "requires-data",
@@ -7511,9 +7437,9 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "ubuntu-24.04": "absent",
-        "windows-2025-vs2026": "absent"
+        "macos-26": "run",
+        "ubuntu-24.04": "run",
+        "windows-2025-vs2026": "run"
       },
       "registry_classes": []
     },
@@ -8209,9 +8135,9 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "ubuntu-24.04": "absent",
-        "windows-2025-vs2026": "absent"
+        "macos-26": "run",
+        "ubuntu-24.04": "run",
+        "windows-2025-vs2026": "run"
       },
       "registry_classes": [
         "TimedAnnotations"
@@ -8369,9 +8295,9 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "ubuntu-24.04": "absent",
-        "windows-2025-vs2026": "absent"
+        "macos-26": "run",
+        "ubuntu-24.04": "run",
+        "windows-2025-vs2026": "run"
       },
       "registry_classes": []
     },
@@ -8733,6 +8659,12 @@
         "mne_launcher_gui_sdl",
         "test_launcher_window"
       ],
+      "test_timeouts": {
+        "mne_launcher_gui_registry": 120,
+        "mne_launcher_gui_headless": 120,
+        "mne_launcher_gui_sdl": 120,
+        "test_launcher_window": 300
+      },
       "labels": [
         "integration",
         "unit"
@@ -9036,6 +8968,15 @@
         "test_mcp_contract_launcher",
         "test_mcp_contract_scan"
       ],
+      "test_timeouts": {
+        "test_mcp_contract_analyze": 3600,
+        "test_mcp_contract_anonymize": 600,
+        "test_mcp_contract_browse": 995,
+        "test_mcp_contract_inspect": 1210,
+        "test_mcp_contract_digitize": 605,
+        "test_mcp_contract_launcher": 815,
+        "test_mcp_contract_scan": 720
+      },
       "labels": [
         "integration",
         "requires-data"
@@ -9051,9 +8992,9 @@
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "ubuntu-24.04": "absent",
-        "windows-2025-vs2026": "absent"
+        "macos-26": "run",
+        "ubuntu-24.04": "run",
+        "windows-2025-vs2026": "run"
       },
       "registry_classes": []
     },
@@ -11052,9 +10993,9 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "ubuntu-24.04": "absent",
-        "windows-2025-vs2026": "absent"
+        "macos-26": "run",
+        "ubuntu-24.04": "run",
+        "windows-2025-vs2026": "run"
       },
       "registry_classes": []
     },
@@ -11140,6 +11081,13 @@
         "test_scan_replay_eeg",
         "test_scan_replay_volume"
       ],
+      "test_timeouts": {
+        "test_scan_replay_peaks": 300,
+        "test_scan_replay_sample": 2000,
+        "test_scan_replay_auditory": 3600,
+        "test_scan_replay_eeg": 2000,
+        "test_scan_replay_volume": 2000
+      },
       "labels": [
         "integration",
         "parity",
@@ -12409,6 +12357,9 @@
         "test_ui_effect_sweep",
         "test_ui_effect_sweep"
       ],
+      "test_timeouts": {
+        "test_ui_effect_sweep": 810
+      },
       "labels": [
         "gui",
         "integration",
@@ -12421,9 +12372,9 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "ubuntu-24.04": "absent",
-        "windows-2025-vs2026": "absent"
+        "macos-26": "skipped",
+        "ubuntu-24.04": "skipped",
+        "windows-2025-vs2026": "skipped"
       },
       "registry_classes": []
     },
@@ -12496,6 +12447,10 @@
         "test_viz_backend_conformance",
         "test_viz_backend_conformance_bench"
       ],
+      "test_timeouts": {
+        "test_viz_backend_conformance": 300,
+        "test_viz_backend_conformance_bench": 900
+      },
       "labels": [
         "integration",
         "requires-data"
@@ -13186,6 +13141,10 @@
         "test_viz_sdl",
         "test_viz_sdl_gpu"
       ],
+      "test_timeouts": {
+        "test_viz_sdl": 120,
+        "test_viz_sdl_gpu": 120
+      },
       "labels": [
         "unit"
       ],

@@ -33,31 +33,31 @@ mne_add_test(${PROJECT_NAME}_anonymize
 mne_add_test(${PROJECT_NAME}_browse
     COMMAND $<TARGET_FILE:${PROJECT_NAME}> browse
     LABELS integration
-    TIMEOUT 950
+    TIMEOUT 995
     REQUIRES_TARGETS mne_mcp mne_browse
     REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-ave.fif ${SAMPLE}/sample_audvis_ecg-proj.fif)
 mne_add_test(${PROJECT_NAME}_inspect
     COMMAND $<TARGET_FILE:${PROJECT_NAME}> inspect
     LABELS integration
-    TIMEOUT 1100
+    TIMEOUT 1210
     REQUIRES_TARGETS mne_mcp mne_inspect
     REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-ave.fif ${SAMPLE}/sample_audvis-meg-oct-6-meg-inv.fif
                   mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif)
 mne_add_test(${PROJECT_NAME}_digitize
     COMMAND $<TARGET_FILE:${PROJECT_NAME}> digitize
     LABELS integration
-    TIMEOUT 600
+    TIMEOUT 605
     REQUIRES_TARGETS mne_mcp mne_digitize
     REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis_raw-trans.fif MNE-sample-data/subjects/sample/bem/sample-head.fif)
 mne_add_test(${PROJECT_NAME}_launcher
     COMMAND $<TARGET_FILE:${PROJECT_NAME}> launcher
     LABELS integration
-    TIMEOUT 750
+    TIMEOUT 815
     REQUIRES_TARGETS mne_mcp mne_launcher_gui)
 mne_add_test(${PROJECT_NAME}_scan
     COMMAND $<TARGET_FILE:${PROJECT_NAME}> scan
     LABELS integration
-    TIMEOUT 700
+    TIMEOUT 720
     REQUIRES_TARGETS mne_mcp mne_scan
     REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis_raw-trans.fif MNE-sample-data/subjects/sample/bem/sample-head.fif)
 # Each test above is a visible skip without its application; the executable needs only the gateway

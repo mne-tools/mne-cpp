@@ -1,22 +1,22 @@
 # MNE-CPP v3.0.0 coverage baseline
 
-Commit: `89ad82849c2dda4113ac222f89a512d00dffe062`
-Coverage source: https://github.com/chdinh/mne-cpp/actions/runs/50243551682
+Commit: `a29ae40e3d92cd08d08623d1814e945cd31a8d7d`
+Coverage source: https://github.com/chdinh/mne-cpp/actions/runs/50949515030
 
 ## Totals
 
-- Lines: 161,045 / 174,271 (92.41%)
-- Branches: 92,878 / 132,383 (70.16%)
-- Files: 1,314
-- Codecov model (partials as hits): 159,264 / 174,271 (91.39%)
+- Lines: 175,828 / 189,948 (92.57%)
+- Branches: 104,070 / 147,487 (70.56%)
+- Files: 1,352
+- Codecov model (partials as hits): 173,869 / 189,948 (91.54%)
 
 ## Scope
 
 | Scope | Lines | Coverage | Branches | Branch coverage |
 |---|---:|---:|---:|---:|
-| `src/libs` | 113,785 / 122,297 | 93.04% | 67,269 / 93,422 | 72.01% |
-| `src/apps` | 29,638 / 33,013 | 89.78% | 16,516 / 26,257 | 62.90% |
-| `src/tools` | 17,622 / 18,961 | 92.94% | 9,093 / 12,704 | 71.58% |
+| `src/libs` | 123,087 / 132,130 | 93.16% | 73,884 / 102,499 | 72.08% |
+| `src/apps` | 35,108 / 38,854 | 90.36% | 21,063 / 32,262 | 65.29% |
+| `src/tools` | 17,633 / 18,964 | 92.98% | 9,123 / 12,726 | 71.69% |
 
 ## Exclusions
 
@@ -31,7 +31,7 @@ Coverage source: https://github.com/chdinh/mne-cpp/actions/runs/50243551682
 
 ## Completeness
 
-774 of 786 tracked translation units are in the report and 10 are excluded. 2 contain no executable code; 0 are missing; 0 reported files are untracked.
+793 of 806 tracked translation units are in the report and 11 are excluded. 2 contain no executable code; 0 are missing; 0 reported files are untracked.
 - no executable code: `src/libs/mne/inv/dipole_fit/dipole_forward.cpp`
 - no executable code: `src/libs/mne/inv/minimum_norm/cmne_settings.cpp`
 
@@ -39,28 +39,28 @@ Coverage source: https://github.com/chdinh/mne-cpp/actions/runs/50243551682
 
 | Uncovered lines | Covered / found | File |
 |---:|---:|---|
-| 285 | 1,145 / 1,430 | `src/apps/mne_browse/ui/browse_commands.cpp` |
-| 206 | 1,079 / 1,285 | `src/apps/mne_scan/ui/scan_window.cpp` |
-| 191 | 1,711 / 1,902 | `src/libs/mne/viz/brain/brain_scene_view.cpp` |
-| 185 | 1,688 / 1,873 | `src/apps/mne_scan/core/scan_session.cpp` |
-| 171 | 1,098 / 1,269 | `src/apps/mne_analyze/app/analyze_views.cpp` |
-| 166 | 1,191 / 1,357 | `src/libs/mne/viz/workbench/tile_workspace.cpp` |
-| 161 | 757 / 918 | `src/apps/mne_browse/ui/browse_window.cpp` |
-| 159 | 1,686 / 1,845 | `src/libs/mne/fwd/bem/conductor_model.cpp` |
-| 151 | 726 / 877 | `src/apps/mne_scan/ui/scan_window_views.cpp` |
-| 143 | 1,499 / 1,642 | `src/apps/mne_analyze/app/analyze_window.cpp` |
-| 143 | 1,959 / 2,102 | `src/libs/mne/viz/workbench/workbench_shell.cpp` |
-| 136 | 626 / 762 | `src/apps/mne_analyze/core/analyze_commands.cpp` |
-| 127 | 734 / 861 | `src/apps/mne_scan/ui/scan_signal_views.cpp` |
+| 381 | 2,724 / 3,105 | `src/libs/mne/viz/workbench/workbench_shell.cpp` |
+| 279 | 1,275 / 1,554 | `src/apps/mne_browse/ui/browse_commands.cpp` |
+| 273 | 1,018 / 1,291 | `src/apps/mne_analyze/app/analyze_views.cpp` |
+| 259 | 1,310 / 1,569 | `src/apps/mne_scan/ui/scan_window.cpp` |
+| 201 | 2,339 / 2,540 | `src/apps/mne_scan/core/scan_session.cpp` |
+| 199 | 1,468 / 1,667 | `src/libs/mne/viz/workbench/tile_workspace.cpp` |
+| 194 | 1,669 / 1,863 | `src/apps/mne_analyze/app/analyze_window.cpp` |
+| 189 | 1,358 / 1,547 | `src/libs/mne/viz/app/window_endpoint.cpp` |
+| 181 | 1,721 / 1,902 | `src/libs/mne/viz/brain/brain_scene_view.cpp` |
+| 172 | 919 / 1,091 | `src/apps/mne_browse/ui/browse_window.cpp` |
+| 157 | 1,704 / 1,861 | `src/libs/mne/fwd/bem/conductor_model.cpp` |
+| 146 | 748 / 894 | `src/apps/mne_scan/ui/scan_window_views.cpp` |
+| 132 | 668 / 800 | `src/apps/mne_analyze/core/analyze_commands.cpp` |
+| 128 | 1,256 / 1,384 | `src/apps/mne_analyze/core/analyze_session.cpp` |
 | 127 | 1,301 / 1,428 | `src/libs/mne/fwd/source_space/source_space.cpp` |
-| 114 | 490 / 604 | `src/apps/mne_analyze/app/analyze_brain_scene.cpp` |
-| 114 | 1,086 / 1,200 | `src/libs/mne/engine/launcher/launcher.cpp` |
-| 112 | 1,138 / 1,250 | `src/libs/mne/viz/panels/form_view.cpp` |
-| 107 | 1,110 / 1,217 | `src/apps/mne_analyze/core/analyze_session.cpp` |
-| 100 | 885 / 985 | `src/apps/mne_analyze/core/analyze_file_content.cpp` |
-| 99 | 801 / 900 | `src/libs/mne/viz/app/application.cpp` |
-| 97 | 582 / 679 | `src/apps/mne_analyze/core/analyze_coreg.cpp` |
-| 96 | 485 / 581 | `src/apps/mne_launcher/ui/launcher_catalog_figure.cpp` |
+| 126 | 954 / 1,080 | `src/libs/mne/viz/app/application.cpp` |
+| 122 | 748 / 870 | `src/apps/mne_scan/ui/scan_signal_views.cpp` |
+| 122 | 1,142 / 1,264 | `src/libs/mne/engine/launcher/launcher.cpp` |
+| 121 | 574 / 695 | `src/libs/mne/viz/host/trace_browser_tools.cpp` |
+| 114 | 992 / 1,106 | `src/apps/mne_analyze/core/analyze_file_content.cpp` |
+| 114 | 1,207 / 1,321 | `src/libs/mne/viz/panels/form_view.cpp` |
+| 106 | 625 / 731 | `src/apps/mne_analyze/app/analyze_brain_scene.cpp` |
+| 102 | 519 / 621 | `src/apps/mne_launcher/ui/launcher_catalog_figure.cpp` |
 | 96 | 926 / 1,022 | `src/apps/mne_scan/ui/scan_modality_views.cpp` |
 | 94 | 496 / 590 | `src/libs/mne/io/bids/bids_raw_data.cpp` |
-| 90 | 1,029 / 1,119 | `src/libs/mne/viz/host/trace_browser_client.cpp` |

@@ -107,6 +107,26 @@ class JunitTests(unittest.TestCase):
         self.assertEqual(list(parsed["results"]), ["test_bad", "test_off", "test_ok"])
         self.assertEqual(parsed["results"]["test_ok"], {"status": "run", "seconds": 1.2})
 
+    def test_every_registered_part_needs_its_own_junit_result(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write(root, "CMakeLists.txt", "")
+            _write(root, ".github/workflows/_reusable-tests.yml", "")
+            _write(root, "src/tests/CMakeLists.txt", "add_subdirectory(test_replay)\n")
+            _write(root, "src/tests/test_replay/CMakeLists.txt", "project(test_replay)\n"
+                   "mne_add_test(${PROJECT_NAME}_a LABELS unit TIMEOUT 60)\n"
+                   "mne_add_test(${PROJECT_NAME}_b LABELS unit TIMEOUT 120)\n")
+            junit = _write(root, "results.xml", "<testsuite><testcase name='test_replay_a'/></testsuite>")
+            evidence = audit.import_junit([f"linux={junit}"], None, None)
+            report = audit.build_inventory(root, evidence)
+            self.assertEqual(report["summary"]["ci"]["linux"]["registered_not_executed"], ["test_replay_b"])
+            self.assertEqual(report["summary"]["ci"]["linux"]["executed_not_in_inventory"], [])
+            self.assertEqual(report["tests"][0]["test_timeouts"], {"test_replay_a": 60, "test_replay_b": 120})
+            evidence["platforms"]["linux"]["results"]["test_replay_b"] = {"status": "run"}
+            complete = audit.build_inventory(root, evidence)
+            self.assertEqual(complete["summary"]["ci"]["linux"]["registered_not_executed"], [])
+            self.assertEqual(complete["tests"][0]["ci"]["linux"], "run")
+
     def test_import_rejects_missing_platform(self) -> None:
         with self.assertRaises(ValueError):
             audit.import_junit(["results.xml"], None, None)
@@ -133,8 +153,9 @@ class RepositoryTests(unittest.TestCase):
             for name, result in platform["results"].items():
                 slowest[name] = max(slowest.get(name, 0.0), result.get("seconds") or 0.0)
         report = audit.build_inventory(audit.REPO_ROOT, evidence)
-        tight = [f"{r['name']}: {r['timeout']} s < 5 x {slowest[r['name']]} s" for r in report["tests"]
-                 if r["timeout"] and r["timeout"] < 5 * slowest.get(r["name"], 0.0)]
+        tight = [f"{name}: {timeout} s < 5 x {slowest[name]} s" for r in report["tests"]
+                 for name in r["add_test_names"]
+                 if (timeout := r.get("test_timeouts", {}).get(name, r["timeout"])) and timeout < 5 * slowest.get(name, 0.0)]
         self.assertEqual(tight, [])
 
 

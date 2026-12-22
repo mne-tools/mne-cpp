@@ -221,10 +221,11 @@ def build_inventory(repo_root: Path = REPO_ROOT, ci_evidence: dict[str, Any] | N
         else:
             state = "unconditional"
 
-        ci = {
-            platform: data["results"][name]["status"] if name in data["results"] else "absent"
-            for platform, data in sorted(platforms.items())
-        }
+        names = [n.replace("${PROJECT_NAME}", entry.name) for n in entry.add_test_names] or [name]
+        ci = {}
+        for platform, data in sorted(platforms.items()):
+            statuses = {data["results"].get(test, {}).get("status", "absent") for test in names}
+            ci[platform] = next((s for s in ("fail", "absent", "run") if s in statuses), "skipped")
         records.append({
             "name": name,
             "cmake": entry.cmake_path,
@@ -235,7 +236,8 @@ def build_inventory(repo_root: Path = REPO_ROOT, ci_evidence: dict[str, Any] | N
                 "early_return_guard": guard,
                 "unregistered_reason": policy.get("unregistered", {}).get(name) if via is None else None,
             },
-            "add_test_names": [n.replace("${PROJECT_NAME}", entry.name) for n in entry.add_test_names],
+            "add_test_names": names,
+            **({"test_timeouts": entry.test_timeouts} if len(names) > 1 else {}),
             "labels": entry.labels,
             "timeout": entry.timeout,
             **source_signals(testframes / entry.directory),
@@ -250,7 +252,7 @@ def build_inventory(repo_root: Path = REPO_ROOT, ci_evidence: dict[str, Any] | N
             add_test_owner.setdefault(test_name, []).append(record["name"])
     duplicates = {name: owners for name, owners in sorted(add_test_owner.items()) if len(owners) > 1}
 
-    known = {record["name"] for record in records}
+    registered = {test for record in records if record["registration"]["via"] for test in record["add_test_names"]}
     summary: dict[str, Any] = {
         "directories": len(records),
         "registration": {
@@ -271,13 +273,12 @@ def build_inventory(repo_root: Path = REPO_ROOT, ci_evidence: dict[str, Any] | N
         "ci": {},
     }
     for platform, data in sorted(platforms.items()):
-        registered = [r for r in records if r["registration"]["via"]]
         summary["ci"][platform] = {
             "executed": data["tests"],
             "failures": data["failures"],
             "skipped": data["skipped"],
-            "registered_not_executed": sorted(r["name"] for r in registered if r["ci"][platform] == "absent"),
-            "executed_not_in_inventory": sorted(set(data["results"]) - known),
+            "registered_not_executed": sorted(registered - data["results"].keys()),
+            "executed_not_in_inventory": sorted(data["results"].keys() - add_test_owner.keys()),
         }
 
     return {

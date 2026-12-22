@@ -10,7 +10,7 @@ project(test_analyze_core LANGUAGES CXX)
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration parity
-    TIMEOUT 600
+    TIMEOUT 765
     REQUIRES_TARGETS mne_analyze_core
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif

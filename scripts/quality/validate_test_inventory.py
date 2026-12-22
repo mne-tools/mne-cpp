@@ -168,6 +168,7 @@ class TestEntry:
     registered: bool = False
     has_add_test: bool = False
     add_test_names: list[str] = field(default_factory=list)
+    test_timeouts: dict[str, int] = field(default_factory=dict)
     labels: list[str] = field(default_factory=list)
     timeout: int | None = None
     overrides_output_dir: bool = False
@@ -331,6 +332,7 @@ def parse_leaf(directory: Path) -> TestEntry:
         entry.add_test_names.append(name)
         labels.extend(call_labels)
         if call_timeout is not None:
+            entry.test_timeouts[name.replace("${PROJECT_NAME}", entry.name)] = call_timeout
             timeout = call_timeout if timeout is None else max(timeout, call_timeout)
 
     entry.labels = sorted(set(labels))

@@ -18,30 +18,30 @@
     "src/libs/": {
       "unit_depth": 2,
       "unit_line_percent": 80.0,
-      "line_percent": 93.0
+      "line_percent": 93.1
     },
     "src/apps/": {
       "unit_depth": 1,
       "unit_line_percent": 60.0,
-      "line_percent": 89.7
+      "line_percent": 90.3
     },
     "src/apps/mne_scan/core/": {
       "$comment": "MNE Scan 3.0 (D37): the Qt-free core, a unit of its own; the G2 application floor.",
       "unit_depth": 0,
       "unit_line_percent": 60.0,
-      "line_percent": 91.3
+      "line_percent": 92.8
     },
     "src/apps/mne_scan/ui/": {
       "$comment": "MNE Scan 3.0: the toolkit-free window (mne_scan_ui, T4.4), measured by test_scan_window (views in both themes, the workflow on a live service, every modality, the window logic of both backends in run_scan_window()); the G2 application floor.",
       "unit_depth": 0,
       "unit_line_percent": 60.0,
-      "line_percent": 86.2
+      "line_percent": 88.0
     },
     "src/apps/mne_scan/app/": {
       "$comment": "MNE Scan 3.0: the mne_scan executable (the headless acquisition service and the window in the backend chosen with --backend qt|sdl, D43), measured through the service and window processes its tests start; the G2 application floor.",
       "unit_depth": 0,
       "unit_line_percent": 60.0,
-      "line_percent": 90.2
+      "line_percent": 91.3
     },
     "src/tools/": {
       "unit_depth": 2,
@@ -53,21 +53,21 @@
     "$comment": "Per-unit line coverage floors, ratchets that may only rise. Seeded with check_coverage_gate.py --print-floors from the coverage artifact of mne-tools/mne-cpp run 46199253067 (commit 6689d68617, same src/ as the v3.0.0 baseline of 8 Nov 2026): each value is the measured line coverage rounded down to a whole percent, so run-to-run variation of CI coverage does not flap the gate. Raise them with check_coverage_gate.py coverage_filtered.info --update-floors after each re-pin; a renamed unit moves its entry.",
     "src/apps/mne_analyze/": 88.0,
     "src/apps/mne_anonymize/": 96.0,
-    "src/apps/mne_browse/": 85.0,
+    "src/apps/mne_browse/": 87.0,
     "src/apps/mne_digitize/": 93.0,
-    "src/apps/mne_inspect/": 94.0,
+    "src/apps/mne_inspect/": 95.0,
     "src/apps/mne_launcher/": 92.0,
-    "src/apps/mne_scan/app/": 90.0,
-    "src/apps/mne_scan/core/": 91.0,
-    "src/apps/mne_scan/ui/": 86.0,
+    "src/apps/mne_scan/app/": 91.0,
+    "src/apps/mne_scan/core/": 92.0,
+    "src/apps/mne_scan/ui/": 88.0,
     "src/libs/mne/acq/": 92.0,
     "src/libs/mne/base/": 94.0,
     "src/libs/mne/channels/": 97.0,
     "src/libs/mne/connectivity/": 91.0,
     "src/libs/mne/core/": 93.0,
-    "src/libs/mne/dsp/": 95.0,
-    "src/libs/mne/engine/": 92.0,
-    "src/libs/mne/fs/": 92.0,
+    "src/libs/mne/dsp/": 96.0,
+    "src/libs/mne/engine/": 93.0,
+    "src/libs/mne/fs/": 93.0,
     "src/libs/mne/fwd/": 93.0,
     "src/libs/mne/inv/": 94.0,
     "src/libs/mne/io/": 92.0,

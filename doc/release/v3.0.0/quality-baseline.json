@@ -20,66 +20,29 @@
       "without_labels": 0,
       "without_timeout": 0,
       "ci_executed": {
-        "macos-26": 482,
-        "ubuntu-24.04": 482,
-        "windows-2025-vs2026": 482
+        "macos-26": 505,
+        "ubuntu-24.04": 505,
+        "windows-2025-vs2026": 505
       },
       "ci_skipped": {
-        "macos-26": 16,
-        "ubuntu-24.04": 17,
-        "windows-2025-vs2026": 17
+        "macos-26": 17,
+        "ubuntu-24.04": 18,
+        "windows-2025-vs2026": 18
       },
-      "ci_not_executed": {
-        "macos-26": [
-          "test_browse_scrolling",
-          "test_connectivity_directed",
-          "test_dsp_filter_design",
-          "test_engine_covariance_stream_python",
-          "test_inspect_readers",
-          "test_io_annotations_python",
-          "test_io_edf_python",
-          "test_mcp_contract",
-          "test_scan_agents",
-          "test_ui_effect_sweep"
-        ],
-        "ubuntu-24.04": [
-          "test_browse_scrolling",
-          "test_connectivity_directed",
-          "test_dsp_filter_design",
-          "test_engine_covariance_stream_python",
-          "test_inspect_readers",
-          "test_io_annotations_python",
-          "test_io_edf_python",
-          "test_mcp_contract",
-          "test_scan_agents",
-          "test_ui_effect_sweep"
-        ],
-        "windows-2025-vs2026": [
-          "test_browse_scrolling",
-          "test_connectivity_directed",
-          "test_dsp_filter_design",
-          "test_engine_covariance_stream_python",
-          "test_inspect_readers",
-          "test_io_annotations_python",
-          "test_io_edf_python",
-          "test_mcp_contract",
-          "test_scan_agents",
-          "test_ui_effect_sweep"
-        ]
-      },
+      "ci_not_executed": {},
       "ci_failures": 0,
       "ci_platform_exclusions": {},
       "retry_paths": 0
     },
     "G2_coverage": {
-      "commit": "89ad82849c2dda4113ac222f89a512d00dffe062",
-      "source": "https://github.com/chdinh/mne-cpp/actions/runs/50243551682",
-      "line_combined": 92.41,
-      "line_libraries": 93.04,
-      "line_applications": 89.78,
-      "line_tools": 92.94,
+      "commit": "a29ae40e3d92cd08d08623d1814e945cd31a8d7d",
+      "source": "https://github.com/chdinh/mne-cpp/actions/runs/50949515030",
+      "line_combined": 92.57,
+      "line_libraries": 93.16,
+      "line_applications": 90.36,
+      "line_tools": 92.98,
       "branch_reported": true,
-      "branch_libraries": 72.01,
+      "branch_libraries": 72.08,
       "lines_to_combined_target": 0,
       "lines_to_scope_targets": {
         "libraries": 0,
