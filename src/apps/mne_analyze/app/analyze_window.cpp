@@ -36,6 +36,7 @@
 #include <filesystem>
 #include <cctype>
 #include <format>
+#include <functional>
 #include <future>
 #include <map>
 #include <optional>
@@ -55,6 +56,39 @@ using namespace mne::viz;
 
 namespace
 {
+
+/** The raw tile needs the samples only when drawn (including a screenshot) or queried by a tool. */
+class RawPreview final : public TraceBrowserClient
+{
+public:
+    explicit RawPreview(std::function<void()> load)
+    : m_load(std::move(load))
+    {
+    }
+
+    GPUFrame frame(const GPUFrameTarget& target) override
+    {
+        ensureLoaded();
+        return TraceBrowserClient::frame(target);
+    }
+
+    std::expected<JSONValue, std::string> apply_tool(const std::string& tool, const JSONObject& params) override
+    {
+        ensureLoaded();
+        return TraceBrowserClient::apply_tool(tool, params);
+    }
+
+private:
+    void ensureLoaded()
+    {
+        if (auto load = std::exchange(m_load, {})) {
+            load();
+            data_changed();
+        }
+    }
+
+    std::function<void()> m_load;
+};
 
 /** The layout of every view: the File contents tile, the brain with the multimodal scene, the MRI over the responses; each
  *  step shows some of them (step_layouts()). */
@@ -884,6 +918,9 @@ void AnalyzeWindow::show_tiles(bool shown)
         for (const char* id : {"files", "brain", "inspect", "raw", "mri", "evoked", "labels", "dipoles"}) {
             workspace.remove_tile(id);
         }
+        m_rawBrowser.reset();
+        m_rawBuffer.reset();
+        m_rawFile.reset();
         if (m_profile.extension != nullptr) {
             for (const WorkbenchTile& tile : m_profile.extension->tiles()) {
                 workspace.remove_tile(tile.id);
@@ -969,11 +1006,10 @@ void AnalyzeWindow::update_scene_tiles()
 void AnalyzeWindow::open_raw()
 {
     const AnalyzeSession::File* file = m_session.latest(AnalyzeFileKind::Raw);
-    const std::string path = file != nullptr ? utf8_from_path(file->content->path) : std::string();
-    if (path == m_rawFile) {
+    const auto content = file ? file->content : nullptr;
+    if (content == m_rawFile) {
         return;
     }
-    m_rawFile = path;
     const WorkbenchTile* tile = m_frame.workspace().tile("raw");
     if (tile == nullptr) {
         return;
@@ -985,54 +1021,67 @@ void AnalyzeWindow::open_raw()
     m_frame.workspace().update_tile(updated);
     m_rawBrowser.reset();
     m_rawBuffer.reset();
-    if (path.empty()) {
+    m_rawFile = content;
+    if (!content || !content->info || !content->raw_samples) {
         return;
     }
-    Expected<Raw> raw = read_raw(file->content->path);
-    if (!raw) {
+    // Use the metadata already read by the session. Only the latest raw has a browser, with at most a minute
+    // and about 48 MB of float traces, even when several preprocessing results are open.
+    const Info& info = *content->info;
+    const auto channels = static_cast<std::int64_t>(info.chs.size());
+    const auto [first, last] = *content->raw_samples;
+    const std::int64_t available = static_cast<std::int64_t>(last) - first + 1;
+    const std::int64_t samples = std::min<std::int64_t>({available, static_cast<std::int64_t>(60.0 * info.sfreq), std::max<std::int64_t>(1000, 12'000'000 / std::max<std::int64_t>(1, channels))});
+    if (samples <= 0) {
         return;
     }
-    // At most a minute and about 100 MB of samples in memory
-    const auto channels = static_cast<std::int64_t>(raw->info.chs.size());
-    const std::int64_t available = raw->last_samp - raw->first_samp + 1;
-    const std::int64_t samples = std::min<std::int64_t>({available, static_cast<std::int64_t>(60.0 * raw->info.sfreq), std::max<std::int64_t>(1000, 12'000'000 / std::max<std::int64_t>(1, channels))});
-    Eigen::MatrixXd data;
-    Eigen::MatrixXd times;
-    if (samples <= 0 || !raw->read_raw_segment(data, times, raw->first_samp, static_cast<std::int32_t>(raw->first_samp + samples - 1))) {
-        return;
-    }
+    const int end = static_cast<int>(first + samples - 1);
     m_rawBuffer = std::make_unique<TraceBuffer>();
     // The amplitudes MNE Browse shows, in the colours of the window's theme
-    std::vector<TraceBuffer::ChannelSpec> specs = RawTraceBuffer::channel_specs(raw->info);
-    for (std::size_t i = 0; i < specs.size() && i < raw->info.chs.size(); ++i) {
-        const ChannelInfo& ch = raw->info.chs[i];
+    std::vector<TraceBuffer::ChannelSpec> specs = RawTraceBuffer::channel_specs(info);
+    for (std::size_t i = 0; i < specs.size() && i < info.chs.size(); ++i) {
+        const ChannelInfo& ch = info.chs[i];
         const std::string type = analyze_channel_type(ch.kind, ch.unit);
         const Theme::TraceType trace = type == "grad" ? Theme::TraceType::MEGGradiometer
                                                       : (type == "mag" ? Theme::TraceType::MEGMagnetometer
                                                                        : (type == "eeg" ? Theme::TraceType::EEG : (type == "stim" ? Theme::TraceType::Stimulus : Theme::TraceType::Misc)));
         specs[i].color = m_theme.trace_color(trace);
-        // Without the offset of each channel, as MNE-Python's raw.plot(remove_dc=True) shows it; the codes of a stimulus
-        // channel stay
-        if (type != "stim" && i < static_cast<std::size_t>(data.rows())) {
-            data.row(static_cast<Eigen::Index>(i)).array() -= data.row(static_cast<Eigen::Index>(i)).mean();
-        }
     }
     m_rawBuffer->set_scale_map(RawTraceBuffer::default_scale_map());
-    m_rawBuffer->set_spec_provider([specs]() { return specs; });
-    m_rawBuffer->reload_channels(true);
-    m_rawBuffer->set_sample_rate(raw->info.sfreq);
-    m_rawBuffer->set_data(data, raw->first_samp);
-    m_rawBrowser = std::make_unique<TraceBrowserClient>();
+    m_rawBuffer->set_channels(std::move(specs));
+    m_rawBuffer->set_sample_rate(info.sfreq);
+    m_rawBrowser = std::make_unique<RawPreview>([this, content, modified = file->modified, first, end]() {
+        std::error_code error;
+        if (std::filesystem::last_write_time(content->path, error) != modified || error) {
+            m_frame.notify("Raw data changed", "Reopen " + utf8_from_path(content->path.filename()) + " to see its traces", StatusSeverity::Warning);
+            return;
+        }
+        Expected<Raw> raw = read_raw(content->path);
+        Eigen::MatrixXd data;
+        Eigen::MatrixXd times;
+        if (!raw || !raw->read_raw_segment(data, times, first, end) || data.rows() != std::ssize(content->info->chs)) {
+            m_frame.notify("Cannot read raw data", utf8_from_path(content->path.filename()), StatusSeverity::Negative);
+            return;
+        }
+        // Remove DC before converting to float, as raw.plot(remove_dc=True); keep stimulus codes intact.
+        for (Eigen::Index i = 0; i < data.rows(); ++i) {
+            const ChannelInfo& channel = content->info->chs[static_cast<std::size_t>(i)];
+            if (analyze_channel_type(channel.kind, channel.unit) != "stim") {
+                data.row(i).array() -= data.row(i).mean();
+            }
+        }
+        m_rawBuffer->set_data(data, first);
+    });
     m_rawBrowser->set_source(m_rawBuffer.get());
-    m_rawBrowser->set_sfreq(raw->info.sfreq);
+    m_rawBrowser->set_sfreq(info.sfreq);
     m_rawBrowser->set_window_seconds(10.0);
-    m_rawBrowser->set_file_bounds(raw->first_samp, static_cast<int>(raw->first_samp + samples - 1));
-    m_rawBrowser->scroll_to_sample(raw->first_samp, false);
+    m_rawBrowser->set_file_bounds(first, end);
+    m_rawBrowser->scroll_to_sample(first, false);
     m_rawBrowser->set_text_metrics(&m_frame.text_metrics());
     m_rawBrowser->set_background_color(m_theme.surface);
     updated.client = m_rawBrowser.get();
     updated.tools = m_rawBrowser.get();
-    updated.badge = std::format("{} \xC2\xB7 {:.0f} s", utf8_from_path(file->content->path.filename()), static_cast<double>(available) / raw->info.sfreq);
+    updated.badge = std::format("{} \xC2\xB7 {:.0f} s", utf8_from_path(content->path.filename()), static_cast<double>(available) / info.sfreq);
     m_frame.workspace().update_tile(updated);
 }
 
@@ -2620,7 +2669,7 @@ JSONObject AnalyzeWindow::inspect() const
                       {"labels", JSONObject{{"lines", JSONArray::from_string_list(m_labelFigure->lines())}}},
                       {"dipoles", JSONObject{{"count", m_dipoleFigure->count()}, {"title", m_dipoleFigure->title()}}},
                       {"movie", m_lastMovie ? JSONValue(*m_lastMovie) : JSONValue(nullptr)},
-                      {"raw", !m_rawFile.empty()},
+                      {"raw", m_rawFile != nullptr},
                       {"structure_nodes", m_structure->items().count()},
                       {"inspector", sections},
                       {"side_panel", m_sidePanel},

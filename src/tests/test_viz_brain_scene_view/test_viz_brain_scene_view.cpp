@@ -826,6 +826,14 @@ void test_view_loads_while_hemispheres_move(const ScratchFolder& folder)
     tree.addSurface("sample", "lh", "pial", surface);
     tree.addSurface("sample", "rh", "pial", surface);
     view.setActiveSurface("inflated");
+    const auto& left = view.surfaces().at("lh_inflated");
+    const auto& right = view.surfaces().at("rh_inflated");
+    const auto generation = left->geometryStream().generation;
+    view.setActiveSurface("inflated");
+    const int white = tree.addSurface("sample", "lh", "white", surface);
+    tree.setTransform(white, rigid_transform(30.0f, Eigen::Vector3f::Zero()));
+    CHECK(left->geometryStream().generation == generation);
+    CHECK(std::abs(left->maxX() + 0.0025f) < 1e-6f && std::abs(right->minX() - 0.0025f) < 1e-6f);
 
     const std::filesystem::path lhStc = folder.path() / "octahedron-lh.stc";
     const std::filesystem::path rhStc = folder.path() / "octahedron-rh.stc";

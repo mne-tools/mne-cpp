@@ -442,8 +442,12 @@ void BrainSceneTree::setAlpha(int id, float alpha)
     if (!contains(id)) {
         return;
     }
-    m_nodes.at(id).alpha = std::clamp(alpha, 0.0f, 1.0f);
-    notify({Change::Type::Changed, id, Property::Color});
+    Node& node = m_nodes.at(id);
+    const float opacity = std::clamp(alpha, 0.0f, 1.0f);
+    if (node.alpha != opacity) {
+        node.alpha = opacity;
+        notify({Change::Type::Changed, id, Property::Color});
+    }
 }
 
 //=============================================================================================================

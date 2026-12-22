@@ -363,7 +363,7 @@ private:
     std::unique_ptr<viz::PanelView> m_structureView;
     std::unique_ptr<viz::TraceBuffer> m_rawBuffer;
     std::unique_ptr<viz::TraceBrowserClient> m_rawBrowser;
-    std::string m_rawFile;
+    std::shared_ptr<const AnalyzeFileContent> m_rawFile; /**< A new preview on a reread, even of the same path. */
 
     std::unique_ptr<viz::SettingsForm> m_viewForm;
     std::unique_ptr<viz::FormView> m_viewFormView;

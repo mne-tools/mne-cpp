@@ -544,7 +544,9 @@ void BrainSceneView::onTreeChanged(const BrainSceneTree::Change& change)
     switch (change.type) {
         case BrainSceneTree::Change::Type::Inserted:
             insertNode(change.id);
-            updateInflatedSurfaceTransforms();
+            if (m_tree->node(change.id).kind == BrainSceneTree::Kind::Surface && (m_tree->text(change.id) == "inflated" || m_tree->text(change.id) == "sphere")) {
+                updateInflatedSurfaceTransforms();
+            }
             break;
         case BrainSceneTree::Change::Type::Changed:
             updateNode(change.id, change.property);
@@ -702,7 +704,9 @@ void BrainSceneView::updateNode(int id, BrainSceneTree::Property property)
                 break;
             case BrainSceneTree::Property::Transform:
                 surface.applyTransform(nodeTransform(id));
-                updateInflatedSurfaceTransforms();
+                if (node.kind == BrainSceneTree::Kind::Surface && (m_tree->text(id) == "inflated" || m_tree->text(id) == "sphere")) {
+                    updateInflatedSurfaceTransforms();
+                }
                 break;
             case BrainSceneTree::Property::Annotation:
                 if (const auto* data = std::get_if<BrainSceneTree::SurfaceData>(&node.payload); data && data->annotation && !data->annotation->empty()) {
@@ -813,14 +817,17 @@ float BrainSceneView::zoomForTarget(int target) const
 
 void BrainSceneView::setActiveSurface(const std::string& type)
 {
-    subViewForTarget(m_visualizationEditTarget).surfaceType = type;
+    SubView& pane = subViewForTarget(m_visualizationEditTarget);
+    if (pane.surfaceType != type) {
+        pane.surfaceType = type;
+        updateInflatedSurfaceTransforms();
+    }
     m_activeSurfaceType = type;
     if (const auto lh = m_surfaces.find("lh_" + type); lh != m_surfaces.end()) {
         m_activeSurface = lh->second;
     } else if (const auto rh = m_surfaces.find("rh_" + type); rh != m_surfaces.end()) {
         m_activeSurface = rh->second;
     }
-    updateInflatedSurfaceTransforms();
     saveMultiViewSettings();
     updateSceneBounds();
     m_vertexCountDirty = true;
@@ -1240,6 +1247,7 @@ bool BrainSceneView::savePng(const std::filesystem::path& path, int width, int h
 {
     // The single view shows the surfaces of this type, e.g. "white" instead of the default "pial"
     m_singleView.surfaceType = surfaceType;
+    updateInflatedSurfaceTransforms();
     const ViewMode mode = m_viewMode;
     m_viewMode = SingleView;
     updateSceneBounds();
@@ -1516,6 +1524,7 @@ void BrainSceneView::resetAllSubViewState()
         subView = SubView::defaultForIndex(i);
         subView.enabled = wasEnabled;
     }
+    updateInflatedSurfaceTransforms();
     saveMultiViewSettings();
     updateOverlayLayout();
     requestUpdate();

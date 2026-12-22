@@ -184,6 +184,8 @@ public:
     }
 
 private:
+    using SceneFiles = std::vector<std::shared_ptr<const AnalyzeFileContent>>;
+    [[nodiscard]] SceneFiles scene_files() const;
     void rebuild();
     void load_estimate();
     void slice_mri();
@@ -198,6 +200,7 @@ private:
 
     AnalyzeSession& m_session;
     Mode m_mode;
+    SceneFiles m_sceneFiles; /**< Immutable inputs of the current placement; a reread replaces the content even for the same file id. */
     std::unique_ptr<viz::BrainSceneTree> m_tree;
     std::unique_ptr<viz::BrainSceneView> m_view;
     std::vector<viz::MRISliceObject> m_slices;

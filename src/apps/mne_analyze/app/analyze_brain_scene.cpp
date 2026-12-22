@@ -158,7 +158,6 @@ AnalyzeBrainScene::AnalyzeBrainScene(AnalyzeSession& session, Mode mode, viz::Di
 , m_tree(std::make_unique<viz::BrainSceneTree>())
 , m_view(std::make_unique<viz::BrainSceneView>(std::move(dispatcher)))
 {
-    m_view->setTree(m_tree.get());
     m_view->setInfoPanelVisible(false);
     m_view->setSensorTransEnabled(true);
     m_view->callbacks().source_estimate_loaded = [this](int) {
@@ -186,8 +185,15 @@ void AnalyzeBrainScene::update(AnalyzeSession::Change change)
 {
     switch (change) {
         case AnalyzeSession::Change::Subject:
-        case AnalyzeSession::Change::Files:
             rebuild();
+            break;
+        case AnalyzeSession::Change::Files:
+            if (scene_files() != m_sceneFiles) {
+                rebuild();
+            } else if (m_mode == Mode::Multimodal && m_session.mri() != m_slicedVolume) {
+                slice_mri();
+                apply_view();
+            }
             break;
         case AnalyzeSession::Change::Estimate:
             load_estimate();
@@ -232,12 +238,58 @@ void AnalyzeBrainScene::update(AnalyzeSession::Change change)
 
 //=============================================================================================================
 
+AnalyzeBrainScene::SceneFiles AnalyzeBrainScene::scene_files() const
+{
+    // Only files used by place_subject_data can change the geometry. Estimates, networks and the subject's
+    // own surfaces have separate notifications. A project can add or remove several inputs at once.
+    SceneFiles inputs;
+    if (m_session.morph_shown()) {
+        return inputs;
+    }
+    const auto include = [&inputs](const AnalyzeSession::File* file) {
+        if (file) {
+            inputs.push_back(file->content);
+        }
+    };
+    for (const AnalyzeFileKind kind : {AnalyzeFileKind::Transform, AnalyzeFileKind::Inverse, AnalyzeFileKind::Forward}) {
+        include(m_session.latest_of_subject(kind));
+    }
+    include(m_session.latest(AnalyzeFileKind::Evoked));
+    if (!m_session.coregistration().active() && !m_session.latest(AnalyzeFileKind::Evoked)) {
+        const auto* raw = m_session.latest(AnalyzeFileKind::Raw);
+        include(raw ? raw : m_session.latest(AnalyzeFileKind::Digitizer));
+    }
+    include(m_session.latest(AnalyzeFileKind::Dipoles));
+    include(m_session.latest(AnalyzeFileKind::SourceSpace));
+    for (const auto& file : m_session.files()) {
+        if (file.content->bem) {
+            include(&file);
+        }
+    }
+    if (m_mode == Mode::Multimodal) {
+        include(m_session.latest(AnalyzeFileKind::Image));
+        if (const auto* electrodes = m_session.latest(AnalyzeFileKind::Electrodes)) {
+            include(electrodes);
+            include(m_session.latest(AnalyzeFileKind::ContactValues));
+            if (electrodes->content->electrode_frame == "scanner") {
+                include(m_session.latest(AnalyzeFileKind::MriVolume));
+            }
+        }
+    }
+    return inputs;
+}
+
+//=============================================================================================================
+
 void AnalyzeBrainScene::rebuild()
 {
+    m_sceneFiles = scene_files();
     m_view->stopAllStreaming();
     m_view->setElectrodes(nullptr);
     m_view->clearEvoked();
     m_view->setVideoOverlayEnabled(false);
+    // Attach the complete cortex in one pass instead of refreshing bounds and transforms after every insertion.
+    m_view->setTree(nullptr);
     m_tree->clear();
     m_view->clearTransformation();
     m_notes.clear();
@@ -280,6 +332,7 @@ void AnalyzeBrainScene::rebuild()
             m_tree->addAnnotation(name, hemi == 0 ? "lh" : "rh", *aparc);
         }
     }
+    m_view->setTree(m_tree.get());
     if (!subject.empty()) {
         m_placed.push_back("cortex");
     }

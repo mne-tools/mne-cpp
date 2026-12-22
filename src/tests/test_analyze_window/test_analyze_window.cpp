@@ -38,6 +38,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/forms/settings_form.h>
+#include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/panels/figure_view.h>
 #include <mne/viz/panels/form_view.h>
 #include <mne/viz/workbench/tile_workspace.h>
@@ -538,6 +539,23 @@ int main()
         Label reread;
         CHECK(Label::read(dir.path() / "roi-lh.label", reread) && reread.vertices.size() == 517 && reread.hemi == 0 && reread.name == "roi");
         shoot(application, frame, "mne_analyze_tool_label", {}, 1440, 900);
+        // Opening labels changes the file list, not the cortex, its estimate or the MRI scene.
+        const auto white = window.brain().view().surfaces().at("lh_white");
+        const auto pialMesh = window.multimodal().view().surfaces().at("lh_pial");
+        const std::string selected = session.selected_file();
+        const auto opened = session.open_file(dir.path() / "roi-lh.label");
+        CHECK(opened && window.brain().estimate_shown());
+        if (opened) {
+            CHECK(session.close_file(opened->front()));
+            session.select_file(selected);
+        }
+        CHECK(window.brain().view().surfaces().at("lh_white") == white);
+        CHECK(window.multimodal().view().surfaces().at("lh_pial") == pialMesh);
+        // MNE-Python 1.13.2 apply_inverse, baseline (None, 0), SNR 3; position from sample's lh.white.
+        const auto retained = session.peak();
+        CHECK(retained && retained->hemisphere == 0 && retained->vertex == 70819 && std::abs(retained->time - 0.0998976066) < 1e-6 &&
+              std::abs(retained->value - 33.16812118) < 1e-4 && (retained->position * 1000.0 - Eigen::Vector3d(-42.6623, -20.7327, 29.8729)).norm() < 0.01);
+        frame.workspace().focus_tile("brain");
         // On the inflated surface two vertices are as far apart as on the pial one, where they lie in the head:
         // lh vertices 77873 and 62686 of lh.pial are 31.7675 mm apart (mne.read_surface)
         CHECK(application.run("analyze.view.surface", JSONObject{{"surface", "inflated"}}).has_value());
@@ -791,9 +809,19 @@ int main()
 
     // A raw file: its traces in the raw tile
     CHECK(application.run("analyze.file.open", JSONObject{{"file", utf8_from_path(resource_path("data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"))}}).has_value());
+    const auto* rawTile = frame.workspace().tile("raw");
+    const auto* browser = rawTile ? dynamic_cast<const TraceBrowserClient*>(rawTile->client) : nullptr;
+    const auto* traces = browser ? browser->source() : nullptr;
+    CHECK(traces && traces->channel_count() == 376 && traces->sample_count() == 0);
     frame.update(now_ms());
     CHECK(frame.inspect()["state"]["raw"].to_bool());
     shoot(application, frame, "mne_analyze_raw", "raw", 900, 600);
+    // MNE-Python 1.13.2: raw.get_data() on the truncated recording, MEG 0113 minus its mean, STI 014 unchanged.
+    if (traces) {
+        CHECK(traces->first_sample() == 12900 && traces->sample_count() == 6007);
+        CHECK(std::abs(traces->value_at(0, 14074) - 3.8841376183e-11) < 1e-17);
+        CHECK(traces->value_at(312, 17324) == 32.0f);
+    }
 
     // The dark theme
     CHECK(application.run("view.theme", JSONObject{{"theme", "dark"}}).has_value() && frame.theme().name == "Dark");
@@ -806,6 +834,7 @@ int main()
     session.clear();
     frame.update(now_ms());
     CHECK(!frame.inspect()["state"]["tiles_shown"].to_bool(true));
+    CHECK(!frame.inspect()["state"]["raw"].to_bool(true));
 
     if (g_failures > 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);
