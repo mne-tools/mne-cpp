@@ -8,6 +8,7 @@ project(mne_math
 )
 
 set(SOURCES
+  mne_math.cpp
   linalg.cpp
   numerics.cpp
   sphere.cpp
@@ -21,6 +22,10 @@ set(SOURCES
 set(HEADERS
   math.h
   math_global.h
+  mne_math.h
+  matrix_view.h
+  matrix.h
+  sparse_matrix.h
   linalg.h
   numerics.h
   sphere.h

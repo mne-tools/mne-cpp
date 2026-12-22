@@ -100,7 +100,7 @@ std::uint64_t nameElementSize(std::string_view name)
 
 void writeMatrix(std::ostream& out, const MATVariable& variable, std::uint32_t payload, std::uint32_t dataSize)
 {
-    const Eigen::MatrixXd& matrix = variable.value;
+    const auto matrix = variable.value;
     writeTag(out, miMATRIX, payload);
 
     writeTag(out, miUINT32, 8);
@@ -108,16 +108,19 @@ void writeMatrix(std::ostream& out, const MATVariable& variable, std::uint32_t p
     writeLittleEndian(out, std::uint32_t{0});
 
     writeTag(out, miINT32, 8);
-    writeLittleEndian(out, static_cast<std::int32_t>(matrix.rows()));
-    writeLittleEndian(out, static_cast<std::int32_t>(matrix.cols()));
+    writeLittleEndian(out, static_cast<std::int32_t>(matrix.extent(0)));
+    writeLittleEndian(out, static_cast<std::int32_t>(matrix.extent(1)));
 
     writeName(out, variable.name);
 
     writeTag(out, miDOUBLE, dataSize);
-    std::vector<double> column(static_cast<std::size_t>(matrix.rows()));
-    for (Eigen::Index c = 0; c < matrix.cols(); ++c) {
-        for (Eigen::Index r = 0; r < matrix.rows(); ++r) {
-            column[static_cast<std::size_t>(r)] = to_little_endian(matrix(r, c));
+    if (dataSize == 0) {
+        return;
+    }
+    std::vector<double> column(matrix.extent(0));
+    for (std::size_t c = 0; c < matrix.extent(1); ++c) {
+        for (std::size_t r = 0; r < matrix.extent(0); ++r) {
+            column[r] = to_little_endian(matrix[r, c]);
         }
         out.write(reinterpret_cast<const char*>(column.data()), static_cast<std::streamsize>(column.size() * sizeof(double)));
     }
@@ -137,8 +140,9 @@ Expected<void> mne::write_mat_file(const std::filesystem::path& path, std::strin
         if (variable.name.empty()) {
             return std::unexpected(Error(ErrorCode::Format, "write_mat_file: a variable has no name"));
         }
-        const auto values = static_cast<std::uint64_t>(variable.value.size());
-        if (values * 8 > maxElement - 64 - padded(variable.name.size())) {
+        constexpr auto maxDimension = std::numeric_limits<std::int32_t>::max();
+        if (variable.value.extent(0) > maxDimension || variable.value.extent(1) > maxDimension ||
+            variable.name.size() > maxElement - 72 || variable.value.size() > (maxElement - 64 - padded(variable.name.size())) / 8) {
             return std::unexpected(Error(ErrorCode::Format, std::format("write_mat_file: {} is too large for a MAT-file", variable.name)));
         }
     }

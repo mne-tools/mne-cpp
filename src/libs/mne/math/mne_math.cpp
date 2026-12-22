@@ -1,0 +1,296 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     mne_math.cpp
+ * @author   MNE-CPP Authors <info@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    Compiled dense operations and the private solver backend.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "mne_math.h"
+#include "private/eigen_bridge.h"
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Cholesky>
+#include <Eigen/Eigenvalues>
+#include <Eigen/SVD>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <complex>
+#include <cstddef>
+#include <stdexcept>
+#include <type_traits>
+
+namespace mne
+{
+using detail::as_eigen;
+
+template<ArithmeticScalar T>
+Matrix<T> add_or_subtract(const Matrix<T>& a, const Matrix<T>& b, bool subtract)
+{
+    if (a.extent(0) != b.extent(0) || a.extent(1) != b.extent(1)) {
+        throw std::invalid_argument("Matrix shapes differ");
+    }
+    Matrix<T> result(a.extent(0), a.extent(1));
+    if (subtract) {
+        as_eigen(result.view()) = as_eigen(a.view()) - as_eigen(b.view());
+    } else {
+        as_eigen(result.view()) = as_eigen(a.view()) + as_eigen(b.view());
+    }
+    return result;
+}
+
+template<typename T>
+requires(ArithmeticScalar<T> || std::same_as<T, int>)
+    Matrix<T> Matrix<T>::operator+(const Matrix & rhs) const requires ArithmeticScalar<T>
+{
+    return add_or_subtract(*this, rhs, false);
+}
+
+template<typename T>
+requires(ArithmeticScalar<T> || std::same_as<T, int>)
+    Matrix<T> Matrix<T>::operator-(const Matrix & rhs) const requires ArithmeticScalar<T>
+{
+    return add_or_subtract(*this, rhs, true);
+}
+
+template<typename T>
+requires(ArithmeticScalar<T> || std::same_as<T, int>)
+    Matrix<T> Matrix<T>::operator*(const Matrix & rhs) const requires ArithmeticScalar<T>
+{
+    if (extent(1) != rhs.extent(0)) {
+        throw std::invalid_argument("Matrix product dimensions differ");
+    }
+    Matrix<T> result(extent(0), rhs.extent(1));
+    as_eigen(result.view()).noalias() = as_eigen(view()) * as_eigen(rhs.view());
+    return result;
+}
+
+template<typename T>
+requires(ArithmeticScalar<T> || std::same_as<T, int>)
+    Matrix<T> Matrix<T>::transpose() const requires ArithmeticScalar<T>
+{
+    Matrix<T> result(extent(1), extent(0));
+    as_eigen(result.view()) = as_eigen(view()).transpose();
+    return result;
+}
+
+namespace linalg
+{
+template<ArithmeticScalar T>
+bool matrix_product(std::type_identity_t<MatrixView<const T>> a, std::type_identity_t<MatrixView<const T>> b, MatrixView<T> c) noexcept MNE_NONBLOCKING
+{
+    if (a.extent(1) != b.extent(0) || c.extent(0) != a.extent(0) || c.extent(1) != b.extent(1)) {
+        return false;
+    }
+    for (std::size_t j = 0; j < c.extent(1); ++j) {
+        for (std::size_t i = 0; i < c.extent(0); ++i) {
+            c[i, j] = T{};
+        }
+        for (std::size_t k = 0; k < a.extent(1); ++k) {
+            const T factor = b[k, j];
+            for (std::size_t i = 0; i < a.extent(0); ++i) {
+                c[i, j] += a[i, k] * factor;
+            }
+        }
+    }
+    return true;
+}
+
+template<ArithmeticScalar T>
+bool matrix_vector_product(std::type_identity_t<MatrixView<const T>> a, std::type_identity_t<VectorView<const T>> x, VectorView<T> y) noexcept MNE_NONBLOCKING
+{
+    return matrix_product(a, MatrixView<const T>(x.data(), x.size(), 1), MatrixView<T>(y.data(), y.size(), 1));
+}
+
+template<ArithmeticScalar T>
+T dot(VectorView<const T> x, VectorView<const T> y) noexcept MNE_NONBLOCKING
+{
+    assert(x.size() == y.size());
+    T result{};
+    for (std::size_t i = 0; i < x.size(); ++i) {
+        result += x[i] * y[i];
+    }
+    return result;
+}
+
+template<ArithmeticScalar T>
+bool symmetric_matrix_rank_k_update(std::type_identity_t<T> alpha, std::type_identity_t<MatrixView<const T>> a, MatrixView<T> c, Triangle triangle) noexcept MNE_NONBLOCKING
+{
+    const auto n = a.extent(0);
+    if (c.extent(0) != n || c.extent(1) != n) {
+        return false;
+    }
+    for (std::size_t j = 0; j < n; ++j) {
+        const auto end = triangle == lower_triangle ? n : j + 1;
+        for (std::size_t i = triangle == lower_triangle ? j : 0; i < end; ++i) {
+            T sum{};
+            for (std::size_t k = 0; k < a.extent(1); ++k) {
+                sum += a[i, k] * a[j, k];
+            }
+            c[i, j] += alpha * sum;
+        }
+    }
+    return true;
+}
+
+template<ArithmeticScalar T>
+bool triangular_matrix_matrix_left_solve(std::type_identity_t<MatrixView<const T>> a, Triangle triangle, Diagonal diagonal,
+                                         std::type_identity_t<MatrixView<const T>> b, MatrixView<T> x) noexcept MNE_NONBLOCKING
+{
+    const auto n = a.extent(0);
+    if (a.extent(1) != n || b.extent(0) != n || x.extent(0) != n || x.extent(1) != b.extent(1)) {
+        return false;
+    }
+    if (diagonal == explicit_diagonal) {
+        for (std::size_t i = 0; i < n; ++i) {
+            if (a[i, i] == T{}) {
+                return false;
+            }
+        }
+    }
+    for (std::size_t j = 0; j < x.extent(1); ++j) {
+        for (std::size_t step = 0; step < n; ++step) {
+            const auto i = triangle == lower_triangle ? step : n - step - 1;
+            T value = b[i, j];
+            for (std::size_t k = triangle == lower_triangle ? 0 : i + 1; k < (triangle == lower_triangle ? i : n); ++k) {
+                value -= a[i, k] * x[k, j];
+            }
+            x[i, j] = diagonal == implicit_unit_diagonal ? value : value / a[i, i];
+        }
+    }
+    return true;
+}
+
+namespace
+{
+template<typename T>
+using Dense = Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic, Eigen::ColMajor>;
+
+template<typename T>
+bool hermitian(MatrixView<const T> a, std::size_t n)
+{
+    if (!n || a.extent(0) != n || a.extent(1) != n) {
+        return false;
+    }
+    const auto matrix = as_eigen(a);
+    return matrix.allFinite() && matrix.isApprox(matrix.adjoint());
+}
+} // namespace
+
+template<ArithmeticScalar T>
+bool svd(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> u, VectorView<Real<T>> s, MatrixView<T> vt)
+{
+    const auto k = std::min(a.extent(0), a.extent(1));
+    if (!k || s.size() != k || u.extent(0) != a.extent(0) || u.extent(1) != k || vt.extent(0) != k || vt.extent(1) != a.extent(1) || !as_eigen(a).allFinite()) {
+        return false;
+    }
+    constexpr int flags = Eigen::ComputeThinU | Eigen::ComputeThinV;
+    using Solver = std::conditional_t<std::same_as<T, double>, Eigen::BDCSVD<Dense<T>, flags>, Eigen::JacobiSVD<Dense<T>, flags>>;
+    const Solver solver(as_eigen(a));
+    if (solver.info() != Eigen::Success || !solver.singularValues().allFinite()) {
+        return false;
+    }
+    as_eigen(u) = solver.matrixU();
+    as_eigen(vt) = solver.matrixV().adjoint();
+    std::copy_n(solver.singularValues().data(), k, s.data());
+    return true;
+}
+
+template<ArithmeticScalar T>
+bool eigh(std::type_identity_t<MatrixView<const T>> a, VectorView<Real<T>> eigenvalues, MatrixView<T> eigenvectors)
+{
+    const auto n = eigenvalues.size();
+    if (eigenvectors.extent(0) != n || eigenvectors.extent(1) != n || !hermitian(a, n)) {
+        return false;
+    }
+    const Eigen::SelfAdjointEigenSolver<Dense<T>> solver(as_eigen(a));
+    if (solver.info() != Eigen::Success || !solver.eigenvalues().allFinite() || !solver.eigenvectors().allFinite()) {
+        return false;
+    }
+    as_eigen(eigenvectors) = solver.eigenvectors();
+    std::copy_n(solver.eigenvalues().data(), n, eigenvalues.data());
+    return true;
+}
+
+template<ArithmeticScalar T>
+bool generalized_eigh(std::type_identity_t<MatrixView<const T>> a, std::type_identity_t<MatrixView<const T>> b, VectorView<Real<T>> eigenvalues, MatrixView<T> eigenvectors)
+{
+    const auto n = eigenvalues.size();
+    if (eigenvectors.extent(0) != n || eigenvectors.extent(1) != n || !hermitian(a, n) || !hermitian(b, n)) {
+        return false;
+    }
+    // Whiten with the checked Cholesky factor rather than letting a failed factorization reach the eigensolver.
+    const Eigen::LLT<Dense<T>> factor(as_eigen(b));
+    if (factor.info() != Eigen::Success) {
+        return false;
+    }
+    Dense<T> reduced = factor.matrixL().solve(as_eigen(a));
+    factor.matrixU().template solveInPlace<Eigen::OnTheRight>(reduced);
+    if (!reduced.allFinite()) {
+        return false;
+    }
+    const Eigen::SelfAdjointEigenSolver<Dense<T>> solver(reduced);
+    if (solver.info() != Eigen::Success || !solver.eigenvalues().allFinite()) {
+        return false;
+    }
+    const Dense<T> vectors = factor.matrixU().solve(solver.eigenvectors());
+    if (!vectors.allFinite()) {
+        return false;
+    }
+    as_eigen(eigenvectors) = vectors;
+    std::copy_n(solver.eigenvalues().data(), n, eigenvalues.data());
+    return true;
+}
+
+template<ArithmeticScalar T>
+bool cholesky(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> l)
+{
+    if (l.extent(0) != l.extent(1) || !hermitian(a, l.extent(0))) {
+        return false;
+    }
+    const Eigen::LLT<Dense<T>> solver(as_eigen(a));
+    if (solver.info() != Eigen::Success || !solver.matrixLLT().allFinite()) {
+        return false;
+    }
+    as_eigen(l) = solver.matrixL();
+    return true;
+}
+} // namespace linalg
+
+#define MNE_INSTANTIATE_MATH(T)                                                                                                                                                         \
+    template Matrix<T> Matrix<T>::transpose() const;                                                                                                                                    \
+    template Matrix<T> Matrix<T>::operator+(const Matrix&) const;                                                                                                                       \
+    template Matrix<T> Matrix<T>::operator-(const Matrix&) const;                                                                                                                       \
+    template Matrix<T> Matrix<T>::operator*(const Matrix&) const;                                                                                                                       \
+    template bool linalg::matrix_product<T>(MatrixView<const T>, MatrixView<const T>, MatrixView<T>) noexcept MNE_NONBLOCKING;                                                          \
+    template bool linalg::matrix_vector_product<T>(MatrixView<const T>, VectorView<const T>, VectorView<T>) noexcept MNE_NONBLOCKING;                                                   \
+    template T linalg::dot<T>(VectorView<const T>, VectorView<const T>) noexcept MNE_NONBLOCKING;                                                                                       \
+    template bool linalg::symmetric_matrix_rank_k_update<T>(T, MatrixView<const T>, MatrixView<T>, linalg::Triangle) noexcept MNE_NONBLOCKING;                                          \
+    template bool linalg::triangular_matrix_matrix_left_solve<T>(MatrixView<const T>, linalg::Triangle, linalg::Diagonal, MatrixView<const T>, MatrixView<T>) noexcept MNE_NONBLOCKING; \
+    template bool linalg::svd<T>(MatrixView<const T>, MatrixView<T>, VectorView<linalg::Real<T>>, MatrixView<T>);                                                                       \
+    template bool linalg::eigh<T>(MatrixView<const T>, VectorView<linalg::Real<T>>, MatrixView<T>);                                                                                     \
+    template bool linalg::generalized_eigh<T>(MatrixView<const T>, MatrixView<const T>, VectorView<linalg::Real<T>>, MatrixView<T>);                                                    \
+    template bool linalg::cholesky<T>(MatrixView<const T>, MatrixView<T>);
+
+MNE_INSTANTIATE_MATH(float)
+MNE_INSTANTIATE_MATH(double)
+MNE_INSTANTIATE_MATH(std::complex<double>)
+#undef MNE_INSTANTIATE_MATH
+} // namespace mne

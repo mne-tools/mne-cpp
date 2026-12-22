@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include <mne/interop/eigen.h>
 #include <mne/math/mat_file.h>
 #include <mne/math/matrix_io.h>
 #include <mne/base/log.h>
@@ -59,6 +60,7 @@ public:
     void commentsAndBlankLinesAreSkipped();
     void nonFiniteValuesRoundTrip();
     void malformedInputFails();
+    void zeroCopyMaps();
     void matFileLayout();
     void matFileErrors();
 
@@ -203,13 +205,34 @@ void TestMatrixIo::malformedInputFails()
 
 //=============================================================================================================
 
+void TestMatrixIo::zeroCopyMaps()
+{
+    MatrixXd matrix = MatrixXd::Zero(3, 2);
+    auto borrowed = interop::from_eigen(matrix);
+    auto mapped = interop::to_eigen(borrowed);
+    mapped(1, 1) = 7.0;
+    MNE_VERIFY(mapped.data() == matrix.data());
+    MNE_COMPARE(matrix(1, 1), 7.0);
+    auto strided = matrix.topRows(2);
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(interop::from_eigen(strided)));
+    Eigen::Matrix<double, 2, 2, Eigen::RowMajor> rowMajor;
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(interop::from_eigen(rowMajor)));
+    mne::SparseMatrix<double> sparse(3, {1.0, 2.0}, {0, 2}, {0, 1, 1, 2});
+    const auto sparseMap = interop::to_eigen(sparse);
+    sparse.values()[1] = 9.0;
+    MNE_COMPARE(sparseMap.coeff(2, 2), 9.0);
+    MNE_COMPARE(sparseMap.coeff(2, 1), 0.0);
+}
+
+//=============================================================================================================
+
 void TestMatrixIo::matFileLayout()
 {
     MatrixXd x(2, 3);
     x << 1, 2, 3, 4, 5, 6;
     MatrixXd times(1, 2);
     times << 0.5, -0.25;
-    MNE_VERIFY(write_mat_file(file("out.mat"), "test", {{"x", x}, {"times_long", times}}));
+    MNE_VERIFY(write_mat_file(file("out.mat"), "test", {{"x", interop::from_eigen(x)}, {"times_long", interop::from_eigen(times)}}));
 
     std::ifstream in(file("out.mat"), std::ios::binary);
     const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -260,7 +283,8 @@ void TestMatrixIo::matFileLayout()
 
 void TestMatrixIo::matFileErrors()
 {
-    const MatrixXd one = MatrixXd::Ones(1, 1);
+    const double scalar = 1.0;
+    const MatrixView<const double> one(&scalar, 1, 1);
     const auto unnamed = write_mat_file(file("unnamed.mat"), "test", {{"", one}});
     MNE_VERIFY(!unnamed);
     MNE_VERIFY(unnamed.error().code == ErrorCode::Format);
@@ -273,4 +297,4 @@ void TestMatrixIo::matFileErrors()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestMatrixIo, MNE_TEST(roundTripIsExact), MNE_TEST(vectorsAndExpressions), MNE_TEST(commentsAndBlankLinesAreSkipped), MNE_TEST(nonFiniteValuesRoundTrip), MNE_TEST(malformedInputFails), MNE_TEST(matFileLayout), MNE_TEST(matFileErrors))
+MNE_TEST_MAIN(TestMatrixIo, MNE_TEST(roundTripIsExact), MNE_TEST(vectorsAndExpressions), MNE_TEST(commentsAndBlankLinesAreSkipped), MNE_TEST(nonFiniteValuesRoundTrip), MNE_TEST(malformedInputFails), MNE_TEST(zeroCopyMaps), MNE_TEST(matFileLayout), MNE_TEST(matFileErrors))
