@@ -320,9 +320,13 @@ jobs:
         xcrun llvm-profdata merge -sparse "$RUNNER_TEMP"/sdl-*.profraw -o "$RUNNER_TEMP/sdl.profdata"
         xcrun llvm-cov export -format=lcov -instr-profile="$RUNNER_TEMP/sdl.profdata" \
           out/Release/lib/libmne_viz_sdl.dylib \
-          "$PWD/$sdl/renderer/sdl_gpu_renderer.cpp" "$PWD/$sdl/renderer/sdl_offscreen_renderer.cpp" \
+          "$PWD/$sdl/renderer/sdl_gpu_renderer.cpp" "$PWD/$sdl/renderer/sdl_offscreen_renderer.cpp" > "$RUNNER_TEMP/metal.info"
+        # Private service sources are linked into their test. Match each binary to its own instrumentation.
+        xcrun llvm-profdata merge -sparse build/sdl-services.profraw -o "$RUNNER_TEMP/services.profdata"
+        xcrun llvm-cov export -format=lcov -instr-profile="$RUNNER_TEMP/services.profdata" \
+          out/Release/tests/test_viz_sdl_services \
           "$PWD/$sdl/services/sdl_mac_menus_appkit.mm" "$PWD/$sdl/services/sdl_mac_menus.cpp" \
-          "$PWD/$sdl/services/sdl_tray.cpp" > "$RUNNER_TEMP/metal.info"
+          "$PWD/$sdl/services/sdl_tray.cpp" >> "$RUNNER_TEMP/metal.info"
         python scripts/quality/platform_coverage.py macos "$RUNNER_TEMP/metal.info" coverage_macos.info
 
     - name: Collect Windows acquisition binding coverage without vendor SDKs

@@ -171,7 +171,7 @@ VIZSDLSHARED_EXPORT bool same_menu_structure(const std::vector<MacMenuItem>& a, 
  *
  * @since 3.0.0
  */
-class VIZSDLSHARED_EXPORT MacMenuBarView
+class MacMenuBarView
 {
 public:
     /** What the menu bar asks the host for: a command to run on the application's thread, or a key of a text field ('X', 'C', 'V', 'A' with ⌘). */

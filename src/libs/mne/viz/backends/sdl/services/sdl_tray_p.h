@@ -17,7 +17,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/sdl/viz_sdl_global.h>
 #include <mne/viz/figures/display_list.h>
 
 //=============================================================================================================
@@ -36,13 +35,13 @@ namespace mne::viz::sdl::detail
 {
 
 /** @return An owned RGBA copy of @p image, or nullptr for an empty or incomplete image. @since 3.0.0 */
-VIZSDLSHARED_EXPORT SDL_Surface* tray_surface(const Image& image);
+SDL_Surface* tray_surface(const Image& image);
 
 /**
  * @brief Delivers tray commands in order, even if the native menu is replaced between the click and the poll.
  * @since 3.0.0
  */
-class VIZSDLSHARED_EXPORT TrayEvents
+class TrayEvents
 {
 public:
     /** Registers a wake event after SDL video has started. @since 3.0.0 */

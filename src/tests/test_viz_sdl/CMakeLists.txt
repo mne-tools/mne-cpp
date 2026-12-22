@@ -17,6 +17,11 @@ mne_add_test(${PROJECT_NAME}_gpu COMMAND $<TARGET_FILE:${PROJECT_NAME}> --gpu
     LABELS unit
     TIMEOUT 120
     REQUIRES_TARGETS mne_viz_sdl)
+mne_add_test(${PROJECT_NAME}_services
+    ENVIRONMENT SDL_VIDEODRIVER=dummy
+    LABELS unit
+    TIMEOUT 60
+    REQUIRES_TARGETS mne_viz_sdl)
 mne_add_test(${PROJECT_NAME}_browser
     LABELS unit
     TIMEOUT 60
@@ -40,12 +45,31 @@ endif()
 # events into the host, so it is the one target besides mne_viz_sdl that uses SDL itself (check_headers.py)
 find_package(SDL3 CONFIG REQUIRED)
 add_executable(${PROJECT_NAME} test_viz_sdl.cpp)
+
+# Test private services directly. Do not link a second copy of the AppKit menu target into the same process.
+set(services ${PROJECT_NAME}_services)
+set(service_dir ../../libs/mne/viz/backends/sdl/services)
+set(service_sources ${service_dir}/sdl_mac_menus.cpp ${service_dir}/sdl_tray.cpp)
+add_executable(${services} test_viz_sdl_services.cpp)
+target_link_libraries(${services} PRIVATE mne_viz mne_base SDL3::SDL3)
+target_compile_definitions(${services} PRIVATE MNE_VIZ_SDL_LIBRARY)
 if(APPLE AND NOT IOS)
     enable_language(OBJCXX)
-    target_sources(${PROJECT_NAME} PRIVATE test_mac_menus.mm)
-    set_source_files_properties(test_mac_menus.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
-    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework AppKit")
-    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_TEST_APPKIT_MENUS)
+    list(APPEND service_sources ${service_dir}/sdl_mac_menus_appkit.mm)
+    target_sources(${services} PRIVATE test_mac_menus.mm)
+    set_source_files_properties(test_mac_menus.mm ${service_dir}/sdl_mac_menus_appkit.mm PROPERTIES
+        COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
+    target_link_libraries(${services} PRIVATE objc "-framework AppKit")
+    target_compile_definitions(${services} PRIVATE MNE_TEST_APPKIT_MENUS)
+endif()
+mne_test_private_sources(${services} ${service_sources})
+if(APPLE AND WITH_SDL_CODE_COV)
+    set_property(TEST ${services} APPEND PROPERTY ENVIRONMENT "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/sdl-services.profraw")
+    target_compile_options(${services} PRIVATE -fprofile-instr-generate -fcoverage-mapping)
+    target_link_options(${services} PRIVATE -fprofile-instr-generate)
+elseif(WITH_SDL_CODE_COV OR WITH_CODE_COV)
+    set_property(SOURCE ${service_sources} APPEND PROPERTY COMPILE_OPTIONS --coverage -O1 -g)
+    target_link_options(${services} PRIVATE --coverage)
 endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -62,4 +86,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
+    target_compile_definitions(${services} PRIVATE STATICBUILD)
+    target_compile_definitions(${PROJECT_NAME}_browser PRIVATE STATICBUILD)
 endif()
