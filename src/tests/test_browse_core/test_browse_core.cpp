@@ -748,6 +748,18 @@ void test_analysis_jobs(const std::filesystem::path& dir)
     CHECK(cancel && wait(*cancel).state == viz::JobState::Cancelled);
     CHECK(!session.covariance() && !application.history().can_undo());
 
+    // The window's cooperative stop interrupts the reader, even if app.cancel has not set the frame flag.
+    int read = 0;
+    const int listener = application.add_job_listener([&](const viz::JobStatus& job) {
+        if (job.state == viz::JobState::Running) {
+            commands.watch_analysis([&]() { return ++read < 2; });
+        }
+    });
+    const auto interrupted = application.start("browse.covariance.raw");
+    CHECK(interrupted && wait(*interrupted).state == viz::JobState::Cancelled);
+    CHECK(read == 2 && !session.covariance() && !application.history().can_undo());
+    application.remove_job_listener(listener);
+
     const auto stale = application.start("browse.proj.compute");
     const auto previous = session.projectors().size();
     run(application, "browse.bads.set", JSONObject{{"channel", "MEG 0113"}, {"bad", true}});

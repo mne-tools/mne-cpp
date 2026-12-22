@@ -48,6 +48,11 @@ using namespace mne;
 namespace
 {
 
+// Unwind the synchronous DSP reader on the computation thread only. A partial epoch sum must never be used.
+struct AnalysisCancelled
+{
+};
+
 using Property = std::pair<std::string, JSONObject>;
 
 /** @return The parameter that lets a command go on although work is not saved. */
@@ -532,6 +537,19 @@ void BrowseCommands::add_undoable(CommandEntry entry, viz::Application::Undoable
 
 //=============================================================================================================
 
+void BrowseCommands::watch_analysis(std::function<bool()> proceed)
+{
+    if (auto snapshot = m_runningAnalysis.lock()) {
+        snapshot->set_epoch_listener([proceed = std::move(proceed)]() {
+            if (!proceed()) {
+                throw AnalysisCancelled{};
+            }
+        });
+    }
+}
+
+//=============================================================================================================
+
 void BrowseCommands::add_analysis(CommandEntry entry, BrowseSession::Change result, Analysis compute)
 {
     const auto plan = [this, command = entry.id, reveals = entry.ui_hints["reveals"].to_std_string(), result, compute = std::move(compute)](const JSONObject& params) -> std::expected<viz::ComputePlan, CommandError> {
@@ -546,7 +564,13 @@ void BrowseCommands::add_analysis(CommandEntry entry, BrowseSession::Change resu
         auto snapshot = m_session.analysis_snapshot();
         m_runningAnalysis = snapshot;
         return viz::ComputePlan{
-            .compute = [snapshot, params, compute]() { return compute(*snapshot, params); },
+            .compute = [snapshot, params, compute]() -> std::expected<void, CommandError> {
+                try {
+                    return compute(*snapshot, params);
+                } catch (const AnalysisCancelled&) {
+                    return std::unexpected(CommandError{"cancelled", "Analysis cancelled", "Run the analysis again to restart it."});
+                }
+            },
             .commit = [this, command, reveals, snapshot, revision, result]() -> CommandOutcome {
                 if (m_session.analysis_revision() != revision) {
                     return std::unexpected(CommandError{"stale", "The recording or analysis settings changed during computation", "Run the analysis again on the current data."});

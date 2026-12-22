@@ -349,7 +349,9 @@ reference, the ECG projectors and the bad channels written into a copy and into 
 
 **Background analyses.** The window runs averaging, raw and epoch covariance, and computing SSP projectors as
 background jobs. Keep browsing while they run. Only one analysis runs at a time. If the recording or analysis
-settings change, the result is discarded rather than applied to different data. `app.jobs` lists window jobs;
+settings change, the result is discarded rather than applied to different data. The status bar shows epochs or
+segments read before rejection, not a percentage or the number accepted. Click **Cancel** there to stop at the
+next epoch boundary. `ui.inspect` reports the count in `state.analysis.epochs_read`. `app.jobs` lists window jobs;
 `app.cancel` prevents the result from being committed, even when a numerical routine must finish first. A successful
 analysis is one undoable change. Direct calls to the corresponding `browse.*` commands still return their result,
 not a job ID.

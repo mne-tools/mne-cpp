@@ -148,6 +148,9 @@ public:
      */
     void set_step_listener(std::function<void(const std::string& step)> listener);
 
+    /** Attach at job start, before the worker runs. Return false on an epoch boundary to stop. @since 3.0.0 */
+    void watch_analysis(std::function<bool()> proceed);
+
 private:
     using Analysis = std::function<std::expected<void, CommandError>(BrowseSession&, const JSONObject&)>;
     void add_analysis(CommandEntry entry, BrowseSession::Change result, Analysis compute);

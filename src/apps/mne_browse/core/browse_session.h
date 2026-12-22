@@ -674,6 +674,12 @@ public:
     /** @return A detached computation session sharing the immutable recording, without views, listeners or prior results. @since 3.0.0 */
     [[nodiscard]] std::shared_ptr<BrowseSession> analysis_snapshot() const;
 
+    /** Called by the snapshot's worker after reading an epoch, before rejection. Set before starting it. @since 3.0.0 */
+    void set_epoch_listener(std::function<void()> listener)
+    {
+        m_epochListener = std::move(listener);
+    }
+
     /** @return The revision of the analysis inputs and outputs. Navigation alone does not invalidate a computation. @since 3.0.0 */
     [[nodiscard]] std::uint64_t analysis_revision() const noexcept
     {
@@ -917,6 +923,7 @@ private:
     std::filesystem::path m_file;
     std::shared_ptr<const Raw> m_raw;
     std::uint64_t m_analysisRevision = 0;
+    std::function<void()> m_epochListener;
     Info m_info;
     std::shared_ptr<const Eigen::MatrixXd> m_data = std::make_shared<const Eigen::MatrixXd>();
     RawFilter m_filter;

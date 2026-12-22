@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -265,6 +266,7 @@ BrowseWindow::BrowseWindow(ApplicationFrame& frame, Application& application, Br
                            "sample_audvis_raw.fif");
     frame.set_save_handler([this]() { run("browse.step", JSONObject{{"step", "save"}}); });
     frame.set_theme_listener([this](const Theme& theme) { apply_theme(theme); });
+    m_jobListener = application.add_job_listener([this](const JobStatus& job) { on_job(job); });
     m_listener = session.add_listener([this](BrowseSession::Change change) { on_change(change); });
     // The Save step lists what is not saved
     session.set_saved_listener([this]() { m_application.post([this]() { refresh_side_panel(); }); });
@@ -307,6 +309,10 @@ BrowseWindow::BrowseWindow(ApplicationFrame& frame, Application& application, Br
 
 BrowseWindow::~BrowseWindow()
 {
+    m_application.remove_job_listener(m_jobListener);
+    if (m_cancelAnalysis) {
+        m_cancelAnalysis->store(true);
+    }
     m_session.remove_listener(m_listener);
     m_session.set_saved_listener({});
     m_commands.set_step_listener({});
@@ -486,6 +492,12 @@ bool BrowseWindow::chrome_command(const std::string& command)
     }
     if (command.starts_with("rail.")) {
         show_side_panel(command.substr(5), true);
+        return true;
+    }
+    if (command == "status.analysis" && m_cancelAnalysis) {
+        m_cancelAnalysis->store(true);
+        m_application.cancel_job(m_jobId);
+        show_status();
         return true;
     }
     if (command == "status.theme") {
@@ -851,6 +863,58 @@ void BrowseWindow::update_status()
     StatusItem version = status_of("version", "MNE Browse " + m_application.description().version, std::nullopt);
     version.right = true;
     items.push_back(std::move(version));
+    m_statusItems = std::move(items);
+    show_status();
+}
+
+//=============================================================================================================
+
+void BrowseWindow::on_job(const JobStatus& job)
+{
+    if (job.command != "browse.average" && job.command != "browse.covariance.raw" && job.command != "browse.covariance.epochs" && job.command != "browse.proj.compute") {
+        return;
+    }
+    if (job.state == JobState::Running && m_jobId != job.id) {
+        m_jobId = job.id;
+        m_jobLabel = job.label;
+        m_epochsRead = 0;
+        m_cancelAnalysis = std::make_shared<std::atomic<bool>>(false);
+        // The frame announces a computing job before starting its worker. Report actual reads, not a guessed
+        // completion percentage: rejection and the final covariance decomposition can take very different times.
+        m_commands.watch_analysis([this, app = &m_application, alive = std::weak_ptr<bool>(m_alive), cancel = m_cancelAnalysis,
+                                   count = 0, next = std::chrono::steady_clock::time_point{}]() mutable {
+            if (cancel->load()) {
+                return false;
+            }
+            ++count;
+            const auto now = std::chrono::steady_clock::now();
+            if (now >= next) {
+                next = now + std::chrono::milliseconds(100);
+                app->post([this, alive, cancel, count]() {
+                    if (!alive.expired() && cancel == m_cancelAnalysis) {
+                        m_epochsRead = count;
+                        show_status();
+                    }
+                });
+            }
+            return true;
+        });
+    } else if (job.state != JobState::Running && m_jobId == job.id) {
+        m_jobId.clear();
+        m_cancelAnalysis.reset();
+    }
+    show_status();
+}
+
+//=============================================================================================================
+
+void BrowseWindow::show_status()
+{
+    auto items = m_statusItems;
+    if (m_cancelAnalysis) {
+        const auto text = m_cancelAnalysis->load() ? "Cancelling " + m_jobLabel : std::format("Cancel {} ({} read)", m_jobLabel, m_epochsRead);
+        items.insert(items.begin(), status_of("analysis", text, Icon::Clock, "Epochs or segments read before rejection. Click to cancel; no partial result is applied."));
+    }
     m_frame.shell().set_status(std::move(items));
 }
 
@@ -1629,7 +1693,12 @@ JSONObject BrowseWindow::inspect() const
     }
     const BrowseView& view = m_session.view();
     const auto [first, last] = m_traces->loaded();
+    JSONObject analysis;
+    if (m_cancelAnalysis) {
+        analysis = JSONObject{{"job", m_jobId}, {"epochs_read", m_epochsRead}, {"cancelling", m_cancelAnalysis->load()}};
+    }
     return JSONObject{{"open", m_session.is_open()},
+                      {"analysis", analysis},
                       {"file", utf8_from_path(m_session.file())},
                       {"step", m_commands.step()},
                       {"side_panel", m_sidePanel},

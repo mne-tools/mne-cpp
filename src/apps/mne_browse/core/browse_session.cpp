@@ -746,11 +746,22 @@ MatrixXd BrowseSession::segment(int first, int last) const
 BrowseSession::EpochReader BrowseSession::epoch_reader() const
 {
     if (!m_filter.applies()) {
-        return {};
+        if (!m_epochListener) {
+            return {};
+        }
+        return [this](Index first, const std::vector<int>& rows, Ref<MatrixXd> epoch) {
+            const auto part = m_data->middleCols(first, epoch.cols());
+            if (epoch.rows() == part.rows()) {
+                epoch = part;
+            } else {
+                epoch = part(rows, Eigen::placeholders::all);
+            }
+            m_epochListener();
+        };
     }
     // Keep one unprojected block for this operation only. Epochs may overlap, span blocks or restart
     // near the beginning when the next named condition is cut.
-    return [source = FilteredSamples(*m_data, data_channel_picks(m_info, true), sfreq(), m_filter),
+    return [this, source = FilteredSamples(*m_data, data_channel_picks(m_info, true), sfreq(), m_filter),
             total = m_data->cols(), channels = m_data->rows(), block = MatrixXd{}, offset = Index{0}](
                Index first, const std::vector<int>& rows, Ref<MatrixXd> epoch) mutable {
         for (Index at = 0; at < epoch.cols();) {
@@ -770,6 +781,9 @@ BrowseSession::EpochReader BrowseSession::epoch_reader() const
                 }
             }
             at += count;
+        }
+        if (m_epochListener) {
+            m_epochListener();
         }
     };
 }

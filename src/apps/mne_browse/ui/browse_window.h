@@ -31,6 +31,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <atomic>
 #include <memory>
 #include <optional>
 #include <string>
@@ -118,6 +119,8 @@ private:
     void update_steps();
     void update_welcome();
     void update_status();
+    void on_job(const viz::JobStatus& job);
+    void show_status();
     void update_health();
     void update_inspector();
     void update_event_strip();
@@ -138,6 +141,12 @@ private:
     BrowseCommands& m_commands;
     viz::Theme m_theme;
     int m_listener = 0;
+    int m_jobListener = 0;
+    std::string m_jobId;
+    std::string m_jobLabel;
+    int m_epochsRead = 0;
+    std::shared_ptr<std::atomic<bool>> m_cancelAnalysis;
+    std::vector<viz::StatusItem> m_statusItems;
 
     std::unique_ptr<BrowseTraces> m_traces;
     std::unique_ptr<BrowseAnalysis> m_analysis;
