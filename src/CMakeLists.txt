@@ -22,6 +22,29 @@ add_compile_definitions(MNE_CPP_VERSION="${MNE_CPP_VERSION}")
 ## Global build options
 
 set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if((CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 16.1) OR
+   (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 18) OR
+   (CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 16) OR
+   (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND MSVC_VERSION LESS 1939))
+    message(FATAL_ERROR "MNE-CPP 3.0 requires GCC 16.1+, Clang 18+, Apple Clang 16+ or MSVC 19.39+ and native C++23 <mdspan>.")
+endif()
+
+include(CheckCXXSourceCompiles)
+check_cxx_source_compiles([=[
+    #include <mdspan>
+    #include <cstddef>
+    int main() {
+        double data[6]{};
+        std::mdspan<double, std::dextents<std::size_t, 2>, std::layout_left> a(data, 2, 3);
+        a[1, 2] = 1.;
+        return data[5] == 1. ? 0 : 1;
+    }
+]=] MNE_HAS_STD_MDSPAN)
+if(NOT MNE_HAS_STD_MDSPAN)
+    message(FATAL_ERROR "MNE-CPP requires native C++23 <mdspan> with multidimensional subscripting. For libstdc++, use GCC 16.1 or newer.")
+endif()
 
 option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
 if(APPLE)

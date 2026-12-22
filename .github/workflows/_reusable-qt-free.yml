@@ -61,11 +61,8 @@ jobs:
         # AcqBench checks out the base commit
         fetch-depth: 0
 
-    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14
-      run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
+    - name: Use GCC 16.1 with native mdspan
+      run: bash scripts/ci/gcc16.sh
 
     # ex_engine and ex_engine_setup replay a recording of the test data (REQUIRES_DATA); the real-time tests replay
     # recordings too
@@ -134,13 +131,13 @@ jobs:
         sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
         wget -q https://apt.llvm.org/llvm.sh
         sudo bash llvm.sh "$LLVM_VERSION"
-        # Clang uses the newest libstdc++ it finds; <print> needs libstdc++ 14, which the runner has
+        sudo apt-get install -y "libc++-$LLVM_VERSION-dev" "libc++abi-$LLVM_VERSION-dev"
         export CC="clang-$LLVM_VERSION" CXX="clang++-$LLVM_VERSION"
         cmake -S . -B build-realtime \
           -DCMAKE_BUILD_TYPE=RelWithDebInfo \
           -DBUILD_TESTS=ON \
           -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON \
-          -DCMAKE_CXX_FLAGS="-fsanitize=realtime -Wfunction-effects -Werror=function-effects" \
+          -DCMAKE_CXX_FLAGS="-stdlib=libc++ -fsanitize=realtime -Wfunction-effects -Werror=function-effects" \
           -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=realtime" \
           -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=realtime" \
           -DBINARY_OUTPUT_DIRECTORY="$GITHUB_WORKSPACE/build-realtime/out"

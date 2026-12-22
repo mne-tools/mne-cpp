@@ -11,13 +11,13 @@ MNE-CPP uses **CMake** as its build system and requires **C++23** and **Qt 6**. 
 
 ### Recommended Bootstrap
 
-The quickest way to get a reproducible developer setup is to use the repository init scripts. On Linux, first install GCC 14, CMake, Git and the OpenGL and XKB development headers the Qt bundle links against, and select GCC 14 (Ubuntu 24.04 defaults to GCC 13, which lacks `<print>`):
+The quickest way to get a reproducible developer setup is to use the repository init scripts. On Ubuntu 24.04, install the system headers and select GCC 16.1 or newer. If a suitable `g++-16` is not installed, the helper uses Conda on x86-64 to install the pinned compiler from conda-forge in a separate directory. Run these commands in a dedicated build shell.
 
 {/* onboarding: linux */}
 ```bash
 sudo apt-get update
-sudo apt-get install -y build-essential g++-14 cmake git libgl1-mesa-dev libxkbcommon-dev
-export CC=gcc-14 CXX=g++-14
+sudo apt-get install -y build-essential cmake git libgl1-mesa-dev libxkbcommon-dev
+source scripts/ci/gcc16.sh
 ```
 
 Then, on Linux and macOS:
@@ -72,11 +72,11 @@ The commands above run unchanged on clean Ubuntu, macOS and Windows runners in e
 
 ### Compiler
 
-MNE-CPP requires a compiler with **C++23 support**, including `<print>`. The following compilers are tested in CI:
+MNE-CPP requires **C++23** with native `<mdspan>`, multidimensional subscripting and `<print>`. Compiler versions are minimums: the standard library and platform SDK must also implement these features. There is no compatibility shim.
 
 | Windows | Linux | macOS |
 |---------|-------|-------|
-| [MSVC](https://visualstudio.microsoft.com/vs/community/) (Visual Studio 2026 in CI. During installation select the **Desktop development with C++** workload.) | GCC 14+ (`g++-14` package on Ubuntu 24.04) | Apple Clang via [Xcode](https://developer.apple.com/xcode/) (ships with macOS) |
+| [MSVC](https://visualstudio.microsoft.com/vs/community/) 19.39+ (Visual Studio 2022 17.9 or later, **Desktop development with C++**) | GCC 16.1+ with libstdc++ 16.1+, or Clang 18+ with libc++ | Apple Clang 16+ via [Xcode](https://developer.apple.com/xcode/) |
 
 ### Qt 6
 
