@@ -89,10 +89,10 @@ struct HeadPositionFit
  * Asynchronous fitting (Settings::asynchronous, the default in a graph): process() writes the block into the
  * window, a ring prepare() allocated, and when a fit is due and the node's fit thread is idle, copies the window
  * into a buffer of that thread and posts it, all without allocating or waiting; the fit thread polls for posted
- * windows, fits them like update() and queues the results, which take_fits() returns. A fit that falls due while
- * the previous one still runs waits for the next block, so on a busy machine the node fits less often (counted in
- * skipped_fits()) but never delays the block. The head position is then current to within the time of a fit
- * plus one hop. Each fit starts from the last accepted one, as in update(); asynchronous results depend on which
+ * windows, fits them like update() and queues the results, which take_fits() returns. The first window ends at the
+ * window length, then one window is due per hop, independently of block size. Each window missed because the fit
+ * thread is busy increments skipped_fits() without delaying the block or shifting the next hop.
+ * Each fit starts from the last accepted one, as in update(); asynchronous results depend on which
  * windows were fitted, so offline runs that must be reproducible set Settings::asynchronous to false, which fits
  * on the engine's thread like update() (and, the fit allocating, makes the node not allocation-free). The engine's
  * event ring (CompiledGraph::take_events()) is the graph's; results come from the node.
@@ -294,7 +294,7 @@ public:
     /** @return Fits the fit thread made. @since 3.0.0 */
     [[nodiscard]] std::uint64_t completed_fits() const noexcept;
 
-    /** @return Blocks at which a fit was due while the fit thread was busy. @since 3.0.0 */
+    /** @return Scheduled windows missed because the fit thread was busy, over the node's lifetime. @since 3.0.0 */
     [[nodiscard]] std::uint64_t skipped_fits() const noexcept;
 
     //=========================================================================================================
@@ -364,7 +364,8 @@ public:
      * @param[in] name   "head_position".
      *
      * @return name, kind, version, sample, dev_head_t (16 numbers, row major), mean_error (mm), movement (mm), rotation
-     *         (degrees), large_movement and coil_frequencies (Hz in digitized order) of the newest accepted fit, or UnknownData.
+     *         (degrees), large_movement and coil_frequencies (Hz in digitized order) of the newest accepted fit, plus
+     *         completed_fits and skipped_fits even before an accepted fit, or UnknownData.
      *
      * @since 3.0.0
      */
@@ -440,13 +441,11 @@ private:
 
     //=========================================================================================================
     /**
-     * Adds the block with update(), in a RealtimeExemption: a due fit allocates.
-     *
-     * @param[in] block   All channels of the measurement info.
+     * Fits the current window in a RealtimeExemption: a due fit allocates.
      *
      * @return Nothing, or Failed.
      */
-    BlockResult add_block(const BlockView& block) noexcept MNE_NONBLOCKING;
+    BlockResult fit_synchronously() noexcept MNE_NONBLOCKING;
 
     std::shared_ptr<Info> m_info;                        /**< Measurement info of the data; null until prepare() for a node created without it. */
     Settings m_settings;                                 /**< Coil frequencies and the sliding window. */
@@ -461,7 +460,6 @@ private:
     Transform m_initial;                                 /**< Device to head transformation of the measurement info. */
     std::atomic<bool> m_fitReset{false};                 /**< reset() ran: the next fit starts from the sensors alone. */
     std::uint64_t m_received = 0;                        /**< Samples received since the start or reset(). */
-    bool m_waiting = false;                              /**< A due fit waits for the fit thread. */
     std::unique_ptr<FitThread> m_fitThread;              /**< Asynchronous fitting: thread, window, results, lock. */
     std::optional<DigPointSet> m_digitizers;             /**< Digitized points replacing those of the info. */
     bool m_ssp = false;                                  /**< Apply the SSP projectors of the info (all of them on) in the fit. */

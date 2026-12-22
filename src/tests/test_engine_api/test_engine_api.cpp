@@ -649,7 +649,7 @@ void TestEngineApi::headPositionNodeFitsAsynchronously()
     }
     MNE_VERIFY(node->take_fits().empty());
 
-    // Without waiting the blocks never wait for a fit: fits due while one runs move to a later block
+    // With no wait, account for every scheduled window, not just the first missed hop in a busy period.
     node->reset();
     const auto start = std::chrono::steady_clock::now();
     for (Index first = 0; first < data.cols(); first += kBlock) {
@@ -661,7 +661,27 @@ void TestEngineApi::headPositionNodeFitsAsynchronously()
     const std::size_t made = node->take_fits().size();
     mne::Log::info("asynchronous head position: {} fits of {} due, {} waits for the fit thread, {:.2f} ms for 20 blocks", made, expected.size(), static_cast<unsigned long long>(node->skipped_fits()), processMs);
     MNE_VERIFY(made >= 1 && made <= expected.size());
-    MNE_VERIFY(node->skipped_fits() >= 1);
+    MNE_COMPARE(made + node->skipped_fits(), expected.size());
+    const auto summary = node->result_summary("head_position");
+    MNE_VERIFY(summary.has_value());
+    MNE_COMPARE((*summary)["skipped_fits"].to_integer(-1), static_cast<std::int64_t>(expected.size() - made));
+
+    // The Scan preset uses 100-sample blocks and a 150-sample hop. A hop can end inside a block.
+    auto exact = settings;
+    exact.window = 300;
+    exact.hop = 150;
+    exact.asynchronous = false;
+    HeadPositionStream synchronous(info, exact);
+    MNE_VERIFY(synchronous.prepare(in, kBlock));
+    for (Index first = 0; first < 800; first += kBlock) {
+        block = data.middleCols(first, kBlock);
+        MNE_VERIFY(synchronous.process(std::span(&view, 1), {}));
+    }
+    const auto scheduled = synchronous.take_fits();
+    MNE_COMPARE(scheduled.size(), std::size_t(4));
+    for (std::size_t i = 0; i < scheduled.size(); ++i) {
+        MNE_COMPARE(scheduled[i].end_sample, std::uint64_t{300} + 150 * i);
+    }
 }
 
 //=============================================================================================================

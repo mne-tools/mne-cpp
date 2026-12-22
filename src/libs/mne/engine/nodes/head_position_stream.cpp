@@ -311,11 +311,11 @@ std::optional<HPIFit> HeadPositionStream::update(const MatrixXd& data)
         return std::nullopt;
     }
     const std::scoped_lock lock(m_fitThread->lock);
+    m_sinceFit = 0;
     if (m_settings.coil_frequencies.size() < 3) {
         Log::warning("[HeadPositionStream::update] At least three coil frequencies are needed to fit the head position.");
         return std::nullopt;
     }
-    m_sinceFit = 0;
     m_mode.fitted = !m_mode.continuous;
     MatrixXd samples(m_ring.rows(), m_ring.cols());
     copy_window(samples);
@@ -451,7 +451,6 @@ void HeadPositionStream::reset() noexcept
     m_filled = 0;
     m_sinceFit = 0;
     m_received = 0;
-    m_waiting = false;
     m_mode.fitted = false;
     m_fitReset.store(true);
 }
@@ -460,7 +459,7 @@ void HeadPositionStream::reset() noexcept
 
 NodeSpec HeadPositionStream::spec() const
 {
-    // Synchronous fitting allocates; see add_block()
+    // Synchronous fitting allocates; see fit_synchronously()
     return {.type = "head_position_stream", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = m_settings.asynchronous};
 }
 
@@ -544,14 +543,25 @@ BlockResult HeadPositionStream::process(std::span<const BlockView> inputs, std::
     if (inputs.size() != 1 || inputs.front().channels() != m_ring.rows()) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    if (!m_settings.asynchronous) {
-        return add_block(inputs.front());
-    }
-    if (!m_fitThread->started.load(std::memory_order_acquire)) {
+    if (m_settings.asynchronous && !m_fitThread->started.load(std::memory_order_acquire)) {
         return std::unexpected(EngineErrorCode::NotPrepared);
     }
-    if (add_samples(inputs.front())) {
-        post_fit();
+    // Split at the exact window boundaries, even when the input block is longer than a hop.
+    const BlockView& block = inputs.front();
+    for (Index offset = 0; offset < block.samples();) {
+        const Index remaining = block.samples() - offset;
+        const Index untilFit = std::max<Index>(m_settings.window - m_filled, m_settings.hop - m_sinceFit);
+        const Index length = m_mode.fitted ? remaining : std::min(remaining, std::max<Index>(1, untilFit));
+        const BlockView part(block.data().data() + offset * block.channels(), block.channels(), length, block.first_sample() + static_cast<std::uint64_t>(offset), block.sfreq());
+        if (add_samples(part)) {
+            m_sinceFit = 0;
+            if (m_settings.asynchronous) {
+                post_fit();
+            } else if (const BlockResult result = fit_synchronously(); !result) {
+                return result;
+            }
+        }
+        offset += length;
     }
     return {};
 }
@@ -562,15 +572,9 @@ void HeadPositionStream::post_fit() noexcept MNE_NONBLOCKING
 {
     FitThread& worker = *m_fitThread;
     if (worker.mailbox.load(std::memory_order_acquire) != FitThread::kIdle) {
-        // The fit thread is busy: try again with the next block, and count the wait once
-        if (!m_waiting) {
-            m_waiting = true;
-            worker.skipped.fetch_add(1, std::memory_order_relaxed);
-        }
+        worker.skipped.fetch_add(1, std::memory_order_relaxed);
         return;
     }
-    m_waiting = false;
-    m_sinceFit = 0;
     m_mode.fitted = !m_mode.continuous;
     copy_window(worker.window);
     worker.windowEnd = m_received;
@@ -618,22 +622,25 @@ std::uint64_t HeadPositionStream::skipped_fits() const noexcept
 //=============================================================================================================
 
 MNE_NONBLOCKING_UNCHECKED_BEGIN
-BlockResult HeadPositionStream::add_block(const BlockView& block) noexcept MNE_NONBLOCKING
+BlockResult HeadPositionStream::fit_synchronously() noexcept MNE_NONBLOCKING
 {
     // Known to allocate (Settings::asynchronous false, NodeSpec::allocation_free false): a due fit projects the
     // window and runs the iterative coil dipole fit of HPIFit, whose solver allocates its matrices on every
     // iteration. The ring itself allocates nothing.
     const RealtimeExemption exemption;
     try {
-        if (std::optional<HPIFit> fit = update(block.data())) {
+        const std::scoped_lock lock(m_fitThread->lock);
+        m_mode.fitted = !m_mode.continuous;
+        MatrixXd window(m_ring.rows(), m_ring.cols());
+        copy_window(window);
+        if (std::optional<HPIFit> fit = fit_window(window, m_received)) {
             const bool kept = accepted(*fit);
-            const std::scoped_lock lock(m_fitThread->lock);
             if (m_fitThread->results.size() == FitThread::kKeptFits) {
                 m_fitThread->results.pop_front();
             }
             m_fitThread->results.push_back({m_received, std::move(*fit), kept});
-            m_fitThread->completed.fetch_add(1, std::memory_order_relaxed);
         }
+        m_fitThread->completed.fetch_add(1, std::memory_order_relaxed);
     } catch (const std::exception&) {
         return std::unexpected(EngineErrorCode::Failed);
     }
@@ -874,7 +881,7 @@ EngineExpected<JSONObject> HeadPositionStream::result_summary(std::string_view n
     if (name != "head_position") {
         return engine_error(EngineErrorCode::UnknownData, std::format("a head position publishes no result '{}'", name));
     }
-    JSONObject summary{{"name", "head_position"}, {"kind", std::string(to_string(ResultKind::HeadPosition))}, {"version", 0}, {"sample", 0}};
+    JSONObject summary{{"name", "head_position"}, {"kind", std::string(to_string(ResultKind::HeadPosition))}, {"version", 0}, {"sample", 0}, {"completed_fits", static_cast<std::int64_t>(completed_fits())}, {"skipped_fits", static_cast<std::int64_t>(skipped_fits())}};
     if (!m_published) {
         return summary;
     }

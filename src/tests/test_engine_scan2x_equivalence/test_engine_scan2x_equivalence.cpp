@@ -412,13 +412,17 @@ std::vector<HeadPositionStream::Published> head_positions(const Replay& data, co
     }
     std::uint64_t version = 0;
     bool processed = true;
+    // 2.x rounded each fit up to a block boundary: its first 300-sample window began at sample 100.
+    const int offset = 2 * blockSize - attributes["window"].to_int();
     for (int index = 0; index < blocks; ++index) {
-        processed = feed(*node, data.block(index, blockSize), static_cast<std::uint64_t>(index) * blockSize) && processed;
+        const int skip = index == 0 ? offset : 0;
+        processed = feed(*node, data.block(index, blockSize).rightCols(blockSize - skip), static_cast<std::uint64_t>(index) * blockSize + skip) && processed;
         // Fitted one block at a time, as 2.x did: a fit that is due waits for nothing else
         processed = node->wait_for_fits(std::chrono::seconds(60)) && processed;
         HeadPositionStream::Published fit;
         if (const std::uint64_t now = node->latest(fit); now != version) {
             version = now;
+            fit.end_sample += static_cast<std::uint64_t>(offset);
             fits.push_back(std::move(fit));
         }
     }
@@ -449,7 +453,7 @@ void head_position_stream_equals_hpi()
     }
     JSONObject attributes{{"coil_frequencies", frequencies},
                           {"window", settings["window"].to_int()},
-                          {"hop", settings["hop"].to_int()},
+                          {"hop", blockSize},
                           {"continuous", settings["continuous"].to_bool()},
                           {"max_error", settings["max_error_mm"].to_double()},
                           {"rotation_threshold", settings["rotation_threshold_deg"].to_double()},
@@ -841,14 +845,16 @@ void forward_stream_equals_rtfwd()
     }
 
     // The head position of the hpi capture's last fit, published by a head position node the forward node observes
-    JSONObject fitting{{"window", 300}, {"hop", 150}, {"max_error", 10.0}, {"movement_threshold", 3000.0}, {"rotation_threshold", 5.0}};
+    JSONObject fitting{{"window", 300}, {"hop", 200}, {"max_error", 10.0}, {"movement_threshold", 3000.0}, {"rotation_threshold", 5.0}};
     fitting.insert("coil_frequencies", JSONArray{166, 154, 161, 158});
     auto positions = make_node<HeadPositionStream>("head_position_stream", fitting, data->info, 200);
     if (!positions || !check(node->observe("head_position", positions).has_value(), "the forward node observes the head position node")) {
         return;
     }
+    // Match the captured 2.x windows ending at 400, 600, ... rather than shifting the first window by 100 samples.
     for (Eigen::Index index = 0; index < data->data.cols() / 200; ++index) {
-        static_cast<void>(feed(*positions, data->block(index, 200), static_cast<std::uint64_t>(index) * 200));
+        const Eigen::Index skip = index == 0 ? 100 : 0;
+        static_cast<void>(feed(*positions, data->block(index, 200).rightCols(200 - skip), static_cast<std::uint64_t>(index * 200 + skip)));
         static_cast<void>(positions->wait_for_fits(std::chrono::seconds(60)));
     }
     check(node->wait_until_idle(std::chrono::minutes(10)), "the side thread computed the solution for the new head position");

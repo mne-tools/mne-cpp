@@ -49,6 +49,14 @@ system, open the example **Head position** (*File → Examples*, `scan_hpi.mna`)
 
 ![The head position layout](/img/manual/auto/mne-scan/layout-hpi.png)
 
+## Fit timing
+
+The first window ends after `window` samples, then one is due every `hop` samples, even inside a block. For example,
+300/150 with 100-sample blocks gives exclusive end samples 300, 450, 600, 750, … relative to the stream start.
+`observe.results` reports `completed_fits` (attempts finished, including rejected fits) and `skipped_fits` (windows
+missed because the worker was busy). These counters cover the node's lifetime; `version` counts accepted fits.
+Use synchronous fitting for offline replay when every window matters.
+
 ## Following the head
 
 Each accepted fit seeds the next fit, but it never replaces the measurement's initial device-to-head transform as
