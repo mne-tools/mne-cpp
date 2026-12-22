@@ -58,7 +58,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 131,
+      "files": 134,
       "modules": []
     },
     "acq/fiff": {
@@ -247,7 +247,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 17,
+      "files": 18,
       "modules": []
     }
   },
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 396,
+      "units": 397,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -2286,6 +2286,14 @@
         "tokens": 0,
         "by_category": {},
         "files": 2,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_acq_driver_protocols": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
         "qt_files": 0,
         "qt_test": false,
         "modules": []
@@ -5439,7 +5447,7 @@
       "test_viz_sdl": {
         "tokens": 0,
         "by_category": {},
-        "files": 1,
+        "files": 3,
         "qt_files": 0,
         "qt_test": false,
         "modules": []
