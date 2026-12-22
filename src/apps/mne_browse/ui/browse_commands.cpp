@@ -540,8 +540,8 @@ void BrowseCommands::add_undoable(CommandEntry entry, viz::Application::Undoable
 void BrowseCommands::watch_analysis(std::function<bool()> proceed)
 {
     if (auto snapshot = m_runningAnalysis.lock()) {
-        snapshot->set_epoch_listener([proceed = std::move(proceed)]() {
-            if (!proceed()) {
+        snapshot->set_epoch_listener([keepGoing = std::move(proceed)]() {
+            if (!keepGoing()) {
                 throw AnalysisCancelled{};
             }
         });
@@ -552,7 +552,7 @@ void BrowseCommands::watch_analysis(std::function<bool()> proceed)
 
 void BrowseCommands::add_analysis(CommandEntry entry, BrowseSession::Change result, Analysis compute)
 {
-    const auto plan = [this, command = entry.id, reveals = entry.ui_hints["reveals"].to_std_string(), result, compute = std::move(compute)](const JSONObject& params) -> std::expected<viz::ComputePlan, CommandError> {
+    const auto plan = [this, command = entry.id, reveals = entry.ui_hints["reveals"].to_std_string(), result, work = std::move(compute)](const JSONObject& params) -> std::expected<viz::ComputePlan, CommandError> {
         // Different commands can target the same result. Keep only one recording-sized computation in flight.
         if (!m_runningAnalysis.expired()) {
             return std::unexpected(CommandError{"busy", "Another analysis is running", "Wait for it to finish or cancel it with app.cancel."});
@@ -564,9 +564,9 @@ void BrowseCommands::add_analysis(CommandEntry entry, BrowseSession::Change resu
         auto snapshot = m_session.analysis_snapshot();
         m_runningAnalysis = snapshot;
         return viz::ComputePlan{
-            .compute = [snapshot, params, compute]() -> std::expected<void, CommandError> {
+            .compute = [snapshot, params, work]() -> std::expected<void, CommandError> {
                 try {
-                    return compute(*snapshot, params);
+                    return work(*snapshot, params);
                 } catch (const AnalysisCancelled&) {
                     return std::unexpected(CommandError{"cancelled", "Analysis cancelled", "Run the analysis again to restart it."});
                 }
@@ -600,23 +600,28 @@ CommandOutcome BrowseCommands::commit_analysis(const std::string& command, Brows
         auto before = m_session.averages();
         const auto chosenBefore = m_session.chosen_conditions();
         m_session.adopt_analysis(snapshot, result);
-        remember(command, std::format("Average {} conditions", m_session.averages().size()), [this, previous = std::move(before), chosenBefore]() {
-                     std::ignore = m_session.set_conditions(chosenBefore);
-                     m_session.set_averages(previous); }, [this, after = m_session.averages(), chosenAfter = m_session.chosen_conditions()]() {
-                     std::ignore = m_session.set_conditions(chosenAfter);
-                     m_session.set_averages(after); });
+        remember(
+            command, std::format("Average {} conditions", m_session.averages().size()),
+            [this, previous = std::move(before), chosenBefore]() {
+                std::ignore = m_session.set_conditions(chosenBefore);
+                m_session.set_averages(previous);
+            },
+            [this, after = m_session.averages(), chosenAfter = m_session.chosen_conditions()]() {
+                std::ignore = m_session.set_conditions(chosenAfter);
+                m_session.set_averages(after);
+            });
         return m_application.run("browse.average.list");
     }
     if (result == BrowseSession::Change::Projectors) {
         auto before = m_session.projectors();
         const std::string label = std::format("Compute {} projectors", snapshot.projectors().size() - before.size());
         m_session.adopt_analysis(snapshot, result);
-        remember(command, label, [this, before = std::move(before)]() { m_session.set_projectors(before); }, [this, after = m_session.projectors()]() { m_session.set_projectors(after); });
+        remember(command, label, [this, previous = std::move(before)]() { m_session.set_projectors(previous); }, [this, after = m_session.projectors()]() { m_session.set_projectors(after); });
         return JSONValue(JSONObject{{"done", label}});
     }
     auto before = m_session.covariance();
     m_session.adopt_analysis(snapshot, result);
-    remember(command, command == "browse.covariance.raw" ? "Covariance of the raw data" : "Covariance of the epochs", [this, before = std::move(before)]() { m_session.set_covariance(before); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
+    remember(command, command == "browse.covariance.raw" ? "Covariance of the raw data" : "Covariance of the epochs", [this, previous = std::move(before)]() { m_session.set_covariance(previous); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
     return m_application.run("browse.covariance.info");
 }
 
