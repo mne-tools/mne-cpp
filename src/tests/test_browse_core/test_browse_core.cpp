@@ -202,6 +202,18 @@ void test_processing()
     CHECK((kernel - kernel.reverse()).cwiseAbs().maxCoeff() < 1e-15); // zero phase
     CHECK(raw_filter_margin(sfreq, filter) == static_cast<int>(kernel.size() + designed->notch->fir.size()));
 
+    // One bin spans multiple processing blocks, including both recording edges.
+    BrowseTraceInput input;
+    input.first_sample = 1234;
+    input.bins = 1;
+    auto extrema = std::make_shared<Eigen::MatrixXd>(data);
+    (*extrema)(2, 0) = -3.0;
+    (*extrema)(2, n - 1) = 4.0;
+    input.data = extrema;
+    const auto overview = browse_overview(input);
+    CHECK(overview && overview->minimum.col(0) == extrema->rowwise().minCoeff().cast<float>());
+    CHECK(overview && overview->maximum.col(0) == extrema->rowwise().maxCoeff().cast<float>());
+
     // A band-stop (high-pass edge above the low-pass edge, as raw.filter): the 5 Hz sine passes, 25 Hz is removed
     RawFilter bandStop;
     bandStop.highpass = 40.0;
@@ -614,6 +626,27 @@ void test_commands(const std::filesystem::path& dir)
         CHECK(reread.annotations().size() == 1 && reread.annotations()[0].description == "BAD_test" && std::abs(reread.annotations()[0].onset - 1.0) < 1e-5);
     }
 
+    // Cropping must not reset recursive filter state at either edge, nor move the projector before filtering.
+    {
+        const RawFilter savedFilter = session.filter();
+        RawFilter recursive = savedFilter;
+        recursive.design.family = FilterFamily::Butterworth;
+        recursive.design.order = 4;
+        recursive.notch.clear();
+        CHECK(session.set_filter(recursive).has_value());
+        const int first = session.first_sample() + session.samples() / 2;
+        const int last = first + 150;
+        CHECK(session.write_raw(filtFile, true, true, true, false, std::pair{first, last}).has_value());
+        BrowseSession reread;
+        CHECK(reread.open(filtFile).has_value());
+        CHECK(reread.first_sample() == first && reread.last_sample() == last);
+        const Eigen::MatrixXd expected = session.projector() * session.processed_data().middleCols(first - session.first_sample(), last - first + 1);
+        for (Eigen::Index row = 0; row < expected.rows(); ++row) {
+            CHECK(relative_difference(reread.data().row(row), expected.row(row)) < 1e-12);
+        }
+        CHECK(session.set_filter(savedFilter).has_value());
+    }
+
     // The session document holds the file and what was done with it, the filter with its design
     run(application, "browse.filter", JSONObject{{"window", "kaiser"}, {"kaiser_beta", 6.0}, {"phase", "linear"}, {"notch_method", "iir"}, {"notch_quality", 25.0}});
     const RawFilter stored = session.filter();
@@ -702,7 +735,12 @@ void test_sample_data(const std::filesystem::path& dir)
 
     // The filter as raw.filter(1, 40).notch_filter([60, 120, 180])
     run(application, "browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"notch", JSONArray{60.0, 120.0, 180.0}}, {"active", true}});
-    report("filtered data (raw.filter, notch_filter)", relative_difference(picked(session.processed_data(), first), matrix_of(oracle["filter"])), 1e-9);
+    BrowseTraceInput unprojected = session.trace_input();
+    unprojected.removed_u.resize(0, 0);
+    unprojected.removed_w.resize(0, 0);
+    const int startSample = session.first_sample() + first;
+    const Eigen::MatrixXd filtered = browse_segment(unprojected, startSample, startSample + count - 1);
+    report("filtered data (raw.filter, notch_filter)", relative_difference(picked(filtered, 0), matrix_of(oracle["filter"])), 1e-9);
 
     // The overview bar's bins: the smallest and largest value of every channel in each bin of the whole recording as
     // the traces show it (filtered, projected), against the samples segment() gives for the bin; the first and the

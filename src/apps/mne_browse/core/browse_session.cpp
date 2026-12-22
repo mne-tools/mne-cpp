@@ -83,30 +83,76 @@ std::filesystem::path event_file_of(const std::filesystem::path& path)
     return events.replace_filename(path_from_utf8(utf8_from_path(path.stem()) + "-eve.fif"));
 }
 
-/**
- * @return The rows @p picks of @p data over the columns [from, from + count) filtered with @p filter. The rows filter
- * independently, so they are filtered in blocks on the threads of the pool, each block as filter_raw() filters it; on
- * half of the pool's threads at most, so that the window stays responsive.
- */
-MatrixXd filtered_rows(const MatrixXd& data, const std::vector<int>& picks, Index from, Index count, double sfreq, const RawFilter& filter)
+// Eight FIFF buffers, about 46 MiB for the 376 channels of the sample recording.
+constexpr Index kProcessingColumns = 16000;
+
+/** Filter only the requested columns into their destination, batching rows so even long margins need not be held for every channel. */
+class FilteredSamples
 {
-    ThreadPool& pool = ThreadPool::global();
-    const std::size_t rows = picks.size();
-    const std::size_t blocks = std::clamp<std::size_t>(pool.thread_count() / 2, 1, std::max<std::size_t>(rows, 1));
-    std::vector<MatrixXd> parts(blocks);
-    pool.parallel_for(0, blocks, [&](std::size_t b) {
-        const std::size_t begin = b * rows / blocks;
-        MatrixXd block(static_cast<Index>((b + 1) * rows / blocks - begin), count);
-        for (Index i = 0; i < block.rows(); ++i) {
-            block.row(i) = data.row(picks[begin + static_cast<std::size_t>(i)]).segment(from, count);
+public:
+    FilteredSamples(const MatrixXd& data, std::vector<int> picks, double sfreq, const RawFilter& filter, bool display = false)
+    : m_data(data)
+    , m_picks(std::move(picks))
+    {
+        if (m_picks.empty()) {
+            return;
         }
-        parts[b] = filter_raw(block, sfreq, filter);
-    });
-    MatrixXd out(static_cast<Index>(rows), count);
-    Index row = 0;
-    for (const MatrixXd& part : parts) {
-        out.middleRows(row, part.rows()) = part;
-        row += part.rows();
+        m_design = design_raw_filter(sfreq, filter, data.cols()).value_or(RawFilterDesign{});
+        // FIR support adds across cascaded stages. Only the display uses the estimated IIR settling time;
+        // analysis and export must see the full recursive history in both directions.
+        const bool recursive = (m_design.band && !m_design.band->is_fir()) || (m_design.notch && !m_design.notch->is_fir());
+        m_margin = recursive && !display ? data.cols() : raw_filter_margin(sfreq, filter);
+    }
+
+    void read(Index from, Ref<MatrixXd> out) const
+    {
+        out = m_data.middleCols(from, out.cols());
+        if (m_picks.empty() || out.cols() == 0) {
+            return;
+        }
+        const Index before = std::min(m_margin, from);
+        const Index after = std::min(m_margin, m_data.cols() - from - out.cols());
+        const Index width = before + out.cols() + after;
+        // About 2 MiB per batch (at least one channel), on at most half the pool as for the traces.
+        constexpr Index batchSamples = 2 * 1024 * 1024 / sizeof(double);
+        const Index batch = std::max<Index>(1, batchSamples / width);
+        ThreadPool& pool = ThreadPool::global();
+        const std::size_t workers = std::clamp<std::size_t>(pool.thread_count() / 2, 1, m_picks.size());
+        pool.parallel_for(0, workers, [&](std::size_t worker) {
+            const Index end = static_cast<Index>((worker + 1) * m_picks.size() / workers);
+            for (Index row = static_cast<Index>(worker * m_picks.size() / workers); row < end; row += batch) {
+                MatrixXd block(std::min(batch, end - row), width);
+                for (Index i = 0; i < block.rows(); ++i) {
+                    block.row(i) = m_data.row(m_picks[static_cast<std::size_t>(row + i)]).segment(from - before, width);
+                }
+                if (m_design.band) {
+                    block = apply_filter(*m_design.band, block);
+                }
+                if (m_design.notch) {
+                    block = apply_filter(*m_design.notch, block);
+                }
+                for (Index i = 0; i < block.rows(); ++i) {
+                    out.row(m_picks[static_cast<std::size_t>(row + i)]) = block.row(i).segment(before, out.cols());
+                }
+            }
+        });
+    }
+
+private:
+    const MatrixXd& m_data;
+    std::vector<int> m_picks;
+    RawFilterDesign m_design;
+    Index m_margin = 0;
+};
+
+/** @return A block for display, with the active SSP directions removed after filtering. */
+MatrixXd trace_block(const BrowseTraceInput& input, const FilteredSamples& samples, Index from, Index count)
+{
+    MatrixXd out(input.data->rows(), count);
+    samples.read(from, out);
+    if (input.removed_u.cols() > 0) {
+        const MatrixXd removed = input.removed_w * out;
+        out.noalias() -= input.removed_u * removed;
     }
     return out;
 }
@@ -189,40 +235,34 @@ std::optional<BrowseOverview> mne::browse_overview(const BrowseTraceInput& input
     overview.bins = input.bins;
     overview.minimum.resize(data.rows(), input.bins);
     overview.maximum.resize(data.rows(), input.bins);
-    // Pieces of whole bins, each filtered with a margin on both sides as segment() filters (raw_filter_margin(): the FIR
-    // taps, three times the padding of an IIR filter): the samples then equal those of the whole recording filtered
-    const int margin = input.filtered.empty() ? 0 : raw_filter_margin(input.sfreq, input.filter);
-    const int piece = std::max(32768, 8 * margin);
+    const FilteredSamples samples(data, input.filtered, input.sfreq, input.filter, true);
     int bin = 0;
-    while (bin < input.bins) {
+    for (int from = 0; from < overview.sample_count;) {
         if (cancel != nullptr && cancel->load()) {
             return std::nullopt;
         }
-        int last = bin + 1;
-        while (last < input.bins && overview.bin_start(last) - overview.bin_start(bin) < piece) {
-            ++last;
-        }
-        const Index from = overview.bin_start(bin) - input.first_sample;
-        const Index count = overview.bin_start(last) - input.first_sample - from;
-        MatrixXd block = data.middleCols(from, count);
-        if (!input.filtered.empty()) {
-            const Index before = std::min<Index>(margin, from);
-            const Index after = std::min<Index>(margin, data.cols() - from - count);
-            const MatrixXd filtered = filtered_rows(data, input.filtered, from - before, before + count + after, input.sfreq, input.filter);
-            for (Index i = 0; i < filtered.rows(); ++i) {
-                block.row(input.filtered[static_cast<std::size_t>(i)]) = filtered.row(i).segment(before, count);
+        const int count = std::min<int>(kProcessingColumns, overview.sample_count - from);
+        const int first = input.first_sample + from;
+        const MatrixXd block = trace_block(input, samples, from, count);
+        // A bin can straddle a block boundary or even span the whole recording.
+        for (int at = first; at < first + count;) {
+            const int end = std::min(first + count, overview.bin_start(bin + 1));
+            const auto part = block.middleCols(at - first, end - at);
+            auto low = overview.minimum.col(bin);
+            auto high = overview.maximum.col(bin);
+            if (at == overview.bin_start(bin)) {
+                low = part.rowwise().minCoeff().cast<float>();
+                high = part.rowwise().maxCoeff().cast<float>();
+            } else {
+                low = low.cwiseMin(part.rowwise().minCoeff().cast<float>());
+                high = high.cwiseMax(part.rowwise().maxCoeff().cast<float>());
+            }
+            at = end;
+            if (at == overview.bin_start(bin + 1)) {
+                ++bin;
             }
         }
-        if (input.removed_u.cols() > 0) {
-            block -= input.removed_u * (input.removed_w * block);
-        }
-        for (int b = bin; b < last; ++b) {
-            const Index at = overview.bin_start(b) - overview.bin_start(bin);
-            const Index width = overview.bin_start(b + 1) - overview.bin_start(b);
-            overview.minimum.col(b) = block.middleCols(at, width).rowwise().minCoeff().cast<float>();
-            overview.maximum.col(b) = block.middleCols(at, width).rowwise().maxCoeff().cast<float>();
-        }
-        bin = last;
+        from += count;
     }
     return overview;
 }
@@ -242,23 +282,8 @@ MatrixXd mne::browse_segment(const BrowseTraceInput& input, int first, int last)
         return MatrixXd(data.rows(), 0);
     }
     const int count = last - first + 1;
-    MatrixXd out = data.middleCols(first - input.first_sample, count);
-    if (!input.filtered.empty()) {
-        // Filter the data channels over the segment with a margin on both sides (the FIR taps, three times the padding
-        // of an IIR filter): away from the ends of the recording the samples then equal those of the whole recording
-        // filtered (exactly for FIR, as overlap-add is linear; to 1e-9 of the peak response for IIR)
-        const int margin = raw_filter_margin(input.sfreq, input.filter);
-        const int from = std::max(first - margin, input.first_sample);
-        const int to = std::min(last + margin, end);
-        const MatrixXd filtered = filtered_rows(data, input.filtered, from - input.first_sample, to - from + 1, input.sfreq, input.filter);
-        for (Index i = 0; i < filtered.rows(); ++i) {
-            out.row(input.filtered[static_cast<std::size_t>(i)]) = filtered.row(i).segment(first - from, count);
-        }
-    }
-    if (input.removed_u.cols() > 0) {
-        out -= input.removed_u * (input.removed_w * out);
-    }
-    return out;
+    const FilteredSamples samples(data, input.filtered, input.sfreq, input.filter, true);
+    return trace_block(input, samples, first - input.first_sample, count);
 }
 
 //=============================================================================================================
@@ -1685,35 +1710,33 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
     int first = first_sample() + static_cast<int>(firstColumn);
     stream->write_int(FIFF_FIRST_SAMPLE, &first);
 
-    MatrixXd data = *m_data;
-    if (filtered) {
-        const std::vector<int> picks = data_channel_picks(m_info, true);
-        MatrixXd block(static_cast<Index>(picks.size()), data.cols());
-        for (Index i = 0; i < block.rows(); ++i) {
-            block.row(i) = data.row(picks[static_cast<std::size_t>(i)]);
-        }
-        block = filter_raw(block, sfreq(), m_filter);
-        for (Index i = 0; i < block.rows(); ++i) {
-            data.row(picks[static_cast<std::size_t>(i)]) = block.row(i);
-        }
-    }
-    if (projected && std::ranges::any_of(m_info.projs, [](const Projection& p) { return p.active; })) {
-        data = projector() * data;
-    }
-    // Filtered and projected as a whole, then cropped: the span equals that of the processed recording
-    if (range) {
-        data = data.middleCols(firstColumn, columns).eval();
-    }
+    const FilteredSamples source(*m_data, filtered ? data_channel_picks(m_info, true) : std::vector<int>{}, sfreq(), m_filter);
+    const bool applyProjector = projected && std::ranges::any_of(m_info.projs, [](const Projection& p) { return p.active; });
     const RowVectorXd inverse = cals.cwiseInverse();
     constexpr Index kBlock = 2000;
-    for (Index from = 0; from < data.cols(); from += kBlock) {
-        const Index count = std::min(kBlock, data.cols() - from);
-        const MatrixXd buffer = inverse.transpose().asDiagonal() * data.middleCols(from, count);
-        if (double_precision) {
-            stream->write_double(FIFF_DATA_BUFFER, buffer.data(), static_cast<fiff_int_t>(buffer.size()));
-        } else {
-            const MatrixXf single = buffer.cast<float>();
-            stream->write_float(FIFF_DATA_BUFFER, single.data(), static_cast<fiff_int_t>(single.size()));
+    for (Index from = 0; from < columns; from += kProcessingColumns) {
+        const Index width = std::min(kProcessingColumns, columns - from);
+        MatrixXd block;
+        if (filtered) {
+            block.resize(m_data->rows(), width);
+            source.read(firstColumn + from, block);
+        }
+        for (Index at = 0; at < width; at += kBlock) {
+            const Index count = std::min(kBlock, width - at);
+            const auto part = filtered ? std::as_const(block).middleCols(at, count) : m_data->middleCols(firstColumn + from + at, count);
+            MatrixXd buffer;
+            if (applyProjector) {
+                buffer.noalias() = projector() * part;
+                buffer.array().colwise() *= inverse.transpose().array();
+            } else {
+                buffer = inverse.transpose().asDiagonal() * part;
+            }
+            if (double_precision) {
+                stream->write_double(FIFF_DATA_BUFFER, buffer.data(), static_cast<fiff_int_t>(buffer.size()));
+            } else {
+                const MatrixXf single = buffer.cast<float>();
+                stream->write_float(FIFF_DATA_BUFFER, single.data(), static_cast<fiff_int_t>(single.size()));
+            }
         }
     }
     // The annotations as raw.save writes raw.annotations: onsets in acquisition time

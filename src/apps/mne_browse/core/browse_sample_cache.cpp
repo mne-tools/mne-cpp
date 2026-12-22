@@ -189,7 +189,7 @@ int BrowseSampleCache::compute_now(int first, int last)
     std::size_t at = 0;
     while (at < missing.size()) {
         std::size_t end = at + 1;
-        while (end < missing.size() && missing[end] == missing[end - 1] + 1) {
+        while (end < missing.size() && end - at < 4 && missing[end] == missing[end - 1] + 1) {
             ++end;
         }
         keep(compute(input, missing[at], missing[end - 1]), generation);
