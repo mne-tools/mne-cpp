@@ -153,6 +153,10 @@ void ScanHeadPositionView::add_fit(const ScanResultData& result, double time)
         return;
     }
     m_version = version;
+    m_limit = result.scalars["movement_threshold_mm"].to_double();
+    m_rotation = result.scalars["rotation"].to_double();
+    m_rotationLimit = result.scalars["rotation_threshold_deg"].to_double();
+    m_aboveLimit = result.scalars["large_movement"].to_bool();
     m_trend.emplace_back(time, result.scalars["movement"].to_double(0.0) * 1000.0);
     while (!m_trend.empty() && m_trend.front().first < time - 60.0) {
         m_trend.pop_front();
@@ -163,10 +167,9 @@ void ScanHeadPositionView::add_fit(const ScanResultData& result, double time)
 
 //=============================================================================================================
 
-void ScanHeadPositionView::set_limit(double mm)
+bool ScanHeadPositionView::above_limit() const
 {
-    m_limit = mm;
-    changed();
+    return m_aboveLimit;
 }
 
 //=============================================================================================================
@@ -196,6 +199,10 @@ JSONObject ScanHeadPositionView::inspect() const
 {
     JSONObject json = ScanView::inspect();
     json.insert("displacement_mm", displacement());
+    json.insert("movement_threshold_mm", m_limit);
+    json.insert("rotation_deg", m_rotation);
+    json.insert("rotation_threshold_deg", m_rotationLimit);
+    json.insert("large_movement", m_aboveLimit);
     json.insert("coils", static_cast<std::int64_t>(m_goodness.size()));
     json.insert("worst_goodness", worst_goodness());
     return json;
@@ -211,8 +218,8 @@ void ScanHeadPositionView::paint(Canvas& canvas, const Rect& area, const ChromeP
         return;
     }
     const double mm = m_trend.back().second;
-    painter.text(Rect{area.x + 18.0, area.y + 14.0, 220.0, 34.0}, std::format("{:.1f} mm", mm), t.mono_font(t.display_font_size), mm > m_limit ? t.negative : t.text);
-    painter.text(Rect{area.x + 18.0, area.y + 46.0, area.width - 36.0, 16.0}, "Displacement from the reference fit", t.font(t.caption_font_size + 0.5), t.muted_text);
+    painter.text(Rect{area.x + 18.0, area.y + 14.0, area.width - 36.0, 34.0}, std::format("{:.1f} mm", mm), t.mono_font(t.display_font_size), mm > m_limit ? t.negative : t.text);
+    painter.text(Rect{area.x + 18.0, area.y + 46.0, area.width - 36.0, 16.0}, std::format("From initial pose · {:.1f}° (limit {}°)", m_rotation, m_rotationLimit), t.font(t.caption_font_size + 0.5), m_rotation > m_rotationLimit ? t.negative : t.muted_text);
 
     // The coils on the head seen from above; the list beside it when there is room, below it otherwise
     const std::size_t coils = m_goodness.size();
@@ -269,7 +276,7 @@ void ScanHeadPositionView::paint(Canvas& canvas, const Rect& area, const ChromeP
     const double top = listBeside ? head.bottom() + 40.0 : head.bottom() + listHeight + 40.0;
     const Rect plot{area.x + 18.0, top, area.width - 36.0, area.bottom() - top - 30.0};
     if (plot.width > 60.0 && plot.height > 30.0) {
-        double highest = m_limit * 1.2;
+        double highest = std::max(0.1, m_limit * 1.2);
         for (const auto& [time, value] : m_trend) {
             highest = std::max(highest, value * 1.1);
         }
@@ -287,7 +294,7 @@ void ScanHeadPositionView::paint(Canvas& canvas, const Rect& area, const ChromeP
         dashed.style = LineStyle::Dash;
         canvas.set_pen(dashed);
         canvas.draw_line({plot.x, y_of(m_limit)}, {plot.right(), y_of(m_limit)});
-        painter.text(Rect{plot.right() - 120.0, plot.y - 18.0, 120.0, 14.0}, std::format("{:.0f} mm limit", m_limit), t.font(t.caption_font_size - 0.5),
+        painter.text(Rect{plot.right() - 120.0, plot.y - 18.0, 120.0, 14.0}, std::format("{} mm limit", m_limit), t.font(t.caption_font_size - 0.5),
                      t.is_dark ? t.alarm_medium : t.warning, Align::Right | Align::VCenter);
         canvas.set_pen(Pen{t.separator, 1.0});
         canvas.draw_line({plot.x, plot.bottom() + 0.5}, {plot.right(), plot.bottom() + 0.5});

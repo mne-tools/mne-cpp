@@ -2539,6 +2539,10 @@ EngineExpected<JSONObject> ScanSession::result(std::string_view node, std::strin
                        {"movement", fit.movement},
                        {"rotation", fit.rotation},
                        {"large_movement", fit.large_movement},
+                       {"movement_threshold_mm", fit.movement_threshold_mm},
+                       {"rotation_threshold_deg", fit.rotation_threshold_deg},
+                       {"completed_fits", static_cast<std::int64_t>(head->completed_fits())},
+                       {"skipped_fits", static_cast<std::int64_t>(head->skipped_fits())},
                        {"sample", static_cast<std::int64_t>(fit.end_sample)}};
     } else if (const auto mri = std::dynamic_pointer_cast<MRIReconstructionStream>(instance); mri && name == "image") {
         MRIImageFrame frame;

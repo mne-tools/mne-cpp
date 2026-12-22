@@ -665,6 +665,8 @@ void TestEngineApi::headPositionNodeFitsAsynchronously()
     const auto summary = node->result_summary("head_position");
     MNE_VERIFY(summary.has_value());
     MNE_COMPARE((*summary)["skipped_fits"].to_integer(-1), static_cast<std::int64_t>(expected.size() - made));
+    MNE_COMPARE((*summary)["movement_threshold_mm"].to_double(), 1000.0 * settings.movement_threshold);
+    MNE_COMPARE((*summary)["rotation_threshold_deg"].to_double(), settings.rotation_threshold);
 
     // The Scan preset uses 100-sample blocks and a 150-sample hop. A hop can end inside a block.
     auto exact = settings;

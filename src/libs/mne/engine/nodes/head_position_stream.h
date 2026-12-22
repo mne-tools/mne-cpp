@@ -133,6 +133,8 @@ public:
         std::vector<int> coil_frequencies;                        /**< Effective Hz per digitized coil. @since 3.0.0 */
         double movement = 0.0;                                    /**< Movement in m since the reference position. */
         double rotation = 0.0;                                    /**< Rotation in degrees since the reference position. */
+        double movement_threshold_mm = 0.0;                       /**< Translation limit of this fit in mm. @since 3.0.0 */
+        double rotation_threshold_deg = 0.0;                      /**< Rotation limit of this fit in degrees. @since 3.0.0 */
         bool large_movement = false;                              /**< Movement or rotation from the initial pose above its threshold. */
         std::uint64_t end_sample = 0;                             /**< First sample after the fitted window, counted from the node's first sample. */
     };

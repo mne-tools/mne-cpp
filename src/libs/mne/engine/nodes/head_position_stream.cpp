@@ -294,6 +294,8 @@ void HeadPositionStream::publish_fit(const HPIFit& fit, std::uint64_t end)
     back.coil_frequencies = m_settings.coil_frequencies;
     back.movement = fit.fHeadMovementDistance;
     back.rotation = fit.fHeadMovementAngle;
+    back.movement_threshold_mm = 1000.0 * m_settings.movement_threshold;
+    back.rotation_threshold_deg = m_settings.rotation_threshold;
     back.large_movement = fit.bIsLargeHeadMovement;
     back.end_sample = end;
     m_published->publish(end);
@@ -495,6 +497,8 @@ EngineExpected<std::vector<SignalInfo>> HeadPositionStream::prepare(std::span<co
                                                                          .coil_frequencies = {},
                                                                          .movement = 0.0,
                                                                          .rotation = 0.0,
+                                                                         .movement_threshold_mm = 0.0,
+                                                                         .rotation_threshold_deg = 0.0,
                                                                          .large_movement = false,
                                                                          .end_sample = 0});
     }
@@ -901,6 +905,8 @@ EngineExpected<JSONObject> HeadPositionStream::result_summary(std::string_view n
         summary.insert("mean_error", 1000.0 * mean);
         summary.insert("movement", 1000.0 * published.movement);
         summary.insert("rotation", published.rotation);
+        summary.insert("movement_threshold_mm", published.movement_threshold_mm);
+        summary.insert("rotation_threshold_deg", published.rotation_threshold_deg);
         summary.insert("large_movement", published.large_movement);
         summary.insert("coils", static_cast<std::int64_t>(published.errors.size()));
         JSONArray frequencies;

@@ -728,8 +728,12 @@ void TestScanWindow::drawsTheViewsInBothThemes()
         head.kind = "head_position";
         head.values = Eigen::VectorXd::Constant(4, 0.99);
         head.values(3) = 0.95;
-        head.scalars = JSONObject{{"version", 1}, {"movement", 0.0018}};
-        static_cast<ScanHeadPositionView*>(views[8].get())->add_fit(head, 10.0);
+        head.scalars = JSONObject{{"version", 1}, {"movement", 0.0018}, {"rotation", 6.0}, {"large_movement", true}, {"movement_threshold_mm", 2.5}, {"rotation_threshold_deg", 5.0}};
+        auto* hpi = static_cast<ScanHeadPositionView*>(views[8].get());
+        hpi->add_fit(head, 10.0);
+        MNE_VERIFY(hpi->above_limit()); // Rotation alone is outside the node's limits.
+        MNE_COMPARE(hpi->inspect()["movement_threshold_mm"].to_double(), 2.5);
+        MNE_COMPARE(hpi->inspect()["rotation_deg"].to_double(), 6.0);
         ScanResultData image;
         image.kind = "image";
         image.matrix = Eigen::MatrixXd::Random(32, 32).cwiseAbs();

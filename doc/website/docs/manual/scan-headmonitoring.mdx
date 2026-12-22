@@ -61,6 +61,9 @@ Use synchronous fitting for offline replay when every window matters.
 
 Each accepted fit seeds the next fit, but it never replaces the measurement's initial device-to-head transform as
 reference. If the head moves 6 mm and stays there, the node continues to report 6 mm, even after a 3 mm alarm.
+The tile and health indicator use the same `large_movement` flag: either translation or rotation can trigger it.
+The plotted limit is the node's `movement_threshold_mm`; `rotation_threshold_deg` is shown beside the rotation.
+A badge reports skipped windows. Configure both thresholds on the HPI node, not in display settings.
 
 A [`forward_stream`](scan-forward.mdx) with `"head_position_from": "hpi"` recomputes the forward solution when the head
 moved beyond its own thresholds. `ex_engine_scan` runs this head-tracking setup on the HPI recording of the test data.

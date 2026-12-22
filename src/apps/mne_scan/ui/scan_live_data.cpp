@@ -230,7 +230,7 @@ std::optional<ScanResultData> mne::decode_scan_result(const JSONObject& result)
             data.largest = vector_of(map["largest"]);
         }
     }
-    for (const char* key : {"version", "movement", "rotation", "large_movement", "frame", "lines", "complete", "nave", "nfree", "trial", "sample", "time", "tmin", "sfreq", "source"}) {
+    for (const char* key : {"version", "movement", "rotation", "large_movement", "movement_threshold_mm", "rotation_threshold_deg", "completed_fits", "skipped_fits", "frame", "lines", "complete", "nave", "nfree", "trial", "sample", "time", "tmin", "sfreq", "source"}) {
         const CBORValue& member = map[key];
         if (member.is_double()) {
             data.scalars.insert(key, member.to_double());
