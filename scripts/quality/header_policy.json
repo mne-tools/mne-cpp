@@ -110,6 +110,27 @@
   "$ceilings_comment": "Rule -> library -> findings allowed (measured 29 Nov 2026; relative lowered for mne_viz and mne_viz_qt on 3 Dec 2026, for mne_viz_qt from 64 to 16 on 8 Dec 2026 when its 3-D brain view (3d/) was replaced by the toolkit-free BrainSceneView (D44), from 16 to 11 when its plot widgets were retired (T18.10) from 11 to 10 when TimeRulerWidget left with MNE Analyze Studio (T15.7) and to 0 (no entry) on 13 Dec 2026, when the QWidget forms and views of MNE Analyze 2.x left (TASK 16, A7), which also lowered mne_viz from 205 to 175 with its toolkit-free panels; relative of mne_acq raised from 130 to 145 on 3 Dec 2026, when lsl and acq_lsl joined it as acq/lsl (D35): the 7 of acq_lsl and 8 includes of acq_global.h, stream_error.h and lsl_stream_info.h from acq/lsl and acq/lsl/detail), lowered to 144 on 18 Dec 2026 when SharedLibrary stopped being exported. access: another library's access header included; style: <mne/...> across libraries, \"file.h\" within one; relative: an include path with '..'. A library without an entry has ceiling 0.",
   "ceilings": {
     "access": {},
+    "interop": {},
+    "eigen": {
+      "$comment": "D73: installed headers directly exposing Eigen, per library. Lower on every migration; zero before the 3.0 ABI freeze.",
+      "mne_acq": 1,
+      "mne_acq_fiff": 2,
+      "mne_channels": 8,
+      "mne_connectivity": 20,
+      "mne_core": 18,
+      "mne_dsp": 48,
+      "mne_engine": 24,
+      "mne_fs": 7,
+      "mne_fwd": 28,
+      "mne_inv": 39,
+      "mne_io": 20,
+      "mne_math": 9,
+      "mne_ml": 6,
+      "mne_mri": 4,
+      "mne_stats": 7,
+      "mne_viz": 44,
+      "mne_viz_qt": 1
+    },
     "style": {
       "mne_io": 2,
       "mne_fwd": 1

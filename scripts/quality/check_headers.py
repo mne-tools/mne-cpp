@@ -39,6 +39,9 @@ Rules
                   library ``#include "file.h"`` relative to the including file, and
                   ``<mne/<lib>/...>`` only where a quoted include would need ``../``.
 ``relative``      No relative include (a path with a ``..`` component).
+``eigen``         Count each installed library header with a direct Eigen include or qualified
+                  name once, ignoring comments. The 3.0 SDK target is zero (D73).
+``interop``       No installed library header may pull in an opt-in interop adapter.
 ``consumer``      Examples, tools and applications (the policy's ``consumers.areas``,
                   ``src/examples``, ``src/tools``, ``src/apps``) include one access header
                   per library they use, like ``import mne``: ``#include <mne/core/core.h>``,
@@ -65,7 +68,7 @@ Rules
                   ``scripts/viz`` and their CI workflow build and regenerate without Qt (D44).
                   No finding is allowed.
 
-The counts of ``access``, ``style`` and ``relative`` per library may not exceed the
+The counts of ``access``, ``style``, ``relative``, ``eigen`` and ``interop`` per library may not exceed the
 policy's ``ceilings`` (today's values), so they can only fall; the ``consumer`` count per
 area may not exceed ``consumers.ceilings``.
 
@@ -103,7 +106,7 @@ POLICY_FILE = Path(__file__).resolve().parent / "header_policy.json"
 LIBRARIES_SUBDIR = PurePosixPath("src/libs/mne")
 SOURCE_EXTENSIONS = {".h", ".hpp", ".hh", ".inl", ".tpp", ".c", ".cc", ".cpp", ".cxx", ".mm"}
 HEADER_EXTENSIONS = {".h", ".hpp", ".hh"}
-RATCHETED_RULES = ("access", "style", "relative")
+RATCHETED_RULES = ("access", "style", "relative", "eigen", "interop")
 CONSUMER_RULE = "consumer"
 TOOLKIT_RULE = "toolkit"
 SEPARATOR = "//" + "=" * 109
@@ -648,6 +651,25 @@ def strip_cpp_comments(text: str) -> str:
     return _CPP_COMMENT_RE.sub(blank, text)
 
 
+def scan_math_boundary(libraries_dir: Path, libraries: dict[str, Library]) -> list[Finding]:
+    """D73: count each installed header exposing Eigen once; adapters must remain opt-in."""
+    findings: list[Finding] = []
+    name = re.compile(r"\bEigen\s*::|\b(?:using|namespace)\s+(?:namespace\s+)?Eigen\b")
+    for library in libraries.values():
+        for header in library.public:
+            path = libraries_dir / library.directory / header
+            if not path.is_file():
+                continue
+            code = strip_cpp_comments(path.read_text(encoding="utf-8", errors="replace"))
+            location = (LIBRARIES_SUBDIR / library.directory / header).as_posix()
+            includes = [m.group(2) for m in _INCLUDE_RE.finditer(code)]
+            if any("interop" in PurePosixPath(target).parts for target in includes):
+                findings.append(Finding("interop", library.name, location, "keep downstream adapters opt-in"))
+            if name.search(code) or any("Eigen" in PurePosixPath(target).parts for target in includes):
+                findings.append(Finding("eigen", library.name, location, "move Eigen types and includes behind the SDK boundary"))
+    return findings
+
+
 def scan_toolkit_public_headers(repo_root: Path, toolkit: Toolkit) -> list[Finding]:
     """The installed headers of the toolkit's backend that include the toolkit or name one of its types."""
     cmake = repo_root / toolkit.backend / "CMakeLists.txt"
@@ -743,6 +765,7 @@ def build_report(repo_root: Path, policy: dict[str, Any]) -> dict[str, Any]:
     libraries_dir = repo_root / LIBRARIES_SUBDIR
     libraries = discover_libraries(libraries_dir)
     include_findings = scan_includes(repo_root, libraries, policy)
+    include_findings += scan_math_boundary(libraries_dir, libraries)
     completeness, status = check_completeness(libraries, libraries_dir, policy)
     consumer_findings, consumer_problems = scan_consumers(repo_root, libraries, policy)
     toolkit_findings, toolkit_problems = scan_toolkits(repo_root)
