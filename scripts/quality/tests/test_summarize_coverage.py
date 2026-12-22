@@ -217,7 +217,7 @@ class TestPlatformCoverage(CoverageTestCase):
         out = self.root / "macos.info"
         with self.assertRaisesRegex(ValueError, "sdl_mac_menus_appkit"):
             platform_coverage.export("macos", report, out)
-        report.write_text(report.read_text(encoding="utf-8") + _record(appkit, {3: 0}), encoding="utf-8")
+        report.write_text(report.read_text(encoding="utf-8") + _record(appkit, {3: 1, 4: 0}), encoding="utf-8")
         platform_coverage.export("macos", report, out)
         self.assertEqual({item.path for item in coverage.parse_lcov(out)}, platform_coverage.MACOS)
 

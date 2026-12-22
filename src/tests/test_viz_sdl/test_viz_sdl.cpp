@@ -596,6 +596,10 @@ std::vector<std::string> titles_of(const std::vector<detail::MacMenuItem>& items
     return titles;
 }
 
+#ifdef MNE_TEST_APPKIT_MENUS
+bool check_native_menus(const detail::MacMenuBar& bar);
+#endif
+
 void test_mac_menu_bar()
 {
     using detail::MacKeyEquivalent;
@@ -698,6 +702,9 @@ void test_mac_menu_bar()
     CHECK(bare.menus[0].children.back().command == "window.close");
     CHECK((titles_of(bare.menus[2].children) == std::vector<std::string>{"Cut", "Copy", "Paste", "Select All"}));
     CHECK(bare.conflicts.empty());
+#ifdef MNE_TEST_APPKIT_MENUS
+    CHECK(check_native_menus(bar));
+#endif
 }
 
 //=============================================================================================================

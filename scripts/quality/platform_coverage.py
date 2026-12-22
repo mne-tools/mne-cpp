@@ -44,7 +44,7 @@ def export(platform: str, report: Path, output: Path) -> None:
         files = windows_files(report)
     else:
         expected = MACOS
-        required = {SDL_BACKEND + 'renderer/sdl_gpu_renderer.cpp'}
+        required = {SDL_BACKEND + 'renderer/sdl_gpu_renderer.cpp', SDL_BACKEND + 'services/sdl_mac_menus_appkit.mm'}
         files = [item for item in parse_lcov(report) if item.path in expected]
     missing = expected - {item.path for item in files if item.lines_found}
     if missing:

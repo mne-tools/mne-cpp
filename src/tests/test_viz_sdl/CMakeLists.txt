@@ -40,6 +40,13 @@ endif()
 # events into the host, so it is the one target besides mne_viz_sdl that uses SDL itself (check_headers.py)
 find_package(SDL3 CONFIG REQUIRED)
 add_executable(${PROJECT_NAME} test_viz_sdl.cpp)
+if(APPLE AND NOT IOS)
+    enable_language(OBJCXX)
+    target_sources(${PROJECT_NAME} PRIVATE test_mac_menus.mm)
+    set_source_files_properties(test_mac_menus.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
+    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework AppKit")
+    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_TEST_APPKIT_MENUS)
+endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_viz_sdl
