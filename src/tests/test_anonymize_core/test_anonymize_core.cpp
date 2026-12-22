@@ -142,6 +142,11 @@ public:
         return tag(kind, type, ints({value}));
     }
 
+    FiffBytes& noDate()
+    {
+        return tag(FIFF_MEAS_DATE, FIFFT_INT, ints({0, 2147483647}));
+    }
+
     FiffBytes& text(std::int32_t kind, const std::string& value)
     {
         std::vector<std::byte> payload(value.size());
@@ -420,6 +425,21 @@ void test_synthetic_files()
     CHECK(field_is(report.fields, "subject.his_id", "HIS-1", "0"));
     CHECK(field_is(report.fields, "file.id_time", "none", "none"));
 
+    // An explicit FIFF date sentinel overrides a dated parent ID. It must not turn into the Unix epoch.
+    const std::map<int, std::string> handedness{{0, "unknown"}, {1, "right"}, {3, "ambidextrous"}};
+    for (const auto& [code, hand] : handedness) {
+        FiffBytes placeholder;
+        placeholder.id(FIFF_FILE_ID, 1100000000, 5).integer(FIFF_DIR_POINTER, -1).integer(FIFF_FREE_LIST, -1);
+        placeholder.start(FIFFB_MEAS).start(FIFFB_MEAS_INFO).id(FIFF_PARENT_BLOCK_ID, 1100000000, 8).noDate();
+        placeholder.start(FIFFB_SUBJECT).integer(FIFF_SUBJ_SEX, 1).integer(FIFF_SUBJ_HAND, code).end(FIFFB_SUBJECT);
+        placeholder.end(FIFFB_MEAS_INFO).end(FIFFB_MEAS);
+        const auto preview = anonymize_bytes(placeholder.bytes(), AnonymizeOptions{});
+        CHECK(preview.ok);
+        CHECK(field_is(preview.fields, "measurement.date", "none", "none"));
+        CHECK(field_is(preview.fields, "subject.sex", "male", "unknown"));
+        CHECK(field_is(preview.fields, "subject.hand", hand, "removed"));
+    }
+
     // A source space as in a forward solution: the FreeSurfer subject stays unless a pseudonym is given (AZ-004),
     // the MNE environment and the files the solution was computed from are replaced (AZ-011); the MRI volume of the
     // source space belongs to the subject's anatomy and stays
@@ -586,6 +606,28 @@ void test_session(const TemporaryDirectory& dir)
     CHECK(!changes.empty());
 }
 
+void test_numbered_parts()
+{
+    auto memory = std::make_shared<MemoryFileAccess>();
+    FiffBytes first;
+    first.id(FIFF_FILE_ID, 0, 2147483647).integer(FIFF_DIR_POINTER, -1).integer(FIFF_FREE_LIST, -1);
+    first.start(FIFFB_REF).integer(FIFF_REF_ROLE, FIFFV_ROLE_NEXT_FILE).integer(FIFF_REF_FILE_NUM, 1).end(FIFFB_REF);
+    FiffBytes second;
+    second.id(FIFF_FILE_ID, 0, 2147483647).integer(FIFF_DIR_POINTER, -1).integer(FIFF_FREE_LIST, -1);
+    second.start(FIFFB_REF).integer(FIFF_REF_ROLE, FIFFV_ROLE_PREV_FILE).integer(FIFF_REF_FILE_NUM, 0).end(FIFFB_REF);
+    second.start(FIFFB_REF).integer(FIFF_REF_ROLE, FIFFV_ROLE_NEXT_FILE).end(FIFFB_REF);
+    memory->files["study-run.fif"] = first.bytes();
+    memory->files["study-run-1.fif"] = second.bytes();
+    const std::vector<std::string> parts{"study-run.fif", "study-run-1.fif"};
+    CHECK(anonymize_split_parts(*memory, parts.front()) == parts);
+    CHECK(anonymize_split_parts(*memory, parts.back()) == parts);
+    AnonymizeSession session(memory);
+    CHECK(session.output_of(parts.back()) == "study-run_anonymized-1.fif");
+    const auto collision = session.write(parts.front(), parts.back(), AnonymizeOptions{}, true);
+    CHECK(!collision && collision.error().code == "invalid_params");
+    CHECK(memory->files.size() == 2 && memory->files.at(parts.front()) == first.bytes() && memory->files.at(parts.back()) == second.bytes());
+}
+
 void test_split_recording(const TemporaryDirectory& dir)
 {
     // A recording split into two parts that name each other, as MNE-Python's Raw.save writes them (AZ-002)
@@ -700,6 +742,21 @@ void test_commands(const TemporaryDirectory& dir)
 
 void test_memory_files()
 {
+    // A failed replacement must leave only the original, not a partial copy beside it.
+    struct RefuseReplacement final : MemoryFileAccess
+    {
+        bool replace(const std::string&, const std::string&) override
+        {
+            return false;
+        }
+    };
+    auto blocked = std::make_shared<RefuseReplacement>();
+    blocked->files["original.fif"] = read_bytes(phi_file());
+    const auto original = blocked->files;
+    AnonymizeSession protectedSession(blocked);
+    CHECK(!protectedSession.write("original.fif", "original.fif", AnonymizeOptions{}, true));
+    CHECK(blocked->files == original);
+
     // The files a browser picked, anonymized without touching a disk (D51)
     auto memory = std::make_shared<MemoryFileAccess>();
     memory->files["picked/phi_raw.fif"] = read_bytes(phi_file());
@@ -733,6 +790,7 @@ int main()
     test_synthetic_files();
     test_stream_equals_file(dir);
     test_session(dir);
+    test_numbered_parts();
     test_split_recording(dir);
     test_commands(dir);
     test_memory_files();

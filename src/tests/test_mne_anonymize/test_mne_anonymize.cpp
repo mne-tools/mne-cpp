@@ -423,6 +423,7 @@ public:
     void testCompactedAndSingleDashOptions();
     void testMeasurementDateOffsetAcrossDst();
     void testDefaultOutput();
+    void testSplitOutput();
     void testDeleteInputFile();
     void testDeleteInputFileFails();
     void testInPlace();
@@ -716,6 +717,47 @@ void TestMneAnonymize::testDefaultOutput()
     MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(sFileOut)));
 
     std::filesystem::remove(mne::path_from_utf8(sFileOut));
+}
+
+//=============================================================================================================
+
+void TestMneAnonymize::testSplitOutput()
+{
+    const TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::array<std::string, 2> names{"study_raw.fif", "study_raw-1.fif"};
+    const std::array<std::string, 2> outputs{"study_raw_anonymized.fif", "study_raw_anonymized-1.fif"};
+    const std::array<double, 2> date{1614834367.0, 123456.0};
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        const auto stream = FIFFStream::start_file(dir.file_path(names[i]));
+        MNE_VERIFY(stream);
+        stream->start_block(FIFFB_MEAS);
+        stream->start_block(FIFFB_MEAS_INFO);
+        stream->write_double(FIFF_MEAS_DATE, date.data(), 2);
+        stream->end_block(FIFFB_MEAS_INFO);
+        stream->start_block(FIFFB_REF);
+        const fiff_int_t role = i == 0 ? FIFFV_ROLE_NEXT_FILE : FIFFV_ROLE_PREV_FILE;
+        stream->write_int(FIFF_REF_ROLE, &role);
+        stream->write_string(FIFF_REF_FILE_NAME, names[1 - i]);
+        stream->end_block(FIFFB_REF);
+        stream->end_block(FIFFB_MEAS);
+        stream->end_file();
+        stream->close();
+    }
+
+    // Selecting the second part without --out must produce a self-contained recording, starting at part zero.
+    SettingsControllerCl controller(toArgs({"mne_anonymize", "--no-gui", "--in", utf8_from_path(dir.file_path(names.back()))}));
+    MNE_COMPARE(controller.run(), 0);
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        auto input = FileByteStream::open(dir.file_path(names[i]), FileByteStream::Mode::Read);
+        auto output = FileByteStream::open(dir.file_path(outputs[i]), FileByteStream::Mode::Read);
+        MNE_VERIFY(input && output);
+        MNE_VERIFY(read_fiff_outline(*input).measurement_date == 1614834367123456LL);
+        const auto outline = read_fiff_outline(*output);
+        MNE_VERIFY(outline.ok && outline.measurement_date == 946684800000000LL);
+        MNE_COMPARE(outline.references.size(), std::size_t{1});
+        MNE_COMPARE(outline.references.front().file, outputs[1 - i]);
+    }
 }
 
 //=============================================================================================================
@@ -1417,4 +1459,4 @@ void TestMneAnonymize::testHelpNamesValueKinds()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestMneAnonymize, MNE_TEST(testAnonymizerDefaultsAndRequiredFiles), MNE_TEST(testAnonymizerConfiguration), MNE_TEST(testAnonymizerCopyAndMove), MNE_TEST(testCommandLineConfiguration), MNE_TEST(testCommandLineOffsetsAndInvalidPaths), MNE_TEST(testCompactedAndSingleDashOptions), MNE_TEST(testMeasurementDateOffsetAcrossDst), MNE_TEST(testDefaultOutput), MNE_TEST(testDeleteInputFile), MNE_TEST(testDeleteInputFileFails), MNE_TEST(testInPlace), MNE_TEST(testNonAsciiHisId), MNE_TEST(testHelpNamesValueKinds), MNE_TEST(testDefaultAnonymizationOfTags), MNE_TEST(testMnePythonOracleDefault), MNE_TEST(testMnePythonOracleDaysback), MNE_TEST(testAllTagsVerbose), MNE_TEST(testAllTagsKeptAndInvalidOptions), MNE_TEST(testUnusualHeaders), MNE_TEST(testCommandLineExitCodes), MNE_TEST(testDeleteConfirmation), MNE_TEST(testInPlaceConfirmation), MNE_TEST(compareMeasureDateOffsetOption))
+MNE_TEST_MAIN(TestMneAnonymize, MNE_TEST(testAnonymizerDefaultsAndRequiredFiles), MNE_TEST(testAnonymizerConfiguration), MNE_TEST(testAnonymizerCopyAndMove), MNE_TEST(testCommandLineConfiguration), MNE_TEST(testCommandLineOffsetsAndInvalidPaths), MNE_TEST(testCompactedAndSingleDashOptions), MNE_TEST(testMeasurementDateOffsetAcrossDst), MNE_TEST(testDefaultOutput), MNE_TEST(testSplitOutput), MNE_TEST(testDeleteInputFile), MNE_TEST(testDeleteInputFileFails), MNE_TEST(testInPlace), MNE_TEST(testNonAsciiHisId), MNE_TEST(testHelpNamesValueKinds), MNE_TEST(testDefaultAnonymizationOfTags), MNE_TEST(testMnePythonOracleDefault), MNE_TEST(testMnePythonOracleDaysback), MNE_TEST(testAllTagsVerbose), MNE_TEST(testAllTagsKeptAndInvalidOptions), MNE_TEST(testUnusualHeaders), MNE_TEST(testCommandLineExitCodes), MNE_TEST(testDeleteConfirmation), MNE_TEST(testInPlaceConfirmation), MNE_TEST(compareMeasureDateOffsetOption))
