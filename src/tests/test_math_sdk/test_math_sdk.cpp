@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include <mne/interop/span.h>
 #include <mne/math/mne_math.h>
 
 //=============================================================================================================
@@ -26,6 +27,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <stdexcept>
 #include <utility>
 
@@ -56,7 +58,13 @@ public:
     void kernels()
     {
         double data[]{1, 4, 2, 5, 3, 6};
-        const MatrixView<const double> a(data, 2, 3);
+        const auto buffer = std::span(data);
+        const auto borrowed = interop::from_span(buffer, 2, 3, 1, 2);
+        MNE_VERIFY(borrowed && borrowed->data_handle() == data);
+        MNE_VERIFY(!interop::from_span(buffer, 2, 3, 3, 1));
+        MNE_VERIFY(!interop::from_span(buffer, 2, 4, 1, 2));
+        MNE_VERIFY(!interop::from_span(buffer, 2, std::numeric_limits<std::size_t>::max(), 1, 2));
+        const MatrixView<const double> a = *borrowed;
         Vector<double> x(3), y(2);
         x[0] = 1;
         x[1] = -1;
@@ -94,6 +102,33 @@ public:
         MNE_COMPARE((product[1, 1]), 25.0f);
         MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(a * a));
         MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(a - product));
+    }
+
+    template<typename T>
+    void realFactors()
+    {
+        Matrix<T> a(2, 2), b(2, 2), vectors(2, 2), vt(2, 2);
+        Vector<T> spectrum(2);
+        const T tolerance = 32 * std::numeric_limits<T>::epsilon();
+        a[0, 0] = 4;
+        a[1, 1] = 9;
+        b[0, 0] = 2;
+        b[1, 1] = 3;
+        MNE_VERIFY(svd(a.view(), vectors.view(), spectrum.view(), vt.view()));
+        MNE_VERIFY(std::abs(spectrum[0] - 9) < tolerance && std::abs(spectrum[1] - 4) < tolerance);
+        MNE_VERIFY(eigh(a.view(), spectrum.view(), vectors.view()));
+        MNE_VERIFY(std::abs(spectrum[0] - 4) < tolerance && std::abs(spectrum[1] - 9) < tolerance);
+        MNE_VERIFY(generalized_eigh(a.view(), b.view(), spectrum.view(), vectors.view()));
+        MNE_VERIFY(std::abs(spectrum[0] - 2) < tolerance && std::abs(spectrum[1] - 3) < tolerance);
+        MNE_VERIFY(cholesky(a.view(), vectors.view()));
+        MNE_VERIFY((vectors[0, 0] == 2 && vectors[1, 1] == 3));
+        MNE_VERIFY((a[0, 0] == 4 && a[1, 1] == 9 && b[1, 1] == 3));
+    }
+
+    void singleAndDouble()
+    {
+        realFactors<float>();
+        realFactors<double>();
     }
 
     void complexFactors()
@@ -148,4 +183,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMathSdk, MNE_TEST(storage), MNE_TEST(kernels), MNE_TEST(offlineProducts), MNE_TEST(complexFactors), MNE_TEST(complexThinSvd))
+MNE_TEST_MAIN(TestMathSdk, MNE_TEST(storage), MNE_TEST(kernels), MNE_TEST(offlineProducts), MNE_TEST(singleAndDouble), MNE_TEST(complexFactors), MNE_TEST(complexThinSvd))

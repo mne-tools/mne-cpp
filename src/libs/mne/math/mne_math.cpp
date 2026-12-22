@@ -15,15 +15,15 @@
 //=============================================================================================================
 
 #include "mne_math.h"
+
 #include "private/eigen_bridge.h"
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
+#ifdef MNE_USE_LAPACK
+#include <Eigen/src/misc/lapacke.h>
+#else
 #include <Eigen/Cholesky>
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
+#endif
 
 //=============================================================================================================
 // STL INCLUDES
@@ -34,8 +34,10 @@
 #include <cmath>
 #include <complex>
 #include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <type_traits>
+#include <vector>
 
 namespace mne
 {
@@ -183,6 +185,76 @@ namespace
 template<typename T>
 using Dense = Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic, Eigen::ColMajor>;
 
+#ifdef MNE_USE_LAPACK
+// Use the LP64 Fortran entry points declared by the private backend. LAPACK overwrites its inputs, so only
+// offline work arrays are passed to it; the borrowed input and the public ABI are independent of the provider.
+static_assert(sizeof(lapack_int) == 4);
+
+template<typename T, typename Call>
+bool with_workspace(Call call)
+{
+    int length = -1;
+    int status = 0;
+    T query{};
+    call(&query, &length, &status);
+    const double requested = std::real(query);
+    if (status != 0 || !(requested >= 1 && requested <= std::numeric_limits<int>::max())) {
+        return false;
+    }
+    length = static_cast<int>(std::ceil(requested));
+    std::vector<T> work(static_cast<std::size_t>(length));
+    call(work.data(), &length, &status);
+    return status == 0;
+}
+
+template<typename T>
+bool lapack_eigenproblem(MatrixView<const T> a, MatrixView<const T> b, VectorView<Real<T>> values, MatrixView<T> vectors)
+{
+    if (values.size() > std::numeric_limits<int>::max() / 3) {
+        return false;
+    }
+    int n = static_cast<int>(values.size());
+    int problem = 1;
+    char job = 'V';
+    char triangle = 'L';
+    Dense<T> left = as_eigen(a);
+    Dense<T> right;
+    if (!b.empty()) {
+        right = as_eigen(b);
+    }
+    std::vector<Real<T>> spectrum(values.size());
+    std::vector<double> realWork;
+    if constexpr (std::same_as<T, std::complex<double>>) {
+        realWork.resize(3 * values.size());
+    }
+    const bool ok = with_workspace<T>([&](T* work, int* length, int* status) {
+        if constexpr (std::same_as<T, std::complex<double>>) {
+            if (b.empty()) {
+                LAPACK_zheev(&job, &triangle, &n, left.data(), &n, spectrum.data(), work, length, realWork.data(), status);
+            } else {
+                LAPACK_zhegv(&problem, &job, &triangle, &n, left.data(), &n, right.data(), &n, spectrum.data(), work, length, realWork.data(), status);
+            }
+        } else if constexpr (std::same_as<T, float>) {
+            if (b.empty()) {
+                LAPACK_ssyev(&job, &triangle, &n, left.data(), &n, spectrum.data(), work, length, status);
+            } else {
+                LAPACK_ssygv(&problem, &job, &triangle, &n, left.data(), &n, right.data(), &n, spectrum.data(), work, length, status);
+            }
+        } else if (b.empty()) {
+            LAPACK_dsyev(&job, &triangle, &n, left.data(), &n, spectrum.data(), work, length, status);
+        } else {
+            LAPACK_dsygv(&problem, &job, &triangle, &n, left.data(), &n, right.data(), &n, spectrum.data(), work, length, status);
+        }
+    });
+    if (!ok || !left.allFinite() || !std::ranges::all_of(spectrum, [](auto value) { return std::isfinite(value); })) {
+        return false;
+    }
+    as_eigen(vectors) = left;
+    std::copy(spectrum.begin(), spectrum.end(), values.begin());
+    return true;
+}
+#endif
+
 template<typename T>
 bool hermitian(MatrixView<const T> a, std::size_t n)
 {
@@ -201,6 +273,37 @@ bool svd(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> u, VectorVie
     if (!k || s.size() != k || u.extent(0) != a.extent(0) || u.extent(1) != k || vt.extent(0) != k || vt.extent(1) != a.extent(1) || !as_eigen(a).allFinite()) {
         return false;
     }
+#ifdef MNE_USE_LAPACK
+    if (std::max(a.extent(0), a.extent(1)) > std::numeric_limits<int>::max() / 5) {
+        return false;
+    }
+    int m = static_cast<int>(a.extent(0));
+    int n = static_cast<int>(a.extent(1));
+    int ldvt = static_cast<int>(k);
+    char job = 'S';
+    Dense<T> input = as_eigen(a);
+    Dense<T> left(m, ldvt), right(ldvt, n);
+    std::vector<Real<T>> spectrum(k);
+    std::vector<double> realWork;
+    if constexpr (std::same_as<T, std::complex<double>>) {
+        realWork.resize(5 * k);
+    }
+    const bool ok = with_workspace<T>([&](T* work, int* length, int* status) {
+        if constexpr (std::same_as<T, std::complex<double>>) {
+            LAPACK_zgesvd(&job, &job, &m, &n, input.data(), &m, spectrum.data(), left.data(), &m, right.data(), &ldvt, work, length, realWork.data(), status);
+        } else if constexpr (std::same_as<T, float>) {
+            LAPACK_sgesvd(&job, &job, &m, &n, input.data(), &m, spectrum.data(), left.data(), &m, right.data(), &ldvt, work, length, status);
+        } else {
+            LAPACK_dgesvd(&job, &job, &m, &n, input.data(), &m, spectrum.data(), left.data(), &m, right.data(), &ldvt, work, length, status);
+        }
+    });
+    if (!ok || !left.allFinite() || !right.allFinite() || !std::ranges::all_of(spectrum, [](auto value) { return std::isfinite(value); })) {
+        return false;
+    }
+    as_eigen(u) = left;
+    as_eigen(vt) = right;
+    std::copy(spectrum.begin(), spectrum.end(), s.begin());
+#else
     constexpr int flags = Eigen::ComputeThinU | Eigen::ComputeThinV;
     using Solver = std::conditional_t<std::same_as<T, double>, Eigen::BDCSVD<Dense<T>, flags>, Eigen::JacobiSVD<Dense<T>, flags>>;
     const Solver solver(as_eigen(a));
@@ -210,6 +313,7 @@ bool svd(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> u, VectorVie
     as_eigen(u) = solver.matrixU();
     as_eigen(vt) = solver.matrixV().adjoint();
     std::copy_n(solver.singularValues().data(), k, s.data());
+#endif
     return true;
 }
 
@@ -220,6 +324,9 @@ bool eigh(std::type_identity_t<MatrixView<const T>> a, VectorView<Real<T>> eigen
     if (eigenvectors.extent(0) != n || eigenvectors.extent(1) != n || !hermitian(a, n)) {
         return false;
     }
+#ifdef MNE_USE_LAPACK
+    return lapack_eigenproblem<T>(a, {}, eigenvalues, eigenvectors);
+#else
     const Eigen::SelfAdjointEigenSolver<Dense<T>> solver(as_eigen(a));
     if (solver.info() != Eigen::Success || !solver.eigenvalues().allFinite() || !solver.eigenvectors().allFinite()) {
         return false;
@@ -227,6 +334,7 @@ bool eigh(std::type_identity_t<MatrixView<const T>> a, VectorView<Real<T>> eigen
     as_eigen(eigenvectors) = solver.eigenvectors();
     std::copy_n(solver.eigenvalues().data(), n, eigenvalues.data());
     return true;
+#endif
 }
 
 template<ArithmeticScalar T>
@@ -236,6 +344,9 @@ bool generalized_eigh(std::type_identity_t<MatrixView<const T>> a, std::type_ide
     if (eigenvectors.extent(0) != n || eigenvectors.extent(1) != n || !hermitian(a, n) || !hermitian(b, n)) {
         return false;
     }
+#ifdef MNE_USE_LAPACK
+    return lapack_eigenproblem<T>(a, b, eigenvalues, eigenvectors);
+#else
     // Whiten with the checked Cholesky factor rather than letting a failed factorization reach the eigensolver.
     const Eigen::LLT<Dense<T>> factor(as_eigen(b));
     if (factor.info() != Eigen::Success) {
@@ -257,6 +368,7 @@ bool generalized_eigh(std::type_identity_t<MatrixView<const T>> a, std::type_ide
     as_eigen(eigenvectors) = vectors;
     std::copy_n(solver.eigenvalues().data(), n, eigenvalues.data());
     return true;
+#endif
 }
 
 template<ArithmeticScalar T>
@@ -265,11 +377,32 @@ bool cholesky(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> l)
     if (l.extent(0) != l.extent(1) || !hermitian(a, l.extent(0))) {
         return false;
     }
+#ifdef MNE_USE_LAPACK
+    if (a.extent(0) > std::numeric_limits<int>::max()) {
+        return false;
+    }
+    int n = static_cast<int>(a.extent(0));
+    int status = 0;
+    char triangle = 'L';
+    Dense<T> factor = as_eigen(a);
+    if constexpr (std::same_as<T, float>) {
+        LAPACK_spotrf(&triangle, &n, factor.data(), &n, &status);
+    } else if constexpr (std::same_as<T, double>) {
+        LAPACK_dpotrf(&triangle, &n, factor.data(), &n, &status);
+    } else {
+        LAPACK_zpotrf(&triangle, &n, factor.data(), &n, &status);
+    }
+    if (status != 0 || !factor.allFinite()) {
+        return false;
+    }
+    as_eigen(l) = factor.template triangularView<Eigen::Lower>();
+#else
     const Eigen::LLT<Dense<T>> solver(as_eigen(a));
     if (solver.info() != Eigen::Success || !solver.matrixLLT().allFinite()) {
         return false;
     }
     as_eigen(l) = solver.matrixL();
+#endif
     return true;
 }
 } // namespace linalg

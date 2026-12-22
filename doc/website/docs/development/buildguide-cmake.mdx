@@ -78,6 +78,25 @@ MNE-CPP requires **C++23** with native `<mdspan>`, multidimensional subscripting
 |---------|-------|-------|
 | [MSVC](https://visualstudio.microsoft.com/vs/community/) 19.39+ (Visual Studio 2022 17.9 or later, **Desktop development with C++**) | GCC 16.1+ with libstdc++ 16.1+, or Clang 18+ with libc++ | Apple Clang 16+ via [Xcode](https://developer.apple.com/xcode/) |
 
+### Linear algebra SDK
+
+For native numeric buffers include `<mne/math/mne_math.h>`. The new entry point has no Eigen includes. Other legacy headers and the full SDK package still require Eigen during migration.
+
+```cpp
+#include <mne/math/mne_math.h>
+
+bool project(mne::MatrixView<const double> filters,
+             mne::MatrixView<const double> samples,
+             mne::MatrixView<double> output) noexcept
+{
+    return mne::linalg::matrix_product(filters, samples, output);
+}
+```
+
+Allocate owners during setup. A view borrows contiguous CPU storage: row stride one, column stride equal to the row count, measured in elements. Pass `.view()` on an lvalue and keep the owner alive. Output storage must not overlap inputs. A row-major tensor cannot be interpreted as the same matrix without changing the layout. For Eigen clients only, include `<mne/interop/eigen.h>` and use `mne::interop::to_eigen(view)` or `mne::interop::from_eigen(matrix)`.
+
+The offline `svd`, `eigh`, `generalized_eigh` and `cholesky` routines use the private Eigen implementation by default. Configure with `-DMNE_USE_LAPACK=ON` to use a system LP64 LAPACK instead, for example `-DBLA_VENDOR=Apple` on macOS. Do not use ILP64 libraries. These routines allocate workspace and must run outside the real-time callback. Backend selection does not change their signatures.
+
 ### Qt 6
 
 Qt 6 is the only dependency you need to install manually if you choose not to use the init scripts above. **Qt 5 is no longer supported.**

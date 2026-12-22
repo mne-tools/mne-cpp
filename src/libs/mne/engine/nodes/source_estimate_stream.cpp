@@ -38,7 +38,7 @@
 #include <mne/dsp/eeg_reference.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/math/linalg.h>
-#include <mne/math/tiled_product.h>
+#include <mne/math/private/tiled_product.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

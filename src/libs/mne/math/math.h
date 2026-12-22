@@ -34,7 +34,6 @@
 #include "simplex_algorithm.h"
 #include "sparse_matrix.h"
 #include "sphere.h"
-#include "tiled_product.h"
 #include "warp.h"
 
 #endif // MATH_MATH_H
