@@ -344,19 +344,102 @@ void test_host_on_dummy_driver()
 
 //=============================================================================================================
 
+void test_gpu_preflight_without_device()
+{
+    // OpenGL's near and far planes become z = 0 and z = w, without flipping the screen or dividing by w.
+    const GPUFrameTarget target = SDLOffscreenRenderer::frame_target(12, 8, 1.5);
+    CHECK(target.pixel_width == 12 && target.pixel_height == 8 && target.device_pixel_ratio == 1.5);
+    CHECK(target.clip_correction * Eigen::Vector4f(1, -1, -2, 2) == Eigen::Vector4f(1, -1, 0, 2));
+    CHECK(target.clip_correction * Eigen::Vector4f(-1, 1, 2, 2) == Eigen::Vector4f(-1, 1, 2, 2));
+
+    GPUResources resources;
+    GPUFrame frame;
+    frame.pixel_width = target.pixel_width;
+    frame.pixel_height = target.pixel_height;
+    frame.passes.resize(2);
+    const auto draw = [&](int pass, const std::string& shader) {
+        GPUPipeline pipeline;
+        pipeline.shader = shader;
+        frame.passes[pass].draws.emplace_back().pipeline = resources.create_pipeline(pipeline);
+    };
+    draw(0, "channeldata");
+    draw(0, "missing-surface");
+    draw(1, "missing-overlay");
+    draw(1, "missing-surface");
+    CHECK((SDLOffscreenRenderer::missing_shaders(frame, resources) == std::vector<std::string>{"missing-surface", "missing-overlay"}));
+    resources.release(frame.passes[1].draws.front().pipeline);
+    CHECK(SDLOffscreenRenderer::missing_shaders(frame, resources) == std::vector<std::string>{"missing-surface"});
+
+    // SDL's driver hint takes precedence even over a named device. The failed renderer must remain safe to use.
+    CHECK(SDL_SetHintWithPriority(SDL_HINT_GPU_DRIVER, "no-such-gpu", SDL_HINT_OVERRIDE));
+    CHECK(SDLOffscreenRenderer::gpu_drivers().empty());
+    {
+        SDLOffscreenRenderer renderer;
+        CHECK(!renderer.is_available() && renderer.backend_name().empty() && !renderer.error().empty());
+        renderer.set_fonts(FontLibrary::shared());
+        CHECK(!renderer.render(frame, resources));
+        CHECK(renderer.redrawn().empty() && renderer.download().rgba.empty());
+    }
+    SDL_ResetHint(SDL_HINT_GPU_DRIVER);
+    CHECK(!SDL_WasInit(SDL_INIT_VIDEO));
+}
+
+//=============================================================================================================
+
+void test_gpu_damage(SDLOffscreenRenderer& renderer)
+{
+    GPUResources resources;
+    GPUFrame frame;
+    CHECK(renderer.download().rgba.empty());
+    CHECK(!renderer.render(frame, resources) && renderer.redrawn().empty());
+
+    // A clear clipped at the top left must leave every other pixel of the old target intact.
+    const Color base{17, 53, 211};
+    const Color patch{203, 91, 7};
+    frame.pixel_width = 7;
+    frame.pixel_height = 5;
+    frame.passes.emplace_back().clear_color = base;
+    CHECK(renderer.render(frame, resources));
+    frame.passes.front().clear_color = patch;
+    frame.damage = std::vector<GPURect>{{-1, -2, 4, 4}, {7, 0, 1, 1}};
+    CHECK(renderer.render(frame, resources));
+    CHECK((renderer.redrawn() == std::vector<GPURect>{{0, 0, 3, 2}}));
+    const auto check_pixels = [&](int patchWidth, int patchHeight) {
+        Image expected = Image::transparent(frame.pixel_width, frame.pixel_height);
+        for (int y = 0; y < frame.pixel_height; ++y) {
+            for (int x = 0; x < frame.pixel_width; ++x) {
+                expected.set_pixel(x, y, x < patchWidth && y < patchHeight ? patch : base);
+            }
+        }
+        const Image actual = renderer.download();
+        CHECK(actual.width == expected.width && actual.height == expected.height && actual.rgba == expected.rgba);
+    };
+    check_pixels(3, 2);
+
+    // No previous pixels survive a resize, even if the producer reports no damage.
+    frame.pixel_width = 5;
+    frame.damage->clear();
+    CHECK(renderer.render(frame, resources));
+    CHECK((renderer.redrawn() == std::vector<GPURect>{{0, 0, 5, 5}}));
+    check_pixels(5, 5);
+}
+
+//=============================================================================================================
+
 void test_gpu_renderer_matches_software(const std::string& driver)
 {
-    // The GPU device needs the platform's video driver (not the dummy one) but no window
-    if (!SDLOffscreenRenderer(driver).is_available()) {
-        std::printf("SKIP gpu_renderer_matches_software on %s: no GPU device (%s)\n", driver.c_str(), SDLOffscreenRenderer(driver).error().c_str());
-        return;
-    }
-    std::printf("gpu_renderer_matches_software on %s\n", SDLOffscreenRenderer(driver).backend_name().c_str());
     {
+        SDLOffscreenRenderer renderer(driver);
+        if (!renderer.is_available()) {
+            std::printf("SKIP gpu_renderer_matches_software on %s: no GPU device (%s)\n", driver.c_str(), renderer.error().c_str());
+            return;
+        }
+        std::printf("gpu_renderer_matches_software on %s\n", renderer.backend_name().c_str());
+        CHECK(renderer.backend_name().starts_with(driver + "/"));
+        test_gpu_damage(renderer);
+
         // Composed layers at twice the pixel density: the same pixels as the software renderer
         CardClient client;
-        SDLOffscreenRenderer renderer(driver);
-        CHECK(renderer.backend_name().starts_with(driver + "/"));
         renderer.set_fonts(FontLibrary::shared());
         SoftwareRenderer software;
         software.set_fonts(FontLibrary::shared());
@@ -562,6 +645,7 @@ int main(int argc, char* argv[])
     } else {
         // No tray without a desktop: SDL's dummy driver has none
         CHECK(mne::viz::sdl::make_tray_icon(TrayIconOptions{}) == nullptr);
+        test_gpu_preflight_without_device();
         test_host_on_dummy_driver();
         test_mac_menu_bar();
     }
