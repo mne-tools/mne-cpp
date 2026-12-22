@@ -1,6 +1,6 @@
-# The Qt build uploads the G2 baseline (coverage_filtered.info). The SDL build
-# adds only the native SDL sources absent from that build (coverage_sdl.info).
-# Both use repository-relative paths and disable uploader file fixes.
+# Linux Qt uploads the G2 baseline. SDL jobs supplement it with the Linux SDL
+# backend and browser bridge, Metal and AppKit, and Windows driver bindings.
+# All reports use repository-relative paths and disable uploader file fixes.
 codecov:
   require_ci_to_pass: yes
   branch: staging

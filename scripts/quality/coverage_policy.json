@@ -180,15 +180,15 @@
     },
     {
       "pattern": "src/libs/mne/acq/devices/gusbamp/gusbamp_driver_win32.cpp",
-      "reason": "Built only on Windows; needs the g.USBamp API DLL and amplifiers. gusbamp://?simulate=1 covers the rest of the source."
+      "reason": "The Windows SDL job measures this native binding's missing-SDK path separately. Linux tests the transfer protocol with scripted I/O; physical acquisition requires the vendor DLL and an amplifier."
     },
     {
       "pattern": "src/libs/mne/acq/devices/tmsi/tmsi_driver_win32.cpp",
-      "reason": "Built only on Windows; needs the TMSi SDK DLL and an amplifier. tmsi://?simulate=1 covers the rest of the source."
+      "reason": "The Windows SDL job measures this native binding's missing-SDK path separately. Linux tests the frame and mode protocol with scripted I/O; physical acquisition requires the vendor DLL and an amplifier."
     },
     {
       "pattern": "src/libs/mne/viz/backends/sdl/*",
-      "reason": "Not built in the Qt-only G2 job. The Linux SDL job measures the native backend separately and uploads coverage_sdl.info to Codecov."
+      "reason": "Not built in the Qt-only G2 job. The Linux SDL job measures the backend and C++ browser bridge; macOS adds Metal and AppKit coverage to Codecov."
     },
     {
       "pattern": "src/tools/acquisition/mne_acq/acq_view_sdl.cpp",
