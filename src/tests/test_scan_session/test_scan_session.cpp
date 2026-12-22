@@ -136,6 +136,7 @@ public:
     void runsTheAuditorySetup();
     void savesSetupsWithTheirWorkspace();
     void recordsMarkersAndClientChanges();
+    void recordsReplayFromTheFirstBlock();
     void recordsDeviceSession();
     void logsTheTaskBlocksOfStreamsWithoutAStimulusChannel();
     void servesAWindowFromAnotherProcess();
@@ -450,6 +451,39 @@ void TestScanSession::savesSetupsWithTheirWorkspace()
 
 //=============================================================================================================
 
+void TestScanSession::recordsReplayFromTheFirstBlock()
+{
+    if (!std::filesystem::exists(m_raw)) {
+        MNE_SKIP("mne-cpp-test-data is missing");
+    }
+    const auto original = read_raw_fif(m_raw);
+    MNE_VERIFY(original);
+    ScanSession::Options options;
+    options.output_dir = m_dir.path() / "replay";
+    ScanSession session(options);
+    Poller poller(session);
+    auto project = Project::read(resources() / "mne_scan" / "setups" / "scan_default.mna");
+    MNE_VERIFY(project);
+    EngineSetup setup = project->setups.front();
+    setup.sources.front().attributes["uri"] = replay_uri();
+    setup.execution.max_blocks = 4;
+    MNE_VERIFY(session.load_setup(setup));
+    for (const char* name : {"ready_raw.fif", "restart_raw.fif"}) {
+        const auto started = session.registry().invoke("recording.start", JSONObject{{"file", name}});
+        MNE_VERIFY2(started, started ? "" : started.error().message.c_str());
+        MNE_COMPARE(started->to_object()["first_sample"].to_integer(), std::int64_t{0});
+        MNE_TRY_VERIFY_WITH_TIMEOUT(session.finished(), 20000);
+        const auto recorded = read_raw_fif(options.output_dir / name);
+        MNE_VERIFY(recorded);
+        MNE_COMPARE(recorded->first_samp, original->first_samp);
+        MNE_COMPARE(recorded->last_samp, original->first_samp + 199);
+        MNE_COMPARE(recorded->info.meas_date[0], original->info.meas_date[0]);
+        MNE_COMPARE(recorded->info.meas_date[1], original->info.meas_date[1]);
+    }
+}
+
+//=============================================================================================================
+
 void TestScanSession::recordsDeviceSession()
 {
     ScanSession::Options options;
@@ -457,11 +491,11 @@ void TestScanSession::recordsDeviceSession()
     ScanSession session(options);
     Poller poller(session);
     MNE_VERIFY(session.load(resources() / "mne_scan" / "setups" / "scan_default.mna", {}, "synthetic://?eeg=4&fnirs=2&realtime=1&speed=2"));
-    MNE_VERIFY(session.start());
     auto& registry = session.registry();
     const JSONObject params{{"format", "bids-brainvision"}, {"file", "run"}, {"subject", "12"}, {"task", "rest"}};
     const auto started = registry.invoke("recording.start", params);
     MNE_VERIFY2(started, started ? "" : started.error().message.c_str());
+    MNE_COMPARE(started->to_object()["first_sample"].to_integer(), std::int64_t{0});
     MNE_VERIFY(!session.pause_recording());
     MNE_VERIFY(session.add_marker("baseline"));
     MNE_TRY_VERIFY_WITH_TIMEOUT(session.recording_status()["samples"].to_integer() > 0, 20000);
@@ -900,4 +934,4 @@ void TestScanSession::measuresTheImpedancesOfADevice()
     MNE_VERIFY2(refused.error().message.find("cannot measure impedances") != std::string::npos, refused.error().message.c_str());
 }
 
-MNE_TEST_MAIN(TestScanSession, MNE_TEST(readsAndExpandsPresets), MNE_TEST(opensPresetsThroughMneAcq), MNE_TEST(keepsAnEventLog), MNE_TEST(runsTheAuditorySetup), MNE_TEST(savesSetupsWithTheirWorkspace), MNE_TEST(recordsMarkersAndClientChanges), MNE_TEST(recordsDeviceSession), MNE_TEST(logsTheTaskBlocksOfStreamsWithoutAStimulusChannel), MNE_TEST(servesAWindowFromAnotherProcess), MNE_TEST(exportsASimulatedFMRIRun), MNE_TEST(runsRealTimeFMRIFromTheSimulatedExport), MNE_TEST(refusesAnUnreadableForwardSolution), MNE_TEST(letsGrantedAgentsOpenRealDevices), MNE_TEST(loadsTheHeadPositionExample), MNE_TEST(measuresTheImpedancesOfADevice))
+MNE_TEST_MAIN(TestScanSession, MNE_TEST(readsAndExpandsPresets), MNE_TEST(opensPresetsThroughMneAcq), MNE_TEST(keepsAnEventLog), MNE_TEST(runsTheAuditorySetup), MNE_TEST(savesSetupsWithTheirWorkspace), MNE_TEST(recordsMarkersAndClientChanges), MNE_TEST(recordsReplayFromTheFirstBlock), MNE_TEST(recordsDeviceSession), MNE_TEST(logsTheTaskBlocksOfStreamsWithoutAStimulusChannel), MNE_TEST(servesAWindowFromAnotherProcess), MNE_TEST(exportsASimulatedFMRIRun), MNE_TEST(runsRealTimeFMRIFromTheSimulatedExport), MNE_TEST(refusesAnUnreadableForwardSolution), MNE_TEST(letsGrantedAgentsOpenRealDevices), MNE_TEST(loadsTheHeadPositionExample), MNE_TEST(measuresTheImpedancesOfADevice))

@@ -707,6 +707,7 @@ void TestScanAgents::gatesWhatStimulatesAlready()
     const CommandOutcome refused = (*agent)->call("scan.start");
     MNE_COMPARE(code_of(refused), std::string("no_protocol"));
     MNE_VERIFY(refused.error().hint.contains("setup"));
+    MNE_COMPARE(code_of((*agent)->call("recording.start", JSONObject{{"duration_s", 1}})), std::string("no_protocol"));
     MNE_COMPARE(session.state(), std::string("ready"));
     MNE_VERIFY((*agent)->call("stimulation.propose", JSONObject{{"name", "closed loop"}, {"target", "setup"}, {"rate_hz", 1}, {"duration_s", 1}, {"intensity", 1}}));
     MNE_VERIFY((*window)->call("stimulation.confirm", JSONObject{{"max_rate_hz", 1}, {"max_duration_s", 2}, {"max_intensity", 1}}));

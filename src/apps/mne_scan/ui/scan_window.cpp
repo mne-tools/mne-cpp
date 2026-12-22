@@ -1348,33 +1348,26 @@ void ScanWindow::toggle_record()
         toast.severity = StatusSeverity::Info;
         m_shell.show_toast(toast);
     } else {
-        const auto start_recording = [this]() {
-            call("recording.start", JSONObject{{"format", m_recordingFormat}}, [this](const JSONValue& status) {
-                // A recording without a digitization or a head position is allowed and said clearly (D36, D59)
-                const JSONArray& warnings = status["digitization"]["warnings"].to_array();
-                if (!warnings.empty()) {
-                    ToastMessage toast;
-                    toast.id = "digitization";
-                    toast.title = status["digitization"]["file"].to_string().empty() ? "Recording without a digitization" : "Recording without a head position";
-                    toast.message = warnings.at(0).to_std_string();
-                    toast.severity = StatusSeverity::Warning;
-                    toast.duration_ms = 10000;
-                    m_shell.show_toast(toast);
-                }
-                m_status.insert("recording", status.to_object());
-                m_statusAt = m_now;
-                m_recordedFile = std::filesystem::path(std::string(status["file"].to_string())).filename().string();
-                m_shell.set_recording(RecordingState::Recording, 0, m_recordedFile);
-                if (m_step != "record") {
-                    go_to_step("record");
-                }
-            });
-        };
-        if (m_serviceState != "running") {
-            call("scan.start", {}, [start_recording](const JSONValue&) { start_recording(); });
-        } else {
-            start_recording();
-        }
+        call("recording.start", JSONObject{{"format", m_recordingFormat}}, [this](const JSONValue& status) {
+            // A recording without a digitization or a head position is allowed and said clearly (D36, D59)
+            const JSONArray& warnings = status["digitization"]["warnings"].to_array();
+            if (!warnings.empty()) {
+                ToastMessage toast;
+                toast.id = "digitization";
+                toast.title = status["digitization"]["file"].to_string().empty() ? "Recording without a digitization" : "Recording without a head position";
+                toast.message = warnings.at(0).to_std_string();
+                toast.severity = StatusSeverity::Warning;
+                toast.duration_ms = 10000;
+                m_shell.show_toast(toast);
+            }
+            m_status.insert("recording", status.to_object());
+            m_statusAt = m_now;
+            m_recordedFile = std::filesystem::path(std::string(status["file"].to_string())).filename().string();
+            m_shell.set_recording(RecordingState::Recording, 0, m_recordedFile);
+            if (m_step != "record") {
+                go_to_step("record");
+            }
+        });
     }
 }
 

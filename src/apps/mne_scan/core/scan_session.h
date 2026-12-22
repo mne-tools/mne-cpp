@@ -303,7 +303,8 @@ public:
 
     //=========================================================================================================
     /**
-     * Starts recording the setup's recording_output node. With a digitization (its fiducials taken), the file's
+     * Starts recording the setup's recording_output node, arming it before starting a ready or stopped setup.
+     * With a digitization (its fiducials taken), the file's
      * measurement info holds its points and the device to head transform of the newest HPI fit made with its coils,
      * and the digitization is saved beside it as "<file without _raw.fif>-dig.fif".
      *
@@ -315,8 +316,7 @@ public:
      *
      * @return The recording status with "digitization" ({"file", "points", "dev_head_t" (16 numbers, row major, if from
      *         a fit), "head_position" (the node of the fit), "warnings"}), "disk" (disk_status() for the duration) and
-     *         "chosen" (the session chose the name), or NotReady (no recording_output in the setup
-     *         or not running) or its error.
+     *         "chosen" (the session chose the name), or NotReady (no setup or recording_output) or its error.
      */
     EngineExpected<JSONObject> start_recording(const std::string& file = {}, double duration_s = 0.0, const JSONObject& options = {});
 
@@ -558,6 +558,10 @@ private:
     EngineExpected<JSONObject> open_device_locked(const std::string& name, const std::string& uri, const std::string& preset);
     EngineExpected<JSONObject> load_setup_locked(EngineSetup setup);
     EngineExpected<void> reopen_devices_locked();
+    [[nodiscard]] std::optional<CommandError> start_guard_locked() const;
+    EngineExpected<void> prepare_start_locked();
+    EngineExpected<JSONObject> run_locked();
+    EngineExpected<JSONObject> start_recording_locked(const std::string& file, double duration_s, const JSONObject& options);
     EngineExpected<JSONObject> stop_locked(const std::string& why);
     void finish_run_locked(const std::string& why);
     EngineExpected<void> write_results_locked();

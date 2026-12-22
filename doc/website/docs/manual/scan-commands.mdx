@@ -86,7 +86,7 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 | `recording.disk` | - | query | `duration_s` (number) | The operator's recording folder, whether agents may record now, and the disk: free space, the recording's data rate, the reserve a recording leaves free and the time left; with a duration whether it fits. |
 | `recording.pause` | - | command, records | - | Stops writing the input; the file continues where the recording resumes, both annotated. |
 | `recording.resume` | - | command, records | - | Writes the input again. |
-| `recording.start` | - | command, records, writes files | `duration_s` (number)<br/>`file` (string) | Records the setup's recording_output to FIFF; every marker and client change goes into the file as an annotation. |
+| `recording.start` | - | command, acquires, records, writes files | `duration_s` (number)<br/>`file` (string)<br/>`format` (string)<br/>`session` (string)<br/>`subject` (string)<br/>`task` (string) | Records the graph output to FIFF or the source device inputs as a continuous BIDS session with shared events. If not running, arms the recorder before acquisition starts. |
 | `recording.status` | - | query | - | State, file, samples, elapsed time and free disk space of the recording. |
 | `recording.stop` | - | command, records | - | Writes everything recorded and the annotations, and closes the files. |
 

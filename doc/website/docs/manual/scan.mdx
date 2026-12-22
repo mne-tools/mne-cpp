@@ -74,7 +74,10 @@ In **Settings → Recording → Recording format**, choose before pressing `Ctrl
   processing**, each at its original rate. MEG stays in FIFF and fNIRS goes to SNIRF. Use BrainVision for a
   separate EEG stream alongside MEG. These sessions run continuously: stop rather than pause to keep the clocks aligned.
 
-Scan creates a new dataset in the recording folder. The operator command `recording.start` accepts `format`
+From a ready or stopped setup, `Ctrl+R`, `recording.start` and headless `--record` open the recorder before
+acquisition starts, so the first block is included. During acquisition, recording begins at the current position.
+
+For BIDS, Scan creates a new dataset in the recording folder. The operator command `recording.start` accepts `format`
 (`fiff`, `bids` or `bids-brainvision`), `file` (a new dataset directory for BIDS), `subject`, `session` and
 `task` (defaults `01`, `01`, `recording`). Agents can start only graph FIFF recordings. Stop to finish the
 SNIRF conversion and write the sidecars. Review opens the first recording; see

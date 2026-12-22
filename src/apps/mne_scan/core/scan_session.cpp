@@ -611,20 +611,14 @@ void ScanSession::register_commands()
          .enabled = state_is({kReady, kStopped}),
          .effects = EffectAcquire,
          .handler = [this](const JSONObject&) -> CommandOutcome {
-             // A setup with stimulation outputs stimulates while it runs: an agent starts it within a protocol's run (D67)
-             bool stimulates = false;
-             {
-                 const std::lock_guard lock(m_mutex);
-                 stimulates = stimulates_locked();
+             const std::lock_guard lock(m_mutex);
+             if (const auto denied = start_guard_locked()) {
+                 return std::unexpected(*denied);
              }
-             if (stimulates && called_by_agent()) {
-                 const std::lock_guard lock(m_agentMutex);
-                 if (m_stimulation.state() != ScanStimulation::State::Running || m_stimulation.protocol().target != "setup") {
-                     return std::unexpected(CommandError{"no_protocol", "the setup drives stimulation outputs, which stimulate while it runs; an agent starts it within the run of a protocol the operator confirmed",
-                                                         std::format("{}, then stimulation.start with the target \"setup\" and scan.start within its duration", kProtocolHint)});
-                 }
+             if (auto prepared = prepare_start_locked(); !prepared) {
+                 return std::unexpected(error_of(prepared.error()));
              }
-             return outcome_of(start());
+             return outcome_of(run_locked());
          }});
     add({.id = "scan.stop",
          .label = "Stop acquisition",
@@ -885,7 +879,7 @@ void ScanSession::register_commands()
     add({.id = "recording.start",
          .label = "Start recording",
          .group = "Recording",
-         .description = "Records the graph output to FIFF or the source device inputs as a continuous BIDS session with shared events.",
+         .description = "Records the graph output to FIFF or the source device inputs as a continuous BIDS session with shared events. If not running, arms the recorder before acquisition starts.",
          .kind = CommandKind::Instant,
          .params = object_schema(JSONObject{{"format", string_schema("fiff (graph output, default), bids (MEG/EEG FIFF, fNIRS SNIRF) or bids-brainvision (EEG BrainVision). Sessions are operator-only and cannot pause.")},
                                             {"subject", string_schema("BIDS subject label (default 01).")},
@@ -897,9 +891,9 @@ void ScanSession::register_commands()
                                                                          "600 if not stated.")}}),
          .result = result_schema("The recording status (RecordingStatus) with \"disk\" (recording.disk for the duration) and \"chosen\" (the session chose the "
                                  "file's name)."),
-         .when = "running",
-         .enabled = state_is({kRunning}),
-         .effects = EffectRecord | EffectWriteFile,
+         .when = "ready|running|stopped",
+         .enabled = state_is({kReady, kRunning, kStopped}),
+         .effects = EffectAcquire | EffectRecord | EffectWriteFile,
          .examples = {JSONObject{{"file", "sub-01_task-auditory_raw.fif"}, {"duration_s", 300}}},
          .handler = [this](const JSONObject& params) -> CommandOutcome {
              const double duration = params["duration_s"].to_double(0.0);
@@ -931,7 +925,13 @@ void ScanSession::register_commands()
                      return std::unexpected(*full);
                  }
              }
-             const EngineExpected<JSONObject> started = start_recording(file, duration, params);
+             const std::lock_guard sessionLock(m_mutex);
+             if (m_state.load() != kRunning) {
+                 if (const auto denied = start_guard_locked()) {
+                     return std::unexpected(*denied);
+                 }
+             }
+             const EngineExpected<JSONObject> started = start_recording_locked(file, duration, params);
              m_publishSoon.store(true);
              if (started && agent) {
                  const JSONObject by = caller_json();
@@ -1546,9 +1546,34 @@ JSONArray ScanSession::devices_locked() const
 
 //=============================================================================================================
 
+std::optional<CommandError> ScanSession::start_guard_locked() const
+{
+    // Both scan.start and recording.start can start a setup that drives stimulation outputs (D67).
+    if (called_by_agent() && stimulates_locked()) {
+        const std::lock_guard lock(m_agentMutex);
+        if (m_stimulation.state() != ScanStimulation::State::Running || m_stimulation.protocol().target != "setup") {
+            return CommandError{"no_protocol", "the setup drives stimulation outputs, which stimulate while it runs; an agent starts it within the run of a protocol the operator confirmed",
+                                std::format("{}, then stimulation.start with the target \"setup\" and scan.start within its duration", kProtocolHint)};
+        }
+    }
+    return std::nullopt;
+}
+
+//=============================================================================================================
+
 EngineExpected<JSONObject> ScanSession::start()
 {
     const std::lock_guard lock(m_mutex);
+    if (auto prepared = prepare_start_locked(); !prepared) {
+        return std::unexpected(prepared.error());
+    }
+    return run_locked();
+}
+
+//=============================================================================================================
+
+EngineExpected<void> ScanSession::prepare_start_locked()
+{
     const int state = m_state.load();
     if (state == kIdle) {
         return engine_error(EngineErrorCode::NotReady, "load a setup first (setup.load)");
@@ -1573,6 +1598,13 @@ EngineExpected<JSONObject> ScanSession::start()
             return std::unexpected(reloaded.error());
         }
     }
+    return {};
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::run_locked()
+{
     // Readers of the source streams' events attach before the devices start, so they see the first events
     open_source_events_locked();
     for (auto& [name, slot] : m_devices) {
@@ -1581,6 +1613,14 @@ EngineExpected<JSONObject> ScanSession::start()
         }
         if (const StreamError error = slot.device->start(); !error.ok()) {
             log("device", "high", std::format("Device '{}' does not start: {}", name, error.text()), JSONObject{{"name", name}});
+            m_sourceEvents.clear();
+            for (auto& entry : m_devices) {
+                if (entry.second.started) {
+                    std::ignore = entry.second.device->stop();
+                    entry.second.started = false;
+                }
+            }
+            m_state.store(kStopped);
             return engine_error(EngineErrorCode::Source, std::format("the device '{}' does not start: {}", name, error.text()));
         }
         slot.started = true;
@@ -1695,12 +1735,22 @@ std::shared_ptr<RecordingOutput> ScanSession::recorder() const
 EngineExpected<JSONObject> ScanSession::start_recording(const std::string& file, double duration_s, const JSONObject& options)
 {
     const std::lock_guard lock(m_mutex);
+    return start_recording_locked(file, duration_s, options);
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::start_recording_locked(const std::string& file, double duration_s, const JSONObject& options)
+{
+    const bool startRun = m_state.load() != kRunning;
+    if (startRun) {
+        if (auto prepared = prepare_start_locked(); !prepared) {
+            return std::unexpected(prepared.error());
+        }
+    }
     const std::shared_ptr<RecordingOutput> active = recorder();
     if (!active) {
         return engine_error(EngineErrorCode::NotReady, "the setup has no recording_output node");
-    }
-    if (m_state.load() != kRunning) {
-        return engine_error(EngineErrorCode::NotReady, "start the acquisition first (scan.start)");
     }
     const std::string format(options["format"].to_string("fiff"));
     const bool bids = format == "bids" || format == "bids-brainvision";
@@ -1781,6 +1831,19 @@ EngineExpected<JSONObject> ScanSession::start_recording(const std::string& file,
                               : active->start(utf8_from_path(path), head);
     if (!started) {
         return std::unexpected(started.error());
+    }
+    if (startRun) {
+        if (auto running = run_locked(); !running) {
+            std::ignore = active->stop();
+            if (called_by_agent()) {
+                const JSONObject by = caller_json();
+                log_file(by, path, "recording");
+                if (const auto dig = digitization["file"].to_std_string(); !dig.empty()) {
+                    log_file(by, path_from_utf8(dig), "digitization");
+                }
+            }
+            return std::unexpected(running.error());
+        }
     }
     JSONObject status = active->status().to_json();
     status.insert("digitization", digitization);

@@ -282,17 +282,11 @@ int mne::run_headless(int argc, char* argv[])
         }
     }
     if (!project.empty()) {
-        auto started = session.start();
+        const std::string record = parser.value("record");
+        const auto started = record.empty() ? session.start() : session.start_recording(record);
         if (!started) {
             report_events(session, reporter, cursor);
-            return reporter.error("start", started.error().message, ScanExitFailure);
-        }
-        if (const std::string record = parser.value("record"); !record.empty()) {
-            if (auto recording = session.start_recording(record); !recording) {
-                std::ignore = session.stop();
-                report_events(session, reporter, cursor);
-                return reporter.error("record", recording.error().message, ScanExitFailure);
-            }
+            return reporter.error(record.empty() ? "start" : "record", started.error().message, ScanExitFailure);
         }
     }
 
