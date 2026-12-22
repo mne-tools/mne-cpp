@@ -516,6 +516,18 @@ int main()
     shoot(application, frame, "mne_browse_filter");
     shoot(application, frame, "mne_browse_filter_response", "filter", 900, 500);
 
+    // A narrow edge asks before it designs or changes anything. Dismissing it restores the edited field.
+    const RawFilter previousFilter = session.filter();
+    auto* filterPanel = frame.shell().side_panel_client();
+    CHECK(filterPanel && filterPanel->settings_form() && filterPanel->settings_form()->set_value("filter.highpass", 0.01));
+    frame.update(now_ms());
+    CHECK(frame.inspect()["dialog"]["id"].to_std_string() == "browse.long_filter" && session.filter() == previousFilter);
+    frame.trigger("dialog.cancel.browse.long_filter");
+    frame.update(now_ms());
+    CHECK(frame.inspect()["dialog"].is_null() && session.filter() == previousFilter);
+    filterPanel = frame.shell().side_panel_client();
+    CHECK(filterPanel && filterPanel->settings_form() && filterPanel->settings_form()->get<double>("filter.highpass") == previousFilter.highpass);
+
     section("events");
     // Events and annotations
     CHECK(window.chrome_command("step.events") && commands.step() == "events");

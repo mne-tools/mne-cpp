@@ -1155,6 +1155,13 @@ void BrowseCommands::add_filter_commands()
     const auto open = [&session]() {
         return session.is_open();
     };
+    const auto warning = [this](const RawFilter& filter) {
+        const std::string text = browse_filter_warning(filter, m_session.sfreq(), m_session.samples());
+        if (!text.empty()) {
+            Log::warning("[BrowseCommands::add_filter_commands] {}", text);
+        }
+        return text.empty() ? text : ". Warning: " + text;
+    };
     const auto change = [this](std::string label, RawFilter before) {
         RawFilter after = m_session.filter();
         return viz::UndoableChange{.label = std::move(label),
@@ -1182,12 +1189,13 @@ void BrowseCommands::add_filter_commands()
                                            JSONObject{{"band", "lowpass"}, {"lowpass", 40.0}, {"family", "butter"}, {"order", 4}, {"phase", "zero"}},
                                            JSONObject{{"family", "fir_window"}, {"window", "kaiser"}, {"kaiser_beta", 8.6}, {"phase", "minimum"}},
                                            JSONObject{{"notch", JSONArray{60.0, 120.0, 180.0}}, {"notch_method", "iir"}, {"notch_quality", 30.0}}}},
-                 [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
+                 [this, change, warning](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
                      RawFilter before = m_session.filter();
                      Expected<RawFilter> filter = apply_browse_filter_params(before, params, m_session.sfreq());
                      if (!filter) {
                          return std::unexpected(failed(filter.error(), "Use the names of the parameter schema."));
                      }
+                     const std::string caution = warning(*filter);
                      if (Expected<void> set = m_session.set_filter(*filter); !set) {
                          return std::unexpected(failed(set.error(), "Keep the edges between 0 and Nyquist, the transitions inside the band and the FIR length "
                                                                     "long enough for the transitions."));
@@ -1200,7 +1208,7 @@ void BrowseCommands::add_filter_commands()
                      if (!now.notch.empty()) {
                          label += std::format(", notch {:g} Hz", now.notch.front());
                      }
-                     return change(label, std::move(before));
+                     return change(label + caution, std::move(before));
                  });
 
     add_undoable(CommandEntry{.id = "browse.filter.toggle",
@@ -1212,14 +1220,15 @@ void BrowseCommands::add_filter_commands()
                               .kind = CommandKind::Instant,
                               .enabled = open,
                               .effects = EffectConfigure},
-                 [this, change](const JSONObject&) -> std::expected<viz::UndoableChange, CommandError> {
+                 [this, change, warning](const JSONObject&) -> std::expected<viz::UndoableChange, CommandError> {
                      RawFilter filter = m_session.filter();
                      RawFilter before = filter;
                      filter.active = !filter.active;
+                     const std::string caution = filter.active ? warning(filter) : std::string();
                      if (Expected<void> set = m_session.set_filter(filter); !set) {
                          return std::unexpected(failed(set.error(), "Design a filter with browse.filter first."));
                      }
-                     return change(filter.active ? "Filter on" : "Filter off", std::move(before));
+                     return change(filter.active ? "Filter on" + caution : "Filter off", std::move(before));
                  });
 
     add(CommandEntry{.id = "browse.filter.response",

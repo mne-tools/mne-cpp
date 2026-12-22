@@ -26,6 +26,8 @@
 #include <cmath>
 #include <format>
 #include <initializer_list>
+#include <limits>
+#include <numbers>
 #include <span>
 #include <sstream>
 #include <utility>
@@ -545,6 +547,56 @@ Expected<RawFilter> mne::apply_browse_filter_params(const RawFilter& before, con
     }
     filter.active = params.contains("active") ? params["active"].to_bool() : (filter.active || !params.empty());
     return filter;
+}
+
+//=============================================================================================================
+
+std::string mne::browse_filter_warning(const RawFilter& filter, double sfreq, int samples)
+{
+    if (samples <= 0 || sfreq <= 0.0) {
+        return {};
+    }
+    // Estimate before constructing even the first coefficient. The DSP designer remains authoritative:
+    // in particular, an automatic equiripple filter can grow beyond its initial Kaiser estimate.
+    std::string warning;
+    const auto check = [&](const char* stage, double taps, bool odd) {
+        if (odd && std::fmod(taps, 2.0) == 0.0) {
+            ++taps;
+        }
+        if (taps > samples || taps > BrowseSession::processing_columns) {
+            warning += std::format("{} FIR: about {:.0f} taps ({:.3g} s). ", stage, taps, taps / sfreq);
+            if (taps > samples) {
+                warning += std::format("Longer than the recording ({} samples, {:.3g} s); distortion is likely. ", samples, samples / sfreq);
+            }
+        }
+    };
+    const FilterDesign& d = filter.design;
+    if (!is_iir(d.family) && (filter.highpass > 0.0 || filter.lowpass > 0.0)) {
+        const bool stop = filter.lowpass > 0.0 && filter.highpass > filter.lowpass;
+        const auto transition = [sfreq](double edge, double given, bool below) {
+            if (edge <= 0.0 || edge >= sfreq / 2.0) {
+                return std::numeric_limits<double>::infinity();
+            }
+            return given > 0.0 ? given : std::min(std::max(0.25 * edge, 2.0), below ? edge : sfreq / 2.0 - edge);
+        };
+        const double width = std::min(transition(filter.highpass, d.l_trans_bandwidth, !stop), transition(filter.lowpass, d.h_trans_bandwidth, stop));
+        double taps = d.length;
+        const bool equiripple = d.family == FilterFamily::FirEquiripple;
+        if (taps <= 0 && equiripple) {
+            const double ratio = std::pow(10.0, d.passband_ripple / 20.0);
+            const double delta = (ratio - 1.0) / (ratio + 1.0) * std::pow(10.0, -d.stopband_attenuation / 20.0);
+            taps = std::ceil((-10.0 * std::log10(delta) - 13.0) / (2.324 * (2.0 * std::numbers::pi * width / sfreq))) + 1.0;
+        } else if (taps <= 0) {
+            const double factor = window_length_factor(d.window, d.kaiser_beta) * (d.fir_design == FirDesign::Firwin2 ? 2.0 : 1.0);
+            taps = std::ceil(factor / width * sfreq);
+        }
+        check("Band", taps, equiripple || d.fir_design == FirDesign::Firwin || d.phase == FilterPhase::Zero || (d.phase == FilterPhase::ZeroDouble && (filter.lowpass == 0.0 || stop)));
+    }
+    const NotchDesign& n = filter.notch_design;
+    if (!filter.notch.empty() && n.method == NotchMethod::Fir && n.trans_bandwidth > 0.0) {
+        check("Notch", n.length > 0 ? n.length : std::ceil(window_length_factor(FilterWindow::Hamming) / (n.trans_bandwidth / 2.0) * sfreq), true);
+    }
+    return warning.empty() ? warning : warning + "Design and filtering may take a long time and use substantial memory.";
 }
 
 //=============================================================================================================

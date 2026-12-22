@@ -359,6 +359,28 @@ std::vector<InspectorRow> BrowseWindow::unsaved_rows() const
 bool BrowseWindow::ask_first(const std::string& id, const JSONObject& params)
 {
     const std::string name = utf8_from_path(m_session.file().filename());
+    if ((id == "browse.filter" || id == "browse.filter.toggle") && m_session.is_open()) {
+        const RawFilter& before = m_session.filter();
+        const JSONObject edit = id == "browse.filter.toggle" ? JSONObject{{"active", !before.active}} : params;
+        const auto filter = apply_browse_filter_params(before, edit, m_session.sfreq());
+        if (filter && *filter != before) {
+            RawFilter off = before;
+            off.active = false;
+            const std::string warning = *filter == off ? std::string() : browse_filter_warning(*filter, m_session.sfreq(), m_session.samples());
+            if (!warning.empty()) {
+                m_pendingFilter = edit;
+                ConfirmationDialog dialog;
+                dialog.id = "browse.long_filter";
+                dialog.title = filter->active ? "Apply a long filter?" : "Design a long filter?";
+                dialog.message = warning;
+                dialog.severity = StatusSeverity::Warning;
+                dialog.confirm_label = filter->active ? "Apply anyway" : "Design anyway";
+                dialog.destructive = true;
+                m_frame.shell().show_dialog(dialog);
+                return true;
+            }
+        }
+    }
     if (id == "browse.average.parameters" && params.empty() && m_session.is_open()) {
         // The menu's Averaging Preferences: the Average step's form with the values now, nothing changed
         run("browse.step", JSONObject{{"step", "average"}});
@@ -404,6 +426,13 @@ bool BrowseWindow::ask_first(const std::string& id, const JSONObject& params)
 
 bool BrowseWindow::chrome_command(const std::string& command)
 {
+    if (command == "dialog.confirm.browse.long_filter" || command == "dialog.cancel.browse.long_filter") {
+        const auto pending = std::exchange(m_pendingFilter, std::nullopt);
+        if (pending && command == "dialog.confirm.browse.long_filter") {
+            apply_filter_edit(*pending);
+        }
+        return true;
+    }
     if (command == "dialog.confirm.browse.unsaved") {
         JSONObject params = m_pending.second;
         params.insert("discard", true);
@@ -479,6 +508,11 @@ bool BrowseWindow::chrome_command(const std::string& command)
 
 void BrowseWindow::on_change(BrowseSession::Change change)
 {
+    // A control client may have changed the recording or design while the question was open.
+    if (change == BrowseSession::Change::Recording || change == BrowseSession::Change::Filter) {
+        m_pendingFilter.reset();
+        m_filterError.clear();
+    }
     m_traces->update(change);
     switch (change) {
         case BrowseSession::Change::Recording:
@@ -1430,13 +1464,11 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
             } else if (key == "proj.eeg") {
                 run("browse.proj.eeg_reference");
             } else if (const std::optional<JSONObject> filterParams = filter_form_params(key, value, m_session)) {
-                // A change the session cannot realise stays in the panel with its reason
-                const CommandOutcome done = m_application.run("browse.filter", *filterParams);
-                m_filterError = done ? std::string() : done.error().message;
-                if (!done) {
-                    m_frame.notify("Filter not changed", done.error().message, StatusSeverity::Negative);
+                if (ask_first("browse.filter", *filterParams)) {
+                    refresh_side_panel();
+                } else {
+                    apply_filter_edit(*filterParams);
                 }
-                refresh_side_panel();
             } else if (key.starts_with("average.") && key != "average.run" && key != "average.save") {
                 // Only the field changed: browse.average.parameters keeps the others
                 const std::string name = key.substr(8);
@@ -1465,6 +1497,18 @@ std::unique_ptr<SettingsForm> BrowseWindow::side_form(const std::string& id, std
         });
     });
     return form;
+}
+
+//=============================================================================================================
+
+void BrowseWindow::apply_filter_edit(const JSONObject& params)
+{
+    const CommandOutcome done = m_application.run("browse.filter", params);
+    m_filterError = done ? std::string() : done.error().message;
+    if (!done) {
+        m_frame.notify("Filter not changed", done.error().message, StatusSeverity::Negative);
+    }
+    refresh_side_panel();
 }
 
 //=============================================================================================================

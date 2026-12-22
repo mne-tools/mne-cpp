@@ -214,6 +214,19 @@ void test_processing()
     CHECK(overview && overview->minimum.col(0) == extrema->rowwise().minCoeff().cast<float>());
     CHECK(overview && overview->maximum.col(0) == extrema->rowwise().maxCoeff().cast<float>());
 
+    // MNE's Hamming rule: ceil(3.3 / 0.001 * sfreq), rounded up to an odd tap count. Do not build this kernel.
+    RawFilter longFilter;
+    longFilter.highpass = 0.001;
+    const std::string warning = browse_filter_warning(longFilter, 600.614990234375, 166800);
+    CHECK(warning.find("1982031 taps") != std::string::npos && warning.find("166800 samples") != std::string::npos && warning.find("distortion") != std::string::npos);
+    longFilter.design.family = FilterFamily::Butterworth;
+    CHECK(browse_filter_warning(longFilter, sfreq, n).empty());
+    longFilter.notch = {60.0};
+    longFilter.notch_design.length = 20000;
+    CHECK(browse_filter_warning(longFilter, sfreq, n).find("Notch FIR: about 20001 taps") != std::string::npos);
+    CHECK(browse_filter_warning(longFilter, sfreq, n + 1).find("distortion") == std::string::npos);
+    CHECK(browse_filter_warning(filter, sfreq, n).empty());
+
     // A band-stop (high-pass edge above the low-pass edge, as raw.filter): the 5 Hz sine passes, 25 Hz is removed
     RawFilter bandStop;
     bandStop.highpass = 40.0;
@@ -384,6 +397,14 @@ void test_commands(const std::filesystem::path& dir)
         CHECK(reread.data() == session.data());
     }
     run(application, "browse.open", JSONObject{{"file", utf8_from_path(raw)}});
+
+    // Direct commands stay non-interactive, warn on a long design and leave it unchanged. Never apply it to data.
+    const int longLength = session.samples() + 2;
+    const JSONValue longResult = run(application, "browse.filter", JSONObject{{"lowpass", 40.0}, {"length", longLength}, {"active", false}});
+    CHECK(longResult["done"].to_std_string().find("distortion") != std::string::npos);
+    CHECK(!session.filter().active && session.filter().design.length == longLength);
+    run(application, "edit.undo");
+    CHECK(session.filter().empty());
 
     // Filter: set, toggle, response, undo, what cannot be realised
     run(application, "browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"notch", JSONArray{60.0}}, {"active", true}});

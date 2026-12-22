@@ -83,9 +83,6 @@ std::filesystem::path event_file_of(const std::filesystem::path& path)
     return events.replace_filename(path_from_utf8(utf8_from_path(path.stem()) + "-eve.fif"));
 }
 
-// Eight FIFF buffers, about 46 MiB for the 376 channels of the sample recording.
-constexpr Index kProcessingColumns = 16000;
-
 /** Filter only the requested columns into their destination, batching rows so even long margins need not be held for every channel. */
 class FilteredSamples
 {
@@ -241,7 +238,7 @@ std::optional<BrowseOverview> mne::browse_overview(const BrowseTraceInput& input
         if (cancel != nullptr && cancel->load()) {
             return std::nullopt;
         }
-        const int count = std::min<int>(kProcessingColumns, overview.sample_count - from);
+        const int count = std::min<int>(BrowseSession::processing_columns, overview.sample_count - from);
         const int first = input.first_sample + from;
         const MatrixXd block = trace_block(input, samples, from, count);
         // A bin can straddle a block boundary or even span the whole recording.
@@ -757,7 +754,7 @@ BrowseSession::EpochReader BrowseSession::epoch_reader() const
             const Index from = first + at;
             if (from < offset || from >= offset + block.cols()) {
                 offset = from;
-                block.resize(channels, std::min(kProcessingColumns, total - offset));
+                block.resize(channels, std::min(processing_columns, total - offset));
                 source.read(offset, block);
             }
             const Index count = std::min(epoch.cols() - at, offset + block.cols() - from);
@@ -1715,8 +1712,8 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
     const bool applyProjector = projected && std::ranges::any_of(m_info.projs, [](const Projection& p) { return p.active; });
     const RowVectorXd inverse = cals.cwiseInverse();
     constexpr Index kBlock = 2000;
-    for (Index from = 0; from < columns; from += kProcessingColumns) {
-        const Index width = std::min(kProcessingColumns, columns - from);
+    for (Index from = 0; from < columns; from += processing_columns) {
+        const Index width = std::min(processing_columns, columns - from);
         MatrixXd block;
         if (filtered) {
             block.resize(m_data->rows(), width);

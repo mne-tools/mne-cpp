@@ -235,6 +235,9 @@ struct BrowseView
 class BrowseSession
 {
 public:
+    /** Samples per processing block: eight FIFF buffers, about 46 MiB for the 376 sample channels. @since 3.0.0 */
+    static constexpr Eigen::Index processing_columns = 16000;
+
     /** What changed, for the listeners. @since 3.0.0 */
     enum class Change
     {

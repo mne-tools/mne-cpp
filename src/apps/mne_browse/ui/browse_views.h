@@ -81,7 +81,7 @@ using BrowsePoster = std::function<void(std::function<void()> task)>;
  * traces follow on their own. The samples come from a BrowseSampleCache that computes them ahead of the view on a
  * thread of its own; the window's thread only copies what it shows (half a window on either side) and draws what is
  * there until the rest arrives. A command (browse.view from a key, the palette or an agent) finds the samples of its
- * window there when it returns: what the cache lacks is computed at once; the person's scrolls wait for nothing.
+ * window there when it returns except for long FIR filters, which always wait for the background cache.
  *
  * @since 3.0.0
  */
@@ -177,6 +177,7 @@ private:
     std::unique_ptr<BrowseSampleCache> m_cache;
     int m_shownFirst = 0;
     int m_direction = 0;
+    bool m_deferSamples = false;
     bool m_settling = false; // browse.view runs for where the person's scroll came to rest
 
     // The overview of the whole recording, computed on threads of their own
