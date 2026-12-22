@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "gusbamp_transport.h"
+#include "gusbamp_driver_p.h"
 #include "../../detail/shared_library.h"
 #include <windows.h>
 
@@ -89,7 +89,6 @@ using PGETLASTERROR = BOOL(__stdcall*)(WORD* wErrorCode, char* pLastError);
 
 constexpr UCHAR kModeNormal = 0;
 constexpr int kPorts = 16;          // USB ports the API enumerates
-constexpr std::size_t kQueue = 4;   // transfers queued per unit, so none is lost while one is copied
 constexpr DWORD kStopWaitMs = 1000; // for pending transfers when stopping
 
 /** The API's entry points. */
@@ -175,212 +174,103 @@ StreamExpected<std::shared_ptr<const Api>> loadApi()
     return std::shared_ptr<const Api>(std::move(api));
 }
 
-/** One opened unit with its queued transfers. */
+/** One open unit. Handles and native event storage stay here, not in the portable queue. */
 struct Unit
 {
+    std::shared_ptr<const Api> api;
     std::string serial;
     HANDLE handle = nullptr;
-    std::array<std::vector<std::byte>, kQueue> buffers;
-    std::array<OVERLAPPED, kQueue> overlapped{};
-};
+    std::array<OVERLAPPED, kGusbampQueue> overlapped{};
 
-class GusbampDriver final : public GUSBampTransport
-{
-public:
-    explicit GusbampDriver(std::shared_ptr<const Api> api)
-    : m_api(std::move(api))
+    void close()
     {
+        api->closeDevice(&handle);
     }
 
-    ~GusbampDriver() override
+    StreamError prepare(std::size_t slot)
     {
-        stop();
-        for (Unit& unit : m_units) {
-            m_api->closeDevice(&unit.handle);
-        }
-    }
-
-    GusbampDriver(const GusbampDriver&) = delete;
-    GusbampDriver& operator=(const GusbampDriver&) = delete;
-
-    StreamError open(std::span<const std::string> serials)
-    {
-        for (const std::string& serial : serials) {
-            std::string name = serial; // the API takes a mutable string
-            HANDLE handle = m_api->openDeviceEx(name.data());
-            if (handle == nullptr) {
-                return {StreamErrorCode::DeviceNotFound, std::format("no g.USBamp {} is connected", serial)};
-            }
-            Unit& unit = m_units.emplace_back();
-            unit.serial = serial;
-            unit.handle = handle;
+        overlapped[slot] = {};
+        overlapped[slot].hEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+        if (overlapped[slot].hEvent == nullptr) {
+            return {StreamErrorCode::OutOfMemory, "no event for a g.USBamp transfer"};
         }
         return {};
     }
 
-    std::vector<std::string> serials() const override
+    StreamError start()
     {
-        std::vector<std::string> out;
-        for (const Unit& unit : m_units) {
-            out.push_back(unit.serial);
+        if (!api->start(handle)) {
+            return api->error("g.USBamp " + serial + " did not start");
         }
-        return out;
-    }
-
-    std::string description() const override
-    {
-        std::string text = "g.USBamp";
-        for (std::size_t u = 0; u < m_units.size(); ++u) {
-            text += (u == 0 ? " " : ", ") + m_units[u].serial + (u == 0 && m_units.size() > 1 ? " (master)" : "");
-        }
-        return text;
-    }
-
-    StreamError start(const GUSBampSetup& setup) override
-    {
-        m_setup = setup;
-        for (std::size_t u = 0; u < m_units.size(); ++u) {
-            if (StreamError e = configure(m_units[u], u); !e.ok()) {
-                return e;
-            }
-        }
-        // The slaves start first, so the master's clock reaches every unit; then the transfers are queued
-        for (std::size_t n = 0; n < m_units.size(); ++n) {
-            const std::size_t u = (n + 1) % m_units.size();
-            Unit& unit = m_units[u];
-            for (std::size_t q = 0; q < kQueue; ++q) {
-                unit.buffers[q].assign(setup.transfer_bytes(u), std::byte{0});
-                unit.overlapped[q] = {};
-                unit.overlapped[q].hEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
-                if (unit.overlapped[q].hEvent == nullptr) {
-                    stop();
-                    return {StreamErrorCode::OutOfMemory, "no event for a g.USBamp transfer"};
-                }
-            }
-            if (!m_api->start(unit.handle)) {
-                stop();
-                return m_api->error("g.USBamp " + unit.serial + " did not start");
-            }
-            m_started = true;
-            for (std::size_t q = 0; q < kQueue; ++q) {
-                if (!queue(unit, q)) {
-                    stop();
-                    return m_api->error("g.USBamp " + unit.serial + " refused a transfer");
-                }
-            }
-        }
-        m_next = 0;
-        m_held = false;
-        m_transfers.assign(m_units.size(), {});
         return {};
     }
 
-    void stop() override
+    void drain(std::size_t slot)
     {
-        if (!m_started) {
-            return;
-        }
-        for (Unit& unit : m_units) {
-            for (OVERLAPPED& overlapped : unit.overlapped) {
-                if (overlapped.hEvent != nullptr) {
-                    WaitForSingleObject(overlapped.hEvent, kStopWaitMs);
-                    CloseHandle(overlapped.hEvent);
-                    overlapped.hEvent = nullptr;
-                }
-            }
-            m_api->stop(unit.handle);
-            m_api->resetTransfer(unit.handle);
-        }
-        m_started = false;
+        WaitForSingleObject(overlapped[slot].hEvent, kStopWaitMs);
     }
 
-    StreamExpected<std::span<const std::span<const std::byte>>> read(std::chrono::milliseconds timeout) override
+    void stop()
     {
-        if (m_held) {
-            // The previous transfer has been copied: queue its buffers again
-            for (Unit& unit : m_units) {
-                if (!queue(unit, m_next)) {
-                    return m_api->error("g.USBamp " + unit.serial + " refused a transfer");
-                }
-            }
-            m_next = (m_next + 1) % kQueue;
-            m_held = false;
-        }
-        for (std::size_t u = 0; u < m_units.size(); ++u) {
-            Unit& unit = m_units[u];
-            const DWORD waited = WaitForSingleObject(unit.overlapped[m_next].hEvent, static_cast<DWORD>(timeout.count()));
-            if (waited == WAIT_TIMEOUT) {
-                return StreamError(StreamErrorCode::Timeout);
-            }
-            DWORD bytes = 0;
-            if (waited != WAIT_OBJECT_0 || !GetOverlappedResult(unit.handle, &unit.overlapped[m_next], &bytes, FALSE)) {
-                return StreamError(StreamErrorCode::DeviceIo, std::format("the transfer of g.USBamp {} failed (error {})", unit.serial, GetLastError()));
-            }
-            if (bytes != unit.buffers[m_next].size()) {
-                return StreamError(StreamErrorCode::DeviceIo,
-                                   std::format("g.USBamp {} delivered {} of {} bytes", unit.serial, bytes, unit.buffers[m_next].size()));
-            }
-            m_transfers[u] = unit.buffers[m_next];
-        }
-        m_held = true;
-        return std::span<const std::span<const std::byte>>(m_transfers);
+        api->stop(handle);
+        api->resetTransfer(handle);
     }
 
-    StreamExpected<std::vector<double>> impedances(std::span<const std::uint8_t> inputs) override
+    void release(std::size_t slot)
     {
-        if (m_started) {
-            return StreamError(StreamErrorCode::InvalidState, "the g.USBamp measures impedances only while stopped");
-        }
-        std::vector<double> ohms;
-        ohms.reserve(m_units.size() * inputs.size());
-        for (const Unit& unit : m_units) {
-            for (const std::uint8_t input : inputs) {
-                double value = 0.0;
-                if (!m_api->getImpedance(unit.handle, input, &value)) {
-                    return m_api->error(std::format("g.USBamp {} did not measure input {}", unit.serial, input));
-                }
-                ohms.push_back(value);
-            }
-        }
-        return ohms;
+        CloseHandle(overlapped[slot].hEvent);
+        overlapped[slot].hEvent = nullptr;
     }
 
-private:
+    StreamExpected<std::size_t> wait(std::size_t slot, std::chrono::milliseconds timeout)
+    {
+        const DWORD waited = WaitForSingleObject(overlapped[slot].hEvent, static_cast<DWORD>(timeout.count()));
+        if (waited == WAIT_TIMEOUT) {
+            return StreamErrorCode::Timeout;
+        }
+        DWORD bytes = 0;
+        if (waited != WAIT_OBJECT_0 || !GetOverlappedResult(handle, &overlapped[slot], &bytes, FALSE)) {
+            return StreamError(StreamErrorCode::DeviceIo, std::format("the transfer of g.USBamp {} failed (error {})", serial, GetLastError()));
+        }
+        return static_cast<std::size_t>(bytes);
+    }
+
+    StreamExpected<double> impedance(std::uint8_t input)
+    {
+        double value = 0.0;
+        if (!api->getImpedance(handle, input, &value)) {
+            return api->error(std::format("g.USBamp {} did not measure input {}", serial, input));
+        }
+        return value;
+    }
+
     /** Raw signals: no filters, unipolar, no common ground or reference; the master is the first unit. */
-    StreamError configure(const Unit& unit, std::size_t index)
+    StreamError configure(const GUSBampSetup& setup, bool master)
     {
-        std::vector<UCHAR> inputs(m_setup.inputs.begin(), m_setup.inputs.end());
-        const bool master = index == 0;
-        const std::string name = "g.USBamp " + unit.serial;
-        if (!m_api->setMode(unit.handle, kModeNormal) || !m_api->setSlave(unit.handle, master ? FALSE : TRUE) ||
-            !m_api->setSampleRate(unit.handle, m_setup.rate) || !m_api->setBufferSize(unit.handle, m_setup.scans) ||
-            !m_api->setChannels(unit.handle, inputs.data(), static_cast<UCHAR>(inputs.size())) ||
-            !m_api->enableTriggerLine(unit.handle, m_setup.trigger && master ? TRUE : FALSE) || !m_api->enableSc(unit.handle, FALSE) ||
-            !m_api->setBipolar(unit.handle, CHANNEL{}) || !m_api->setReference(unit.handle, REF{}) || !m_api->setGround(unit.handle, GND{})) {
-            return m_api->error(name + " refused the setup");
+        std::vector<UCHAR> inputs(setup.inputs.begin(), setup.inputs.end());
+        const std::string name = "g.USBamp " + serial;
+        if (!api->setMode(handle, kModeNormal) || !api->setSlave(handle, master ? FALSE : TRUE) ||
+            !api->setSampleRate(handle, setup.rate) || !api->setBufferSize(handle, setup.scans) ||
+            !api->setChannels(handle, inputs.data(), static_cast<UCHAR>(inputs.size())) ||
+            !api->enableTriggerLine(handle, setup.trigger && master ? TRUE : FALSE) || !api->enableSc(handle, FALSE) ||
+            !api->setBipolar(handle, CHANNEL{}) || !api->setReference(handle, REF{}) || !api->setGround(handle, GND{})) {
+            return api->error(name + " refused the setup");
         }
         for (const UCHAR input : inputs) {
-            if (!m_api->setBandPass(unit.handle, input, -1) || !m_api->setNotch(unit.handle, input, -1)) {
-                return m_api->error(name + " refused to turn off its filters");
+            if (!api->setBandPass(handle, input, -1) || !api->setNotch(handle, input, -1)) {
+                return api->error(name + " refused to turn off its filters");
             }
         }
         return {};
     }
 
-    bool queue(Unit& unit, std::size_t slot)
+    StreamError queue(std::size_t slot, std::span<std::byte> buffer)
     {
-        std::vector<std::byte>& buffer = unit.buffers[slot];
-        return m_api->getData(unit.handle, reinterpret_cast<BYTE*>(buffer.data()), static_cast<DWORD>(buffer.size()), &unit.overlapped[slot]) !=
-            FALSE;
+        if (!api->getData(handle, reinterpret_cast<BYTE*>(buffer.data()), static_cast<DWORD>(buffer.size()), &overlapped[slot])) {
+            return api->error("g.USBamp " + serial + " refused a transfer");
+        }
+        return {};
     }
-
-    std::shared_ptr<const Api> m_api;
-    std::vector<Unit> m_units; // master first
-    GUSBampSetup m_setup;
-    bool m_started = false;
-    std::size_t m_next = 0; // queue slot of the next transfer
-    bool m_held = false;    // the slot's buffers were handed out by read() and are not queued
-    std::vector<std::span<const std::byte>> m_transfers;
 };
 
 } // namespace
@@ -429,9 +319,14 @@ StreamExpected<std::unique_ptr<GUSBampTransport>> mne::detail::open_gusbamp_driv
         }
         wanted.push_back(units->front());
     }
-    auto driver = std::make_unique<GusbampDriver>(std::move(*api));
-    if (StreamError e = driver->open(wanted); !e.ok()) {
-        return e;
+    auto driver = std::make_unique<GUSBampDriver<Unit>>();
+    for (const std::string& serial : wanted) {
+        std::string name = serial; // the API takes a mutable string
+        HANDLE handle = (*api)->openDeviceEx(name.data());
+        if (handle == nullptr) {
+            return StreamError(StreamErrorCode::DeviceNotFound, std::format("no g.USBamp {} is connected", serial));
+        }
+        driver->addUnit(Unit{*api, serial, handle, {}});
     }
     return std::unique_ptr<GUSBampTransport>(std::move(driver));
 }

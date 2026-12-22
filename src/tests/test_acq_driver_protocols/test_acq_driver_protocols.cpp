@@ -16,6 +16,7 @@
 
 #include "../common/mne_test.h"
 #include <mne/acq/devices/brainamp/brainamp_driver_p.h>
+#include <mne/acq/devices/gusbamp/gusbamp_driver_p.h>
 #include <mne/acq/devices/tmsi/tmsi_driver_p.h>
 
 //=============================================================================================================
@@ -159,6 +160,94 @@ private:
     }
 };
 
+struct UnitTrace
+{
+    std::vector<std::string> calls;
+    std::string failAt;
+    std::string late;
+    std::string shortTransfer;
+};
+
+struct FakeUnit
+{
+    UnitTrace& trace;
+    std::string serial;
+    std::array<std::span<std::byte>, 4> pending{};
+
+    StreamError record(const std::string& operation)
+    {
+        trace.calls.push_back(serial + operation);
+        return trace.calls.back() == trace.failAt ? StreamError(StreamErrorCode::DeviceIo, trace.failAt) : StreamError();
+    }
+
+    StreamError configure(const GUSBampSetup&, bool master)
+    {
+        return record(master ? " master" : " slave");
+    }
+    StreamError prepare(std::size_t slot)
+    {
+        return record(" prepare" + std::to_string(slot));
+    }
+    StreamError start()
+    {
+        return record(" start");
+    }
+    void stop()
+    {
+        record(" stop");
+    }
+    void close()
+    {
+        record(" close");
+    }
+    void release(std::size_t slot)
+    {
+        record(" release" + std::to_string(slot));
+    }
+
+    StreamError queue(std::size_t slot, std::span<std::byte> buffer)
+    {
+        if (auto error = record(" queue" + std::to_string(slot)); !error.ok()) {
+            return error;
+        }
+        MNE_CHECK(pending[slot].empty());
+        pending[slot] = buffer;
+        return {};
+    }
+
+    StreamExpected<std::size_t> wait(std::size_t slot, std::chrono::milliseconds timeout)
+    {
+        MNE_CHECK(timeout == 5ms);
+        if (auto error = record(" wait" + std::to_string(slot)); !error.ok()) {
+            return error;
+        }
+        if (serial == trace.late) {
+            trace.late.clear();
+            return StreamErrorCode::Timeout;
+        }
+        auto buffer = pending[slot];
+        if (buffer.empty()) {
+            return StreamErrorCode::InvalidState; // a successful wait consumes the event
+        }
+        pending[slot] = {};
+        buffer.front() = static_cast<std::byte>(serial.front());
+        buffer.back() = static_cast<std::byte>(slot);
+        return buffer.size() - (serial == trace.shortTransfer ? 1 : 0);
+    }
+
+    void drain(std::size_t slot)
+    {
+        MNE_CHECK(!pending[slot].empty());
+        pending[slot] = {};
+        record(" drain" + std::to_string(slot));
+    }
+
+    StreamExpected<double> impedance(std::uint8_t input)
+    {
+        return (serial == "A" ? 1000.0 : 2000.0) + input;
+    }
+};
+
 } // namespace
 
 class TestAcqDriverProtocols
@@ -286,7 +375,68 @@ public:
             }
         }
     }
+
+    void gusbampSynchronizedTransfers()
+    {
+        UnitTrace trace;
+        GUSBampDriver<FakeUnit> driver;
+        driver.addUnit({trace, "A"});
+        driver.addUnit({trace, "B"});
+        const GUSBampSetup setup{{2, 15}, 1200, 3, true};
+        MNE_VERIFY(driver.start(setup).ok());
+        MNE_COMPARE(trace.calls, std::vector<std::string>({"A master", "B slave", "B prepare0", "B prepare1", "B prepare2", "B prepare3", "B start", "B queue0", "B queue1", "B queue2", "B queue3", "A prepare0", "A prepare1", "A prepare2", "A prepare3", "A start", "A queue0", "A queue1", "A queue2", "A queue3"}));
+        MNE_VERIFY(driver.impedances(setup.inputs).error() == StreamErrorCode::InvalidState);
+        trace.calls.clear();
+        trace.late = "B";
+        MNE_VERIFY(driver.read(5ms).error() == StreamErrorCode::Timeout);
+        const auto first = driver.read(5ms);
+        MNE_VERIFY(first && first->size() == 2);
+        MNE_COMPARE(trace.calls, std::vector<std::string>({"A wait0", "B wait0", "B wait0"}));
+        // Header + 3 scans of 2 floats on both units, plus one trigger float per scan only on the master.
+        MNE_COMPARE((*first)[0].size(), std::size_t{74});
+        MNE_COMPARE((*first)[1].size(), std::size_t{62});
+        MNE_COMPARE((*first)[0].front(), std::byte{'A'});
+        MNE_COMPARE((*first)[1].front(), std::byte{'B'});
+        const auto* initialBuffer = (*first)[0].data();
+        for (std::size_t i = 1; i <= 4; ++i) {
+            const auto next = driver.read(5ms);
+            MNE_VERIFY(next && next->size() == 2);
+            MNE_COMPARE((*next)[0].back(), static_cast<std::byte>(i % 4));
+            MNE_COMPARE((*next)[1].back(), static_cast<std::byte>(i % 4));
+            MNE_COMPARE((*next)[0].data() == initialBuffer, i == 4);
+        }
+        driver.stop();
+        const auto ohms = driver.impedances(setup.inputs);
+        MNE_VERIFY(ohms);
+        MNE_COMPARE(*ohms, std::vector<double>({1002, 1015, 2002, 2015}));
+    }
+
+    void gusbampStartupRollback()
+    {
+        UnitTrace trace;
+        const GUSBampSetup setup{{1}, 1200, 1, false};
+        {
+            GUSBampDriver<FakeUnit> driver;
+            driver.addUnit({trace, "A"});
+            trace.failAt = "A prepare2";
+            MNE_VERIFY(driver.start(setup) == StreamErrorCode::DeviceIo);
+            MNE_COMPARE(trace.calls, std::vector<std::string>({"A master", "A prepare0", "A prepare1", "A prepare2", "A release0", "A release1"}));
+            trace.calls.clear();
+            trace.failAt = "A queue1";
+            MNE_VERIFY(driver.start(setup) == StreamErrorCode::DeviceIo);
+            driver.stop();
+            MNE_COMPARE(trace.calls, std::vector<std::string>({"A master", "A prepare0", "A prepare1", "A prepare2", "A prepare3", "A start", "A queue0", "A queue1", "A drain0", "A stop", "A release0", "A release1", "A release2", "A release3"}));
+            trace.failAt.clear();
+            MNE_VERIFY(driver.start(setup).ok());
+            trace.shortTransfer = "A";
+            const auto result = driver.read(5ms);
+            MNE_VERIFY(!result && result.error() == StreamErrorCode::DeviceIo);
+            MNE_VERIFY(result.error().context().find("41 of 42 bytes") != std::string_view::npos);
+            trace.calls.clear();
+        }
+        MNE_COMPARE(trace.calls, std::vector<std::string>({"A drain1", "A drain2", "A drain3", "A stop", "A release0", "A release1", "A release2", "A release3", "A close"}));
+    }
 };
 
 MNE_TEST_MAIN(TestAcqDriverProtocols, MNE_TEST(brainAmpLifecycle), MNE_TEST(brainAmpBlockPolling), MNE_TEST(tmsiRateAndFrames),
-              MNE_TEST(tmsiImpedances), MNE_TEST(tmsiRestoresModeOnFailure))
+              MNE_TEST(tmsiImpedances), MNE_TEST(tmsiRestoresModeOnFailure), MNE_TEST(gusbampSynchronizedTransfers), MNE_TEST(gusbampStartupRollback))

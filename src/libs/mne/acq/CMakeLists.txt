@@ -105,6 +105,7 @@ set(PRIVATE_HEADERS
   devices/tmsi/tmsi_transport.h
   devices/tmsi/tmsi_driver_p.h
   devices/gusbamp/gusbamp_transport.h
+  devices/gusbamp/gusbamp_driver_p.h
   devices/eego/eego_transport.h
   devices/neuromag/neuromag_fiff.h
   devices/neuromag/neuromag_transport.h
