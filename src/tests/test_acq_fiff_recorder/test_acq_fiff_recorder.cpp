@@ -710,7 +710,9 @@ void TestFIFFRecorder::recordsNativeFormats()
     options.directIo = direct;
     options.device = {"test", "", "Test amplifier", "test://42"};
     const std::size_t samples = 2500;
+    const auto before = std::chrono::floor<std::chrono::microseconds>(std::chrono::system_clock::now());
     const Recorded r = record(info, path, samples, options, first);
+    const auto after = std::chrono::system_clock::now();
     MNE_COMPARE(r.files.size(), std::size_t(1));
     MNE_COMPARE(r.stats.firstSample, first);
     MNE_COMPARE(r.stats.samples, std::uint64_t(samples));
@@ -730,7 +732,9 @@ void TestFIFFRecorder::recordsNativeFormats()
     MNE_COMPARE(raw.info.device_info.model, std::string("Test amplifier"));
     MNE_COMPARE(raw.info.device_info.serial, std::string("test:42"));
     MNE_VERIFY((raw.info.description.find("lock=Free") != std::string::npos));
-    MNE_VERIFY(raw.info.meas_date[0] > 1700000000);
+    const std::chrono::sys_time<std::chrono::microseconds> zero{std::chrono::seconds(raw.info.meas_date[0]) + std::chrono::microseconds(raw.info.meas_date[1])};
+    const auto start = zero + std::chrono::microseconds(std::llround(static_cast<double>(first) * 1e6 / kSfreq));
+    MNE_VERIFY(before <= start && start <= after);
     Eigen::MatrixXd data, times;
     MNE_VERIFY(raw.read_raw_segment(data, times));
     const std::size_t out = static_cast<std::size_t>(raw.info.nchan);

@@ -792,9 +792,10 @@ struct StreamRecorder::Impl
         const auto systemNow = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
         const auto steadyNow = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
         const std::int64_t utcOffset = clock.utcOffsetNs != 0 ? clock.utcOffsetNs : systemNow - steadyNow;
-        std::int64_t utcSample0 = clock.sfreq > 0.0
-            ? clock.physicalNs(0) + utcOffset
-            : systemNow - static_cast<std::int64_t>(static_cast<double>(firstSample) * 1e9 / (sfreq > 0.0 ? sfreq : 1.0));
+        // A fresh ring only declares its rate. Its zero anchor is not a reading of steady_clock at boot.
+        const bool anchored = clock.sfreq > 0.0 && (clock.anchorHostNs != 0 || clock.utcOffsetNs != 0);
+        std::int64_t utcSample0 = anchored ? clock.physicalNs(0) + utcOffset
+                                           : systemNow - std::llround(static_cast<double>(firstSample) * 1e9 / (sfreq > 0.0 ? sfreq : 1.0));
         if (firstSample > static_cast<std::uint64_t>(std::numeric_limits<std::int32_t>::max())) {
             utcSample0 += static_cast<std::int64_t>(std::llround(static_cast<double>(firstSample) * 1e9 / sfreq));
             origin = firstSample;
