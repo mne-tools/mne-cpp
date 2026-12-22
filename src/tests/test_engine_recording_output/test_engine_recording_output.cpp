@@ -162,11 +162,13 @@ void TestEngineRecordingOutput::recordsTheInputWithAPauseAndAnnotations()
     MNE_VERIFY(original);
     MNE_COMPARE(recorded->info.nchan, original->info.nchan);
     MNE_COMPARE(recorded->info.ch_names, original->info.ch_names);
-    MNE_COMPARE(recorded->first_samp, 0);
-    MNE_COMPARE(recorded->last_samp, 1499);
+    MNE_COMPARE(recorded->info.meas_date[0], original->info.meas_date[0]);
+    MNE_COMPARE(recorded->info.meas_date[1], original->info.meas_date[1]);
+    MNE_COMPARE(recorded->first_samp, original->first_samp);
+    MNE_COMPARE(recorded->last_samp, original->first_samp + 1499);
     Eigen::MatrixXd data;
     Eigen::MatrixXd times;
-    MNE_VERIFY(recorded->read_raw_segment(data, times, 0, 1499));
+    MNE_VERIFY(recorded->read_raw_segment(data, times));
     Eigen::MatrixXd before;
     Eigen::MatrixXd after;
     MNE_VERIFY(original->read_raw_segment(before, times, original->first_samp, original->first_samp + 999));
@@ -185,7 +187,7 @@ void TestEngineRecordingOutput::recordsTheInputWithAPauseAndAnnotations()
     const auto sample_of = [&](const std::string& text) {
         for (const auto& annotation : annotations) {
             if (annotation.description == text) {
-                return static_cast<int>(std::lround(annotation.onset * sfreq));
+                return static_cast<int>(std::lround(annotation.onset * sfreq)) - original->first_samp;
             }
         }
         return -1;
@@ -238,7 +240,10 @@ void TestEngineRecordingOutput::startsFromItsSettingsAndItsParameter()
     MNE_COMPARE(stopped->samples, std::uint64_t{200});
     auto recorded = read_raw_fif(second);
     MNE_VERIFY(recorded);
-    MNE_COMPARE(recorded->first_samp, 300);
+    const auto original = read_raw_fif(m_raw);
+    MNE_VERIFY(original);
+    MNE_COMPARE(recorded->first_samp, original->first_samp + 300);
+    MNE_COMPARE(recorded->last_samp, original->first_samp + 499);
 }
 
 //=============================================================================================================

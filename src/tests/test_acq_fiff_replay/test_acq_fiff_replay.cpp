@@ -123,11 +123,15 @@ bool writeFixture(const std::string& path, fiff_int_t type, fiff_int_t lastType 
     info->chs[0].cal = 0.3F; // range * cal is not exact in float: scale must be computed in double
     info->chs[0].range = 2.7F;
     info->chs[1].cal = 1e-6F;
+    info->meas_date[0] = 1038900000;
+    info->meas_date[1] = 654321;
     Eigen::RowVectorXd cals;
     auto out = FIFFStream::start_writing_raw(path, *info, cals, defaultMatrixXi, false, type);
     if (!out) {
         return false;
     }
+    const fiff_int_t first = 25800;
+    out->write_int(FIFF_FIRST_SAMPLE, &first);
     for (int b = 0; b < kLength / kBuffer; ++b) {
         if (b == 4 && lastType != -1) {
             type = lastType;
@@ -454,6 +458,15 @@ void TestAcqFiffReplay::recordsReplayBitExact()
     MNE_VERIFY(recorder->stop().ok());
     MNE_COMPARE(recorder->stats().lost, std::uint64_t(0));
     MNE_VERIFY(bitEqual(reference(copy), reference(path)));
+    const auto replayed = read_raw_fif(copy);
+    MNE_VERIFY(replayed);
+    MNE_COMPARE(replayed->first_samp, 25800);
+    MNE_COMPARE(replayed->last_samp, 25800 + kLength - 1);
+    MNE_COMPARE(replayed->info.meas_date[0], 1038900000);
+    MNE_COMPARE(replayed->info.meas_date[1], 654321);
+    auto seek = AcquisitionDevice::open(uriOf(path, "start=0.015"));
+    MNE_VERIFY(seek);
+    MNE_COMPARE(seek->stream().info()->replayFirstSample.value_or(-1), 25815);
 }
 
 //=============================================================================================================

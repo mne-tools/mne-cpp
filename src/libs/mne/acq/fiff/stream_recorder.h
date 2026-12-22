@@ -270,7 +270,7 @@ public:
     /** @return The events and text annotations recorded so far; complete once stop() has returned. */
     [[nodiscard]] std::vector<RecorderEvent> events() const;
 
-    /** @return The stream sample at meas_date, from which annotation onsets count: 0, or the first sample if the format's int32 cannot hold it. */
+    /** @return Stream samples removed when rebasing a start beyond int32, otherwise zero. A replay's original offset is added separately. */
     [[nodiscard]] std::uint64_t origin() const noexcept;
 
     /** @return What the file keeps; see RawWriter::capabilities(). */

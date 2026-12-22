@@ -67,7 +67,9 @@ panels of the instrument - **Sources**, **Pipeline**, **Events** and **Notes** -
 
 In **Settings → Recording → Recording format**, choose before pressing `Ctrl+R`:
 
-- **FIFF (graph)**, the default, records the setup's recording output. It can pause and resume.
+- **FIFF (graph)**, the default, records the setup's recording output. It can pause and resume. A FIFF replay
+  retains the original measurement date and sample numbers, including the replay start offset and any samples
+  before recording began. Scan's live counters and shared events still use stream-relative sample numbers.
 - **BIDS (EEG: FIFF)** or **BIDS (EEG: BrainVision)** records the source devices' inputs **before graph
   processing**, each at its original rate. MEG stays in FIFF and fNIRS goes to SNIRF. Use BrainVision for a
   separate EEG stream alongside MEG. These sessions run continuously: stop rather than pause to keep the clocks aligned.

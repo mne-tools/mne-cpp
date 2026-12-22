@@ -306,6 +306,7 @@ private:
         m_event = firstEventAt(m_position);
 
         StreamInfo info = from_info(m_raw.info, *format);
+        info.replayFirstSample = static_cast<std::int32_t>(static_cast<std::int64_t>(m_raw.first_samp) + static_cast<std::int64_t>(m_position));
         info.sourceId = m_config.path;
         SampleStreamOptions options;
         options.capacitySamples = 4 * m_config.block > 65536 ? 4 * m_config.block : 0;

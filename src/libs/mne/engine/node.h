@@ -49,6 +49,7 @@
 #include <chrono>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -132,10 +133,11 @@ struct SignalGeometry
  */
 struct SignalInfo
 {
-    Eigen::Index channels = 0;          /**< Rows of every block. */
-    double sfreq = 0.0;                 /**< Samples per second. */
-    std::shared_ptr<const Info> info{}; /**< Measurement info of the channels; null if the signal has none. */
-    SignalGeometry geometry{};          /**< Images, volumes or k-space; SignalGeometryKind::None for sensor signals. @since 3.0.0 */
+    Eigen::Index channels = 0;                         /**< Rows of every block. */
+    double sfreq = 0.0;                                /**< Samples per second. */
+    std::shared_ptr<const Info> info{};                /**< Measurement info of the channels; null if the signal has none. */
+    SignalGeometry geometry{};                         /**< Images, volumes or k-space; SignalGeometryKind::None for sensor signals. @since 3.0.0 */
+    std::optional<std::int32_t> replay_first_sample{}; /**< Original sample at graph zero, relative to info's measurement date; unset for live signals. @since 3.0.0 */
 
     /**
      * @param[in] other   Another signal.

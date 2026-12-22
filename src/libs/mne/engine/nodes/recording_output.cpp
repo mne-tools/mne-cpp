@@ -80,6 +80,7 @@ StreamInfo ring_info(const SignalInfo& input)
     info.format = SampleFormat::Float64;
     info.layout = SampleLayout::Interleaved;
     info.sfreq = input.sfreq;
+    info.replayFirstSample = input.replay_first_sample;
     return info;
 }
 

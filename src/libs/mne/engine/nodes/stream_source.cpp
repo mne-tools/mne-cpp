@@ -188,7 +188,7 @@ EngineExpected<std::vector<SignalInfo>> StreamSource::prepare(std::span<const Si
     }
     d.sfreq = streamInfo->sfreq;
     d.blockSize = max_samples;
-    return std::vector<SignalInfo>{{.channels = d.channels, .sfreq = d.sfreq, .info = d.info, .geometry = signal_geometry(streamInfo->geometry)}};
+    return std::vector<SignalInfo>{{.channels = d.channels, .sfreq = d.sfreq, .info = d.info, .geometry = signal_geometry(streamInfo->geometry), .replay_first_sample = streamInfo->replayFirstSample}};
 }
 
 //=============================================================================================================

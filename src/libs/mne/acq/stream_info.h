@@ -371,8 +371,9 @@ struct StreamInfo
     std::vector<StreamExtension> extensions;                     /**< Bridge payloads for lossless round trips. */
     StreamGeometry geometry;                                     /**< What a sample is in space; StreamGeometryKind::None for sensor streams. @since 3.0.0 */
 
-    std::uint32_t version = 0;         /**< Metadata version; incremented on every change. */
-    std::uint64_t validFromSample = 0; /**< First sample index this version describes. */
+    std::uint32_t version = 0;                       /**< Metadata version; incremented on every change. */
+    std::uint64_t validFromSample = 0;               /**< First sample index this version describes. */
+    std::optional<std::int32_t> replayFirstSample{}; /**< Original sample at stream zero (including a replay seek); live streams leave this unset. @since 3.0.0 */
 
     /** @return Number of channels. */
     [[nodiscard]] std::size_t channelCount() const noexcept

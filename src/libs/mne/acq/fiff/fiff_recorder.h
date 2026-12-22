@@ -105,7 +105,7 @@ struct FIFFRecorderOptions
  */
 struct FIFFRecorderStats
 {
-    std::uint64_t firstSample = 0; /**< Stream sample index of the first recorded sample (FIFF first_samp). */
+    std::uint64_t firstSample = 0; /**< Stream index of the first recorded sample, excluding the original replay offset. */
     std::uint64_t samples = 0;     /**< Samples per channel flushed to disk, including zero-filled lost ones. */
     std::uint64_t lost = 0;        /**< Samples the reader lost or saw overwritten, stored as zeros under BAD_ACQ_SKIP. */
     std::uint64_t events = 0;      /**< Events recorded. */

@@ -230,7 +230,8 @@ struct StreamRecorder::Impl
     std::size_t sampleBytes = 0;
     std::size_t bufferSamples = 0;
     std::uint64_t firstSample = 0;
-    std::uint64_t origin = 0; // stream sample at meas_date: 0, or the first sample if FIFF's int32 cannot hold it
+    std::uint64_t origin = 0;       // stream samples removed when rebasing a late start
+    std::uint64_t replayOffset = 0; // original samples preceding stream zero, only on the file axis
     double sfreq = 0.0;
     std::vector<double> scales;
     std::vector<double> offsets;
@@ -295,10 +296,15 @@ struct StreamRecorder::Impl
                                                                                                   : std::to_string(code);
     }
 
+    std::uint64_t fileSample(std::uint64_t sample) const
+    {
+        return std::max(sample, origin) - origin + replayOffset;
+    }
+
     Annotation annotation(std::uint64_t sample, std::uint64_t duration, std::string description) const
     {
         Annotation a;
-        a.onset = static_cast<double>(std::max(sample, origin) - origin) / sfreq;
+        a.onset = static_cast<double>(fileSample(sample)) / sfreq;
         a.duration = static_cast<double>(duration) / sfreq;
         a.description = std::move(description);
         return a;
@@ -676,8 +682,8 @@ struct StreamRecorder::Impl
     {
         BIDSRawData data;
         data.raw.info = fileInfo;
-        data.raw.first_samp = static_cast<std::int32_t>(firstSample - origin);
-        data.raw.last_samp = static_cast<std::int32_t>(firstSample - origin + statSamples.load() - 1);
+        data.raw.first_samp = static_cast<std::int32_t>(fileSample(firstSample));
+        data.raw.last_samp = static_cast<std::int32_t>(fileSample(firstSample) + statSamples.load() - 1);
         if (bids->extension() != ".fif" && data.raw.first_samp != 0) {
             // These files start at sample zero. scans.tsv must date them as their headers do, not at device start.
             const std::chrono::sys_time<std::chrono::microseconds> zero{std::chrono::seconds(fileInfo.meas_date[0]) + std::chrono::microseconds(fileInfo.meas_date[1])};
@@ -796,9 +802,23 @@ struct StreamRecorder::Impl
         const bool anchored = clock.sfreq > 0.0 && (clock.anchorHostNs != 0 || clock.utcOffsetNs != 0);
         std::int64_t utcSample0 = anchored ? clock.physicalNs(0) + utcOffset
                                            : systemNow - std::llround(static_cast<double>(firstSample) * 1e9 / (sfreq > 0.0 ? sfreq : 1.0));
-        if (firstSample > static_cast<std::uint64_t>(std::numeric_limits<std::int32_t>::max())) {
-            utcSample0 += static_cast<std::int64_t>(std::llround(static_cast<double>(firstSample) * 1e9 / sfreq));
+        // Replay clocks pace delivery, not measurement. Keep event mapping on the live clock and translate
+        // only when writing samples and annotations, using the measurement date carried by the FIFF extension.
+        if (info->replayFirstSample) {
+            if (*info->replayFirstSample < 0) {
+                return StreamError(StreamErrorCode::InvalidParameter, "negative replay first sample");
+            }
+            replayOffset = static_cast<std::uint64_t>(*info->replayFirstSample);
+            if (fileInfo.meas_date[0] != -1) {
+                utcSample0 = static_cast<std::int64_t>(fileInfo.meas_date[0]) * 1000000000 + static_cast<std::int64_t>(fileInfo.meas_date[1]) * 1000;
+            } else if (sfreq > 0.0) {
+                utcSample0 -= std::llround(static_cast<double>(replayOffset) * 1e9 / sfreq);
+            }
+        }
+        if (firstSample > static_cast<std::uint64_t>(std::numeric_limits<std::int32_t>::max()) - replayOffset) {
+            utcSample0 += std::llround(static_cast<double>(fileSample(firstSample)) * 1e9 / sfreq);
             origin = firstSample;
+            replayOffset = 0;
         }
         const std::int64_t seconds = utcSample0 >= 0 ? utcSample0 / 1000000000 : (utcSample0 - 999999999) / 1000000000;
         fileInfo.meas_date[0] = static_cast<std::int32_t>(seconds);
@@ -820,7 +840,7 @@ struct StreamRecorder::Impl
         fileInfo.description = fileInfo.description.empty() ? text : fileInfo.description + "; " + text;
 
         RawWriterOptions write;
-        write.firstSample = static_cast<std::int64_t>(firstSample - origin);
+        write.firstSample = static_cast<std::int64_t>(fileSample(firstSample));
         // The stream's own type where the format stores it as is, else the format's default.
         const RawSampleType own = physical ? RawSampleType::Float64 : native_type(info->format);
         write.sampleType = options.sampleType.value_or(writer->capabilities().anySampleType ? own : RawWriterOptions().sampleType);
