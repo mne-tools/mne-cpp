@@ -21,6 +21,7 @@ import tempfile
 import unittest
 import zlib
 from pathlib import Path
+from unittest.mock import patch
 
 _QUALITY_DIR = Path(__file__).resolve().parent.parent
 
@@ -133,6 +134,28 @@ class CompareTests(unittest.TestCase):
 
     def test_a_resized_drawing_is_visible(self):
         self.assertTrue(sweep.compare(_image(10, 10), _image(12, 10)).visible)
+
+    def test_stale_dynamic_mask_after_resize_cannot_hide_changes(self):
+        before = _image(40, 40)
+        after = _with_pixels(before, [(x, 39) for x in range(40)])
+        for backend in (None, sweep.np):
+            with patch.object(sweep, "np", backend):
+                for old_size in (800, 3200):
+                    difference = sweep.compare(before, after, [True] * old_size)
+                    self.assertEqual(difference.changed, 40)
+                    self.assertEqual(difference.box, (0, 39, 40, 40))
+
+    def test_mask_only_applies_to_the_baseline_geometry(self):
+        profile = sweep.Profile("app", "Test", [], [], [])
+        trial = sweep.Sweep("app", profile, Path("app"), Path("."), False, False, False)
+        baseline = {"tile": _image(40, 20)}
+        moving = {"tile": _image(40, 20, (250, 250, 250))}
+        with patch.object(trial, "shoot", side_effect=[baseline, moving, baseline, moving]), \
+                patch.object(trial, "inspect", return_value={}), patch.object(sweep.time, "sleep"):
+            trial.baseline()
+        self.assertFalse(trial.changed_tiles(baseline, moving))
+        changes = trial.changed_tiles({"tile": _image(20, 40)}, {"tile": _image(20, 40, (250, 250, 250))})
+        self.assertEqual(changes["tile"].changed, 800)
 
     def test_merge_masks(self):
         self.assertIsNone(sweep.merge_masks([None]))

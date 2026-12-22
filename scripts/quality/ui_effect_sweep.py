@@ -290,9 +290,11 @@ def compare(before: Image, after: Image, dynamic: Optional[Sequence[bool]] = Non
     mask = changed_mask(before, after, tolerance)
     if mask is None:
         return Difference(resized=True, total=after.width * after.height, box=(0, 0, after.width, after.height))
+    if dynamic is not None and len(dynamic) != len(mask):
+        dynamic = None
     if np is not None:
         changed = np.array(mask, dtype=bool).reshape(after.height, after.width)
-        if dynamic is not None and len(dynamic) == len(mask):
+        if dynamic is not None:
             changed &= ~np.array(dynamic, dtype=bool).reshape(after.height, after.width)
         count = int(changed.sum())
         box = None
@@ -873,7 +875,7 @@ class Sweep:
         self.panel_of: Dict[str, str] = {}  # the side panel's title each step and rail entry shows
         self.application: Optional[Application] = None
         self.state: Optional[SweepState] = None
-        self.dynamic: Dict[str, Optional[List[bool]]] = {}
+        self.dynamic: Dict[Tuple[str, int, int], Optional[List[bool]]] = {}
         self.volatile: List[str] = []
         self.moving = False  # whether tiles change by themselves (a live stream)
         self.shot_number = 0
@@ -915,9 +917,12 @@ class Sweep:
             shots.append(self.shoot("baseline"))
             states.append(shown_state(self.inspect()))
         first = shots[0]
-        self.dynamic = {tile: merge_masks(changed_mask(first[tile], later[tile]) if tile in later else None for later in shots[1:]) for tile in first}
+        # A layout change can preserve the pixel count but change which coordinates the mask covers.
+        self.dynamic = {(tile, image.width, image.height): merge_masks(
+            changed_mask(image, later[tile]) for later in shots[1:] if tile in later
+        ) for tile, image in first.items()}
         self.volatile = sorted({path for later in states[1:] for path in state_changes(states[0], later)})
-        moving = [tile for tile, mask in self.dynamic.items() if mask is not None and sum(mask) >= MIN_CHANGED_PIXELS]
+        moving = [tile for (tile, _, _), mask in self.dynamic.items() if mask is not None and sum(mask) >= MIN_CHANGED_PIXELS]
         self.moving = bool(moving)
         if moving:
             self.notes.append(f"{self.state.name if self.state else ''}: tiles change by themselves ({', '.join(moving)}); their changing pixels are left out")
@@ -1217,7 +1222,8 @@ class Sweep:
             if tile not in before or tile not in after:
                 out[tile] = Difference(resized=True)
                 continue
-            difference = compare(before[tile], after[tile], self.dynamic.get(tile))
+            image = after[tile]
+            difference = compare(before[tile], image, self.dynamic.get((tile, image.width, image.height)))
             if difference.visible:
                 out[tile] = difference
         return out
