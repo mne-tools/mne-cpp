@@ -2068,8 +2068,12 @@ EngineExpected<JSONObject> ScanSession::add_marker(const std::string& label, std
             sample = static_cast<std::int64_t>(m_executor->stats().next_sample);
         }
     }
+    JSONObject data{{"code", code}};
+    if (called_by_agent()) {
+        data.insert("client", caller_json());
+    }
     const std::uint64_t sequence = m_events.append(
-        ScanEvent{.sequence = 0, .time = {}, .kind = "marker", .severity = "info", .text = label, .sample = sample, .data = JSONObject{{"code", code}}});
+        ScanEvent{.sequence = 0, .time = {}, .kind = "marker", .severity = "info", .text = label, .sample = sample, .data = std::move(data)});
     const std::vector<ScanEvent> appended = m_events.since(sequence - 1, 1);
     return appended.empty() ? JSONObject{{"sequence", static_cast<std::int64_t>(sequence)}} : appended.front().to_json();
 }
@@ -2108,9 +2112,12 @@ void ScanSession::annotate(const ScanEvent& event)
         }
         return;
     }
-    const std::string text = event.kind == "marker" && event.data["code"].to_integer(0) != 0
+    std::string text = event.kind == "marker" && event.data["code"].to_integer(0) != 0
         ? std::format("{} ({})", event.text, event.data["code"].to_integer(0))
         : event.text;
+    if (event.kind == "marker" && event.data["client"]["kind"].to_string() == "agent") {
+        text += std::format(" [agent '{}': marker.add]", event.data["client"]["name"].to_string());
+    }
     // A BIDS session stamps the marker on its event stream, which can run at a different rate from the graph.
     if (event.kind == "marker" && event.sample >= 0 && !status.session) {
         std::ignore = active->annotate(text, static_cast<std::uint64_t>(event.sample));

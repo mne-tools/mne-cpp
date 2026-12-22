@@ -1293,8 +1293,8 @@ void TestMneMcp::agentControlsTheScanService()
     MNE_VERIFY(stream.read_annotations(stream.dirtree(), annotations, origin));
     MNE_VERIFY(annotated(annotations, "agent 'mne mcp': recording.start"));
     MNE_VERIFY(annotated(annotations, "agent 'mne mcp': pipeline/filter/h_freq"));
-    MNE_VERIFY(annotated(annotations, "agent 'mne mcp': marker.add"));
-    MNE_VERIFY(annotated(annotations, "agent marker"));
+    MNE_COMPARE(std::ranges::count(annotations, "agent marker [agent 'mne mcp': marker.add]", &Annotation::description), 1);
+    MNE_COMPARE(std::ranges::count_if(annotations, [](const Annotation& note) { return note.description.find("agent marker") != std::string::npos; }), 1);
 
     // The operator ends the service; the gateway notices
     MNE_VERIFY((*window)->call("scan.quit"));

@@ -64,7 +64,7 @@ a client presents the token in `control.hello`. Every registry entry is a method
 | `recording.start`, `recording.pause`, `recording.resume`, `recording.stop`, `recording.status` | Recording to FIFF |
 | `recording.disk`, `recording.folder.set` | The disk of a recording and the operator's recording folder |
 | `stimulation.status`, `stimulation.propose`, `stimulation.confirm`, `stimulation.reject`, `stimulation.start`, `stimulation.stop` | Stimulation protocols the operator confirms with limits |
-| `marker.add` | A marker in the event log and the recording |
+| `marker.add` | One annotation at the logged sample, with the label, optional code and, for an agent, its name and command. The event log retains the full command. |
 | `observe.status`, `observe.events`, `observe.alerts`, `observe.latency`, `observe.buffers`, `observe.results`, `observe.result` | Observation |
 | `stream.list`, `stream.info` | The display rings in shared memory and the channels of a node's view |
 | `devices/<device>/<control>` | The controls of an opened device |
