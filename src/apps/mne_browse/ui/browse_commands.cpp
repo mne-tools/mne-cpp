@@ -532,6 +532,72 @@ void BrowseCommands::add_undoable(CommandEntry entry, viz::Application::Undoable
 
 //=============================================================================================================
 
+void BrowseCommands::add_analysis(CommandEntry entry, BrowseSession::Change result, Analysis compute)
+{
+    const auto plan = [this, command = entry.id, reveals = entry.ui_hints["reveals"].to_std_string(), result, compute = std::move(compute)](const JSONObject& params) -> std::expected<viz::ComputePlan, CommandError> {
+        // Different commands can target the same result. Keep only one recording-sized computation in flight.
+        if (!m_runningAnalysis.expired()) {
+            return std::unexpected(CommandError{"busy", "Another analysis is running", "Wait for it to finish or cancel it with app.cancel."});
+        }
+        if (!m_session.is_open()) {
+            return std::unexpected(CommandError{"disabled", "No recording is open", "Open a recording before running the analysis."});
+        }
+        const auto revision = m_session.analysis_revision();
+        auto snapshot = m_session.analysis_snapshot();
+        m_runningAnalysis = snapshot;
+        return viz::ComputePlan{
+            .compute = [snapshot, params, compute]() { return compute(*snapshot, params); },
+            .commit = [this, command, reveals, snapshot, revision, result]() -> CommandOutcome {
+                if (m_session.analysis_revision() != revision) {
+                    return std::unexpected(CommandError{"stale", "The recording or analysis settings changed during computation", "Run the analysis again on the current data."});
+                }
+                CommandOutcome outcome = commit_analysis(command, result, *snapshot);
+                // Unlike add_command, the frame's compute path does not apply the registry's reveal hint.
+                if (outcome && !reveals.empty() && m_application.frame()) {
+                    auto& workspace = m_application.frame()->workspace();
+                    if (workspace.is_hidden(reveals)) {
+                        workspace.show_tile(reveals);
+                    }
+                    workspace.focus_tile(reveals);
+                }
+                return outcome;
+            }};
+    };
+    if (const auto added = m_application.add_compute_command(std::move(entry), plan); !added) {
+        Log::critical("mne_browse: a computation cannot be registered: {}", added.error().message);
+    }
+}
+
+//=============================================================================================================
+
+CommandOutcome BrowseCommands::commit_analysis(const std::string& command, BrowseSession::Change result, BrowseSession& snapshot)
+{
+    if (result == BrowseSession::Change::Averages) {
+        auto before = m_session.averages();
+        const auto chosenBefore = m_session.chosen_conditions();
+        m_session.adopt_analysis(snapshot, result);
+        remember(command, std::format("Average {} conditions", m_session.averages().size()), [this, previous = std::move(before), chosenBefore]() {
+                     std::ignore = m_session.set_conditions(chosenBefore);
+                     m_session.set_averages(previous); }, [this, after = m_session.averages(), chosenAfter = m_session.chosen_conditions()]() {
+                     std::ignore = m_session.set_conditions(chosenAfter);
+                     m_session.set_averages(after); });
+        return m_application.run("browse.average.list");
+    }
+    if (result == BrowseSession::Change::Projectors) {
+        auto before = m_session.projectors();
+        const std::string label = std::format("Compute {} projectors", snapshot.projectors().size() - before.size());
+        m_session.adopt_analysis(snapshot, result);
+        remember(command, label, [this, before = std::move(before)]() { m_session.set_projectors(before); }, [this, after = m_session.projectors()]() { m_session.set_projectors(after); });
+        return JSONValue(JSONObject{{"done", label}});
+    }
+    auto before = m_session.covariance();
+    m_session.adopt_analysis(snapshot, result);
+    remember(command, command == "browse.covariance.raw" ? "Covariance of the raw data" : "Covariance of the epochs", [this, before = std::move(before)]() { m_session.set_covariance(before); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
+    return m_application.run("browse.covariance.info");
+}
+
+//=============================================================================================================
+
 void BrowseCommands::remember(std::string command, std::string label, std::function<void()> undo, std::function<void()> redo)
 {
     // A result of its own that edit.undo takes back, as add_undoable does for the commands that answer what they did
@@ -1743,7 +1809,7 @@ void BrowseCommands::add_projector_commands()
     for (Property& property : limit_properties("reject_", "rejection of")) {
         compute.push_back(std::move(property));
     }
-    add_undoable(CommandEntry{.id = "browse.proj.compute",
+    add_analysis(CommandEntry{.id = "browse.proj.compute",
                               .label = "Compute Projectors",
                               .group = "Projectors",
                               .menu_path = "Process/Compute SSP Projectors\xE2\x80\xA6",
@@ -1752,25 +1818,27 @@ void BrowseCommands::add_projector_commands()
                                              "empty-room data (mne_browse_raw's Create a new SSP operator).",
                               .kind = CommandKind::Command,
                               .params = params_of(compute),
+                              .result = result_of("{done: what was done, for edit.undo}"),
                               .enabled = open,
                               .effects = EffectConfigure,
                               .examples = {JSONObject{{"start", 0.0}, {"duration", 1.0}, {"n_grad", 2}, {"n_mag", 2}, {"n_eeg", 0}}}},
-                 [this, change](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
-                     std::vector<Projection> before = m_session.projectors();
+                 BrowseSession::Change::Projectors,
+                 [](BrowseSession& analysis, const JSONObject& params) -> std::expected<void, CommandError> {
+                     const std::size_t before = analysis.projectors().size();
                      const double stop = params["stop"].to_double();
-                     Expected<int> added = m_session.compute_projectors(params["start"].to_double(), stop > 0.0 ? std::optional<double>(stop) : std::nullopt,
-                                                                        params["duration"].to_double(1.0), static_cast<int>(params["n_grad"].to_integer(2)),
-                                                                        static_cast<int>(params["n_mag"].to_integer(2)), static_cast<int>(params["n_eeg"].to_integer(0)),
-                                                                        limits_of(params, "reject_"), {});
+                     Expected<int> added = analysis.compute_projectors(params["start"].to_double(), stop > 0.0 ? std::optional<double>(stop) : std::nullopt,
+                                                                       params["duration"].to_double(1.0), static_cast<int>(params["n_grad"].to_integer(2)),
+                                                                       static_cast<int>(params["n_mag"].to_integer(2)), static_cast<int>(params["n_eeg"].to_integer(0)),
+                                                                       limits_of(params, "reject_"), {});
                      if (!added) {
                          return std::unexpected(failed(added.error(), "Give a span with data (start, stop in s), a positive duration and fewer vectors than channels; loosen the rejection limits."));
                      }
                      if (params["on"].to_bool(false)) {
-                         for (std::size_t i = before.size(); i < m_session.projectors().size(); ++i) {
-                             std::ignore = m_session.set_projector(static_cast<int>(i), true);
+                         for (std::size_t i = before; i < analysis.projectors().size(); ++i) {
+                             std::ignore = analysis.set_projector(static_cast<int>(i), true);
                          }
                      }
-                     return change(std::format("Compute {} projectors", *added), std::move(before));
+                     return {};
                  });
 
     add_undoable(CommandEntry{.id = "browse.proj.eeg_reference",
@@ -1947,49 +2015,37 @@ void BrowseCommands::add_average_commands()
                                                      {"ids", event_ids_json(m_session)}});
                      }});
 
-    add(CommandEntry{.id = "browse.average",
-                     .label = "Average",
-                     .group = "Averaging",
-                     .menu_path = "Process/Average\xE2\x80\xA6",
-                     .default_shortcut = "Ctrl+Shift+A",
-                     .description = "Averages the epochs of each condition with the averaging preferences, as mne.Epochs(raw, events, event_id, ...)[name]"
-                                    ".average(): the conditions given (which become the conditions, browse.average.conditions), else those of "
-                                    "browse.average.conditions. An event id without events is refused, as mne.Epochs refuses it, and the averages stay; "
-                                    "otherwise the averages replace the previous ones.",
-                     .kind = CommandKind::Command,
-                     .params = params_of({{"conditions", conditions_schema("Name and event id (or ids averaged together) of each condition, e.g. "
-                                                                           "[{'name': 'auditory/left', 'id': 1}]; the chosen conditions if not given.")}}),
-                     .result = result_of("browse.average.list"),
-                     .ui_hints = JSONObject{{"reveals", "averages"}},
-                     .enabled = open,
-                     .effects = EffectConfigure,
-                     .examples = {JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}, JSONObject{{"name", "auditory/right"}, {"id", 2}}}}},
-                                  JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory"}, {"ids", JSONArray{1, 2}}}}}}},
-                     .handler = [this](const JSONObject& params) -> CommandOutcome {
-                         const bool given = params.contains("conditions");
-                         const std::vector<BrowseCondition> conditions = given ? conditions_of(params["conditions"], m_session) : m_session.conditions();
-                         std::vector<BrowseAverage> before = m_session.averages();
-                         const std::optional<std::vector<BrowseCondition>> chosenBefore = m_session.chosen_conditions();
-                         if (Expected<int> averaged = m_session.average(conditions); !averaged) {
-                             return std::unexpected(failed(averaged.error(), "Use event ids of browse.events.list (its 'ids'); find the events with browse.events.find; "
-                                                                             "browse.average.list shows the parameters."));
-                         }
-                         if (given) {
-                             std::ignore = m_session.set_conditions(conditions);
-                         }
-                         const std::optional<std::vector<BrowseCondition>> chosenAfter = m_session.chosen_conditions();
-                         remember(
-                             "browse.average", std::format("Average {} conditions", conditions.size()),
-                             [this, previous = std::move(before), chosenBefore]() {
-                                 std::ignore = m_session.set_conditions(chosenBefore);
-                                 m_session.set_averages(previous);
-                             },
-                             [this, after = m_session.averages(), chosenAfter]() {
-                                 std::ignore = m_session.set_conditions(chosenAfter);
-                                 m_session.set_averages(after);
-                             });
-                         return m_application.run("browse.average.list");
-                     }});
+    add_analysis(CommandEntry{.id = "browse.average",
+                              .label = "Average",
+                              .group = "Averaging",
+                              .menu_path = "Process/Average\xE2\x80\xA6",
+                              .default_shortcut = "Ctrl+Shift+A",
+                              .description = "Averages the epochs of each condition with the averaging preferences, as mne.Epochs(raw, events, event_id, ...)[name]"
+                                             ".average(): the conditions given (which become the conditions, browse.average.conditions), else those of "
+                                             "browse.average.conditions. An event id without events is refused, as mne.Epochs refuses it, and the averages stay; "
+                                             "otherwise the averages replace the previous ones.",
+                              .kind = CommandKind::Command,
+                              .params = params_of({{"conditions", conditions_schema("Name and event id (or ids averaged together) of each condition, e.g. "
+                                                                                    "[{'name': 'auditory/left', 'id': 1}]; the chosen conditions if not given.")}}),
+                              .result = result_of("browse.average.list"),
+                              .ui_hints = JSONObject{{"reveals", "averages"}},
+                              .enabled = open,
+                              .effects = EffectConfigure,
+                              .examples = {JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory/left"}, {"id", 1}}, JSONObject{{"name", "auditory/right"}, {"id", 2}}}}},
+                                           JSONObject{{"conditions", JSONArray{JSONObject{{"name", "auditory"}, {"ids", JSONArray{1, 2}}}}}}}},
+                 BrowseSession::Change::Averages,
+                 [](BrowseSession& analysis, const JSONObject& params) -> std::expected<void, CommandError> {
+                     const bool given = params.contains("conditions");
+                     const auto conditions = given ? conditions_of(params["conditions"], analysis) : analysis.conditions();
+                     if (Expected<int> averaged = analysis.average(conditions); !averaged) {
+                         return std::unexpected(failed(averaged.error(), "Use event ids of browse.events.list (its 'ids'); find the events with browse.events.find; "
+                                                                         "browse.average.list shows the parameters."));
+                     }
+                     if (given) {
+                         std::ignore = analysis.set_conditions(conditions);
+                     }
+                     return {};
+                 });
 
     add(CommandEntry{.id = "browse.average.list",
                      .label = "List Averages",
@@ -2133,65 +2189,63 @@ void BrowseCommands::add_covariance_commands()
     for (Property& property : limit_properties("reject_", "rejection of")) {
         raw.push_back(std::move(property));
     }
-    add(CommandEntry{.id = "browse.covariance.raw",
-                     .label = "Covariance of Raw Data",
-                     .group = "Covariance",
-                     .menu_path = "Process/Compute Raw Data Covariance\xE2\x80\xA6",
-                     .description = "Estimates the noise covariance of continuous data (filtered with the active filter) as mne.compute_raw_covariance "
-                                    "with method 'empirical': segments of tstep seconds between tmin and tmax, rejected by peak-to-peak limits, the mean removed.",
-                     .kind = CommandKind::Command,
-                     .params = params_of(raw),
-                     .result = result_of("browse.covariance.info"),
-                     .ui_hints = JSONObject{{"reveals", "covariance"}},
-                     .enabled = open,
-                     .effects = EffectConfigure,
-                     .examples = {JSONObject{{"tmin", 0.0}, {"tmax", 0.0}, {"tstep", 0.2}}},
-                     .handler = [this](const JSONObject& params) -> CommandOutcome {
-                         const double tmax = params["tmax"].to_double();
-                         std::optional<BrowseCovariance> before = m_session.covariance();
-                         if (Expected<void> computed = m_session.compute_raw_covariance(params["tmin"].to_double(), tmax > 0.0 ? std::optional<double>(tmax) : std::nullopt,
-                                                                                        params["tstep"].to_double(0.2), limits_of(params, "reject_"), {});
-                             !computed) {
-                             return std::unexpected(failed(computed.error(), "Give a span with data and a positive tstep; loosen the rejection limits."));
-                         }
-                         remember("browse.covariance.raw", "Covariance of the raw data", [this, previous = std::move(before)]() { m_session.set_covariance(previous); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
-                         return m_application.run("browse.covariance.info");
-                     }});
+    add_analysis(CommandEntry{.id = "browse.covariance.raw",
+                              .label = "Covariance of Raw Data",
+                              .group = "Covariance",
+                              .menu_path = "Process/Compute Raw Data Covariance\xE2\x80\xA6",
+                              .description = "Estimates the noise covariance of continuous data (filtered with the active filter) as mne.compute_raw_covariance "
+                                             "with method 'empirical': segments of tstep seconds between tmin and tmax, rejected by peak-to-peak limits, the mean removed.",
+                              .kind = CommandKind::Command,
+                              .params = params_of(raw),
+                              .result = result_of("browse.covariance.info"),
+                              .ui_hints = JSONObject{{"reveals", "covariance"}},
+                              .enabled = open,
+                              .effects = EffectConfigure,
+                              .examples = {JSONObject{{"tmin", 0.0}, {"tmax", 0.0}, {"tstep", 0.2}}}},
+                 BrowseSession::Change::Covariance,
+                 [](BrowseSession& analysis, const JSONObject& params) -> std::expected<void, CommandError> {
+                     const double tmax = params["tmax"].to_double();
+                     if (Expected<void> computed = analysis.compute_raw_covariance(params["tmin"].to_double(), tmax > 0.0 ? std::optional<double>(tmax) : std::nullopt,
+                                                                                   params["tstep"].to_double(0.2), limits_of(params, "reject_"), {});
+                         !computed) {
+                         return std::unexpected(failed(computed.error(), "Give a span with data and a positive tstep; loosen the rejection limits."));
+                     }
+                     return {};
+                 });
 
-    add(CommandEntry{.id = "browse.covariance.epochs",
-                     .label = "Covariance of Epochs",
-                     .group = "Covariance",
-                     .menu_path = "Process/Compute Covariance of Epochs\xE2\x80\xA6",
-                     .description = "Estimates the noise covariance of the epochs of event ids (averaging preferences, the projectors that are on) within "
-                                    "[tmin, tmax], as mne.compute_covariance(epochs, tmax=0, method='empirical'): the pre-stimulus noise of the conditions "
-                                    "(browse.average.conditions; in the MNE sample data its four stimulus conditions, not the button presses) unless "
-                                    "event ids are given.",
-                     .kind = CommandKind::Command,
-                     .params = params_of({{"event_ids", list_of("Event ids", "The event ids; those of the conditions (browse.average.conditions) if none are given.", JSONObject{{"type", "integer"}})},
-                                          {"tmin", number("Start", "Start of the window in the epoch; its start if not given.", "s")},
-                                          {"tmax", number("End", "End of the window in the epoch.", "s", {}, {}, 0.0)}}),
-                     .result = result_of("browse.covariance.info"),
-                     .ui_hints = JSONObject{{"reveals", "covariance"}},
-                     .enabled = open,
-                     .effects = EffectConfigure,
-                     .examples = {JSONObject{{"event_ids", JSONArray{1, 2, 3, 4}}, {"tmax", 0.0}}},
-                     .handler = [this](const JSONObject& params) -> CommandOutcome {
-                         std::vector<int> ids;
-                         for (const JSONValue& id : params["event_ids"].to_array(JSONArray())) {
-                             ids.push_back(static_cast<int>(id.to_integer()));
+    add_analysis(CommandEntry{.id = "browse.covariance.epochs",
+                              .label = "Covariance of Epochs",
+                              .group = "Covariance",
+                              .menu_path = "Process/Compute Covariance of Epochs\xE2\x80\xA6",
+                              .description = "Estimates the noise covariance of the epochs of event ids (averaging preferences, the projectors that are on) within "
+                                             "[tmin, tmax], as mne.compute_covariance(epochs, tmax=0, method='empirical'): the pre-stimulus noise of the conditions "
+                                             "(browse.average.conditions; in the MNE sample data its four stimulus conditions, not the button presses) unless "
+                                             "event ids are given.",
+                              .kind = CommandKind::Command,
+                              .params = params_of({{"event_ids", list_of("Event ids", "The event ids; those of the conditions (browse.average.conditions) if none are given.", JSONObject{{"type", "integer"}})},
+                                                   {"tmin", number("Start", "Start of the window in the epoch; its start if not given.", "s")},
+                                                   {"tmax", number("End", "End of the window in the epoch.", "s", {}, {}, 0.0)}}),
+                              .result = result_of("browse.covariance.info"),
+                              .ui_hints = JSONObject{{"reveals", "covariance"}},
+                              .enabled = open,
+                              .effects = EffectConfigure,
+                              .examples = {JSONObject{{"event_ids", JSONArray{1, 2, 3, 4}}, {"tmax", 0.0}}}},
+                 BrowseSession::Change::Covariance,
+                 [](BrowseSession& analysis, const JSONObject& params) -> std::expected<void, CommandError> {
+                     std::vector<int> ids;
+                     for (const JSONValue& id : params["event_ids"].to_array(JSONArray())) {
+                         ids.push_back(static_cast<int>(id.to_integer()));
+                     }
+                     if (!params.contains("event_ids")) {
+                         for (const BrowseCondition& condition : analysis.conditions()) {
+                             ids.insert(ids.end(), condition.event_ids.begin(), condition.event_ids.end());
                          }
-                         if (!params.contains("event_ids")) {
-                             for (const BrowseCondition& condition : m_session.conditions()) {
-                                 ids.insert(ids.end(), condition.event_ids.begin(), condition.event_ids.end());
-                             }
-                         }
-                         std::optional<BrowseCovariance> before = m_session.covariance();
-                         if (Expected<void> computed = m_session.compute_epochs_covariance(ids, optional_number(params, "tmin"), optional_number(params, "tmax")); !computed) {
-                             return std::unexpected(failed(computed.error(), "Use event ids of browse.events.list; loosen the rejection limits (browse.average.parameters)."));
-                         }
-                         remember("browse.covariance.epochs", "Covariance of the epochs", [this, previous = std::move(before)]() { m_session.set_covariance(previous); }, [this, after = m_session.covariance()]() { m_session.set_covariance(after); });
-                         return m_application.run("browse.covariance.info");
-                     }});
+                     }
+                     if (Expected<void> computed = analysis.compute_epochs_covariance(ids, optional_number(params, "tmin"), optional_number(params, "tmax")); !computed) {
+                         return std::unexpected(failed(computed.error(), "Use event ids of browse.events.list; loosen the rejection limits (browse.average.parameters)."));
+                     }
+                     return {};
+                 });
 
     add(CommandEntry{.id = "browse.covariance.info",
                      .label = "Covariance",

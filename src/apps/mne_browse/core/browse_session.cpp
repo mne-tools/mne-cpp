@@ -302,7 +302,7 @@ Expected<void> BrowseSession::open(const std::filesystem::path& path)
     if (!read) {
         return std::unexpected(read.error());
     }
-    auto raw = std::make_unique<Raw>(std::move(*read));
+    auto raw = std::make_shared<Raw>(std::move(*read));
     MatrixXd data;
     MatrixXd times;
     if (raw->last_samp < raw->first_samp || !raw->read_raw_segment(data, times, raw->first_samp, raw->last_samp)) {
@@ -406,6 +406,9 @@ void BrowseSession::remove_listener(int id)
 
 void BrowseSession::notify(Change change)
 {
+    if (change != Change::View) {
+        ++m_analysisRevision;
+    }
     // A listener may add or remove listeners
     const std::vector<std::pair<int, Listener>> listeners = m_listeners;
     for (const auto& [id, listener] : listeners) {
@@ -1267,6 +1270,39 @@ std::optional<Projection> BrowseSession::eeg_reference_projector() const
     const auto n = static_cast<std::int32_t>(names.size());
     NamedMatrix vector(1, n, StringList(), names, MatrixXd::Constant(1, n, 1.0 / std::sqrt(static_cast<double>(n))));
     return Projection(FIFFV_PROJ_ITEM_EEG_AVREF, false, "Average EEG reference", vector);
+}
+
+//=============================================================================================================
+
+std::shared_ptr<BrowseSession> BrowseSession::analysis_snapshot() const
+{
+    auto snapshot = std::make_shared<BrowseSession>();
+    snapshot->m_raw = m_raw;
+    snapshot->m_data = m_data;
+    snapshot->m_file = m_file;
+    snapshot->m_info = m_info;
+    snapshot->m_filter = m_filter;
+    snapshot->m_events = m_events;
+    snapshot->m_annotations = m_annotations;
+    snapshot->m_epochParameters = m_epochParameters;
+    snapshot->m_conditions = m_conditions;
+    return snapshot;
+}
+
+//=============================================================================================================
+
+void BrowseSession::adopt_analysis(BrowseSession& snapshot, Change result)
+{
+    if (result == Change::Averages) {
+        m_averages = std::move(snapshot.m_averages);
+        m_conditions = std::move(snapshot.m_conditions);
+        changed(Change::Averages);
+    } else if (result == Change::Covariance) {
+        m_covariance = std::move(snapshot.m_covariance);
+        changed(Change::Covariance);
+    } else if (result == Change::Projectors) {
+        set_projectors(std::move(snapshot.m_info.projs));
+    }
 }
 
 //=============================================================================================================

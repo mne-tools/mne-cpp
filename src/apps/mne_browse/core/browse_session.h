@@ -671,6 +671,18 @@ public:
      */
     [[nodiscard]] std::optional<Projection> eeg_reference_projector() const;
 
+    /** @return A detached computation session sharing the immutable recording, without views, listeners or prior results. @since 3.0.0 */
+    [[nodiscard]] std::shared_ptr<BrowseSession> analysis_snapshot() const;
+
+    /** @return The revision of the analysis inputs and outputs. Navigation alone does not invalidate a computation. @since 3.0.0 */
+    [[nodiscard]] std::uint64_t analysis_revision() const noexcept
+    {
+        return m_analysisRevision;
+    }
+
+    /** Publish the computed averages, covariance or projectors of a current snapshot as one unsaved change. @since 3.0.0 */
+    void adopt_analysis(BrowseSession& snapshot, Change result);
+
     // Averaging and covariance
 
     /** @return The epoch parameters of averaging and the epochs covariance. @since 3.0.0 */
@@ -903,7 +915,8 @@ private:
     [[nodiscard]] Expected<void> check_conditions(const std::vector<BrowseCondition>& conditions) const;
 
     std::filesystem::path m_file;
-    std::unique_ptr<Raw> m_raw;
+    std::shared_ptr<const Raw> m_raw;
+    std::uint64_t m_analysisRevision = 0;
     Info m_info;
     std::shared_ptr<const Eigen::MatrixXd> m_data = std::make_shared<const Eigen::MatrixXd>();
     RawFilter m_filter;

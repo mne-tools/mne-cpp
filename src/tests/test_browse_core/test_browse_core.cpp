@@ -35,6 +35,7 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/viz/app/application.h>
+#include <mne/viz/app/command_history.h>
 #include <mne/viz/forms/settings_form.h>
 
 //=============================================================================================================
@@ -719,6 +720,57 @@ void test_commands(const std::filesystem::path& dir)
 // The MNE sample data against MNE-Python
 //=============================================================================================================
 
+void test_analysis_jobs(const std::filesystem::path& dir)
+{
+    viz::Application application(browse_application_description(), dir / "settings_jobs");
+    BrowseSession session;
+    BrowseCommands commands(application, session);
+    const auto raw = data("mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif");
+    CHECK(session.open(raw).has_value());
+    const auto wait = [&](const std::string& id) {
+        const auto until = std::chrono::steady_clock::now() + 60s;
+        while (std::chrono::steady_clock::now() < until) {
+            application.process_posted();
+            const auto status = application.job(id);
+            if (!status || status->state != viz::JobState::Running) {
+                return status.value_or(viz::JobStatus{});
+            }
+            std::this_thread::sleep_for(1ms);
+        }
+        return viz::JobStatus{};
+    };
+    // No frame update yet: even if a worker is fast, its result cannot have been published.
+    const auto cancel = application.start("browse.covariance.raw");
+    CHECK(cancel && !session.covariance() && run(application, "browse.info")["open"].to_bool());
+    const auto busy = application.run("browse.average");
+    CHECK(!busy && busy.error().code == "busy");
+    CHECK(cancel && application.cancel_job(*cancel));
+    CHECK(cancel && wait(*cancel).state == viz::JobState::Cancelled);
+    CHECK(!session.covariance() && !application.history().can_undo());
+
+    const auto stale = application.start("browse.proj.compute");
+    const auto previous = session.projectors().size();
+    run(application, "browse.bads.set", JSONObject{{"channel", "MEG 0113"}, {"bad", true}});
+    CHECK(stale && wait(*stale).error == "stale" && session.projectors().size() == previous);
+    run(application, "edit.undo");
+    CHECK(!application.history().can_undo());
+
+    const JSONObject params{{"conditions", JSONArray{JSONObject{{"name", "pooled"}, {"ids", JSONArray{1, 2}}}}}};
+    const auto average = application.start("browse.average", params);
+    run(application, "browse.view", JSONObject{{"start", 1.0}});
+    CHECK(average && wait(*average).state == viz::JobState::Done);
+    CHECK(session.averages().size() == 1 && session.averages().front().name == "pooled" && session.view().start == 1.0);
+    const auto after = run(application, "browse.average.list");
+    run(application, "edit.undo");
+    CHECK(session.averages().empty() && !session.chosen_conditions());
+    run(application, "edit.redo");
+    CHECK(run(application, "browse.average.list") == after);
+    const auto covariance = application.start("browse.covariance.epochs", JSONObject{{"tmax", 0.0}});
+    run(application, "browse.close", JSONObject{{"discard", true}});
+    CHECK(covariance && wait(*covariance).error == "stale");
+    CHECK(!session.is_open() && !session.covariance() && !application.history().can_undo());
+}
+
 void check_drops(const JSONValue& average, const JSONValue& expected)
 {
     CHECK(average["nave"] == expected["nave"]);
@@ -1286,6 +1338,7 @@ int main()
     const TemporaryDirectory dir("test_browse_core");
     test_processing();
     test_commands(dir.path());
+    test_analysis_jobs(dir.path());
     test_sample_data(dir.path());
     test_filter_form();
     if (g_failures > 0) {

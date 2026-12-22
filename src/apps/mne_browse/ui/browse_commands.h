@@ -44,8 +44,10 @@
 //=============================================================================================================
 
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <span>
 #include <optional>
 #include <string>
@@ -147,6 +149,9 @@ public:
     void set_step_listener(std::function<void(const std::string& step)> listener);
 
 private:
+    using Analysis = std::function<std::expected<void, CommandError>(BrowseSession&, const JSONObject&)>;
+    void add_analysis(CommandEntry entry, BrowseSession::Change result, Analysis compute);
+    CommandOutcome commit_analysis(const std::string& command, BrowseSession::Change result, BrowseSession& snapshot);
     void add(CommandEntry entry);
     void add_undoable(CommandEntry entry, viz::Application::UndoableHandler apply);
     void remember(std::string command, std::string label, std::function<void()> undo, std::function<void()> redo);
@@ -164,6 +169,7 @@ private:
 
     viz::Application& m_application;
     BrowseSession& m_session;
+    std::weak_ptr<BrowseSession> m_runningAnalysis;
     std::string m_step = "data";
     std::function<void(const std::string&)> m_stepListener;
 };

@@ -347,6 +347,13 @@ reference, the ECG projectors and the bad channels written into a copy and into 
 | Averaging | `browse.average.parameters`, `browse.average.conditions`, `browse.average`, `browse.average.list`, `browse.average.show`, `browse.average.save`, `browse.average.load` |
 | Covariance | `browse.covariance.raw`, `browse.covariance.epochs`, `browse.covariance.info`, `browse.covariance.save` |
 
+**Background analyses.** The window runs averaging, raw and epoch covariance, and computing SSP projectors as
+background jobs. Keep browsing while they run. Only one analysis runs at a time. If the recording or analysis
+settings change, the result is discarded rather than applied to different data. `app.jobs` lists window jobs;
+`app.cancel` prevents the result from being committed, even when a numerical routine must finish first. A successful
+analysis is one undoable change. Direct calls to the corresponding `browse.*` commands still return their result,
+not a job ID.
+
 Started with `--headless --control`, MNE Browse writes an instance file and serves the commands as JSON-RPC over
 loopback TCP; the [MCP gateway](tools-mcp.mdx) offers them to agents as the tool `mne_app_browse`, before MNE Browse
 runs, and starts it without a window when a command needs it:

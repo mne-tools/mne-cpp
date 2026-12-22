@@ -31,6 +31,7 @@
 #include <map>
 #include <set>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -332,15 +333,21 @@ void BrowseWindow::run(const std::string& id, const JSONObject& params)
     if (ask_first(id, params)) {
         return;
     }
-    const CommandOutcome done = m_application.run(id, params);
     const RegistryCommand* command = m_frame.commands().find(id);
     const std::string label = command != nullptr && !command->label.empty() ? command->label : id;
-    if (!done) {
-        const CommandError& error = done.error();
-        m_frame.notify(std::format("{} failed", label), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
-    } else if (done->is_object() && done->to_object().contains("summary")) {
-        m_frame.notify(label, (*done)["summary"].to_std_string(), StatusSeverity::Positive);
-    }
+    m_application.start(id, params, [this, alive = std::weak_ptr<bool>(m_alive), label](const CommandOutcome& done) {
+        if (alive.expired()) {
+            return;
+        }
+        if (!done) {
+            const CommandError& error = done.error();
+            if (error.code != "cancelled") {
+                m_frame.notify(std::format("{} failed", label), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
+            }
+        } else if (done->is_object() && done->to_object().contains("summary")) {
+            m_frame.notify(label, (*done)["summary"].to_std_string(), StatusSeverity::Positive);
+        }
+    });
 }
 
 //=============================================================================================================

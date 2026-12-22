@@ -162,6 +162,7 @@ private:
     bool m_tilesShown = false;
     bool m_applyingForm = false;
     std::pair<std::string, JSONObject> m_pending;
+    std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
     std::optional<JSONObject> m_pendingFilter;
     std::string m_filterError;     /**< Why the last change in the Filter step was not made; empty if it was. */
     std::string m_averageError;    /**< Why the last change of the epochs in the Average step was not made; empty if it was. */
