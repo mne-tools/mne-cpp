@@ -12,7 +12,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_pybridge
   mne_base
   mne_viz
-  Eigen3::Eigen
 )
 
 # The ONNX backend of mne_ml, when ONNX Runtime is available (defines MNE_USE_ONNXRUNTIME)

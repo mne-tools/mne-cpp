@@ -27,7 +27,7 @@
 #include <mne/dsp/dsp.h>
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
-#include <mne/math/interop/eigen.h>
+#include <mne/math/math.h>
 #include <mne/ml/ml.h>
 #include <mne/viz/viz.h>
 
@@ -277,8 +277,9 @@ int main(int argc, char* argv[])
     //! [robust_scaler_usage]
     // The scaled channels have median 0 and interquartile range 1 over the recording
     RobustScaler check;
-    const Eigen::MatrixXd channels = meg->data.cast<double>();
-    check.fit(interop::from_eigen(channels));
+    Matrix<double> channels(meg->data.rows(), meg->data.cols());
+    std::copy_n(meg->data.data(), channels.size(), channels.data_handle()); // both store one column per sample
+    check.fit(channels);
     const auto centers = check.center();
     const auto scales = check.scale();
     std::println("MEG after scaling: |median| <= {:.1e}, interquartile range {:.4f} to {:.4f}",
