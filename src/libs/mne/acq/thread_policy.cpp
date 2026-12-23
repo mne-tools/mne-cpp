@@ -313,7 +313,7 @@ StreamExpected<std::thread> mne::start_thread(const ThreadPolicy& policy, std::f
     std::mutex mutex;
     std::condition_variable applied;
     std::optional<StreamError> result;
-    std::thread thread([policy, body = std::move(body), &mutex, &applied, &result] {
+    std::thread thread([policy, task = std::move(body), &mutex, &applied, &result] {
         StreamError error = apply_thread_policy(policy);
         const bool ok = error.ok();
         {
@@ -323,7 +323,7 @@ StreamExpected<std::thread> mne::start_thread(const ThreadPolicy& policy, std::f
             applied.notify_one();
         }
         if (ok) {
-            body();
+            task();
         }
     });
     {
