@@ -218,9 +218,9 @@ public:
             // Confirm the earlier misclassification after its input buffer has been reused.
             MNE_VERIFY(model.learn(10, 2));
             MNE_VERIFY(!model.learn(10, 2));
-            auto both = reference;
+            auto both = calibration;
             both[5].weight = 0.25;
-            both.back().weight = 0.5;
+            both.push_back({data, 2, 0.5});
             both.push_back({{-4, 0}, 2});
             check_prediction(model, both, probe);
             MNE_VERIFY(model.predict({13, probe}, scores) >= 0);
