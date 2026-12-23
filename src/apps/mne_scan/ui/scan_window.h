@@ -298,6 +298,8 @@ private:
     void apply_event(const JSONObject& event);
     void apply_trigger(const JSONObject& event);
     [[nodiscard]] std::deque<JSONObject>::const_iterator run_events() const;
+    /** Releases the previous setup's views before attaching new display rings. @since 3.0.0 */
+    void reset_setup_views();
     void apply_setup(const JSONObject& setup);
     void refresh_registry();
     void refresh_presets();

@@ -688,10 +688,21 @@ void ScanWindow::apply_status(const JSONObject& status)
     if (!project.empty()) {
         m_setupFile = project;
     }
-    if (m_setupName != previousSetup) {
-        call("setup.get", {}, [this](const JSONValue& setup) { apply_setup(setup.to_object()); }, true);
+    const bool started = m_serviceState == "running" && previousState != "running";
+    const bool fromWelcome = started && m_step == "session" && !m_setupName.empty();
+    if (fromWelcome) {
+        // Another client can replace even a setup of the same name. Never lay out the previous run's rings.
+        reset_setup_views();
     }
-    if (m_serviceState == "running" && previousState != "running") {
+    if (m_setupName != previousSetup || fromWelcome) {
+        call("setup.get", {}, [this, fromWelcome](const JSONValue& setup) {
+            apply_setup(setup.to_object());
+            // Follow the start once, not subsequent status updates or a step the operator chose meanwhile.
+            if (fromWelcome && m_step == "session" && m_serviceState == "running") {
+                go_to_step("record");
+            } }, !fromWelcome);
+    }
+    if (started) {
         // Display rings exist once the setup is compiled; attach when the acquisition starts
         attach_streams();
     }
@@ -802,6 +813,29 @@ void ScanWindow::apply_trigger(const JSONObject& event)
             stream->add_trigger(sample, event["data"]["code"].to_int(0), event["data"]["duration_samples"].to_integer(0));
         }
     }
+}
+
+//=============================================================================================================
+
+void ScanWindow::reset_setup_views()
+{
+    clear_tiles();
+    m_savedWorkspace = JSONObject();
+    m_sourceSpace.reset();
+    m_sourceSpaceRequested = false;
+    m_streams.clear();
+    m_results.clear();
+    m_resultVersions.clear();
+    // The helmet of the new setup's MEG system, placed by its fits
+    m_helmetSystem.clear();
+    m_helmetVersion = 0;
+    if (m_digitizeScene) {
+        m_digitizeScene->set_helmet(std::nullopt);
+    }
+    for (auto& [prefix, form] : m_nodeForms) {
+        m_retiredForms.push_back(std::move(form));
+    }
+    m_nodeForms.clear();
 }
 
 //=============================================================================================================
@@ -1201,26 +1235,9 @@ void ScanWindow::load_setup(const std::string& file, const std::string& uri, con
     toast.severity = StatusSeverity::Info;
     toast.duration_ms = 2500;
     m_shell.show_toast(toast);
-    m_savedWorkspace = JSONObject();
     call("setup.load", params, [this, next_step](const JSONValue& result) {
         m_setupName = std::string(result["setup"].to_string());
-        // New display rings and a new source space come with the setup
-        clear_tiles();
-        m_sourceSpace.reset();
-        m_sourceSpaceRequested = false;
-        m_streams.clear();
-        m_results.clear();
-        m_resultVersions.clear();
-        // The helmet of the new setup's MEG system, placed by its fits
-        m_helmetSystem.clear();
-        m_helmetVersion = 0;
-        if (m_digitizeScene) {
-            m_digitizeScene->set_helmet(std::nullopt);
-        }
-        for (auto& [prefix, form] : m_nodeForms) {
-            m_retiredForms.push_back(std::move(form));
-        }
-        m_nodeForms.clear();
+        reset_setup_views();
         call("setup.get", {}, [this, next_step](const JSONValue& setup) {
             apply_setup(setup.to_object());
             call("workspace.get", {}, [this, next_step, revision = m_themeRevision](const JSONValue& saved) {
@@ -1230,8 +1247,8 @@ void ScanWindow::load_setup(const std::string& file, const std::string& uri, con
                     return;
                 }
                 call("scan.start", {}, [this, next_step](const JSONValue& status) {
-                    apply_status(status.to_object());
                     m_step.clear();
+                    apply_status(status.to_object());
                     go_to_step(next_step);
                 });
             });

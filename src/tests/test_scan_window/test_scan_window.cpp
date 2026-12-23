@@ -384,6 +384,7 @@ public:
     void startsTheServiceAndShowsTheWelcome();
     void opensInItsHosts();
     void runsInAWorkbenchHost();
+    void followsAnAgentStartFromWelcome();
     void walksTheWorkflowOnTheSampleReplay();
     void changesANodeParameterFromItsPanel();
     void usesTheServicesOfItsHost();
@@ -990,6 +991,42 @@ void TestScanWindow::runsInAWorkbenchHost()
     MNE_COMPARE(run_scan_window(drawn, arguments), int(ScanExitSuccess));
     MNE_COMPARE(drawn.frames, std::int64_t{8});
     MNE_COMPARE(m_window->link().state(), ScanServiceLink::State::Connected);
+}
+
+//=============================================================================================================
+
+void TestScanWindow::followsAnAgentStartFromWelcome()
+{
+    if (!m_window) {
+        MNE_SKIP("no window");
+    }
+    ScanWindow& window = *m_window;
+    const auto instance = window.link().instance();
+    MNE_VERIFY(instance);
+    auto agent = ControlClient::connect(*instance, "test agent", ControlClientKind::Agent);
+    MNE_VERIFY(agent);
+    const CommandOutcome refused = (*agent)->call("scan.start");
+    MNE_VERIFY(!refused && refused.error().code == "forbidden");
+    MNE_COMPARE(window.step(), std::string("session"));
+
+    MNE_VERIFY(window.link().call_now("control.grant"));
+    const auto setup = here() / ".." / "resources" / "mne_scan" / "setups" / "scan_default.mna";
+    MNE_VERIFY((*agent)->call("setup.load", JSONObject{{"file", mne::utf8_from_path(setup)}}));
+    MNE_VERIFY(pump(window, [&]() { return window.inspect()["state"].to_string() == "ready"; }, 30s));
+    MNE_COMPARE(window.step(), std::string("session"));
+    MNE_VERIFY((*agent)->call("scan.start"));
+    MNE_VERIFY(pump(window, [&]() { return tile_of(window.inspect(), "raw")["view"]["frames"].to_integer(0) > 0; }, 30s));
+    MNE_COMPARE(window.step(), std::string("record"));
+    MNE_COMPARE(window.modality(), std::string("eeg"));
+    MNE_VERIFY(window.view("spectrum") != nullptr);
+    MNE_COMPARE(window.shell().recording(), RecordingState::Idle);
+    MNE_VERIFY(!window.inspect()["agents_remembered"].to_bool());
+
+    window.trigger("step.session");
+    MNE_VERIFY((*agent)->call("scan.stop"));
+    MNE_VERIFY(window.link().call_now("control.revoke"));
+    MNE_VERIFY(pump(window, [&]() { return window.inspect()["state"].to_string() == "stopped" && !window.inspect()["agents_may_act"].to_bool(); }, 30s));
+    MNE_COMPARE(window.step(), std::string("session"));
 }
 
 //=============================================================================================================
@@ -2031,4 +2068,4 @@ void TestScanWindow::filtersAListAsItIsTyped()
     MNE_VERIFY(!plain.handle_key(KeyEvent{}));
 }
 
-MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex), MNE_TEST(digitizesTheHeadInItsStep), MNE_TEST(keepsTheResultsOfAFinishedRun), MNE_TEST(measuresTheImpedancesOfTheDevice), MNE_TEST(projectsAVolumeEstimate), MNE_TEST(filtersAListAsItIsTyped))
+MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(followsAnAgentStartFromWelcome), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex), MNE_TEST(digitizesTheHeadInItsStep), MNE_TEST(keepsTheResultsOfAFinishedRun), MNE_TEST(measuresTheImpedancesOfTheDevice), MNE_TEST(projectsAVolumeEstimate), MNE_TEST(filtersAListAsItIsTyped))
