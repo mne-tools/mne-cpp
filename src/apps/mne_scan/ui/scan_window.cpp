@@ -753,13 +753,13 @@ void ScanWindow::apply_event(const JSONObject& event)
             apply_live_value(method, event["data"]["params"]["value"]);
         }
         if (client["kind"].to_string() == "agent") {
-            // Every change an agent makes is visible (D40)
-            ToastMessage toast;
-            toast.id = std::format("agent-{}", sequence);
-            toast.title = std::format("Agent '{}' acted", client["name"].to_string());
-            toast.message = std::string(event["text"].to_string());
-            toast.severity = StatusSeverity::Info;
-            m_shell.show_toast(toast);
+            // Repeated commands get distinct event numbers without covering the plots. Events keeps the full audit text.
+            m_agentActivity.id = "agent_activity";
+            m_agentActivity.icon = Icon::Sparkle;
+            const std::string action = method.size() > 24 ? std::format("{:.21}\xE2\x80\xA6", method) : method;
+            m_agentActivity.text = std::format("Agent: {} \xC2\xB7 #{}", action, sequence);
+            m_agentActivity.tooltip = std::format("Last agent change by '{}': {}. Open Events for details.", client["name"].to_string(), method);
+            update_status_bar();
         }
     } else if (kind == "alert") {
         const std::string severity(event["severity"].to_string());
@@ -988,6 +988,8 @@ void ScanWindow::on_command(const std::string& command)
         add_marker(command.substr(11));
     } else if (command == "marker.add") {
         add_marker("M");
+    } else if (command == "status.agent_activity") {
+        show_rail_panel("events");
     } else if (command == "theme.toggle" || command == "status.theme") {
         set_dark(!m_theme.is_dark);
     } else if (command == "theme.dark" || command == "theme.light") {
@@ -1968,6 +1970,9 @@ void ScanWindow::update_status_bar()
             break;
     }
     items.push_back(service);
+    if (!m_agentActivity.text.empty()) {
+        items.push_back(m_agentActivity);
+    }
     if (!m_setupFile.empty()) {
         // The project the service has loaded, not a name of the window's own
         StatusItem project;

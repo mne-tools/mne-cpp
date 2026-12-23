@@ -24,6 +24,8 @@
 #include "../common/fake_window_host.h"
 #include "../common/mne_test.h"
 #include <scan_command_model.h>
+#include <scan_event_log.h>
+#include <scan_session.h>
 #include <scan_live_data.h>
 #include <scan_modality_views.h>
 #include <scan_panels.h>
@@ -997,12 +999,24 @@ void TestScanWindow::runsInAWorkbenchHost()
 
 void TestScanWindow::followsAnAgentStartFromWelcome()
 {
-    if (!m_window) {
-        MNE_SKIP("no window");
-    }
-    ScanWindow& window = *m_window;
-    const auto instance = window.link().instance();
+    // Use a private service so the grant, alerts and event history cannot affect other window tests.
+    ScanSession::Options service;
+    service.application = "test_scan_live";
+    ScanSession session(service);
+    const auto instance = session.open_control_channel();
     MNE_VERIFY(instance);
+    ScanWindow::Options config;
+    config.service.instance = *instance;
+    config.resources = here() / ".." / "resources" / "mne_scan";
+    config.sample_data = m_dir.path();
+    ScanWindow window(config);
+    window.start();
+    const auto wait_for = [&](const std::function<bool()>& done) {
+        return pump(window, [&]() {
+            session.poll();
+            return done(); }, 30s);
+    };
+    MNE_VERIFY(wait_for([&]() { return window.commands().version() > 0; }));
     auto agent = ControlClient::connect(*instance, "test agent", ControlClientKind::Agent);
     MNE_VERIFY(agent);
     const CommandOutcome refused = (*agent)->call("scan.start");
@@ -1010,22 +1024,54 @@ void TestScanWindow::followsAnAgentStartFromWelcome()
     MNE_COMPARE(window.step(), std::string("session"));
 
     MNE_VERIFY(window.link().call_now("control.grant"));
-    const auto setup = here() / ".." / "resources" / "mne_scan" / "setups" / "scan_default.mna";
+    const auto setup = config.resources / "setups" / "scan_default.mna";
     MNE_VERIFY((*agent)->call("setup.load", JSONObject{{"file", mne::utf8_from_path(setup)}}));
-    MNE_VERIFY(pump(window, [&]() { return window.inspect()["state"].to_string() == "ready"; }, 30s));
+    MNE_VERIFY(wait_for([&]() { return window.inspect()["state"].to_string() == "ready"; }));
     MNE_COMPARE(window.step(), std::string("session"));
     MNE_VERIFY((*agent)->call("scan.start"));
-    MNE_VERIFY(pump(window, [&]() { return tile_of(window.inspect(), "raw")["view"]["frames"].to_integer(0) > 0; }, 30s));
+    MNE_VERIFY(wait_for([&]() { return tile_of(window.inspect(), "raw")["view"]["frames"].to_integer(0) > 0; }));
     MNE_COMPARE(window.step(), std::string("record"));
     MNE_COMPARE(window.modality(), std::string("eeg"));
     MNE_VERIFY(window.view("spectrum") != nullptr);
     MNE_COMPARE(window.shell().recording(), RecordingState::Idle);
     MNE_VERIFY(!window.inspect()["agents_remembered"].to_bool());
 
+    // A burst updates one status field, leaving the alarm and each individual audit entry intact.
+    ScanEvent alarm;
+    alarm.kind = "alert";
+    alarm.severity = "high";
+    alarm.text = "Test alarm";
+    const auto alarmId = session.events().append(alarm);
+    for (const char* label : {"one", "two", "three"}) {
+        MNE_VERIFY((*agent)->call("marker.add", JSONObject{{"label", label}}));
+    }
+    auto changes = session.events().since(alarmId, 0, "change");
+    std::erase_if(changes, [](const ScanEvent& event) { return event.data["method"].to_string() != "marker.add"; });
+    MNE_COMPARE(changes.size(), std::size_t{3});
+    MNE_COMPARE(changes.back().data["params"]["label"].to_std_string(), std::string("three"));
+    const std::string latest = std::format("#{}", changes.back().sequence);
+    MNE_VERIFY(wait_for([&]() {
+        return std::ranges::any_of(window.shell().status_items(), [&](const StatusItem& item) {
+            return item.id == "agent_activity" && item.text.contains("marker.add") && item.text.ends_with(latest) && item.tooltip.contains("test agent");
+        });
+    }));
+    MNE_COMPARE(std::ranges::count(window.shell().status_items(), "agent_activity", &StatusItem::id), 1);
+    const auto toasts = window.shell().toasts();
+    MNE_VERIFY(std::ranges::find(toasts, std::format("alert-{}", alarmId)) != toasts.end());
+    MNE_VERIFY(std::ranges::none_of(toasts, [](const std::string& id) { return id.starts_with("agent"); }));
+    MNE_VERIFY(window.trigger("status.agent_activity"));
+    MNE_VERIFY(window.shell().panel_shown("events"));
+
+    // A fresh running status must not pull the operator back from a deliberately selected step.
     window.trigger("step.session");
-    MNE_VERIFY((*agent)->call("scan.stop"));
+    session.control_server()->publish("observe.status", session.status());
     MNE_VERIFY(window.link().call_now("control.revoke"));
-    MNE_VERIFY(pump(window, [&]() { return window.inspect()["state"].to_string() == "stopped" && !window.inspect()["agents_may_act"].to_bool(); }, 30s));
+    MNE_VERIFY(wait_for([&]() { return !window.inspect()["agents_may_act"].to_bool(); }));
+    MNE_COMPARE(window.step(), std::string("session"));
+    const CommandOutcome denied = (*agent)->call("marker.add", JSONObject{{"label", "refused"}});
+    MNE_VERIFY(!denied && denied.error().code == "forbidden");
+    MNE_VERIFY(window.link().call_now("scan.stop"));
+    MNE_VERIFY(wait_for([&]() { return window.inspect()["state"].to_string() == "stopped"; }));
     MNE_COMPARE(window.step(), std::string("session"));
 }
 
