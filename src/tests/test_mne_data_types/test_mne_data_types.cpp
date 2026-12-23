@@ -12,6 +12,7 @@
 
 #include <mne/base/base_global.h>
 #include <mne/base/log.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>
@@ -931,14 +932,13 @@ public:
     {
         // combine_xyz takes a vector of length 3*nsrc, returns nsrc values
         // It computes x^2 + y^2 + z^2 for each triplet (NOT sqrt)
-        VectorXd vec(6);
-        vec << 1.0, 2.0, 3.0, 4.0, 5.0, 6.0;
-        VectorXd result = mne::Linalg::combine_xyz(vec);
-        MNE_COMPARE(result.size(), static_cast<Eigen::Index>(2));
+        const double vec[]{1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+        const auto result = mne::Linalg::combine_xyz(vec);
+        MNE_COMPARE(result.size(), std::size_t{2});
         double exp0 = 1.0 + 4.0 + 9.0;    // 14
         double exp1 = 16.0 + 25.0 + 36.0; // 77
-        MNE_VERIFY(std::abs(result(0) - exp0) < 1e-10);
-        MNE_VERIFY(std::abs(result(1) - exp1) < 1e-10);
+        MNE_VERIFY(std::abs(result[0] - exp0) < 1e-10);
+        MNE_VERIFY(std::abs(result[1] - exp1) < 1e-10);
     }
 
     void mne_makeBlockDiag()
@@ -947,7 +947,8 @@ public:
         MatrixXd A(2, 4);
         A << 1, 2, 5, 6,
             3, 4, 7, 8;
-        SparseMatrix<double> S = mne::Linalg::make_block_diag(A, 2);
+        const auto blocks = mne::Linalg::make_block_diag(mne::interop::from_eigen(A), 2);
+        const auto S = mne::interop::to_eigen(blocks);
         // A has 4 cols with block size 2 → 2 blocks, each 2x2
         // Result should be 4x4 sparse block diagonal
         MNE_COMPARE(S.rows(), static_cast<Eigen::Index>(4));
