@@ -32,6 +32,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <stdio.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -299,8 +300,8 @@ std::int32_t Projection::make_projector(const std::vector<Projection>& projs, co
     JacobiSVD<MatrixXd> svd(vecs.block(0, 0, vecs.rows(), nvec), ComputeFullU);
     //Sort singular values and singular vectors
     VectorXd S = svd.singularValues();
-    MatrixXd t_U = svd.matrixU();
-    Linalg::sort<double>(S, t_U);
+    MatrixXd t_U = svd.matrixU().leftCols(S.size());
+    Linalg::sort<double>({S.data(), static_cast<std::size_t>(S.size())}, interop::from_eigen(t_U));
 
     //
     //   Throw away the linearly dependent guys

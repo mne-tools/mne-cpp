@@ -31,6 +31,7 @@
 #include "raw.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -195,48 +196,32 @@ Covariance Covariance::prepare_noise_cov(const Info& p_Info, const StringList& p
     else
         C_eeg_idx = VectorXi();
 
-    bool has_meg = C_meg_idx.size() > 0;
-    bool has_eeg = C_eeg_idx.size() > 0;
-
-    MatrixXd C_meg, C_eeg;
-    VectorXd C_meg_eig, C_eeg_eig;
-    MatrixXd C_meg_eigvec, C_eeg_eigvec;
-    if (has_meg) {
-        count = C_meg_idx.rows();
-        C_meg = MatrixXd(count, count);
-        for (std::int32_t i = 0; i < count; ++i)
-            for (std::int32_t j = 0; j < count; ++j)
-                C_meg(i, j) = C(C_meg_idx(i), C_meg_idx(j));
-        Linalg::get_whitener(C_meg, false, "MEG", C_meg_eig, C_meg_eigvec);
-    }
-
-    if (has_eeg) {
-        count = C_eeg_idx.rows();
-        C_eeg = MatrixXd(count, count);
-        for (std::int32_t i = 0; i < count; ++i)
-            for (std::int32_t j = 0; j < count; ++j)
-                C_eeg(i, j) = C(C_eeg_idx(i), C_eeg_idx(j));
-        Linalg::get_whitener(C_eeg, false, "EEG", C_eeg_eig, C_eeg_eigvec);
-    }
-
     std::int32_t n_chan = static_cast<int>(p_ChNames.size());
     p_NoiseCov.eigvec = MatrixXd::Zero(n_chan, n_chan);
     p_NoiseCov.eig = VectorXd::Zero(n_chan);
 
-    if (has_meg) {
-        for (std::int32_t i = 0; i < C_meg_idx.rows(); ++i)
-            for (std::int32_t j = 0; j < C_meg_idx.rows(); ++j)
-                p_NoiseCov.eigvec(C_meg_idx[i], C_meg_idx[j]) = C_meg_eigvec(i, j);
-        for (std::int32_t i = 0; i < C_meg_idx.rows(); ++i)
-            p_NoiseCov.eig(C_meg_idx[i]) = C_meg_eig[i];
-    }
-    if (has_eeg) {
-        for (std::int32_t i = 0; i < C_eeg_idx.rows(); ++i)
-            for (std::int32_t j = 0; j < C_eeg_idx.rows(); ++j)
-                p_NoiseCov.eigvec(C_eeg_idx[i], C_eeg_idx[j]) = C_eeg_eigvec(i, j);
-        for (std::int32_t i = 0; i < C_eeg_idx.rows(); ++i)
-            p_NoiseCov.eig(C_eeg_idx[i]) = C_eeg_eig[i];
-    }
+    const auto whitenChannels = [&](const VectorXi& indices, const std::string& channelType) {
+        const auto size = static_cast<std::size_t>(indices.size());
+        if (size == 0)
+            return;
+
+        mne::Matrix<double> block(size, size);
+        for (std::size_t j = 0; j < size; ++j)
+            for (std::size_t i = 0; i < size; ++i)
+                block[i, j] = C(indices[i], indices[j]);
+
+        mne::Vector<double> eigenvalues;
+        mne::Matrix<double> eigenvectors;
+        Linalg::get_whitener(block, false, channelType, eigenvalues, eigenvectors);
+        // Eigenvectors are rows, ordered within each channel type.
+        for (std::size_t j = 0; j < size; ++j) {
+            p_NoiseCov.eig[indices[j]] = eigenvalues[j];
+            for (std::size_t i = 0; i < size; ++i)
+                p_NoiseCov.eigvec(indices[i], indices[j]) = eigenvectors[i, j];
+        }
+    };
+    whitenChannels(C_meg_idx, "MEG");
+    whitenChannels(C_eeg_idx, "EEG");
 
     if (C_meg_idx.size() + C_eeg_idx.size() != n_chan) {
         Log::warning("Covariance::prepare_noise_cov: {} MEG + {} EEG channels != {} total (unclassified channels present)", (long long)C_meg_idx.size(), (long long)C_eeg_idx.size(), n_chan);
@@ -348,7 +333,7 @@ Covariance Covariance::regularize(const Info& p_info, double p_fRegMag, double p
                 //Sort singular values and singular vectors
                 VectorXd t_s = svd.singularValues();
                 MatrixXd t_U = svd.matrixU();
-                Linalg::sort<double>(t_s, t_U);
+                Linalg::sort<double>({t_s.data(), static_cast<std::size_t>(t_s.size())}, interop::from_eigen(t_U));
 
                 U = t_U.block(0, 0, t_U.rows(), t_U.cols() - ncomp);
 
