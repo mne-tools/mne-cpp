@@ -407,11 +407,9 @@ bool cholesky(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> l)
 }
 } // namespace linalg
 
+// Instantiate the class as a unit: MSVC cannot match the constrained members individually (C3190).
 #define MNE_INSTANTIATE_MATH(T)                                                                                                                                                         \
-    template Matrix<T> Matrix<T>::transpose() const;                                                                                                                                    \
-    template Matrix<T> Matrix<T>::operator+(const Matrix&) const;                                                                                                                       \
-    template Matrix<T> Matrix<T>::operator-(const Matrix&) const;                                                                                                                       \
-    template Matrix<T> Matrix<T>::operator*(const Matrix&) const;                                                                                                                       \
+    template class Matrix<T>;                                                                                                                                                           \
     template bool linalg::matrix_product<T>(MatrixView<const T>, MatrixView<const T>, MatrixView<T>) noexcept MNE_NONBLOCKING;                                                          \
     template bool linalg::matrix_vector_product<T>(MatrixView<const T>, VectorView<const T>, VectorView<T>) noexcept MNE_NONBLOCKING;                                                   \
     template T linalg::dot<T>(VectorView<const T>, VectorView<const T>) noexcept MNE_NONBLOCKING;                                                                                       \
