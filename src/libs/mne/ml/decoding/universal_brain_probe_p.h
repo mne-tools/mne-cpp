@@ -19,7 +19,6 @@
 
 #include "adaptive_lda_p.h"
 #include <mne/base/error.h>
-#include <mne/ml/ml_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -40,7 +39,7 @@ namespace mne::detail
  * recording's sample clock. Only predict() is for streaming; it does not impose an evaluation split on replay.
  * @since 3.0.0
  */
-class MLSHARED_EXPORT UniversalBrainProbe
+class UniversalBrainProbe
 {
 public:
     /** Identity of the encoder and of the embedding extraction recipe. @since 3.0.0 */
