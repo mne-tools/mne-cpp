@@ -289,7 +289,14 @@ jobs:
       run: |
         python3 -m pip install --quiet clang-tidy==22.1.8
         git fetch --quiet origin staging || true
-        python3 scripts/quality/check_tidy.py -p build --jobs "$(nproc)"
+        # clang-tidy cannot discover the Conda driver's libstdc++ headers from the wrapper path.
+        mapfile -t cxx_includes < <("$CXX" -std=c++23 -E -x c++ -v /dev/null 2>&1 | awk '/^ .*\/include\/c\+\+/{print $1}')
+        test "${#cxx_includes[@]}" -gt 0
+        tidy_args=(--extra-arg=-nostdinc++)
+        for dir in "${cxx_includes[@]}"; do
+          tidy_args+=("--extra-arg=-isystem$dir")
+        done
+        python3 scripts/quality/check_tidy.py -p build --jobs "$(nproc)" "${tidy_args[@]}"
 
     - name: Configure and compile MNE-CPP (MacOS)
       if: matrix.os == 'macos-26'

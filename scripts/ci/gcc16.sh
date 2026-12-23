@@ -17,9 +17,14 @@ if ! command -v g++-16 >/dev/null || ! dpkg --compare-versions "$(g++-16 -dumpfu
         "$conda_bin" create --yes --prefix "$prefix" --override-channels --channel conda-forge \
             'gxx_impl_linux-64=16.1.0' 'gcc_impl_linux-64=16.1.0'
     fi
+    # Conda's compiler does not search Debian's multiarch dirs for libc headers, startup objects or libm.
+    multiarch=$(dpkg-architecture -qDEB_HOST_MULTIARCH)
+    test -r "/usr/include/$multiarch/bits/wordsize.h"
+    test -r "/usr/lib/$multiarch/Scrt1.o"
     mkdir -p "$prefix/host-bin"
     for tool in gcc g++; do
-        printf '#!/bin/sh\nexec "%s/bin/%s-%s" --sysroot=/ "$@"\n' "$prefix" "$triplet" "$tool" > "$prefix/host-bin/$tool-16"
+        printf '#!/bin/sh\nexec "%s/bin/%s-%s" --sysroot=/ -idirafter "/usr/include/%s" -B"/usr/lib/%s/" "$@"\n' \
+            "$prefix" "$triplet" "$tool" "$multiarch" "$multiarch" > "$prefix/host-bin/$tool-16"
         chmod +x "$prefix/host-bin/$tool-16"
     done
     ln -sfn "$prefix/bin/$triplet-gcov" "$prefix/host-bin/gcov-16"
@@ -36,4 +41,20 @@ if [[ -n "${GITHUB_ENV:-}" ]]; then
 fi
 "$CXX" --version
 gcov-16 --version
-printf '#include <mdspan>\n#include <print>\n' | "$CXX" -std=c++23 -x c++ -fsyntax-only -
+# Exercise the host linker and runtime, not just the C++ headers, before starting the build.
+(
+    probe=$(mktemp -d)
+    trap 'rm -rf "$probe"' EXIT
+    "$CXX" -std=c++23 -x c++ - -o "$probe/mdspan" <<'CPP'
+#include <mdspan>
+#include <print>
+int main() {
+    int data[4]{};
+    std::mdspan matrix(data, 2, 2);
+    matrix[1, 0] = 42;
+    std::println("C++23 mdspan: {}", data[2]);
+    return data[2] != 42;
+}
+CPP
+    "$probe/mdspan"
+)
