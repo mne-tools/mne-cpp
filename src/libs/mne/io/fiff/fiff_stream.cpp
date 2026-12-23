@@ -2549,7 +2549,7 @@ fiff_long_t FIFFStream::write_float_sparse_ccs(fiff_int_t kind, const Eigen::Spa
         for (Eigen::SparseMatrix<float>::InnerIterator it(mat, k); it; ++it)
             s.push_back(T(it.row(), it.col(), it.value()));
 
-    s = Linalg::sortrows<float>(s, 1);
+    s = Linalg::sortrows(s, 1);
 
     //[ rows, starts ] = unique(s(:,1),'first');
     std::vector<std::int32_t> cols, starts;
@@ -2640,7 +2640,7 @@ fiff_long_t FIFFStream::write_float_sparse_rcs(fiff_int_t kind, const Eigen::Spa
         for (Eigen::SparseMatrix<float>::InnerIterator it(mat, k); it; ++it)
             s.push_back(T(it.row(), it.col(), it.value()));
 
-    s = Linalg::sortrows<float>(s);
+    s = Linalg::sortrows(s);
 
     //[ rows, starts ] = unique(s(:,1),'first');
     std::vector<std::int32_t> rows, starts;
