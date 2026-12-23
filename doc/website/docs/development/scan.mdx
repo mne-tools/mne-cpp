@@ -49,12 +49,19 @@ When the window is full, `add()` refuses the next frame: drain with `takeNext()`
 the oldest event even if evidence is missing. Later arrivals cannot reopen it or attach to a reused frame
 index. This replay path does not operate a display or a device.
 
+Run `test_scan_frames alphaGauge` to replay simulated EEG through Scan's `alpha_feedback` node and
+`ScanAlphaReplay`. After explicit `armByOperator()`, each event carries the original `alpha` summary
+in `data` and the inclusive last window sample. The operator gauge maps z-scores −2, 0 and +2 to
+0, 0.5 and 1, clipping beyond those limits. A blank is **not** level zero. Calibration, invalid or
+stale results, missing updates, source loss (empty `data`) and stop blank and disarm the simulation.
+Decision, submission and response times are replay inputs, not measurements of participant display timing.
+
 ## Tests
 
 | Test | Covers |
 |---|---|
 | `test_scan_session` | The session and its registry: presets, setups, recording, parameters, control channel |
-| `test_scan_frames` | Headless scheduling, response windows and single delivery of correlated events across drift, gaps and missing or late evidence |
+| `test_scan_frames` | Headless alpha gauge replay, scheduling, response windows and single delivery of correlated events across drift, gaps and missing or late evidence |
 | `test_scan_headless` | `mne_scan --headless` as a process: setups, recording, JSON output, the service |
 | `test_scan_window` | The window on a live service in both themes and hosts, every modality, `ui.*` commands |
 | `test_engine_scan_nodes` | The processing nodes: parameters, allocation-free processing (also under RealtimeSanitizer) |
