@@ -17,6 +17,7 @@ set(SOURCES
   model_trainer.cpp
   robust_scaler.cpp
   universal_brain_encoder.cpp
+  decoding/adaptive_lda_p.h
   decoding/csp.cpp
   decoding/spoc.cpp
   decoding/ssd.cpp
