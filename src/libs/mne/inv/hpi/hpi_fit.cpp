@@ -133,6 +133,7 @@ void HPIFit::fit(const MatrixXd& matProjectedData,
                                                         matCoilsHead);
 
         fittedCoilParams.pos = order(vecOrder, fittedCoilParams.pos);
+        fittedCoilParams.dpfiterror = order(vecOrder, fittedCoilParams.dpfiterror);
         hpiFreqs = order(vecOrder, hpiModelParameters.vecHpiFreqs());
     }
 

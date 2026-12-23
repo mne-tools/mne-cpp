@@ -209,7 +209,7 @@ public:
     mne::DigPointSet fittedCoils;        /**< HPI points in device coordinates, numbered from one in fit order. */
     mne::Transform devHeadTrans;         /**< The device to head transformation. */
     std::vector<double> errorDistances;  /**< Distance between each fitted coil, transformed to head space, and its digitized position. */
-    Eigen::VectorXd GoF;                 /**< Goodness of fit per coil. */
+    Eigen::VectorXd GoF;                 /**< Goodness of fit in the same order as fittedCoils and errorDistances. */
     std::filesystem::path digitizerFile; /**< The digitizer file of the coils, set by the caller. */
     bool bIsLargeHeadMovement = false;   /**< Whether the head moved more than the caller's threshold since the reference, set by the caller. */
     float fHeadMovementDistance = 0.0f;  /**< Head movement distance since the reference, set by the caller. */

@@ -499,6 +499,7 @@ void TestHPIFit::testFindOrder()
     hpiModelParameters = HPIModelParameters(vecFreqsActual01, iSampleFreq, iLineFreq, bBasic);
     HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true);
     vecResultActual.push_back(vecFreqsExpected == HPI.hpiFreqs);
+    const VectorXd reorderedGoF = HPI.GoF;
 
     HPI = HPIFit(hpiDataUpdater.getSensors());
     hpiModelParameters = HPIModelParameters(vecFreqsActual02, iSampleFreq, iLineFreq, bBasic);
@@ -559,6 +560,8 @@ void TestHPIFit::testFindOrder()
     hpiModelParameters = HPIModelParameters(vecFreqsActual13, iSampleFreq, iLineFreq, bBasic);
     HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true);
     vecResultActual.push_back(vecFreqsExpected == HPI.hpiFreqs);
+    // Starting in digitized order must give the same per-coil scores as matching the measured tones.
+    MNE_VERIFY(HPI.GoF.isApprox(reorderedGoF, dErrorEqualTol));
 
     HPI = HPIFit(hpiDataUpdater.getSensors());
     hpiModelParameters = HPIModelParameters(vecFreqsActual14, iSampleFreq, iLineFreq, bBasic);
