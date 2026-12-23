@@ -15,23 +15,17 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
-#include <mne/math/interop/eigen.h>
 #include <mne/math/mat_file.h>
-#include <mne/math/interop/eigen_io.h>
 #include <mne/math/matrix_io.h>
 #include <mne/base/log.h>
 #include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <span>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -46,11 +40,10 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 /**
- * @brief Tests for the Eigen text matrix I/O (round trips, vectors, comments, malformed input) and the MAT-file writer.
+ * @brief Tests for native text matrix I/O (round trips, vectors, comments, malformed input) and the MAT-file writer.
  */
 class TestMatrixIo
 {
@@ -97,23 +90,27 @@ void TestMatrixIo::initTestCase()
 
 void TestMatrixIo::roundTripIsExact()
 {
-    MatrixXd a(3, 4);
-    a << 0.1, 2.0 / 3.0, -3.3e-12, 4.4,
-        5.5, 6.6, 7.7, 8.8,
-        9.9, 10.1, 11.2, 1e300;
+    const double values[]{0.1, 5.5, 9.9, 2.0 / 3.0, 6.6, 10.1, -3.3e-12, 7.7, 11.2, 4.4, 8.8, 1e300};
+    const MatrixView<const double> a(values, 3, 4);
     MNE_VERIFY(write_matrix(a, file("a.txt"), "three by four"));
 
-    MatrixXd b;
+    Matrix<double> b;
     MNE_VERIFY(read_matrix(b, file("a.txt")));
-    MNE_COMPARE(b.rows(), a.rows());
-    MNE_COMPARE(b.cols(), a.cols());
-    MNE_VERIFY(b == a); // shortest round-trip representation: bit-identical
+    MNE_COMPARE(b.extent(0), a.extent(0));
+    MNE_COMPARE(b.extent(1), a.extent(1));
+    MNE_VERIFY(std::memcmp(b.data_handle(), values, sizeof values) == 0);
 
-    MatrixXf f = a.cast<float>().topLeftCorner(2, 2);
-    MNE_VERIFY(write_matrix(f, file("f.txt")));
-    MatrixXf g;
+    Matrix<float> f(2, 2);
+    for (std::size_t j = 0; j < 2; ++j) {
+        for (std::size_t i = 0; i < 2; ++i) {
+            f[i, j] = static_cast<float>(a[i, j]);
+        }
+    }
+    MNE_VERIFY(write_matrix(f.view(), file("f.txt")));
+    Matrix<float> g;
     MNE_VERIFY(read_matrix(g, file("f.txt")));
-    MNE_VERIFY(g == f);
+    MNE_VERIFY(g.extent(0) == 2 && g.extent(1) == 2);
+    MNE_VERIFY(std::memcmp(g.data_handle(), f.data_handle(), f.size() * sizeof(float)) == 0);
 
     mne::Matrix<int> native(2, 3);
     native[1, 0] = 3;
@@ -132,35 +129,52 @@ void TestMatrixIo::roundTripIsExact()
 
 void TestMatrixIo::vectorsAndExpressions()
 {
-    MatrixXd m(2, 3);
-    m << 1, 2, 3, 4, 5, 6;
-    MNE_VERIFY(write_matrix(m.transpose(), file("t.txt"))); // any dense expression
-    MatrixXd t;
+    Matrix<double> m(2, 3);
+    const double values[]{1, 4, 2, 5, 3, 6};
+    std::ranges::copy(values, m.data_handle());
+    const auto transposed = m.transpose();
+    MNE_VERIFY(write_matrix(transposed.view(), file("t.txt")));
+    Matrix<double> t;
     MNE_VERIFY(read_matrix(t, file("t.txt")));
-    MNE_VERIFY(t == m.transpose());
+    MNE_VERIFY(t.extent(0) == 3 && t.extent(1) == 2);
+    for (std::size_t j = 0; j < 2; ++j) {
+        for (std::size_t i = 0; i < 3; ++i) {
+            MNE_COMPARE((t[i, j]), (m[j, i]));
+        }
+    }
 
-    MNE_VERIFY(write_matrix(m, file("m.txt")));
-    RowVectorXd firstRow;
-    MNE_VERIFY(read_matrix(firstRow, file("m.txt")));
-    MNE_VERIFY(firstRow == m.row(0));
-    VectorXd firstCol;
-    MNE_VERIFY(read_matrix(firstCol, file("m.txt")));
-    MNE_VERIFY(firstCol == m.col(0));
+    // The first row is contiguous in the transpose, the first column in the original.
+    MNE_VERIFY(write_matrix(MatrixView<const double>(transposed.data_handle(), 1, 3), file("row.txt")));
+    Matrix<double> firstRow;
+    MNE_VERIFY(read_matrix(firstRow, file("row.txt")));
+    MNE_VERIFY(firstRow.extent(0) == 1 && firstRow.extent(1) == 3);
+    for (std::size_t j = 0; j < 3; ++j) {
+        MNE_COMPARE((firstRow[0, j]), (m[0, j]));
+    }
+    MNE_VERIFY(write_matrix(MatrixView<const double>(m.data_handle(), 2, 1), file("column.txt")));
+    Matrix<double> firstCol;
+    MNE_VERIFY(read_matrix(firstCol, file("column.txt")));
+    MNE_VERIFY(firstCol.extent(0) == 2 && firstCol.extent(1) == 1);
+    for (std::size_t i = 0; i < 2; ++i) {
+        MNE_COMPARE((firstCol[i, 0]), (m[i, 0]));
+    }
 
-    Eigen::Matrix<double, 2, 3> fixed;
-    MNE_VERIFY(read_matrix(fixed, file("m.txt")));
-    MNE_VERIFY(fixed == m);
-    Matrix3d wrongSize = Matrix3d::Zero();
-    MNE_VERIFY(!read_matrix(wrongSize, file("m.txt")));
-    MNE_VERIFY(wrongSize.isZero());
+    MNE_VERIFY(write_matrix(m.view(), file("m.txt")));
+    Matrix<double> parsed;
+    MNE_VERIFY(read_matrix(parsed, file("m.txt")));
+    const auto storage = std::span(parsed.data_handle(), parsed.size());
+    const auto fixed = mne::checked_matrix_view(storage, 2, 3, 1, 2);
+    MNE_VERIFY(fixed && std::ranges::equal(storage, values));
+    MNE_VERIFY(!mne::checked_matrix_view(storage, 3, 3, 1, 3));
+    MNE_VERIFY(std::ranges::equal(storage, values));
 
     writeText("empty.txt", "");
-    MatrixXd empty(2, 2);
+    Matrix<double> empty(2, 2);
     MNE_VERIFY(read_matrix(empty, file("empty.txt")));
-    MNE_COMPARE(empty.size(), Index(0));
-    VectorXd emptyVector(3);
+    MNE_COMPARE(empty.size(), std::size_t{0});
+    Matrix<double> emptyVector(3, 1);
     MNE_VERIFY(read_matrix(emptyVector, file("empty.txt")));
-    MNE_COMPARE(emptyVector.size(), Index(0));
+    MNE_COMPARE(emptyVector.size(), std::size_t{0});
 }
 
 //=============================================================================================================
@@ -168,16 +182,17 @@ void TestMatrixIo::vectorsAndExpressions()
 void TestMatrixIo::commentsAndBlankLinesAreSkipped()
 {
     writeText("c.txt", "# header\n\n 1\t2  3 \n# middle\n4 5 6\n\n");
-    MatrixXd c;
+    Matrix<double> c;
     MNE_VERIFY(read_matrix(c, file("c.txt")));
-    MNE_COMPARE(c.rows(), Index(2));
-    MNE_COMPARE(c.cols(), Index(3));
-    MNE_COMPARE(c(1, 2), 6.0);
+    MNE_COMPARE(c.extent(0), std::size_t{2});
+    MNE_COMPARE(c.extent(1), std::size_t{3});
+    MNE_COMPARE((c[1, 2]), 6.0);
 
     std::istringstream text("0.5 -1e3\n2 3\n");
-    Matrix2d fromStream;
+    Matrix<double> fromStream;
     MNE_VERIFY(read_matrix(fromStream, text));
-    MNE_COMPARE(fromStream(0, 1), -1000.0);
+    MNE_VERIFY(fromStream.extent(0) == 2 && fromStream.extent(1) == 2);
+    MNE_COMPARE((fromStream[0, 1]), -1000.0);
     std::istringstream ragged("1 2\n3\n");
     MNE_VERIFY(!read_matrix(c, ragged));
 }
@@ -186,21 +201,22 @@ void TestMatrixIo::commentsAndBlankLinesAreSkipped()
 
 void TestMatrixIo::nonFiniteValuesRoundTrip()
 {
-    RowVector3d v(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(), -1.5);
-    MNE_VERIFY(write_matrix(v, file("nan.txt")));
-    RowVectorXd w;
+    const double values[]{std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(), -1.5};
+    MNE_VERIFY(write_matrix(MatrixView<const double>(values, 1, 3), file("nan.txt")));
+    Matrix<double> w;
     MNE_VERIFY(read_matrix(w, file("nan.txt")));
-    MNE_COMPARE(w.size(), Index(3));
-    MNE_VERIFY(std::isnan(w(0)));
-    MNE_VERIFY(std::isinf(w(1)) && w(1) > 0);
-    MNE_COMPARE(w(2), -1.5);
+    MNE_VERIFY(w.extent(0) == 1 && w.extent(1) == 3);
+    MNE_VERIFY(std::isnan(w[0, 0]));
+    MNE_VERIFY((std::isinf(w[0, 1]) && w[0, 1] > 0));
+    MNE_COMPARE((w[0, 2]), -1.5);
 }
 
 //=============================================================================================================
 
 void TestMatrixIo::malformedInputFails()
 {
-    MatrixXd untouched = MatrixXd::Ones(1, 1);
+    Matrix<double> untouched(1, 1);
+    untouched[0, 0] = 1;
     MNE_VERIFY(!read_matrix(untouched, file("missing.txt")));
 
     writeText("ragged.txt", "1 2 3\n4 5\n");
@@ -212,40 +228,38 @@ void TestMatrixIo::malformedInputFails()
     writeText("comma.txt", "1,5 2\n");
     MNE_VERIFY(!read_matrix(untouched, file("comma.txt")));
 
-    MNE_VERIFY(untouched == MatrixXd::Ones(1, 1));
-    MNE_VERIFY(!write_matrix(untouched, file("no_such_dir") / "out.txt"));
+    MNE_VERIFY((untouched.extent(0) == 1 && untouched.extent(1) == 1 && untouched[0, 0] == 1));
+    MNE_VERIFY(!write_matrix(untouched.view(), file("no_such_dir") / "out.txt"));
 }
 
 //=============================================================================================================
 
 void TestMatrixIo::zeroCopyMaps()
 {
-    MatrixXd matrix = MatrixXd::Zero(3, 2);
-    auto borrowed = interop::from_eigen(matrix);
-    auto mapped = interop::to_eigen(borrowed);
-    mapped(1, 1) = 7.0;
-    MNE_VERIFY(mapped.data() == matrix.data());
-    MNE_COMPARE(matrix(1, 1), 7.0);
-    auto strided = matrix.topRows(2);
-    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(interop::from_eigen(strided)));
-    Eigen::Matrix<double, 2, 2, Eigen::RowMajor> rowMajor;
-    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(interop::from_eigen(rowMajor)));
-    mne::SparseMatrix<double> sparse(3, {1.0, 2.0}, {0, 2}, {0, 1, 1, 2});
-    const auto sparseMap = interop::to_eigen(sparse);
+    Matrix<double> matrix(3, 2);
+    const auto storage = std::span(matrix.data_handle(), matrix.size());
+    const auto mapped = mne::checked_matrix_view(storage, 3, 2, 1, 3);
+    MNE_VERIFY(mapped && mapped->data_handle() == matrix.data_handle());
+    (*mapped)[1, 1] = 7.0;
+    MNE_COMPARE((matrix[1, 1]), 7.0);
+    MNE_VERIFY(!mne::checked_matrix_view(storage, 2, 2, 1, 3)); // padded columns
+    MNE_VERIFY(!mne::checked_matrix_view(storage, 2, 2, 2, 1)); // row major
+    SparseMatrix<double> sparse(3, {1.0, 2.0}, {0, 2}, {0, 1, 1, 2});
+    const auto values = sparse.values();
+    const auto starts = sparse.outer_starts();
     sparse.values()[1] = 9.0;
-    MNE_COMPARE(sparseMap.coeff(2, 2), 9.0);
-    MNE_COMPARE(sparseMap.coeff(2, 1), 0.0);
+    MNE_COMPARE(sparse.inner_indices()[starts[2]], 2);
+    MNE_COMPARE(values[starts[2]], 9.0);
+    MNE_COMPARE(starts[1], starts[2]); // empty column
 }
 
 //=============================================================================================================
 
 void TestMatrixIo::matFileLayout()
 {
-    MatrixXd x(2, 3);
-    x << 1, 2, 3, 4, 5, 6;
-    MatrixXd times(1, 2);
-    times << 0.5, -0.25;
-    MNE_VERIFY(write_mat_file(file("out.mat"), "test", {{"x", interop::from_eigen(x)}, {"times_long", interop::from_eigen(times)}}));
+    const double x[]{1, 4, 2, 5, 3, 6};
+    const double times[]{0.5, -0.25};
+    MNE_VERIFY(write_mat_file(file("out.mat"), "test", {{"x", MatrixView<const double>(x, 2, 3)}, {"times_long", MatrixView<const double>(times, 1, 2)}}));
 
     std::ifstream in(file("out.mat"), std::ios::binary);
     const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());

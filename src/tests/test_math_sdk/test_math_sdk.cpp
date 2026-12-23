@@ -15,7 +15,6 @@
 //=============================================================================================================
 
 #include <mne/math/math.h>
-#include <mne/math/interop/span.h>
 #include "../common/mne_test.h"
 
 //=============================================================================================================
@@ -61,11 +60,11 @@ public:
     {
         double data[]{1, 4, 2, 5, 3, 6};
         const auto buffer = std::span(data);
-        const auto borrowed = interop::from_span(buffer, 2, 3, 1, 2);
+        const auto borrowed = mne::checked_matrix_view(buffer, 2, 3, 1, 2);
         MNE_VERIFY(borrowed && borrowed->data_handle() == data);
-        MNE_VERIFY(!interop::from_span(buffer, 2, 3, 3, 1));
-        MNE_VERIFY(!interop::from_span(buffer, 2, 4, 1, 2));
-        MNE_VERIFY(!interop::from_span(buffer, 2, std::numeric_limits<std::size_t>::max(), 1, 2));
+        MNE_VERIFY(!mne::checked_matrix_view(buffer, 2, 3, 3, 1));
+        MNE_VERIFY(!mne::checked_matrix_view(buffer, 2, 4, 1, 2));
+        MNE_VERIFY(!mne::checked_matrix_view(buffer, 2, std::numeric_limits<std::size_t>::max(), 1, 2));
         const MatrixView<const double> a = *borrowed;
         Vector<double> x(3), y(2);
         x[0] = 1;
