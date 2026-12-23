@@ -45,8 +45,9 @@ coverage:
   unless its namespace is on the built-in exclude list (`std::`,
   `Eigen::`, `boost::`, `Qt*::`, …) or the class lives under a
   `::detail::` / `internal` segment.
-* Sidebar order is driven by `modules[*].sidebar_position` (top-level)
-  and `classes[*].sidebar_position` (per-module).
+* The API sidebar keeps Overview first, then sorts libraries by their displayed
+  labels and entries within each library by name, ignoring case. Registry
+  `sidebar_position` values do not control this explicit sidebar.
 
 ## Running locally
 

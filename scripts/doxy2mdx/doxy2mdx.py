@@ -1864,11 +1864,9 @@ def generate_sidebar_fragment(sidebar_out: Path,
             continue
         groups[entry["module"]].append(entry)
     for ents in groups.values():
-        ents.sort(key=lambda e: (e.get("sidebar_position", 999), e["name"]))
+        ents.sort(key=lambda entry: (entry["name"].casefold(), entry["name"]))
 
-    # Every library, ordered by sidebar position; one without documented classes (a backend that only registers
-    # itself) is its overview page alone.
-    mod_items = sorted(_MODULES.items(), key=lambda kv: kv[1].get("sidebar_position", 999))
+    mod_items = sorted(_MODULES.items(), key=lambda item: _short_module_label(item[1], item[0]).casefold())
 
     categories: List[str] = []
     missing_mdx: List[str] = []

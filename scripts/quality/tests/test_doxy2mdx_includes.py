@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _spec = importlib.util.spec_from_file_location("doxy2mdx_t115", _REPO_ROOT / "scripts" / "doxy2mdx" / "doxy2mdx.py")
@@ -69,6 +70,29 @@ class TestIncludeLines(unittest.TestCase):
 
 
 class TestClassIndices(unittest.TestCase):
+    def test_sidebar_sorts_display_labels_not_positions_or_paths(self) -> None:
+        modules = {"a": {"sidebar_label": "Visualization Library", "sidebar_position": 1},
+                   "z": {"sidebar_label": "Acquisition Library", "sidebar_position": 2}}
+        entries = [{"module": "a", "name": name, "documented": True, "sidebar_position": i}
+                   for i, name in enumerate(("SVGOptions", "Canvas", "SensorStream"))]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(doxy2mdx, "_MODULES", modules), \
+                patch.object(doxy2mdx, "_REGISTRY", {"classes": entries}):
+            root = Path(tmp)
+            overviews = root / "doc" / "api_overviews"
+            overviews.mkdir(parents=True)
+            for key in modules:
+                (overviews / f"{key}.mdx").write_text("Overview", encoding="utf-8")
+            (root / "a").mkdir()
+            for slug in ("svg-options", "canvas", "sensor-stream"):
+                (root / "a" / f"{slug}.mdx").touch()
+            sidebar = root / "sidebar.ts"
+            doxy2mdx.generate_sidebar_fragment(sidebar, root, root)
+            text = sidebar.read_text(encoding="utf-8")
+            labels = ["api/index", "Acquisition Library", "Visualization Library",
+                      "api/a/canvas", "api/a/sensor-stream", "api/a/svg-options"]
+            positions = [text.index(label) for label in labels]
+            self.assertEqual(positions, sorted(positions))
+
     def test_indices_follow_public_pages_and_doxygen_refids(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -92,7 +116,6 @@ class TestClassIndices(unittest.TestCase):
             registry.write_text('''{"modules":{"core":{"dir_slug":"core"}},"classes":[
                 {"name":"Base","module":"core","documented":true},
                 {"name":"Child","module":"core","documented":true}]}''', encoding="utf-8")
-            from unittest.mock import patch
             with patch.object(doxy2mdx, "generate_class_mdx", return_value=root / "class.mdx"):
                 doxy2mdx.main(["--xml-dir", tmp, "--out-dir", tmp, "--registry", str(registry)])
             tree = (root / "hierarchy.mdx").read_text(encoding="utf-8")
