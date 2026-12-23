@@ -129,8 +129,7 @@ CommandOutcome fit_evaluate_export(const JSONObject& params)
         JSONArray scores;
         scores.reserve(decision.scores.size());
         for (double score : decision.scores) {
-            const JSONValue value(score);
-            scores.append(value);
+            scores.append(score);
         }
         decisions.append(JSONObject{{"sample", decision.sample}, {"actual", decision.actual}, {"predicted", decision.predicted}, {"scores", std::move(scores)}});
     }

@@ -85,8 +85,7 @@ JSONArray coefficients(std::span<const double> values)
     JSONArray array;
     array.reserve(values.size());
     for (double value : values) {
-        const JSONValue coefficient(value);
-        array.append(coefficient);
+        array.append(value);
     }
     return array;
 }
@@ -178,8 +177,7 @@ std::string UniversalBrainProbe::toJson() const
 {
     JSONArray ids;
     for (int id : m_conditionIds) {
-        const JSONValue condition(id);
-        ids.append(condition);
+        ids.append(id);
     }
     // The weight columns follow condition_ids[1:] and are contiguous in column-major storage.
     const auto& [origin, weights, bias] = m_discriminant;

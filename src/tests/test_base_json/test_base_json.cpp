@@ -257,9 +257,7 @@ void TestBaseJson::writer_matches_qt()
                                          1e16, 1e16 + 2, 1.5e17, 1234567890123456800.0, 0.001, 5e-324, 1e300};
     JSONArray array;
     for (const double number : numbers) {
-        // A named value: GCC 14 at -O1 takes the moved temporary's variant for uninitialized (-Wmaybe-uninitialized)
-        const JSONValue value(number);
-        array.append(value);
+        array.append(number);
     }
     array << JSONValue() << true << "x\n\"\x01/\xc3\xa9" << std::numeric_limits<double>::quiet_NaN();
 
@@ -308,6 +306,14 @@ void TestBaseJson::integers_keep_all_digits()
     MNE_COMPARE(document[4].to_integer(), std::int64_t(2));
     MNE_COMPARE(document.to_json(JSONDocument::Compact), std::string("[9007199254740993,-9223372036854775808,9223372036854775807,9223372036854776000,2]"));
     MNE_COMPARE(JSONValue(std::numeric_limits<std::uint64_t>::max()).to_double(), 18446744073709551615.0);
+
+    JSONArray values;
+    values.append(std::int64_t{9007199254740993});
+    values.append(std::numeric_limits<std::uint64_t>::max());
+    values.append(true);
+    MNE_COMPARE(values[0].to_integer(), std::int64_t{9007199254740993});
+    MNE_VERIFY(!values[1].is_integer() && values[1].to_double() == 18446744073709551615.0);
+    MNE_VERIFY(values[2].is_bool() && values[2].to_bool());
 }
 
 //=============================================================================================================

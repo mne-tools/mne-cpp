@@ -168,6 +168,10 @@ public:
     /** @param[in] value   Element added at the end. */
     void append(JSONValue value);
 
+    /** @param[in] value   Number or boolean constructed directly in the array. @since 3.0.0 */
+    template<typename T>
+    requires(std::integral<T> || std::floating_point<T>) void append(T value);
+
     /** @param[in] value   Element added at the end, for generic code. */
     void push_back(JSONValue value);
 
@@ -972,6 +976,12 @@ inline const JSONValue& JSONArray::last() const noexcept
 inline void JSONArray::append(JSONValue value)
 {
     m_values.push_back(std::move(value));
+}
+
+template<typename T>
+requires(std::integral<T> || std::floating_point<T>) inline void JSONArray::append(T value)
+{
+    m_values.emplace_back(value);
 }
 
 inline void JSONArray::push_back(JSONValue value)
