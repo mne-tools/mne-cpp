@@ -190,8 +190,17 @@ file(WRITE "${DATA_DIR}/sample/raw.fif" "fixture")
 
 set(accepted_body [==[
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/out/tests)
-file(WRITE ${CMAKE_BINARY_DIR}/main.cpp "int main() { return 0; }\n")
+file(WRITE ${CMAKE_BINARY_DIR}/main.cpp [[
+#include <cstdio>
+#include <cstdlib>
+int main() {
+    std::puts("before exit");
+    std::_Exit(0); // Do not flush stdout on exit.
+}
+]])
 set(MNE_TEST_DATA_DIR [[@DATA_DIR@]])
+get_property(stdout_source GLOBAL PROPERTY MNE_TESTING_LINE_BUFFERED_OUTPUT)
+add_library(mne_test_stdout OBJECT EXCLUDE_FROM_ALL "${stdout_source}")
 
 mne_add_test(test_helper
     LABELS unit
@@ -203,6 +212,16 @@ if(MNE_TEST_SKIPPED)
     message(FATAL_ERROR "test_helper must not be reported as skipped")
 endif()
 add_executable(test_helper ${CMAKE_BINARY_DIR}/main.cpp)
+mne_add_test(test_helper_again LABELS unit TIMEOUT 60 COMMAND $<TARGET_FILE:test_helper> --again)
+
+add_executable(test_variant ${CMAKE_BINARY_DIR}/main.cpp)
+target_compile_definitions(test_variant PRIVATE FIXTURE_VARIANT)
+mne_add_test(test_variant LABELS unit TIMEOUT 60)
+
+# Check the generated sources, after deferred registration and evaluation of usage requirements.
+set(shared "$<IN_LIST:$<TARGET_OBJECTS:mne_test_stdout>,$<TARGET_PROPERTY:test_helper,SOURCES>>")
+set(private "$<IN_LIST:${stdout_source},$<TARGET_PROPERTY:test_variant,SOURCES>>")
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/stdout.txt" CONTENT "${shared};${private}")
 
 add_executable(test_plain ${CMAKE_BINARY_DIR}/main.cpp)
 add_test(NAME test_plain COMMAND test_plain)
@@ -221,6 +240,12 @@ if(NOT result EQUAL 0)
     _fail(accepted "configure failed:\n${output}")
 else()
     set(binary_dir "${WORK_DIR}/accepted/build")
+    file(READ "${binary_dir}/stdout.txt" selection)
+    if(NOT selection STREQUAL "1;1")
+        _fail(stdout_sources "expected shared object and private fallback, got '${selection}'")
+    else()
+        _pass(stdout_sources)
+    endif()
     string(REGEX REPLACE "([][+.*()^$?|\\\\])" "\\\\\\1" binary_dir_regex "${binary_dir}")
     # CTest lists a test's command only once the executable exists.
     execute_process(COMMAND "${CMAKE_COMMAND}" --build "${binary_dir}" --config Release
@@ -258,6 +283,12 @@ else()
                 _fail(output_path "executable is '${helper_stem}', expected 'test_helper'")
             else()
                 _pass(output_path)
+                execute_process(COMMAND "${helper_command}" RESULT_VARIABLE status OUTPUT_VARIABLE line)
+                if(NOT status EQUAL 0 OR NOT line STREQUAL "before exit\n")
+                    _fail(stdout_pipe "line did not reach the pipe before _Exit: '${line}' (status ${status})")
+                else()
+                    _pass(stdout_pipe)
+                endif()
             endif()
 
             # The declared metadata is visible to CTest.
