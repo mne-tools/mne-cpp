@@ -20,8 +20,8 @@ struct mne::AgentGrant
 What decides whether agents may act: the policy and the consent switch, the remembered and the session grant.
 
 ```cpp title="src/examples/ex_engine_live/main.cpp"
-// What agents may do (D67): the operator grants for the session, or remembers the grant for the application; a
-// remembered grant never covers stimulation, and the administrator's policy or the consent switch refuses all
+// Operators can grant access for one session or remember it for the application. A remembered grant never
+// covers stimulation. Administrative policy or the consent switch can block all agent access.
 AgentGrant remembered{.refused = false, .remembered = true, .session = SessionGrant::None};
 AgentGrant session{.refused = false, .remembered = false, .session = SessionGrant::Granted};
 AgentGrant policyRefused{.refused = true, .remembered = true, .session = SessionGrant::Granted};
@@ -85,8 +85,8 @@ std::println("  remembered grant: {}, session grant: {}, refused: {}", agent_gra
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
 ````cpp title="src/examples/ex_engine_live/main.cpp, line 399"
-// What agents may do (D67): the operator grants for the session, or remembers the grant for the application; a
-// remembered grant never covers stimulation, and the administrator's policy or the consent switch refuses all
+// Operators can grant access for one session or remember it for the application. A remembered grant never
+// covers stimulation. Administrative policy or the consent switch can block all agent access.
 AgentGrant remembered{.refused = false, .remembered = true, .session = SessionGrant::None};
 AgentGrant session{.refused = false, .remembered = false, .session = SessionGrant::Granted};
 AgentGrant policyRefused{.refused = true, .remembered = true, .session = SessionGrant::Granted};

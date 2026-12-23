@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Analyze commands
 
-Every action of [MNE Analyze](analyze.mdx) is one of these 93 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Analyze](analyze.mdx) is one of these 94 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -163,6 +163,12 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `analyze.subject.open` | File › Open Subject… | dialog, configures | `subject` (string, required)<br/>`subjects_dir` (string, required) | Opens a FreeSurfer subject of SUBJECTS_DIR: its pial, white and inflated surfaces and the aparc parcellation; its T1 is read when the MRI viewer first shows it. What belongs to another subject is not used on it: the estimate of another subject is not drawn (the Morph step morphs it), its head to MRI transforms, operators and coregistration are not used; notes say what. |
+
+## `analyze.ubm`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `analyze.ubm.probe` | - | command, writes files | `condition_ids` (array, required)<br/>`file` (string, required)<br/>`held_out` (object, required)<br/>`overwrite` (boolean, default `false`)<br/>`shrinkage` (number, default `0.1`)<br/>`training` (object, required) | Fits shrinkage LDA on supplied pooled embeddings, evaluates later disjoint events of the same recording and writes the frozen probe. Give full input support [begin, end) in original samples. Scores are log odds relative to the first condition in condition_ids order. |
 
 ## `analyze.view`
 

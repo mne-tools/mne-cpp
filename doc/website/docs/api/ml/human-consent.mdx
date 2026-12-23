@@ -30,7 +30,7 @@ if (!manifest) {
 ModelStore store; // user_settings_dir()/models; it installs a file only after a person accepted its licence
 list_store(*manifest, store);
 {
-    // Code that runs for an agent, a script or the control channel can never accept a licence for a person (D53)
+    // Only a person can accept a licence, never an agent, script or control channel.
     const UnattendedScope agent;
     const std::string& id = manifest->models.front().id;
     auto refused = store.acceptLicence(*manifest, id, HumanConsent::fromDialog(id, manifest->licence.id));
@@ -113,7 +113,7 @@ list_store(*manifest, store);
 Encode EEG or MEG with the Universal Brain Model in ONNX Runtime, and measure its latency.
 
 ````cpp title="src/examples/ex_ubm_encoder/main.cpp, line 281"
-    // Code that runs for an agent, a script or the control channel can never accept a licence for a person (D53)
+    // Only a person can accept a licence, never an agent, script or control channel.
     const UnattendedScope agent;
     const std::string& id = manifest->models.front().id;
     auto refused = store.acceptLicence(*manifest, id, HumanConsent::fromDialog(id, manifest->licence.id));

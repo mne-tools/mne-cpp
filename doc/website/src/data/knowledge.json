@@ -2188,7 +2188,7 @@
     {
       "name": "ex_viz_application",
       "title": "A minimal application on the shared frame: commands, undo, session, Qt, SDL and headless",
-      "brief": "A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it",
+      "brief": "Build a small Qt or SDL application with three custom commands, undo and redo, and a session document",
       "url": "/docs/examples/viz/ex_viz_application/",
       "library": "viz",
       "libraries": [

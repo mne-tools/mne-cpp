@@ -336,7 +336,7 @@ Waits for jobs to end, off the window's thread (whose updates end them); ui.invo
 
 ## Example
 
-- Start here: [ex_viz_application](../../examples/viz/ex_viz_application.mdx) — A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.
+- Start here: [ex_viz_application](../../examples/viz/ex_viz_application.mdx) — Build a small Qt or SDL application with three custom commands, undo and redo, and a session document.
 - Full source: [`src/examples/ex_viz_application/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_application/main.cpp)
 - Build target: `ex_viz_application` (runs under CTest)
 
@@ -344,7 +344,7 @@ Waits for jobs to end, off the window's thread (whose updates end them); ui.invo
 
 ### [ex_viz_application](../../examples/viz/ex_viz_application.mdx)
 
-A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window through the frame instead of opening it.
+Build a small Qt or SDL application with three custom commands, undo and redo, and a session document.
 
 ````cpp title="src/examples/ex_viz_application/main.cpp, line 301"
 // Every application window draws itself offscreen, as ui.screenshot does; the frame statistics time it

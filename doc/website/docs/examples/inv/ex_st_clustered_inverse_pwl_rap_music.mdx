@@ -16,7 +16,7 @@ Localize dipole pairs window by window with Powell RAP-MUSIC on a clustered forw
 
 ## What it demonstrates
 
-The ground truth comes by construction (D54): two sources are simulated through the MEG part of the oct-6 forward solution of the MNE sample data (fixed orientation along the cortical normal, mne::simulate_stc_from_waveforms and mne::simulate_evoked), one on the transverse temporal gyrus (primary auditory cortex) of each hemisphere, at the source vertex nearest the centre of the aparc label:
+To test localization against known positions, simulate two sources through the MEG part of the oct-6 forward solution of the MNE sample data (fixed orientation along the cortical normal, mne::simulate_stc_from_waveforms and mne::simulate_evoked), one on the transverse temporal gyrus (primary auditory cortex) of each hemisphere, at the source vertex nearest the centre of the aparc label:
 
 &#124; source &#124; VertexIndex &#124; aparc / aparc.a2009s label                 &#124; MRI position (mm)    &#124; time course         &#124; &#124;--------&#124;-------------&#124;--------------------------------------------&#124;----------------------&#124;---------------------&#124; &#124; left   &#124; lh 80451    &#124; transversetemporal / G_temp_sup-G_T_transv &#124; (-43.3, -13.6, 34.1) &#124; 120 nAm, 37 Hz sine &#124; &#124; right  &#124; rh 84134    &#124; transversetemporal / G_temp_sup-G_T_transv &#124; (39.8, -15.1, 31.7)  &#124; 180 nAm, 43 Hz sine &#124;
 
@@ -105,7 +105,7 @@ The documented classes this example uses most:
  * @brief    Localize dipole pairs window by window with Powell RAP-MUSIC on a clustered forward solution, on simulated
  *           MEG data whose sources are known.
  *
- * The ground truth comes by construction (D54): two sources are simulated through the MEG part of the oct-6 forward
+ * To test localization against known positions, simulate two sources through the MEG part of the oct-6 forward
  * solution of the MNE sample data (fixed orientation along the cortical normal, mne::simulate_stc_from_waveforms and
  * mne::simulate_evoked), one on the transverse temporal gyrus (primary auditory cortex) of each hemisphere, at the
  * source vertex nearest the centre of the aparc label:

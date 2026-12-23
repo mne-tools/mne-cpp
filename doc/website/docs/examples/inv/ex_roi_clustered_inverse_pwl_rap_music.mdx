@@ -16,7 +16,7 @@ Restrict the forward solution to selected parcellation labels and localize dipol
 
 ## What it demonstrates
 
-The forward solution of the MNE sample data is cut to four aparc.a2009s labels per hemisphere (G_precentral, G_precuneus, S_cingul-Marginalis, S_postcentral) and clustered on them. The ground truth comes by construction (D54): two sources are simulated through the EEG part of that cut forward solution (fixed orientation along the cortical normal, mne::simulate_stc_from_waveforms and mne::simulate_evoked), inside two of the eight labels, at the source vertex nearest the centre of the label; the other six labels hold no source:
+The forward solution of the MNE sample data is cut to four aparc.a2009s labels per hemisphere (G_precentral, G_precuneus, S_cingul-Marginalis, S_postcentral) and clustered on them. To test localization against known positions, simulate two sources through the EEG part of that restricted forward solution (fixed orientation along the cortical normal, mne::simulate_stc_from_waveforms and mne::simulate_evoked), inside two of the eight labels, at the source vertex nearest the centre of the label; the other six labels hold no source:
 
 &#124; source &#124; VertexIndex &#124; aparc.a2009s / aparc label &#124; MRI position (mm)    &#124; time course        &#124; &#124;--------&#124;-------------&#124;----------------------------&#124;----------------------&#124;--------------------&#124; &#124; left   &#124; lh 73742    &#124; G_precentral / precentral  &#124; (-37.0, -18.4, 79.6) &#124; 40 nAm, 10 Hz sine &#124; &#124; right  &#124; rh 17927    &#124; G_precuneus / precuneus    &#124; (4.6, -64.1, 51.0)   &#124; 60 nAm, 12 Hz sine &#124;
 
@@ -109,8 +109,8 @@ The documented classes this example uses most:
  *           on simulated EEG data whose sources are known.
  *
  * The forward solution of the MNE sample data is cut to four aparc.a2009s labels per hemisphere (G_precentral,
- * G_precuneus, S_cingul-Marginalis, S_postcentral) and clustered on them. The ground truth comes by construction
- * (D54): two sources are simulated through the EEG part of that cut forward solution (fixed orientation along the
+ * G_precuneus, S_cingul-Marginalis, S_postcentral) and clustered on them. To test localization against known
+ * positions, simulate two sources through the EEG part of that restricted forward solution (fixed orientation along the
  * cortical normal, mne::simulate_stc_from_waveforms and mne::simulate_evoked), inside two of the eight labels, at the
  * source vertex nearest the centre of the label; the other six labels hold no source:
  *

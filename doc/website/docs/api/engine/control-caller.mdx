@@ -22,8 +22,8 @@ The client whose call the control channel runs on this thread, and the grant of 
 A command that runs other commands on behalf of its caller (ui.invoke runs window commands as the user would) asks for it with `ControlServer::calling_client()` and refuses what the caller may not do (`agent_refusal()`).
 
 ```cpp title="src/examples/ex_engine_live/main.cpp"
-// What agents may do (D67): the operator grants for the session, or remembers the grant for the application; a
-// remembered grant never covers stimulation, and the administrator's policy or the consent switch refuses all
+// Operators can grant access for one session or remember it for the application. A remembered grant never
+// covers stimulation. Administrative policy or the consent switch can block all agent access.
 AgentGrant remembered{.refused = false, .remembered = true, .session = SessionGrant::None};
 AgentGrant session{.refused = false, .remembered = false, .session = SessionGrant::Granted};
 AgentGrant policyRefused{.refused = true, .remembered = true, .session = SessionGrant::Granted};

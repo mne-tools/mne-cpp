@@ -162,7 +162,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 36,
+      "files": 38,
       "modules": []
     },
     "ml/backends/onnx": {
@@ -1181,7 +1181,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 155
+      "files": 161
     },
     "units": {
       "mne_analyze": {
@@ -1189,7 +1189,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 38,
+        "files": 40,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -1249,7 +1249,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 46,
+        "files": 50,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 401,
+      "units": 403,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -2419,6 +2419,14 @@
         "modules": []
       },
       "test_analyze_headless": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_analyze_ubm_probe": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -4483,6 +4491,14 @@
         "modules": []
       },
       "test_ml_ubm_encoder_python": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_ml_ubm_probe": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
