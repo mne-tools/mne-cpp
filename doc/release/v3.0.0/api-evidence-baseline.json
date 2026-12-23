@@ -15761,11 +15761,11 @@
       "registry_status": "done",
       "test": "test_math_kmeans",
       "test_resolves": true,
-      "example": "ex_math",
+      "example": "ex_decoding",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_math/main.cpp#kmeans_calculate"
+        "ex_decoding/main.cpp#cluster_trials"
       ],
       "api_page": "doc/website/docs/api/math/k-means.mdx",
       "python_equiv": null,

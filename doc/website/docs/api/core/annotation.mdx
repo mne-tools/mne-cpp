@@ -47,14 +47,14 @@ const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("aud
 
 ## Example
 
-- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_core_api](../../examples/core/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
 - Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+### [ex_dsp_artifacts](../../examples/dsp/ex_dsp_artifacts.mdx)
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
@@ -110,7 +110,7 @@ parser.add_option({{"snr"}, "The SNR value used for computation <snr>.", "snr", 
 parser.add_option({{"invOut"}, "Path to inverse <file>, which is to be written.", "file", ""});
 ````
 
-Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_dsp_maxwell](../../examples/dsp/ex_dsp_maxwell.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

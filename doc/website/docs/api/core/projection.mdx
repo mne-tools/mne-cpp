@@ -234,14 +234,14 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 
 ## Example
 
-- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_core_api](../../examples/core/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
 - Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
+### [ex_bem_source_spaces](../../examples/fwd/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
@@ -258,7 +258,7 @@ ok &= expect(eventsWritten && eventsBack.rows() == 25 && eventsBack(0, 0) == 139
              "Events/Projection: event file round trip and SSP projector like mne.find_events / make_projector");
 ````
 
-### [ex_core_api](../../examples/viz/ex_core_api.mdx)
+### [ex_core_api](../../examples/core/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
@@ -291,7 +291,7 @@ projectors->set_selection_callback([](const std::vector<mne::Projection>& select
     std::printf("\n");
 ````
 
-Also used in [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_dsp_maxwell](../../examples/dsp/ex_dsp_maxwell.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

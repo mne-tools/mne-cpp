@@ -234,7 +234,7 @@ by MNE-Python (mne.decoding.CSP, read by `read_csp()`): its transform is then MN
 
 ## Example
 
-- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 - Full source: [`src/examples/ex_decoding/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_decoding/main.cpp)
 - Build target: `ex_decoding` (runs under CTest)
 
@@ -242,9 +242,9 @@ by MNE-Python (mne.decoding.CSP, read by `read_csp()`): its transform is then MN
 
 ### [ex_decoding](../../examples/ml/ex_decoding.mdx)
 
-Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 258"
+````cpp title="src/examples/ex_decoding/main.cpp, line 281"
 CSP csp(2); // one filter per class
 csp.fit(cspEpochs, classes);
 const MatrixXd cspFeatures = csp.transform(cspEpochs); // epochs x components, log band power

@@ -205,7 +205,7 @@ interpolation.set_background(Color::white());
 drawPane(interpolation, 0, std::format("interpolation from {:g} to {:g} (sensors)", sensorValues(0), sensorValues(1)));
 ````
 
-### [ex_core_api](../../examples/viz/ex_core_api.mdx)
+### [ex_core_api](../../examples/core/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
@@ -246,7 +246,7 @@ for (const ChannelInfo& ch : info.chs) {
         coil.block<3, 1>(0, 3) = ch.chpos.r0;
 ````
 
-Also used in [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_interpolation](../../examples/viz/ex_interpolation.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_ubm_preprocessing](../../examples/ml/ex_ubm_preprocessing.mdx).
+Also used in [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx), [ex_bem_source_spaces](../../examples/fwd/ex_bem_source_spaces.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_ieeg](../../examples/channels/ex_ieeg.mdx), [ex_interpolation](../../examples/viz/ex_interpolation.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_ubm_preprocessing](../../examples/ml/ex_ubm_preprocessing.mdx).
 
 ## Authors of this file
 

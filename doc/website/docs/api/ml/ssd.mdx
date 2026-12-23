@@ -228,7 +228,7 @@ by MNE-Python (mne.decoding.SSD, read by `read_ssd()`): its transform and apply 
 
 ## Example
 
-- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 - Full source: [`src/examples/ex_decoding/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_decoding/main.cpp)
 - Build target: `ex_decoding` (runs under CTest)
 
@@ -236,9 +236,9 @@ by MNE-Python (mne.decoding.SSD, read by `read_ssd()`): its transform and apply 
 
 ### [ex_decoding](../../examples/ml/ex_decoding.mdx)
 
-Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 321"
+````cpp title="src/examples/ex_decoding/main.cpp, line 344"
 SSD ssd(2);
 ssd.fit(continuous, kSFreq, 8.0, 12.0, 3.0, 20.0); // signal band, flanking noise band
 const MatrixXd rhythm = ssd.transform(continuous); // components x samples, strongest SNR first

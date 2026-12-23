@@ -1258,14 +1258,14 @@ Opens the source file, locates the FIFFB_PROCESSING_HISTORY block, reads all tag
 
 ## Example
 
-- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_core_api](../../examples/core/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
 - Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_core_api](../../examples/viz/ex_core_api.mdx)
+### [ex_core_api](../../examples/core/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
@@ -1301,7 +1301,7 @@ void write_byte_order_figure(FIFFStream& stream, const Info& info)
     rows.reserve(names.size());
 ````
 
-### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
+### [ex_fiff_structure](../../examples/io/ex_fiff_structure.mdx)
 
 FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
@@ -1316,7 +1316,7 @@ ok &= expect(directory.size() == 641 && directory.back().kind == -1 && created.s
              "FIFFDirEntry/FIFFTime: the 640 tags of mne fiff_open plus the end entry; the file id was written at 1411146352 s");
 ````
 
-Also used in [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx).
+Also used in [ex_read_write_raw](../../examples/io/ex_read_write_raw.mdx).
 
 ## Authors of this file
 

@@ -457,11 +457,14 @@ def generate(root: Path, out: Path, data: Path | None = None, redirects: Path | 
         briefs[src.name] = brief
         # An example on the standard library only has no include-derived directory to redirect from
         libraries = example_info(src)[0]
-        legacy = libraries[0] if libraries else group
-        if redirects is not None and legacy != group:
-            stub = redirects / legacy / src.name / "index.html"
-            stub.parent.mkdir(parents=True, exist_ok=True)
-            stub.write_text(_redirect(f"../../{group}/{src.name}/"), encoding="utf-8")
+        previous = _registry_examples(root).get(src.name, {}).get("previous_libraries", [])
+        for legacy in dict.fromkeys([*libraries[:1], *previous]):
+            if legacy not in LIBRARIES:
+                raise ValueError(f"examples.{src.name}: unknown previous library '{legacy}'")
+            if redirects is not None and legacy != group:
+                stub = redirects / legacy / src.name / "index.html"
+                stub.parent.mkdir(parents=True, exist_ok=True)
+                stub.write_text(_redirect(f"../../{group}/{src.name}/"), encoding="utf-8")
     order = list(LIBRARIES)
     total = sum(map(len, groups.values()))
     index = ["---", "title: Examples", "sidebar_position: 0", "slug: /examples", "hide_table_of_contents: true",

@@ -7,9 +7,11 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+ * @brief    K-means clustering, spatial decoding and ICA labelling on synthetic signals.
  *
- * Four sources are mixed into four channels by a fixed matrix. Each decoder must
+ * Four sources are mixed into four channels by a fixed matrix. K-means groups the trials by channel
+ * power without seeing their labels. Compare the groups with the simulated conditions only after fitting.
+ * Each decoder must
  * recover the source it was built for (CSP: a class-dependent variance, SPoC: a
  * variance that tracks a continuous target, SSD: a 10 Hz rhythm), and the ICA
  * labeller must tell ocular, cardiac, muscle and brain components apart. Frozen and
@@ -25,6 +27,7 @@
 #include <mne/base/base.h>
 #include <mne/dsp/decoder_io.h>
 #include <mne/io/hdf5/hdf5_file.h>
+#include <mne/math/math.h>
 #include <mne/ml/decoding/riemannian_mdm.h>
 #include <mne/ml/ml.h>
 #include <mne/viz/viz.h>
@@ -253,6 +256,26 @@ int main()
         sources.row(classes(e) == 0 ? 0 : 1) *= 4.0;
         cspEpochs.push_back(mixing * sources);
     }
+
+    //! [cluster_trials]
+    // One row per trial, one log mean-square feature per channel. No labels or fitted spatial filters.
+    MatrixXd logPower(static_cast<Index>(cspEpochs.size()), mixing.rows());
+    for (Index i = 0; i < logPower.rows(); ++i) {
+        logPower.row(i) = cspEpochs[static_cast<std::size_t>(i)].array().square().rowwise().mean().log().transpose();
+    }
+    KMeans clustering(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
+    clustering.seed(7);
+    VectorXi groups;
+    MatrixXd centroids, distances;
+    VectorXd sums;
+    const bool clustered = clustering.calculate(logPower, 2, groups, centroids, sums, distances);
+    //! [cluster_trials]
+    // Cluster IDs have no intrinsic order. Compare the partition, not the numeric labels.
+    bool samePartition = clustered && groups.size() == classes.size();
+    for (Index i = 0; samePartition && i < groups.size(); ++i) {
+        samePartition = (groups(i) == groups(0)) == (classes(i) == classes(0));
+    }
+    ok &= expect(samePartition, "K-means recovers both simulated conditions from unlabelled channel powers");
 
     //! [csp_fit_transform]
     CSP csp(2); // one filter per class

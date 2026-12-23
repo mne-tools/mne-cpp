@@ -159,14 +159,14 @@ Reads a [`Label`](/docs/api/fs/label) from a FreeSurfer label file. This is base
 
 ## Example
 
-- Start here: [ex_fs](../../examples/viz/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
+- Start here: [ex_fs](../../examples/fs/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 - Full source: [`src/examples/ex_fs/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fs/main.cpp)
 - Build target: `ex_fs` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fs](../../examples/viz/ex_fs.mdx)
+### [ex_fs](../../examples/fs/ex_fs.mdx)
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
@@ -220,7 +220,7 @@ std::cout << std::format("Scanned labels: {}\n", scannedLabels);
 t_Fwd = t_Fwd.pick_regions(t_qListLabelSelection);
 ````
 
-Also used in [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx).
+Also used in [ex_bem_source_spaces](../../examples/fwd/ex_bem_source_spaces.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx).
 
 ## Authors of this file
 

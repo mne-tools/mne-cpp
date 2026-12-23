@@ -255,8 +255,8 @@
       "name": "ex_bem_source_spaces",
       "title": "BEM surfaces, source spaces and epochs",
       "brief": "BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core)",
-      "url": "/docs/examples/inv/ex_bem_source_spaces/",
-      "library": "inv",
+      "url": "/docs/examples/fwd/ex_bem_source_spaces/",
+      "library": "fwd",
       "libraries": [
         "inv",
         "fwd",
@@ -283,8 +283,8 @@
       "name": "ex_bids",
       "title": "Read and write BIDS datasets",
       "brief": "BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip",
-      "url": "/docs/examples/viz/ex_bids/",
-      "library": "viz",
+      "url": "/docs/examples/io/ex_bids/",
+      "library": "io",
       "libraries": [
         "viz",
         "io",
@@ -608,8 +608,8 @@
       "name": "ex_core_api",
       "title": "Tour of the FIFF data structures",
       "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-      "url": "/docs/examples/viz/ex_core_api/",
-      "library": "viz",
+      "url": "/docs/examples/core/ex_core_api/",
+      "library": "core",
       "libraries": [
         "viz",
         "io",
@@ -657,8 +657,8 @@
     },
     {
       "name": "ex_decoding",
-      "title": "Spatial decoding and ICA component labelling",
-      "brief": "Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth",
+      "title": "K-means clustering, spatial decoding and ICA labelling",
+      "brief": "K-means clustering, spatial decoding and ICA labelling on synthetic signals",
       "url": "/docs/examples/ml/ex_decoding/",
       "library": "ml",
       "libraries": [
@@ -666,6 +666,7 @@
         "viz",
         "dsp",
         "io",
+        "math",
         "base"
       ],
       "tasks": [
@@ -706,8 +707,8 @@
       "name": "ex_dsp_artifacts",
       "title": "Detect and repair artifacts",
       "brief": "Artifact detection and repair with the dsp library on a recording with planted defects",
-      "url": "/docs/examples/viz/ex_dsp_artifacts/",
-      "library": "viz",
+      "url": "/docs/examples/dsp/ex_dsp_artifacts/",
+      "library": "dsp",
       "libraries": [
         "viz",
         "dsp",
@@ -751,8 +752,8 @@
       "name": "ex_dsp_maxwell",
       "title": "Maxwell filtering (SSS) and movement compensation",
       "brief": "DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal",
-      "url": "/docs/examples/viz/ex_dsp_maxwell/",
-      "library": "viz",
+      "url": "/docs/examples/dsp/ex_dsp_maxwell/",
+      "library": "dsp",
       "libraries": [
         "fwd",
         "viz",
@@ -774,8 +775,8 @@
       "name": "ex_dsp_preprocessing",
       "title": "Preprocessing tools on simulated data",
       "brief": "Preprocessing tools of the dsp library on synthetic data with a known ground truth",
-      "url": "/docs/examples/viz/ex_dsp_preprocessing/",
-      "library": "viz",
+      "url": "/docs/examples/dsp/ex_dsp_preprocessing/",
+      "library": "dsp",
       "libraries": [
         "viz",
         "dsp",
@@ -1041,8 +1042,8 @@
       "name": "ex_fiff_io",
       "title": "Read any FIFF file with FIFFFile",
       "brief": "Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk",
-      "url": "/docs/examples/viz/ex_fiff_io/",
-      "library": "viz",
+      "url": "/docs/examples/io/ex_fiff_io/",
+      "library": "io",
       "libraries": [
         "viz",
         "io",
@@ -1086,8 +1087,8 @@
       "name": "ex_fiff_structure",
       "title": "Epochs, compensation and the FIFF file directory",
       "brief": "FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application",
-      "url": "/docs/examples/viz/ex_fiff_structure/",
-      "library": "viz",
+      "url": "/docs/examples/io/ex_fiff_structure/",
+      "library": "io",
       "libraries": [
         "viz",
         "io",
@@ -1110,8 +1111,8 @@
       "name": "ex_filtering",
       "title": "Band-pass filter a raw recording",
       "brief": "Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result",
-      "url": "/docs/examples/viz/ex_filtering/",
-      "library": "viz",
+      "url": "/docs/examples/dsp/ex_filtering/",
+      "library": "dsp",
       "libraries": [
         "viz",
         "dsp",
@@ -1134,8 +1135,8 @@
       "name": "ex_find_evoked",
       "title": "List the conditions of an evoked file",
       "brief": "List the evoked data sets (conditions) stored in a FIFF file",
-      "url": "/docs/examples/viz/ex_find_evoked/",
-      "library": "viz",
+      "url": "/docs/examples/io/ex_find_evoked/",
+      "library": "io",
       "libraries": [
         "viz",
         "io",
@@ -1157,8 +1158,8 @@
       "name": "ex_fs",
       "title": "Read FreeSurfer surfaces, labels and atlases",
       "brief": "FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume",
-      "url": "/docs/examples/viz/ex_fs/",
-      "library": "viz",
+      "url": "/docs/examples/fs/ex_fs/",
+      "library": "fs",
       "libraries": [
         "viz",
         "fs",
@@ -1277,8 +1278,8 @@
       "name": "ex_ieeg",
       "title": "sEEG leads, bipolar montages and surface painting",
       "brief": "iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface",
-      "url": "/docs/examples/viz/ex_ieeg/",
-      "library": "viz",
+      "url": "/docs/examples/channels/ex_ieeg/",
+      "library": "channels",
       "libraries": [
         "viz",
         "channels",
@@ -1607,8 +1608,8 @@
       "name": "ex_make_layout",
       "title": "Make a 2D channel layout from sensor positions",
       "brief": "Project the 3D sensor positions of a FIFF file onto a 2D channel layout",
-      "url": "/docs/examples/viz/ex_make_layout/",
-      "library": "viz",
+      "url": "/docs/examples/channels/ex_make_layout/",
+      "library": "channels",
       "libraries": [
         "viz",
         "io",
@@ -1626,15 +1627,16 @@
     },
     {
       "name": "ex_math",
-      "title": "Linear algebra and numerics helpers",
+      "title": "Linear algebra, K-means and numerical methods",
       "brief": "Math library on inputs with known answers",
-      "url": "/docs/examples/viz/ex_math/",
-      "library": "viz",
+      "url": "/docs/examples/math/ex_math/",
+      "library": "math",
       "libraries": [
         "viz",
         "math"
       ],
       "tasks": [
+        "statistics-ml",
         "infrastructure"
       ],
       "modalities": [
@@ -1668,8 +1670,8 @@
       "name": "ex_mna",
       "title": "Build and run an MNA processing graph",
       "brief": "MNA library: register operations, build and run a graph, bind parameters and save a project",
-      "url": "/docs/examples/viz/ex_mna/",
-      "library": "viz",
+      "url": "/docs/examples/mna/ex_mna/",
+      "library": "mna",
       "libraries": [
         "viz",
         "engine",
@@ -1688,8 +1690,8 @@
       "name": "ex_mri",
       "title": "Read MGH, MGZ and NIfTI volumes",
       "brief": "MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets",
-      "url": "/docs/examples/viz/ex_mri/",
-      "library": "viz",
+      "url": "/docs/examples/mri/ex_mri/",
+      "library": "mri",
       "libraries": [
         "viz",
         "mri",
@@ -1978,8 +1980,8 @@
       "name": "ex_read_write_raw",
       "title": "Copy a raw recording to a new FIFF file",
       "brief": "Copy a raw FIFF recording buffer by buffer into a new file with FIFFStream",
-      "url": "/docs/examples/viz/ex_read_write_raw/",
-      "library": "viz",
+      "url": "/docs/examples/io/ex_read_write_raw/",
+      "library": "io",
       "libraries": [
         "viz",
         "io",
@@ -2045,8 +2047,8 @@
       "name": "ex_spectral",
       "title": "Multitaper spectra and cross-spectral density",
       "brief": "Multitaper spectra, power spectral density and cross-spectral density of random test signals",
-      "url": "/docs/examples/viz/ex_spectral/",
-      "library": "viz",
+      "url": "/docs/examples/math/ex_spectral/",
+      "library": "math",
       "libraries": [
         "viz",
         "math",
@@ -2275,8 +2277,8 @@
       "name": "ex_warp",
       "title": "Thin-plate-spline warping",
       "brief": "Example demonstrating thin-plate-spline (TPS) warping with mne::Warp",
-      "url": "/docs/examples/viz/ex_warp/",
-      "library": "viz",
+      "url": "/docs/examples/math/ex_warp/",
+      "library": "math",
       "libraries": [
         "viz",
         "math",
@@ -2362,21 +2364,21 @@
           "start": false,
           "title": "Tour of the FIFF data structures",
           "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-          "url": "/docs/examples/viz/ex_core_api/"
+          "url": "/docs/examples/core/ex_core_api/"
         },
         {
           "name": "ex_read_write_raw",
           "start": false,
           "title": "Copy a raw recording to a new FIFF file",
           "brief": "Copy a raw FIFF recording buffer by buffer into a new file with FIFFStream",
-          "url": "/docs/examples/viz/ex_read_write_raw/"
+          "url": "/docs/examples/io/ex_read_write_raw/"
         },
         {
           "name": "ex_fiff_structure",
           "start": false,
           "title": "Epochs, compensation and the FIFF file directory",
           "brief": "FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application",
-          "url": "/docs/examples/viz/ex_fiff_structure/"
+          "url": "/docs/examples/io/ex_fiff_structure/"
         },
         {
           "name": "ex_read_evoked",
@@ -2453,7 +2455,7 @@
           "start": false,
           "title": "List the conditions of an evoked file",
           "brief": "List the evoked data sets (conditions) stored in a FIFF file",
-          "url": "/docs/examples/viz/ex_find_evoked/"
+          "url": "/docs/examples/io/ex_find_evoked/"
         }
       ]
     },
@@ -2507,7 +2509,7 @@
           "start": false,
           "title": "Tour of the FIFF data structures",
           "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-          "url": "/docs/examples/viz/ex_core_api/"
+          "url": "/docs/examples/core/ex_core_api/"
         },
         {
           "name": "ex_hpiFit",
@@ -2558,7 +2560,7 @@
           "start": false,
           "title": "Tour of the FIFF data structures",
           "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-          "url": "/docs/examples/viz/ex_core_api/"
+          "url": "/docs/examples/core/ex_core_api/"
         }
       ]
     },
@@ -2603,7 +2605,7 @@
           "start": false,
           "title": "Band-pass filter a raw recording",
           "brief": "Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result",
-          "url": "/docs/examples/viz/ex_filtering/"
+          "url": "/docs/examples/dsp/ex_filtering/"
         },
         {
           "name": "ex_dsp_analysis",

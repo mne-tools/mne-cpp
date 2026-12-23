@@ -154,7 +154,7 @@ Checks every node of a graph against the schema of its op type: the op type is r
 
 ## Example
 
-- Start here: [ex_mna](../../examples/viz/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.
+- Start here: [ex_mna](../../examples/mna/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.
 - Full source: [`src/examples/ex_mna/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mna/main.cpp)
 - Build target: `ex_mna` (runs under CTest)
 
@@ -201,7 +201,7 @@ ok &= expect(gain && gain->to_object()["value"].to_double() == 2.0, "devices/amp
 const CommandOutcome refused = registry.invoke("pipeline/filter/order", JSONObject{{"value", 99}});
 ````
 
-### [ex_mna](../../examples/viz/ex_mna.mdx)
+### [ex_mna](../../examples/mna/ex_mna.mdx)
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 

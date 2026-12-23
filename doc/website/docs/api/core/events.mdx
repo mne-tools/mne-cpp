@@ -252,14 +252,14 @@ Find the samples where all stimulus channels change at once, like mne.find_stim_
 
 ## Example
 
-- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_core_api](../../examples/core/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
 - Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_core_api](../../examples/viz/ex_core_api.mdx)
+### [ex_core_api](../../examples/core/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
@@ -273,7 +273,7 @@ ok &= expect(events.num_events() == 25 && events.events.row(0) == RowVector3i(13
              "Events: 25 trigger events match mne.find_events and round-trip through -eve.fif");
 ````
 
-### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
+### [ex_bem_source_spaces](../../examples/fwd/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
