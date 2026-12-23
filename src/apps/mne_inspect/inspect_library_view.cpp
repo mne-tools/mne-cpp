@@ -191,10 +191,12 @@ void InspectLibraryFigure::refresh()
 {
     // The previews that became ready since, read once each
     const InspectLibrary* library = m_library.library();
-    if (library == nullptr) {
+    if (m_generation != m_library.generation()) {
+        m_generation = m_library.generation();
         m_images.clear();
         m_thumbnails = 0;
-    } else {
+    }
+    if (library != nullptr) {
         for (const InspectLibraryItem& item : library->items()) {
             if (m_images.contains(item.id)) {
                 continue;

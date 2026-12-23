@@ -37,6 +37,7 @@
 #include <stop_token>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -150,11 +151,12 @@ private:
  */
 struct InspectPreview
 {
-    std::string id{};             /**< The file of the library. */
-    std::filesystem::path file{}; /**< The PNG; empty if there is none. */
-    bool cached = false;          /**< Whether it was in the cache, not drawn now. */
-    double seconds = 0.0;         /**< How long drawing (or finding) it took. */
-    std::string error{};          /**< Why there is none; empty if there is one. */
+    std::string id{};               /**< The file of the library. */
+    std::filesystem::path file{};   /**< The PNG; empty if there is none. */
+    bool cached = false;            /**< Whether it was in the cache, not drawn now. */
+    double seconds = 0.0;           /**< How long drawing (or finding) it took. */
+    std::string error{};            /**< Why there is none; empty if there is one. */
+    std::filesystem::path source{}; /**< The recording, to distinguish equal relative ids in different libraries. @since 3.0.0 */
 
     /** @return Whether there is a preview. @since 3.0.0 */
     [[nodiscard]] bool ok() const noexcept
@@ -281,7 +283,7 @@ private:
     mutable std::mutex m_mutex;
     std::condition_variable_any m_changed;
     std::deque<Task> m_queue;
-    std::set<std::string, std::less<>> m_busy;
+    std::set<std::pair<std::string, std::filesystem::path>> m_busy;
     Listener m_listener;
     std::vector<std::jthread> m_workers;
 };

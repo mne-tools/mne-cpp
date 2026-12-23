@@ -275,7 +275,8 @@ std::optional<InspectPreviewOutcome> InspectLibrarySession::preview(const std::s
 
 void InspectLibrarySession::take_preview(const std::string& id, InspectPreviewOutcome outcome)
 {
-    if (!m_library || m_library->find(id) == nullptr) {
+    const InspectLibraryItem* item = m_library ? m_library->find(id) : nullptr;
+    if (item == nullptr || item->path != outcome.source) {
         return;
     }
     m_ready.insert_or_assign(id, std::move(outcome));

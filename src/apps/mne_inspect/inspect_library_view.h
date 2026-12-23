@@ -30,6 +30,7 @@
 //=============================================================================================================
 
 #include <array>
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
@@ -133,6 +134,7 @@ private:
     viz::Theme m_theme;
     double m_width = 600.0;
     double m_height = 400.0;
+    std::uint64_t m_generation = 0;
     std::map<std::string, std::shared_ptr<const viz::Image>, std::less<>> m_images;
     int m_thumbnails = 0;
     mutable std::vector<Hit> m_hits;
