@@ -46,6 +46,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <span>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -154,27 +155,29 @@ bool Sphere::fit_sphere_to_points(MatrixView<const float> rr, float simplex_size
 
     const auto points = mne::detail::as_eigen(rr);
     const VectorXf centroid = points.colwise().mean();
-    MatrixXf simplex = MatrixXf::Zero(4, 3);
+    mne::Matrix<float> vertices(4, 3);
+    auto simplex = mne::detail::as_eigen(vertices.view());
     simplex.rowwise() += centroid.transpose();
     for (int k = 0; k < 3; ++k) {
         simplex(k + 1, k) += simplex_size;
     }
 
     // Eliminate the radius analytically: at a given center it is the mean distance.
-    const auto cost = [&points](const VectorXf& center) {
+    const auto cost = [&points](std::span<const float> vertex) {
+        const Eigen::Map<const Vector3f> center(vertex.data());
         const MatrixXf diff = points.rowwise() - center.transpose();
         const VectorXf distances = diff.rowwise().norm();
         const float sum = distances.sum();
         const float sum2 = distances.dot(distances);
         return sum2 - sum * sum / static_cast<float>(points.rows());
     };
-    VectorXf values(4);
+    mne::Vector<float> values(4);
     for (int k = 0; k < 4; ++k) {
-        values[k] = cost(simplex.row(k));
+        values[k] = cost(Vec3<float>{simplex(k, 0), simplex(k, 1), simplex(k, 2)});
     }
 
     int evaluations = 0;
-    if (!SimplexAlgorithm::simplex_minimize<float>(simplex, values, 1e-5f, 0.0f, cost, 500, evaluations)) {
+    if (!SimplexAlgorithm::simplex_minimize<float>(vertices, values, 1e-5f, 0.0f, cost, 500, evaluations)) {
         return false;
     }
 

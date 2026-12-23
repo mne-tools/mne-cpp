@@ -22,9 +22,9 @@
 
 #include "eeg_sphere_model.h"
 
-#include "mne/math/simplex_algorithm.h"
 #include "eeg_sphere_model_set.h"
 #include <mne/base/log.h>
+#include <mne/math/simplex_algorithm.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -41,6 +41,7 @@
 #include <cmath>
 #include <numbers>
 #include <algorithm>
+#include <span>
 #include <vector>
 
 //=============================================================================================================
@@ -839,7 +840,7 @@ struct BergSchergPar
 
 } // namespace
 
-static void sort_parameters(VectorXd& mu, VectorXd& lambda, int nfit)
+static void sort_parameters(std::span<double> mu, VectorXd& lambda, int nfit)
 {
     std::vector<BergSchergPar> pars(nfit);
 
@@ -859,33 +860,17 @@ static void sort_parameters(VectorXd& mu, VectorXd& lambda, int nfit)
 }
 
 static bool report_fit([[maybe_unused]] int loop,
-                       [[maybe_unused]] const VectorXd& fitpar,
+                       [[maybe_unused]] std::span<const double> fitpar,
                        [[maybe_unused]] double Smin,
                        double /*fval_hi*/,
                        double /*par_diff*/)
 {
 #ifdef LOG_FIT
-    for (int k = 0; k < fitpar.size(); k++)
-        Log::info("{:g} ", mu[k]);
+    for (double parameter : fitpar)
+        Log::info("{:g} ", parameter);
     Log::info("{:g}", Smin);
 #endif
     return true;
-}
-
-static MatrixXd get_initial_simplex(const VectorXd& pars,
-                                    double simplex_size)
-
-{
-    int npar = pars.size();
-
-    MatrixXd simplex = MatrixXd::Zero(npar + 1, npar);
-
-    simplex.rowwise() += pars.transpose();
-
-    for (int k = 1; k < npar + 1; k++)
-        simplex(k, k - 1) += simplex_size;
-
-    return simplex;
 }
 
 namespace
@@ -925,7 +910,7 @@ std::unique_ptr<fitUserRec> new_fit_user(int nfit, int nterms)
     return u;
 }
 
-void compose_linear_fitting_data(const VectorXd& mu, fitUser u)
+void compose_linear_fitting_data(std::span<const double> mu, fitUser u)
 {
     double mu1n, k1;
     int k, p;
@@ -943,7 +928,7 @@ void compose_linear_fitting_data(const VectorXd& mu, fitUser u)
 }
 
 // fwd_fit_berg_scherg.c
-double compute_linear_parameters(const VectorXd& mu, VectorXd& lambda, fitUser u)
+double compute_linear_parameters(std::span<const double> mu, VectorXd& lambda, fitUser u)
 /*
       * Compute the best-fitting linear parameters
       * Return the corresponding RV
@@ -981,7 +966,7 @@ double compute_linear_parameters(const VectorXd& mu, VectorXd& lambda, fitUser u
 }
 
 // fwd_fit_berg_scherg.c
-double one_step(const VectorXd& mu, fitUserRec& user)
+double one_step(std::span<const double> mu, fitUserRec& user)
 /*
       * Evaluate the residual sum of squares fit for one set of
       * mu values
@@ -1036,12 +1021,8 @@ bool EEGSphereModel::fwd_eeg_fit_berg_scherg(int nTerms, /* Number of terms to u
     int k;
     double rd, R, f;
     double simplex_size = 0.01;
-    MatrixXd simplex;
-    VectorXd func_val;
     double ftol = 1e-9;
-    VectorXd lambdaFit;
-    VectorXd muFit;
-    int neval;
+    int neval = 0;
     int max_eval = 1000;
     int report = 1;
     const auto u = new_fit_user(nFit, nTerms);
@@ -1086,24 +1067,23 @@ bool EEGSphereModel::fwd_eeg_fit_berg_scherg(int nTerms, /* Number of terms to u
     /*
    * (3) Prepare for simplex minimization
    */
-    func_val = VectorXd(nFit + 1);
-    lambdaFit = VectorXd(nFit);
-    muFit = VectorXd(nFit);
-    /*
-   * (4) Rather arbitrary initial guess
-   */
-    for (k = 0; k < nFit; k++) {
-        muFit[k] = (k + 1) * 0.1 * f;
-    }
-
-    simplex = get_initial_simplex(muFit, simplex_size);
-    for (k = 0; k < nFit + 1; k++)
-        func_val[k] = one_step(VectorXd(simplex.row(k).transpose()), *u);
-
-    // Capture user data in type-safe lambdaFit — no void* needed
-    auto cost = [&u](const VectorXd& x) -> double {
+    const auto dimensions = static_cast<std::size_t>(nFit);
+    mne::Matrix<double> simplex(dimensions + 1, dimensions);
+    mne::Vector<double> func_val(dimensions + 1), muFit(dimensions);
+    const auto cost = [&u](std::span<const double> x) {
         return one_step(x, *u);
     };
+
+    // Row zero is the initial guess; each subsequent row perturbs one parameter.
+    for (int row = 0; row <= nFit; ++row) {
+        for (k = 0; k < nFit; ++k) {
+            muFit[k] = (k + 1) * 0.1 * f;
+            if (row == k + 1)
+                muFit[k] += simplex_size;
+            simplex[row, k] = muFit[k];
+        }
+        func_val[row] = cost(muFit.view());
+    }
 
     /*
    * (5) Do the nonlinear minimization
@@ -1120,14 +1100,15 @@ bool EEGSphereModel::fwd_eeg_fit_berg_scherg(int nTerms, /* Number of terms to u
 
     if (res) {
         for (k = 0; k < nFit; k++)
-            muFit[k] = simplex(0, k);
+            muFit[k] = simplex[0, k];
 
         /*
        * (6) Do the final step: calculation of the linear parameters
        */
-        rv = compute_linear_parameters(muFit, lambdaFit, u.get());
+        VectorXd lambdaFit(nFit);
+        rv = compute_linear_parameters(muFit.view(), lambdaFit, u.get());
 
-        sort_parameters(muFit, lambdaFit, nFit);
+        sort_parameters(muFit.view(), lambdaFit, nFit);
 #ifdef LOG_FIT
         Log::info("RV = {:g} %", 100 * rv);
 #endif

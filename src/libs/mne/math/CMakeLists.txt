@@ -11,6 +11,7 @@ set(SOURCES
   mne_math.cpp
   linalg.cpp
   numerics.cpp
+  simplex_algorithm.cpp
   sphere.cpp
   warp.cpp
   kmeans.cpp

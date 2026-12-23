@@ -128,7 +128,7 @@
       "mne_fwd": 27,
       "mne_inv": 39,
       "mne_io": 20,
-      "mne_math": 3,
+      "mne_math": 2,
       "mne_ml": 4,
       "mne_mri": 4,
       "mne_stats": 7,
@@ -136,8 +136,7 @@
       "mne_viz_qt": 1
     },
     "style": {
-      "mne_io": 2,
-      "mne_fwd": 1
+      "mne_io": 2
     },
     "relative": {
       "mne_acq": 144,

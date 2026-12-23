@@ -30,7 +30,7 @@ Dependencies: `mne_base`, Eigen3.
 | `Numerics` | `math/numerics.h` | GCD, log2, histogram binning, baseline rescaling, sparsity tests | `mne.baseline.rescale` |
 | `Multitaper` | `math/multitaper.h` | Tapered FFT, power and cross-spectral density, DPSS weighting | `mne.time_frequency.psd_array_multitaper` |
 | `Sphere` | `math/sphere.h` | Best-fit sphere of a point cloud, closed form and Nelder–Mead | `mne.bem.fit_sphere_to_headshape` |
-| `SimplexAlgorithm` | `math/simplex_algorithm.h` | Header-only Nelder–Mead simplex minimiser with pluggable cost | `scipy.optimize.fmin` |
+| `SimplexAlgorithm` | `math/simplex_algorithm.h` | In-place Nelder–Mead minimiser with native vertex and cost views | `scipy.optimize.fmin` |
 | `KMeans` | `math/kmeans.h` | K-means clustering with several distances, initialisations and empty-cluster policies | `sklearn.cluster.KMeans` |
 | `Warp` | `math/warp.h` | Thin-plate-spline 3-D warp from landmark correspondences | — |
 | `MATVariable` | `math/mat_file.h` | A named matrix of a MATLAB Level 5 MAT-file | — |

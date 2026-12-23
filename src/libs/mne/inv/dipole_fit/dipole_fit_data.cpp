@@ -70,6 +70,7 @@
 #include <limits>
 #include <cmath>
 #include <numbers>
+#include <span>
 
 using namespace Eigen;
 using namespace mne;
@@ -1023,15 +1024,14 @@ std::unique_ptr<DipoleForward> DipoleFitData::dipole_forward_one(DipoleFitData* 
 /**
  * @brief Calculate the residual sum of squares for dipole fit evaluation.
  */
-static float fit_eval(const VectorXf& rd, const void* user)
+static float fit_eval(const Vector3f& rd, DipoleFitData* fit)
 {
-    DipoleFitData* fit = const_cast<DipoleFitData*>(static_cast<const DipoleFitData*>(user));
     DipoleForward* fwd;
     FitDipUserRec* fuser = fit->user;
     double Bm2, one;
     int ncomp, c;
 
-    fuser->fwd = DipoleFitData::dipole_forward_one(fit, rd.head<3>(), std::move(fuser->fwd));
+    fuser->fwd = DipoleFitData::dipole_forward_one(fit, rd, std::move(fuser->fwd));
     fwd = fuser->fwd.get();
     ncomp = fwd->sing[2] / fwd->sing[0] > fuser->limit ? 3 : 2;
     if (fuser->report_dim)
@@ -1117,7 +1117,7 @@ static MatrixXf make_initial_dipole_simplex(const Eigen::Vector3f& r0,
 }
 
 static bool dipole_report_func(int loop,
-                               const VectorXf& fitpar,
+                               std::span<const float> fitpar,
                                double fval_lo,
                                double fval_hi,
                                double par_diff)
@@ -1263,7 +1263,8 @@ bool DipoleFitData::fit_one(DipoleFitData* fit,
     float final_val = std::numeric_limits<float>::max();
     Eigen::Vector3f rd_final, Q;
     FitDipUserRec user;
-    int k, neval, neval_tot, nchan, ncomp;
+    int k, neval_tot, nchan, ncomp;
+    int neval = 0;
     int fit_fail;
     Vector3f rd_guess;
 
@@ -1295,6 +1296,16 @@ bool DipoleFitData::fit_one(DipoleFitData* fit,
     rd_guess = guess->rr.row(best).transpose();
     rd_final = rd_guess;
 
+    const auto cost = [fit](std::span<const float> x) {
+        return fit_eval(Vector3f(x[0], x[1], x[2]), fit);
+    };
+    const auto minimize = [&](MatrixXf& simplex, float relativeTolerance, float spatialTolerance) {
+        for (int p = 0; p < 4; ++p)
+            vals[p] = fit_eval(simplex.row(p), fit);
+        return mne::SimplexAlgorithm::simplex_minimize<float>(interop::from_eigen(simplex), {vals.data(), 4}, relativeTolerance,
+                                                              spatialTolerance, cost, max_eval, neval, report_interval, dipole_report_func);
+    };
+
     neval_tot = 0;
     fit_fail = false;
     for (k = 0; k < ntol; k++) {
@@ -1309,24 +1320,7 @@ bool DipoleFitData::fit_one(DipoleFitData* fit,
             fit->funcs = !fit->bemname.empty() ? fit->bem_funcs.get() : fit->sphere_funcs.get();
 
         MatrixXf simplexMat = make_initial_dipole_simplex(rd_guess, size);
-        for (int p = 0; p < 4; p++)
-            vals[p] = fit_eval(simplexMat.row(p), fit);
-
-        // Capture fit pointer in type-safe lambda — no void* needed
-        auto cost = [fit](const VectorXf& x) -> float {
-            return fit_eval(x, fit);
-        };
-
-        if (!mne::SimplexAlgorithm::simplex_minimize<float>(
-                simplexMat,      /* The initial simplex */
-                vals,            /* Function values at the vertices */
-                ftol[k],         /* Relative convergence tolerance for the target function */
-                atol[k],         /* Absolute tolerance for the change in the parameters */
-                cost,            /* The cost function (captures fit data) */
-                max_eval,        /* Maximum number of function evaluations */
-                neval,           /* Number of function evaluations */
-                report_interval, /* How often to report (-1 = no_reporting) */
-                dipole_report_func)) {
+        if (!minimize(simplexMat, ftol[k], atol[k])) {
             if (k == 0) {
                 return false;
             } else {
@@ -1350,14 +1344,9 @@ bool DipoleFitData::fit_one(DipoleFitData* fit,
             fit->funcs = !fit->bemname.empty() ? fit->bem_funcs.get() : fit->sphere_funcs.get();
         constexpr int max_restarts = 6;
         float restart = 2e-3f;
-        auto cost = [fit](const VectorXf& x) -> float {
-            return fit_eval(x, fit);
-        };
         for (int pass = 0; pass < max_restarts; ++pass) {
             MatrixXf simplexMat = make_initial_dipole_simplex(rd_guess, std::max(restart, 2.0f * fit->fit_tol));
-            for (int p = 0; p < 4; p++)
-                vals[p] = fit_eval(simplexMat.row(p), fit);
-            const bool converged = mne::SimplexAlgorithm::simplex_minimize<float>(simplexMat, vals, 0.0f, fit->fit_tol, cost, max_eval, neval, report_interval, dipole_report_func);
+            const bool converged = minimize(simplexMat, 0.0f, fit->fit_tol);
             neval_tot += neval;
             const float moved = (simplexMat.row(0).transpose() - rd_guess).norm();
             if (vals[0] <= final_val) {

@@ -28,6 +28,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -35,6 +36,7 @@
 #include <initializer_list>
 #include <limits>
 #include <print>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -329,21 +331,20 @@ int main()
     //! [simplex_minimize]
     // Minimise the Rosenbrock function from a 3-vertex simplex around (-1, 1); ftol is relative, so the
     // minimum value is offset to 1 (a minimum of exactly 0 never satisfies a relative tolerance)
-    auto rosenbrock = [](const VectorXd& x) {
-        return 1.0 + 100.0 * std::pow(x(1) - x(0) * x(0), 2) + std::pow(1.0 - x(0), 2);
+    auto rosenbrock = [](std::span<const double> x) {
+        return 1.0 + 100.0 * std::pow(x[1] - x[0] * x[0], 2) + std::pow(1.0 - x[0], 2);
     };
-    MatrixXd simplex(3, 2);
-    simplex << -1.0, 1.0, -0.9, 1.0, -1.0, 1.1;
-    VectorXd values(3);
-    for (int i = 0; i < 3; ++i) {
-        values(i) = rosenbrock(simplex.row(i).transpose());
+    double initial[] = {-1.0, -0.9, -1.0, 1.0, 1.0, 1.1}; // x column, then y
+    MatrixView<double> simplex(initial, 3, 2);
+    std::array<double, 3> values;
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        values[i] = rosenbrock(std::array{simplex[i, 0], simplex[i, 1]});
     }
     int evaluations = 0;
     const bool converged = SimplexAlgorithm::simplex_minimize<double>(simplex, values, 1e-12, 0.0, rosenbrock, 5000, evaluations);
-    Index best = 0;
-    values.minCoeff(&best); // vertices are not sorted on return
+    const auto best = std::ranges::min_element(values) - values.begin(); // vertices are not sorted on return
     //! [simplex_minimize]
-    ok &= expect(converged && (simplex.row(best) - RowVector2d(1.0, 1.0)).norm() < 1e-3,
+    ok &= expect(converged && std::hypot(simplex[best, 0] - 1.0, simplex[best, 1] - 1.0) < 1e-3,
                  std::format("Rosenbrock minimum (1, 1) after {} evaluations", evaluations));
 
     //! [kmeans_calculate]
