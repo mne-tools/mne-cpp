@@ -81,7 +81,11 @@ ScanFrameSchedule::Status ScanFrameSchedule::classify(Time now, Source source, c
         if (now - gauge->decided > m_maxAge) {
             return Status::Stale;
         }
-    } else if (const auto* cue = std::get_if<Cue>(&request.visual); !cue || cue->code == 0) {
+    } else if (const auto* cue = std::get_if<Cue>(&request.visual)) {
+        if (cue->code == 0) {
+            return Status::Invalid;
+        }
+    } else if (!std::holds_alternative<Rsvp>(request.visual)) {
         return Status::Invalid;
     }
     return now == *m_next ? Status::OnTime : Status::Late;

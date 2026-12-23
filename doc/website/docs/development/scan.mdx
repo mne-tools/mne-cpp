@@ -56,12 +56,36 @@ in `data` and the inclusive last window sample. The operator gauge maps z-scores
 stale results, missing updates, source loss (empty `data`) and stop blank and disarm the simulation.
 Decision, submission and response times are replay inputs, not measurements of participant display timing.
 
+## THINGS-EEG replay
+
+`test_scan_frames_things_eeg` runs automatically in CTest whenever Scan core is built. It uses the original
+[THINGS-EEG rapid serial visual presentation task](https://doi.org/10.1038/s41597-021-01102-7) by Grootswagers
+and colleagues. Run it separately from the repository root with:
+
+```bash
+ctest --test-dir build/developer-dynamic -j1 -R '^test_scan_frames_things_eeg$' --no-tests=error --output-on-failure
+```
+
+The test replays all 84 sequences of one session: 72 sequences of 309 pictures, followed by 12 sequences of
+200 repeated validation pictures. It checks the 10 Hz grid (50 ms picture, 50 ms fixation only), re-arms at
+each sequence boundary, and keeps the target fixation active across both halves of a target trial. A missed
+offset must blank the target and disarm the schedule, not advance to the next picture.
+
+The source is the [CC0 OpenNeuro release ds003825 v1.2.0](https://doi.org/10.18112/openneuro.ds003825.v1.2.0),
+`sub-02/eeg/sub-02_task-rsvp_events.tsv`. To reproduce the fixture, select columns `7-9,11-12,14,16,22`
+with `cut -f7-9,11-12,14,16,22` from that file, retaining its header and row order. The recorded 1 kHz onset
+samples include jitter and breaks. Target and button-response flags belong to their original rows; the test
+injects a simulated press 25 ms into each flagged response row, **not** a measured reaction time. Offsets and
+host times are simulated. No EEG waveforms, pictures, downloads, participant display or hardware are required.
+This checks timing and event handling, not visual decoding accuracy or physical display onset.
+
 ## Tests
 
 | Test | Covers |
 |---|---|
 | `test_scan_session` | The session and its registry: presets, setups, recording, parameters, control channel |
 | `test_scan_frames` | Headless alpha gauge replay, scheduling, response windows and single delivery of correlated events across drift, gaps and missing or late evidence |
+| `test_scan_frames_things_eeg` | All 24,648 THINGS-EEG event rows, target and fixation intervals, response flags and missed-offset blanking |
 | `test_scan_headless` | `mne_scan --headless` as a process: setups, recording, JSON output, the service |
 | `test_scan_window` | The window on a live service in both themes and hosts, every modality, `ui.*` commands |
 | `test_engine_scan_nodes` | The processing nodes: parameters, allocation-free processing (also under RealtimeSanitizer) |

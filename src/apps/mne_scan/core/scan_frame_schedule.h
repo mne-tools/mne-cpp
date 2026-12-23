@@ -85,7 +85,14 @@ public:
         Time decided = Time::min(); /**< When the decision was made, not the time of its source sample. */
     };
 
-    using Visual = std::variant<std::monostate, Cue, Gauge>; /**< monostate is always blank. */
+    /** A scheduled picture or fixation-only interval, distinct from a fault blank. @since 3.0.0 */
+    struct Rsvp
+    {
+        std::optional<std::uint32_t> image; /**< Zero-based stimulus ID; absent between images. */
+        bool target = false;                /**< Fixation target, independent of image visibility. */
+    };
+
+    using Visual = std::variant<std::monostate, Cue, Gauge, Rsvp>; /**< monostate is always blank. */
 
     struct Request
     {

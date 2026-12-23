@@ -929,6 +929,12 @@
         "src/tests/test_scan2x_references/data/writetofile/manifest.json": "023e0101497d159372c17fca61ab545084692b34c4fe03b93950ac69da683b3a"
       }
     },
+    "test_scan_frames": {
+      "generators": [],
+      "fixtures": {
+        "src/tests/test_scan_frames/data/things_eeg.tsv": "1e0dcdac7a4e5759544c67192a1b950a113c5891a1cdc366faf2413e43ec52c8"
+      }
+    },
     "test_scan_replay": {
       "generators": [
         "src/tests/test_scan_replay/data/make_replay_oracle.py",
