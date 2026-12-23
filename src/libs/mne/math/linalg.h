@@ -10,21 +10,8 @@
  * @date     July 2012
  * @brief    Static linear-algebra helpers: SVD-based conditioning, block-diagonal assembly, sorted index pairs.
  *
- * @ref mne::Linalg collects the dense / sparse Eigen primitives
- * that the rest of mne-cpp keeps reaching for but that are not part of
- * Eigen itself: condition number and condition slope from a Jacobi SVD,
- * assembly of block-diagonal sparse matrices from a stack of dense
- * blocks (the typical "three orientations per dipole" layout used by
- * the forward and inverse solvers), the @c combine_xyz reduction that
- * turns an [x1 y1 z1 ... x_n y_n z_n] row into per-source squared
- * magnitudes, and a stable index-value sort helper used to permute
- * channels or sources by an arbitrary scalar criterion.
- *
- * All entry points are static and side-effect free so the class never
- * needs to be instantiated. Dense paths run through @c Eigen::JacobiSVD
- * (@c O(min(m,n)^2 * max(m,n))) while the sparse paths are linear in
- * the number of stored non-zeros, which keeps the helpers usable even
- * on the source-space-sized matrices manipulated by mne_inv.
+ * Dense inputs borrow contiguous, column-major storage. Sparse results own their compressed columns.
+ * Numerical decompositions are compiled into the library rather than instantiated by each caller.
  */
 
 #ifndef LINALG_H
@@ -38,20 +25,16 @@
 #include "matrix.h"
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-#include <Eigen/SparseCore>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <cstdint>
+#include <limits>
+#include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
-#include <cstdint>
-#include <string>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -62,11 +45,7 @@ namespace mne
 
 //=============================================================================================================
 /**
- * Static linear-algebra utilities (condition numbers, block-diagonal
- * sparse assembly, xyz reductions, stable index sort) layered on top of
- * Eigen for use across mne_math, mne_fwd and mne_inv.
- *
- * @brief Static Eigen-based linear-algebra helpers used across mne_math and the inverse solvers.
+ * @brief Native linear-algebra helpers for signal processing and the forward and inverse solvers.
  *
  * @snippet ex_math/main.cpp linalg_usage
  */
@@ -89,7 +68,7 @@ public:
      *
      * @return Output vector [x1^2+y1^2+z1^2 ... x_n^2+y_n^2+z_n^2 ].
      */
-    static Eigen::VectorXd combine_xyz(const Eigen::VectorXd& vec);
+    static Vector<double> combine_xyz(VectorView<const double> vec);
 
     //=========================================================================================================
     /**
@@ -100,8 +79,7 @@ public:
      *
      * @return the condition number.
      */
-    static double getConditionNumber(const Eigen::MatrixXd& A,
-                                     Eigen::VectorXd& s);
+    static double getConditionNumber(MatrixView<const double> A, Vector<double>& s);
 
     //=========================================================================================================
     /**
@@ -112,8 +90,7 @@ public:
      *
      * @return the condition slope.
      */
-    static double getConditionSlope(const Eigen::MatrixXd& A,
-                                    Eigen::VectorXd& s);
+    static double getConditionSlope(MatrixView<const double> A, Vector<double>& s);
 
     //=========================================================================================================
     /**
@@ -125,11 +102,7 @@ public:
      * @param[out] eig      Eigenvalues.
      * @param[out] eigvec   Eigenvectors (transposed).
      */
-    static void get_whitener(Eigen::MatrixXd& A,
-                             bool pca,
-                             const std::string& ch_type,
-                             Eigen::VectorXd& eig,
-                             Eigen::MatrixXd& eigvec);
+    static void get_whitener(MatrixView<const double> A, bool pca, const std::string& ch_type, Vector<double>& eig, Matrix<double>& eigvec);
 
     //=========================================================================================================
     /**
@@ -139,11 +112,9 @@ public:
      * @param[in] v2         Input vector 2.
      * @param[out] idx_sel   Index of intersection based on v1.
      *
-     * @return the sorted, unique values that are in both of the input arrays.
+     * @return Matches from v2 ordered by their first index in v1, retaining repeated queries.
      */
-    static Eigen::VectorXi intersect(const Eigen::VectorXi& v1,
-                                     const Eigen::VectorXi& v2,
-                                     Eigen::VectorXi& idx_sel);
+    static Vector<int> intersect(VectorView<const int> v1, VectorView<const int> v2, Vector<int>& idx_sel);
 
     //=========================================================================================================
     /**
@@ -158,8 +129,7 @@ public:
      *
      * @return A sparse block diagonal, diagonalized from the elements in "A".
      */
-    static Eigen::SparseMatrix<double> make_block_diag(const Eigen::MatrixXd& A,
-                                                       std::int32_t n);
+    static SparseMatrix<double> make_block_diag(MatrixView<const double> A, std::int32_t n);
 
     //=========================================================================================================
     /**
@@ -182,8 +152,7 @@ public:
      *
      * @return rank of matrix A.
      */
-    static std::int32_t rank(const Eigen::MatrixXd& A,
-                             double tol = 1e-8);
+    static std::int32_t rank(MatrixView<const double> A, double tol = 1e-8);
 
     //=========================================================================================================
     /**
@@ -193,9 +162,9 @@ public:
      */
     struct ThinSvd
     {
-        Eigen::VectorXd singularValues; /**< min(rows, cols) singular values in descending order. */
-        Eigen::MatrixXd U;              /**< Left singular vectors, rows x min(rows, cols). */
-        Eigen::MatrixXd V;              /**< Right singular vectors, cols x min(rows, cols). */
+        Vector<double> singularValues; /**< min(rows, cols) singular values in descending order. */
+        Matrix<double> U;              /**< Left singular vectors, rows x min(rows, cols). */
+        Matrix<double> V;              /**< Right singular vectors, cols x min(rows, cols). */
     };
 
     //=========================================================================================================
@@ -215,7 +184,7 @@ public:
      *
      * @since 3.0.0
      */
-    static ThinSvd thin_svd(const Eigen::MatrixXd& A);
+    static ThinSvd thin_svd(MatrixView<const double> A);
 
     //=========================================================================================================
     /**
@@ -229,7 +198,7 @@ public:
      *
      * @since 3.0.0
      */
-    static Eigen::MatrixXd parallel_product(const Eigen::MatrixXd& A, const Eigen::MatrixXd& B);
+    static Matrix<double> parallel_product(MatrixView<const double> A, MatrixView<const double> B);
 
     //=========================================================================================================
     /**
@@ -244,7 +213,7 @@ public:
      *
      * @since 3.0.0
      */
-    static Eigen::MatrixXd parallel_gram(const Eigen::MatrixXd& A);
+    static Matrix<double> parallel_gram(MatrixView<const double> A);
 
     //=========================================================================================================
     /**
@@ -256,8 +225,7 @@ public:
      * @return Vector of the original indices in the new order.
      */
     template<typename T>
-    static Eigen::VectorXi sort(Eigen::Matrix<T, Eigen::Dynamic, 1>& v,
-                                bool desc = true);
+    static Vector<int> sort(VectorView<T> v, bool desc = true);
 
     //=========================================================================================================
     /**
@@ -271,9 +239,7 @@ public:
      * @return Vector of the original indices in the new order.
      */
     template<typename T>
-    static Eigen::VectorXi sort(Eigen::Matrix<T, Eigen::Dynamic, 1>& v_prime,
-                                Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>& mat,
-                                bool desc = true);
+    static Vector<int> sort(VectorView<T> v_prime, MatrixView<T> mat, bool desc = true);
 
     //=========================================================================================================
     /**
@@ -285,8 +251,7 @@ public:
      * @return Sorted copy of the triplet vector.
      */
     template<typename T>
-    static std::vector<Eigen::Triplet<T>> sortrows(const std::vector<Eigen::Triplet<T>>& A,
-                                                   std::int32_t column = 0);
+    static std::vector<T> sortrows(const std::vector<T>& A, std::int32_t column = 0);
 
     //=========================================================================================================
     /**
@@ -321,8 +286,7 @@ public:
      * @return True if the row index of lhs is less than that of rhs.
      */
     template<typename T>
-    static inline bool compareTripletFirstEntry(const Eigen::Triplet<T>& lhs,
-                                                const Eigen::Triplet<T>& rhs);
+    static inline bool compareTripletFirstEntry(const T& lhs, const T& rhs);
 
     //=========================================================================================================
     /**
@@ -333,8 +297,7 @@ public:
      * @return True if the column index of lhs is less than that of rhs.
      */
     template<typename T>
-    static inline bool compareTripletSecondEntry(const Eigen::Triplet<T>& lhs,
-                                                 const Eigen::Triplet<T>& rhs);
+    static inline bool compareTripletSecondEntry(const T& lhs, const T& rhs);
 };
 
 //=============================================================================================================
@@ -342,59 +305,50 @@ public:
 //=============================================================================================================
 
 template<typename T>
-Eigen::VectorXi Linalg::sort(Eigen::Matrix<T, Eigen::Dynamic, 1>& v,
-                             bool desc)
+Vector<int> Linalg::sort(VectorView<T> v, bool desc)
 {
-    std::vector<std::pair<int, T>> t_vecIdxValue;
-    Eigen::VectorXi idx(v.size());
+    if (!std::in_range<int>(v.size())) {
+        throw std::length_error("Sort indices exceed the supported range");
+    }
+    std::vector<std::pair<int, T>> order;
+    order.reserve(v.size());
+    for (std::size_t i = 0; i < v.size(); ++i) {
+        order.emplace_back(static_cast<int>(i), v[i]);
+    }
+    std::sort(order.begin(), order.end(), desc ? compareIdxValuePairBiggerThan<T> : compareIdxValuePairSmallerThan<T>);
+    Vector<int> indices(v.size());
+    for (std::size_t i = 0; i < v.size(); ++i) {
+        indices[i] = order[i].first;
+        v[i] = order[i].second;
+    }
+    return indices;
+}
 
-    if (v.size() > 0) {
-        for (std::int32_t i = 0; i < v.size(); ++i)
-            t_vecIdxValue.push_back(std::pair<int, T>(i, v[i]));
+//=============================================================================================================
 
-        if (desc)
-            std::sort(t_vecIdxValue.begin(), t_vecIdxValue.end(), Linalg::compareIdxValuePairBiggerThan<T>);
-        else
-            std::sort(t_vecIdxValue.begin(), t_vecIdxValue.end(), Linalg::compareIdxValuePairSmallerThan<T>);
-
-        for (std::int32_t i = 0; i < v.size(); ++i) {
-            idx[i] = t_vecIdxValue[i].first;
-            v[i] = t_vecIdxValue[i].second;
+template<typename T>
+Vector<int> Linalg::sort(VectorView<T> v_prime, MatrixView<T> mat, bool desc)
+{
+    if (v_prime.size() != mat.extent(1)) {
+        throw std::invalid_argument("Expected one sorting key per column");
+    }
+    auto indices = sort<T>(v_prime, desc);
+    if (!mat.empty()) {
+        const auto rows = mat.extent(0);
+        std::vector<T> copy(mat.data_handle(), mat.data_handle() + mat.size());
+        for (std::size_t col = 0; col < indices.size(); ++col) {
+            std::copy_n(copy.data() + static_cast<std::size_t>(indices[col]) * rows, rows, mat.data_handle() + col * rows);
         }
     }
-
-    return idx;
+    return indices;
 }
 
 //=============================================================================================================
 
 template<typename T>
-Eigen::VectorXi Linalg::sort(Eigen::Matrix<T, Eigen::Dynamic, 1>& v_prime,
-                             Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>& mat,
-                             bool desc)
+std::vector<T> Linalg::sortrows(const std::vector<T>& A, std::int32_t column)
 {
-    Eigen::VectorXi idx = Linalg::sort<T>(v_prime, desc);
-
-    if (v_prime.size() > 0) {
-        Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> newMat(mat.rows(), mat.cols());
-        for (std::int32_t i = 0; i < idx.size(); ++i)
-            newMat.col(i) = mat.col(idx[i]);
-        mat = newMat;
-    }
-
-    return idx;
-}
-
-//=============================================================================================================
-
-template<typename T>
-std::vector<Eigen::Triplet<T>> Linalg::sortrows(const std::vector<Eigen::Triplet<T>>& A,
-                                                std::int32_t column)
-{
-    std::vector<Eigen::Triplet<T>> p_ASorted;
-
-    for (std::uint32_t i = 0; i < A.size(); ++i)
-        p_ASorted.push_back(A[i]);
+    auto p_ASorted = A;
 
     if (column == 0)
         std::sort(p_ASorted.begin(), p_ASorted.end(), Linalg::compareTripletFirstEntry<T>);
@@ -425,8 +379,7 @@ inline bool Linalg::compareIdxValuePairSmallerThan(const std::pair<int, T>& lhs,
 //=============================================================================================================
 
 template<typename T>
-inline bool Linalg::compareTripletFirstEntry(const Eigen::Triplet<T>& lhs,
-                                             const Eigen::Triplet<T>& rhs)
+inline bool Linalg::compareTripletFirstEntry(const T& lhs, const T& rhs)
 {
     return lhs.row() < rhs.row();
 }
@@ -434,8 +387,7 @@ inline bool Linalg::compareTripletFirstEntry(const Eigen::Triplet<T>& lhs,
 //=============================================================================================================
 
 template<typename T>
-inline bool Linalg::compareTripletSecondEntry(const Eigen::Triplet<T>& lhs,
-                                              const Eigen::Triplet<T>& rhs)
+inline bool Linalg::compareTripletSecondEntry(const T& lhs, const T& rhs)
 {
     return lhs.col() < rhs.col();
 }
