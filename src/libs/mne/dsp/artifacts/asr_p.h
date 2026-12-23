@@ -14,12 +14,17 @@
 #define DSP_ASR_P_H
 
 //=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include <mne/math/interop/eigen.h>
+#include <mne/math/mne_math.h>
+
+//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
-#include <Eigen/Cholesky>
 #include <Eigen/Core>
-#include <Eigen/Eigenvalues>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -104,9 +109,10 @@ public:
         if (!m_matCov.allFinite()) {
             throw std::invalid_argument("Non-finite ASR covariance");
         }
-        const Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> solver(m_matCov, Eigen::EigenvaluesOnly);
-        if (solver.info() != Eigen::Success || !solver.eigenvalues().allFinite() ||
-            solver.eigenvalues().minCoeff() <= 1e-8 * solver.eigenvalues().maxCoeff()) {
+        Vector<double> values(static_cast<std::size_t>(clean.rows()));
+        Eigen::MatrixXd vectors(clean.rows(), clean.rows());
+        if (!linalg::eigh(interop::from_eigen(m_matCov), values.view(), interop::from_eigen(vectors)) ||
+            values[0] <= 1e-8 * values[values.size() - 1]) {
             throw std::invalid_argument("ASR needs full-rank calibration with condition number below 1e8");
         }
         m_matWindow = Eigen::MatrixXd::Zero(clean.rows(), window);
@@ -172,19 +178,20 @@ private:
         if (!moment.allFinite()) {
             return result;
         }
-        const Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> solver(moment);
-        if (solver.info() != Eigen::Success || !solver.eigenvalues().allFinite()) {
+        Vector<double> values(static_cast<std::size_t>(signal.rows()));
+        Eigen::MatrixXd vectors(signal.rows(), signal.rows());
+        if (!linalg::eigh(interop::from_eigen(moment), values.view(), interop::from_eigen(vectors))) {
             return result;
         }
         Eigen::MatrixXd kept(signal.rows(), signal.rows());
         Eigen::Index count = 0;
         for (Eigen::Index i = 0; i < signal.rows(); ++i) {
-            const auto direction = solver.eigenvectors().col(i);
+            const auto direction = vectors.col(i);
             const double baseline = direction.dot(m_matCov * direction);
             if (!std::isfinite(baseline) || baseline <= 0.0) {
                 return result;
             }
-            if (std::sqrt(std::max(0.0, solver.eigenvalues()(i))) <= m_dCutoff * std::sqrt(baseline)) {
+            if (std::sqrt(std::max(0.0, values[static_cast<std::size_t>(i)])) <= m_dCutoff * std::sqrt(baseline)) {
                 kept.col(count++) = direction;
             }
         }
@@ -197,11 +204,21 @@ private:
         // C V (V^T C V)^-1 V^T. Solve the positive definite system, not an orthogonal zeroing of bad PCs.
         const auto axes = kept.leftCols(count);
         const Eigen::MatrixXd cross = m_matCov * axes;
-        const Eigen::LLT<Eigen::MatrixXd> factor(axes.transpose() * cross);
-        if (factor.info() != Eigen::Success) {
+        const Eigen::MatrixXd gram = axes.transpose() * cross;
+        Eigen::MatrixXd lower(count, count);
+        if (!linalg::cholesky(interop::from_eigen(gram), interop::from_eigen(lower))) {
             return result;
         }
-        Eigen::MatrixXd estimate = cross * factor.solve(axes.transpose() * signal);
+        // For Gram = L L^T, whiten each side separately with L, then multiply.
+        const auto solve = [&lower](const Eigen::MatrixXd& rhs, Eigen::MatrixXd& solution) {
+            return linalg::triangular_matrix_matrix_left_solve(interop::from_eigen(lower), linalg::lower_triangle, linalg::explicit_diagonal,
+                                                               interop::from_eigen(rhs), interop::from_eigen(solution));
+        };
+        Eigen::MatrixXd mixing(count, signal.rows()), projected(count, signal.cols());
+        if (!solve(cross.transpose(), mixing) || !solve(axes.transpose() * signal, projected)) {
+            return result;
+        }
+        Eigen::MatrixXd estimate = mixing.transpose() * projected;
         estimate.colwise() += m_vecMean;
         if (estimate.allFinite()) {
             result.status = Status::Reconstructed;
