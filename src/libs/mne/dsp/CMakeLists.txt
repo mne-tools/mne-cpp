@@ -8,6 +8,7 @@ project(mne_dsp
 )
 
 set(SOURCES
+  alpha_feedback_p.h
   channel_interpolation.cpp
   eeg_reference.cpp
   peak_finder.cpp
