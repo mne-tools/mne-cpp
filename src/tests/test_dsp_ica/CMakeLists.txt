@@ -8,11 +8,17 @@ project(test_dsp_ica LANGUAGES CXX)
 set(SOURCES test_dsp_ica.cpp)
 
 add_executable(${PROJECT_NAME} ${SOURCES})
+if(BUILD_SHARED_LIBS)
+    mne_test_private_sources(${PROJECT_NAME} ../../libs/mne/dsp/ica/orica.cpp)
+else()
+    target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
+endif()
 
 set(MNE_LIBS_REQUIRED
   mne_base
   mne_core
   mne_dsp
+  mne_math
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

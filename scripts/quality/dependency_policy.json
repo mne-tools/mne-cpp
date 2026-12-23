@@ -128,6 +128,10 @@
     "objc",
     "Apple::AppKit"
   ],
+  "$allowed_external_by_library_comment": "D73: the optional system LP64 LAPACK backend belongs to mne_math only. It is off by default and private to the compiled implementation.",
+  "allowed_external_by_library": {
+    "mne_math": ["LAPACK::LAPACK"]
+  },
   "ignored_variables": [
     "CMAKE_DL_LIBS"
   ],

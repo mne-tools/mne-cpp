@@ -300,6 +300,15 @@ class TestExternalDependencies(AuditTestCase):
         policy = self.policy([("core", ["mne_math"])], allowed_external=["Eigen3::Eigen"])
         self.assertEqual([], self.evaluate(policy))
 
+    def test_solver_backend_is_private_to_the_math_layer(self) -> None:
+        self.add_library("math", external="LAPACK::LAPACK")
+        self.add_library("dsp", external="LAPACK::LAPACK")
+        policy = self.policy([("core", ["mne_math"]), ("analysis", ["mne_dsp"])],
+                             allowed_external_by_library={"mne_math": ["LAPACK::LAPACK"]})
+        findings = audit.check_external(self.graph(), policy)
+        self.assertEqual(["DEP020"], self.codes(findings))
+        self.assertIn("mne_dsp", findings[0].message)
+
     def test_qt_outside_a_qt_layer_fails(self) -> None:
         self.add_library("fiff", external="Qt6::Core")
         policy = self.policy([("io", ["mne_fiff"])], allowed_external=["Qt::Core"])

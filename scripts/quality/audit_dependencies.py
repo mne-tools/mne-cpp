@@ -464,6 +464,7 @@ def check_external(graph: dict[str, Library], policy: dict[str, Any]) -> list[Fi
     """A new third-party dependency is an architectural decision, not a detail."""
     findings: list[Finding] = []
     allowed = set(policy.get("allowed_external", []))
+    allowed_by_library = policy.get("allowed_external_by_library", {})
     ignored_variables = set(policy.get("ignored_variables", []))
 
     qt_layers = set(policy.get("qt_layers", []))
@@ -482,7 +483,7 @@ def check_external(graph: dict[str, Library], policy: dict[str, Any]) -> list[Fi
                     )
                 )
                 continue
-            if dependency in allowed:
+            if dependency in allowed or dependency in allowed_by_library.get(name, []):
                 continue
             findings.append(
                 error(

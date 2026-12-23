@@ -18,7 +18,6 @@
 //=============================================================================================================
 
 #include <mne/base/realtime.h>
-#include <mne/dsp/dsp_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -47,7 +46,7 @@ namespace mne::detail
  * because the inner products in the denominators grow with dimension.
  * @since 3.0.0
  */
-class DSPSHARED_EXPORT ORICA
+class ORICA
 {
 public:
     /** Prepare for 2–64 channels. Other extents disable processing. @since 3.0.0 */
