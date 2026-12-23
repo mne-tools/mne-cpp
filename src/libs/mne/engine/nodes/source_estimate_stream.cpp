@@ -374,7 +374,8 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
         VectorXd norms = ((f.asDiagonal() * ew) * op->leads->gain).colwise().norm().transpose();
         norms = s * norms.cwiseProduct(op->leads->sourcePrior);
         if (!m_fixed) {
-            norms = Linalg::combine_xyz(norms.transpose()).cwiseSqrt();
+            const auto squared = Linalg::combine_xyz({norms.data(), static_cast<std::size_t>(norms.size())});
+            norms = Map<const VectorXd>(squared.data_handle(), static_cast<Index>(squared.size())).cwiseSqrt();
         }
         op->noiseNorm = norms.cwiseInverse();
     }
