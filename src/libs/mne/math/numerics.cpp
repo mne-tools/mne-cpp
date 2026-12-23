@@ -195,6 +195,6 @@ void Numerics::histcounts(VectorView<const T> samples, bool symmetric, int bins,
     }
 }
 
-template void Numerics::histcounts<float>(VectorView<const float>, bool, int, Vector<double>&, Vector<int>&, double, double);
-template void Numerics::histcounts<double>(VectorView<const double>, bool, int, Vector<double>&, Vector<int>&, double, double);
-template void Numerics::histcounts<int>(VectorView<const int>, bool, int, Vector<double>&, Vector<int>&, double, double);
+template MATHSHARED_EXPORT void Numerics::histcounts<float>(VectorView<const float>, bool, int, Vector<double>&, Vector<int>&, double, double);
+template MATHSHARED_EXPORT void Numerics::histcounts<double>(VectorView<const double>, bool, int, Vector<double>&, Vector<int>&, double, double);
+template MATHSHARED_EXPORT void Numerics::histcounts<int>(VectorView<const int>, bool, int, Vector<double>&, Vector<int>&, double, double);
