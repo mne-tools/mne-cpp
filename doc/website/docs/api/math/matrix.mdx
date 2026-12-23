@@ -184,6 +184,27 @@ const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentia
 ok &= expect(applied && bipolar[0] == 4.0 && bipolar[1] == 3.0, "bipolar EEG differences are 4 and 3 microvolts");
 ````
 
+### [ex_decoding](../../examples/ml/ex_decoding.mdx)
+
+K-means clustering, spatial decoding and ICA labelling on synthetic signals.
+
+````cpp title="src/examples/ex_decoding/main.cpp, line 261"
+// One row per trial, one log mean-square feature per channel. No labels or fitted spatial filters.
+mne::Matrix<double> logPower(cspEpochs.size(), static_cast<std::size_t>(mixing.rows()));
+for (std::size_t i = 0; i < cspEpochs.size(); ++i) {
+    const VectorXd features = cspEpochs[i].array().square().rowwise().mean().log();
+    for (Index channel = 0; channel < features.size(); ++channel) {
+        logPower[i, channel] = features[channel];
+    }
+}
+KMeans clustering(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
+clustering.seed(7);
+mne::Vector<int> groups;
+mne::Matrix<double> centroids, distances;
+mne::Vector<double> sums;
+const bool clustered = clustering.calculate(logPower, 2, groups, centroids, sums, distances);
+````
+
 ### [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx)
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.

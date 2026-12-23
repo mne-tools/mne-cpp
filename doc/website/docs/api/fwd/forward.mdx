@@ -84,9 +84,9 @@ Initializes the MNE forward solution.
 
 ### cluster_forward_solution(p_AnnotationSet, p_iClusterSize, p_D, p_pNoise_cov, p_pInfo, p_sMethod, seed)
 
-Cluster the forward solution and stores the result to p_fwdOut.
+Cluster the forward solution by annotation.
 
-The clustering is done by using the provided annotations
+Labels without sources are skipped. If any populated region cannot be clustered or placed, return the original forward and clear p_D.
 
 **Parameters:**
 
@@ -113,7 +113,7 @@ The clustering is done by using the provided annotations
 
 **Returns:**
 
-- *[Forward](/docs/api/fwd/forward)* — clustered MNE forward solution.
+- *[Forward](/docs/api/fwd/forward)* — The clustered forward solution, or the original solution on failure.
 
 ---
 

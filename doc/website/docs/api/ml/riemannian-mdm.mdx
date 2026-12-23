@@ -134,7 +134,7 @@ Move only the labelled mean along its affine-invariant geodesic towards the tria
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 305"
+````cpp title="src/examples/ex_decoding/main.cpp, line 308"
 RiemannianMDM baseline;
 baseline.fit(std::span(trials).first(38), {classes.data(), 38});
 RiemannianMDM adaptive = baseline;

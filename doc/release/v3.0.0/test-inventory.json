@@ -45,6 +45,7 @@
           "test_math_sdk",
           "test_ml_lda",
           "test_ml_riemannian_mdm",
+          "test_scan_alpha",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -135,6 +136,7 @@
           "test_math_sdk",
           "test_ml_lda",
           "test_ml_riemannian_mdm",
+          "test_scan_alpha",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -225,6 +227,7 @@
           "test_math_sdk",
           "test_ml_lda",
           "test_ml_riemannian_mdm",
+          "test_scan_alpha",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -11373,6 +11376,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
+        "test_scan_alpha",
         "test_scan_replay_peaks",
         "test_scan_replay_sample",
         "test_scan_replay_auditory",
@@ -11380,6 +11384,7 @@
         "test_scan_replay_volume"
       ],
       "test_timeouts": {
+        "test_scan_alpha": 60,
         "test_scan_replay_peaks": 300,
         "test_scan_replay_sample": 2000,
         "test_scan_replay_auditory": 3600,
@@ -11400,9 +11405,9 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "ubuntu-24.04": "run",
-        "windows-2025-vs2026": "run"
+        "macos-26": "absent",
+        "ubuntu-24.04": "absent",
+        "windows-2025-vs2026": "absent"
       },
       "registry_classes": []
     },

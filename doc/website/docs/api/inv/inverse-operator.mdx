@@ -70,14 +70,14 @@ Reads an inverse operator file like `read()`; throws [`Error`](/docs/api/base/er
 
 ---
 
-### InverseOperator(info, forward, noiseCov, loose, depth, fixed, limit_depth_chs)
+### InverseOperator(measurementInfo, forward, noiseCov, loose, depth, fixed, limit_depth_chs)
 
 Constructs an inverse operator from measurement info, forward solution, and noise covariance.
 
 **Parameters:**
 
-- **info** : *const [Info](/docs/api/core/info) &*
-  Measurement info specifying channels; bad channels in info.bads are excluded.
+- **measurementInfo** : *const [Info](/docs/api/core/info) &*
+  Measurement info specifying channels; bad channels are excluded.
 
 - **forward** : *const [Forward](/docs/api/fwd/forward) &*
   [`Forward`](/docs/api/fwd/forward) operator.
@@ -150,7 +150,7 @@ Verify that inverse-operator channels are present in the measurement info.
 
 Cluster the inverse kernel by cortical parcellation.
 
-Groups source-space points within each parcellation label using [`KMeans`](/docs/api/math/k-means) and returns a reduced kernel together with the cluster operator.
+Groups source-space points within each parcellation label using [`KMeans`](/docs/api/math/k-means) and returns a reduced kernel together with the cluster operator. Labels without sources are skipped. Failure in any populated region discards all clusters and clears D.
 
 **Parameters:**
 
@@ -168,7 +168,7 @@ Groups source-space points within each parcellation label using [`KMeans`](/docs
 
 **Returns:**
 
-- *Eigen::MatrixXd* — Clustered kernel matrix.
+- *Eigen::MatrixXd* — Clustered kernel matrix, or the original transposed kernel on failure.
 
 ---
 

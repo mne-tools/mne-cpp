@@ -244,7 +244,7 @@ by MNE-Python (mne.decoding.CSP, read by `read_csp()`): its transform is then MN
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 281"
+````cpp title="src/examples/ex_decoding/main.cpp, line 284"
 CSP csp(2); // one filter per class
 csp.fit(cspEpochs, classes);
 const MatrixXd cspFeatures = csp.transform(cspEpochs); // epochs x components, log band power

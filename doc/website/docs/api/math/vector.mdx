@@ -96,18 +96,6 @@ const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentia
 
 ## Used in examples
 
-### [ex_histogram](../../examples/inv/ex_histogram.mdx)
-
-Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate of the sample evoked response.
-
-````cpp title="src/examples/ex_histogram/main.cpp, line 166"
-int classAmount = 10;     //initialize the amount of classes and class frequencies
-double inputGlobalMin = 0.0,
-       inputGlobalMax = 0.0;
-mne::Vector<double> resultClassLimit;
-mne::Vector<int> resultFrequency;
-````
-
 ### [ex_math](../../examples/math/ex_math.mdx)
 
 Math library on inputs with known answers.
@@ -122,6 +110,37 @@ potentials[1] = 2.0;
 potentials[2] = -1.0;
 const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
 ok &= expect(applied && bipolar[0] == 4.0 && bipolar[1] == 3.0, "bipolar EEG differences are 4 and 3 microvolts");
+````
+
+### [ex_decoding](../../examples/ml/ex_decoding.mdx)
+
+K-means clustering, spatial decoding and ICA labelling on synthetic signals.
+
+````cpp title="src/examples/ex_decoding/main.cpp, line 269"
+KMeans clustering(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
+clustering.seed(7);
+mne::Vector<int> groups;
+mne::Matrix<double> centroids, distances;
+mne::Vector<double> sums;
+const bool clustered = clustering.calculate(logPower, 2, groups, centroids, sums, distances);
+// Cluster IDs have no intrinsic order. Compare the partition, not the numeric labels.
+bool samePartition = clustered && groups.size() == static_cast<std::size_t>(classes.size());
+for (Index i = 0; samePartition && i < classes.size(); ++i) {
+    samePartition = (groups[i] == groups[0]) == (classes(i) == classes(0));
+}
+ok &= expect(samePartition, "K-means recovers both simulated conditions from unlabelled channel powers");
+````
+
+### [ex_histogram](../../examples/inv/ex_histogram.mdx)
+
+Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate of the sample evoked response.
+
+````cpp title="src/examples/ex_histogram/main.cpp, line 166"
+int classAmount = 10;     //initialize the amount of classes and class frequencies
+double inputGlobalMin = 0.0,
+       inputGlobalMax = 0.0;
+mne::Vector<double> resultClassLimit;
+mne::Vector<int> resultFrequency;
 ````
 
 ## Authors of this file

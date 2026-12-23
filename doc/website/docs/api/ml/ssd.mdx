@@ -238,7 +238,7 @@ by MNE-Python (mne.decoding.SSD, read by `read_ssd()`): its transform and apply 
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 344"
+````cpp title="src/examples/ex_decoding/main.cpp, line 347"
 SSD ssd(2);
 ssd.fit(continuous, kSFreq, 8.0, 12.0, 3.0, 20.0); // signal band, flanking noise band
 const MatrixXd rhythm = ssd.transform(continuous); // components x samples, strongest SNR first

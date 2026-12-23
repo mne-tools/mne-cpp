@@ -390,7 +390,7 @@ if (filters) {
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 367"
+````cpp title="src/examples/ex_decoding/main.cpp, line 370"
 const Expected<HDF5File> file = HDF5File::open(cspFile);
 const Expected<HDF5Dataset> stored = file ? file->root().dataset("mnepython/key_filters_") : Expected<HDF5Dataset>(std::unexpected(file.error()));
 const Expected<HDF5Value> filters = stored ? stored->read() : Expected<HDF5Value>(std::unexpected(stored.error()));

@@ -170,7 +170,7 @@ Muscle artifacts typically have high power above 30 Hz.
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 391"
+````cpp title="src/examples/ex_decoding/main.cpp, line 394"
 const ICALabel labels = ICALabel::classify(icaSources, eog, ecg, kSFreq);
 const std::vector<int> reject = labels.artifactComponents(); // indices to drop before back-projection
 for (std::size_t k = 0; k < labels.size(); ++k) {

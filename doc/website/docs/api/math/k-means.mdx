@@ -25,15 +25,18 @@ Cluster unlabelled trials by the log power of each channel:
 
 ```cpp title="src/examples/ex_decoding/main.cpp"
 // One row per trial, one log mean-square feature per channel. No labels or fitted spatial filters.
-MatrixXd logPower(static_cast<Index>(cspEpochs.size()), mixing.rows());
-for (Index i = 0; i < logPower.rows(); ++i) {
-    logPower.row(i) = cspEpochs[static_cast<std::size_t>(i)].array().square().rowwise().mean().log().transpose();
+mne::Matrix<double> logPower(cspEpochs.size(), static_cast<std::size_t>(mixing.rows()));
+for (std::size_t i = 0; i < cspEpochs.size(); ++i) {
+    const VectorXd features = cspEpochs[i].array().square().rowwise().mean().log();
+    for (Index channel = 0; channel < features.size(); ++channel) {
+        logPower[i, channel] = features[channel];
+    }
 }
 KMeans clustering(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
 clustering.seed(7);
-VectorXi groups;
-MatrixXd centroids, distances;
-VectorXd sums;
+mne::Vector<int> groups;
+mne::Matrix<double> centroids, distances;
+mne::Vector<double> sums;
 const bool clustered = clustering.calculate(logPower, 2, groups, centroids, sums, distances);
 ```
 
@@ -112,27 +115,27 @@ Clusters input data X.
 
 **Parameters:**
 
-- **X** : *const Eigen::MatrixXd &*
+- **X** : *MatrixView&lt; const double &gt;*
   Input data (rows = points; cols = p dimensional space).
 
 - **kClusters** : *std::int32_t*
-  Number of k clusters.
+  Number of clusters, from 1 to the number of points.
 
-- **idx** : *Eigen::VectorXi &*
-  The cluster indices to which cluster the input points belong to.
+- **idx** : *[Vector](/docs/api/math/vector)&lt; int &gt; &*
+  Zero-based cluster index for each point, in input order.
 
-- **C** : *Eigen::MatrixXd &*
+- **C** : *[Matrix](/docs/api/math/matrix)&lt; double &gt; &*
   Cluster centroids k x p.
 
-- **sumD** : *Eigen::VectorXd &*
-  Summation of the distances to the centroid within one cluster.
+- **sumD** : *[Vector](/docs/api/math/vector)&lt; double &gt; &*
+  Sum of distances to the assigned centroid for each cluster.
 
-- **D** : *Eigen::MatrixXd &*
-  Cluster distances to the centroid.
+- **D** : *[Matrix](/docs/api/math/matrix)&lt; double &gt; &*
+  Point-to-centroid distances (n x k), in the same cluster order as C.
 
 **Returns:**
 
-- *bool* — true if clustering succeeded, false otherwise.
+- *bool* — true on success. Invalid dimensions, aliased C and D, or failure of all replicates leave outputs unchanged.
 
 ---
 
@@ -142,27 +145,27 @@ Clusters input data X from given initial centroids (MATLAB's numeric `Start`), r
 
 **Parameters:**
 
-- **X** : *const Eigen::MatrixXd &*
+- **X** : *MatrixView&lt; const double &gt;*
   Input data (rows = points; cols = p dimensional space).
 
-- **start** : *const Eigen::MatrixXd &*
+- **start** : *MatrixView&lt; const double &gt;*
   Initial centroids k x p; k is the number of clusters.
 
-- **idx** : *Eigen::VectorXi &*
-  The cluster indices to which cluster the input points belong to.
+- **idx** : *[Vector](/docs/api/math/vector)&lt; int &gt; &*
+  Zero-based cluster index for each point, in input order.
 
-- **C** : *Eigen::MatrixXd &*
+- **C** : *[Matrix](/docs/api/math/matrix)&lt; double &gt; &*
   Cluster centroids k x p.
 
-- **sumD** : *Eigen::VectorXd &*
-  Summation of the distances to the centroid within one cluster.
+- **sumD** : *[Vector](/docs/api/math/vector)&lt; double &gt; &*
+  Sum of distances to the assigned centroid for each cluster.
 
-- **D** : *Eigen::MatrixXd &*
-  Cluster distances to the centroid.
+- **D** : *[Matrix](/docs/api/math/matrix)&lt; double &gt; &*
+  Point-to-centroid distances (n x k), in the same cluster order as C.
 
 **Returns:**
 
-- *bool* — true if clustering succeeded, false otherwise.
+- *bool* — true on success. Invalid dimensions, aliased C and D, or failure of all replicates leave outputs unchanged.
 
 ---
 
@@ -179,15 +182,18 @@ Clusters input data X from given initial centroids (MATLAB's numeric `Start`), r
 Math library on inputs with known answers.
 
 ````cpp title="src/examples/ex_math/main.cpp, line 348"
-MatrixXd X(6, 2); // two well separated groups of three points
-X << 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 5.0, 5.0, 5.1, 5.0, 5.0, 5.1;
+const double coordinates[] = {0, 0.1, 0, 5, 5.1, 5, 0, 0, 0.1, 5, 5, 5.1}; // x column, then y
+MatrixView<const double> X(coordinates, 6, 2);
 KMeans kmeans(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5); // best of 5 replicates
-VectorXi idx;
-MatrixXd centroids, distances;
-VectorXd sumD;
-kmeans.calculate(X, 2, idx, centroids, sumD, distances);
-const bool grouped = idx(0) == idx(1) && idx(1) == idx(2) && idx(3) == idx(4) && idx(4) == idx(5) && idx(0) != idx(3);
-const double lowCentroid = std::min(centroids(0, 0), centroids(1, 0));
+mne::Vector<int> idx;
+mne::Matrix<double> centroids, distances;
+mne::Vector<double> sumD;
+const bool clustered = kmeans.calculate(X, 2, idx, centroids, sumD, distances);
+if (!clustered) {
+    return EXIT_FAILURE;
+}
+const bool grouped = idx[0] == idx[1] && idx[1] == idx[2] && idx[3] == idx[4] && idx[4] == idx[5] && idx[0] != idx[3];
+const double lowCentroid = std::min(centroids[0, 0], centroids[1, 0]);
 ok &= expect(grouped && std::fabs(lowCentroid - 0.1 / 3.0) < 1e-12, "KMeans finds both groups and their means");
 ````
 
@@ -195,17 +201,17 @@ ok &= expect(grouped && std::fabs(lowCentroid - 0.1 / 3.0) < 1e-12, "KMeans find
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 266"
+````cpp title="src/examples/ex_decoding/main.cpp, line 269"
 KMeans clustering(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
 clustering.seed(7);
-VectorXi groups;
-MatrixXd centroids, distances;
-VectorXd sums;
+mne::Vector<int> groups;
+mne::Matrix<double> centroids, distances;
+mne::Vector<double> sums;
 const bool clustered = clustering.calculate(logPower, 2, groups, centroids, sums, distances);
 // Cluster IDs have no intrinsic order. Compare the partition, not the numeric labels.
-bool samePartition = clustered && groups.size() == classes.size();
-for (Index i = 0; samePartition && i < groups.size(); ++i) {
-    samePartition = (groups(i) == groups(0)) == (classes(i) == classes(0));
+bool samePartition = clustered && groups.size() == static_cast<std::size_t>(classes.size());
+for (Index i = 0; samePartition && i < classes.size(); ++i) {
+    samePartition = (groups[i] == groups[0]) == (classes(i) == classes(0));
 }
 ok &= expect(samePartition, "K-means recovers both simulated conditions from unlabelled channel powers");
 ````

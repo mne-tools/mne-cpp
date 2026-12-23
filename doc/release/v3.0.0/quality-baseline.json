@@ -39,6 +39,7 @@
           "test_math_sdk",
           "test_ml_lda",
           "test_ml_riemannian_mdm",
+          "test_scan_alpha",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -51,6 +52,7 @@
           "test_math_sdk",
           "test_ml_lda",
           "test_ml_riemannian_mdm",
+          "test_scan_alpha",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -63,6 +65,7 @@
           "test_math_sdk",
           "test_ml_lda",
           "test_ml_riemannian_mdm",
+          "test_scan_alpha",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ]
