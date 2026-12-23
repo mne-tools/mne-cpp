@@ -142,13 +142,13 @@ bool read_matrix(Matrix<T>& out, std::istream& stream)
     return parse_matrix(out, stream, "stream");
 }
 
-template bool write_matrix(MatrixView<const float>, const std::filesystem::path&, std::string_view);
-template bool read_matrix(Matrix<float>&, const std::filesystem::path&);
-template bool read_matrix(Matrix<float>&, std::istream&);
-template bool write_matrix(MatrixView<const double>, const std::filesystem::path&, std::string_view);
-template bool read_matrix(Matrix<double>&, const std::filesystem::path&);
-template bool read_matrix(Matrix<double>&, std::istream&);
-template bool write_matrix(MatrixView<const int>, const std::filesystem::path&, std::string_view);
-template bool read_matrix(Matrix<int>&, const std::filesystem::path&);
-template bool read_matrix(Matrix<int>&, std::istream&);
+template MATHSHARED_EXPORT bool write_matrix(MatrixView<const float>, const std::filesystem::path&, std::string_view);
+template MATHSHARED_EXPORT bool read_matrix(Matrix<float>&, const std::filesystem::path&);
+template MATHSHARED_EXPORT bool read_matrix(Matrix<float>&, std::istream&);
+template MATHSHARED_EXPORT bool write_matrix(MatrixView<const double>, const std::filesystem::path&, std::string_view);
+template MATHSHARED_EXPORT bool read_matrix(Matrix<double>&, const std::filesystem::path&);
+template MATHSHARED_EXPORT bool read_matrix(Matrix<double>&, std::istream&);
+template MATHSHARED_EXPORT bool write_matrix(MatrixView<const int>, const std::filesystem::path&, std::string_view);
+template MATHSHARED_EXPORT bool read_matrix(Matrix<int>&, const std::filesystem::path&);
+template MATHSHARED_EXPORT bool read_matrix(Matrix<int>&, std::istream&);
 } // namespace mne
