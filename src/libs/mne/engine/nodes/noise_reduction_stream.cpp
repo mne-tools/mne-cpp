@@ -26,7 +26,7 @@
 #include <mne/dsp/filter/filter_kernel.h>
 #include <mne/dsp/filter/fir_stream_filter.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/math/private/tiled_product.h>
+#include <mne/math/mne_math.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -267,15 +267,22 @@ BlockResult NoiseReductionStream::process(std::span<const BlockView> inputs, std
 MNE_NONBLOCKING_UNCHECKED_BEGIN
 void NoiseReductionStream::reduce(const BlockView& input, const BlockWriteView& output) noexcept MNE_NONBLOCKING
 {
-    // Every product goes into memory prepare() or the staged steps allocated, tile by tile (add_tiled_product)
+    // Both block views and complete columns of the prepared workspace are contiguous.
+    static_assert(!MatrixXd::IsRowMajor);
     const Index samples = input.samples();
     auto work = m_work.leftCols(samples);
+    const auto in = input.data();
     auto out = output.data();
+    const MatrixView<double> scratch(m_work.data(), m_work.rows(), samples);
     if (m_correction->active) {
-        work.setZero();
-        add_tiled_product(work, m_correction->op, input.data());
+        const auto& op = m_correction->op;
+        if (!linalg::matrix_product(MatrixView<const double>(op.data(), op.rows(), op.cols()),
+                                    MatrixView<const double>(in.data(), in.rows(), in.cols()), scratch)) {
+            out.setZero();
+            return;
+        }
     } else {
-        work = input.data();
+        work = in;
     }
 
     Filter& filter = *m_filter;
@@ -299,8 +306,11 @@ void NoiseReductionStream::reduce(const BlockView& input, const BlockWriteView& 
     }
 
     if (m_sphara->active) {
-        out.setZero();
-        add_tiled_product(out, m_sphara->op, work);
+        const auto& op = m_sphara->op;
+        if (!linalg::matrix_product(MatrixView<const double>(op.data(), op.rows(), op.cols()), scratch,
+                                    MatrixView<double>(out.data(), out.rows(), out.cols()))) {
+            out.setZero();
+        }
     } else {
         out = work;
     }

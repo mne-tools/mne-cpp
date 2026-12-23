@@ -38,7 +38,7 @@
 #include <mne/dsp/eeg_reference.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/math/linalg.h>
-#include <mne/math/private/tiled_product.h>
+#include <mne/math/mne_math.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -104,12 +104,12 @@ std::int64_t summary_value(const Node& node, std::string_view result, const char
 /** @brief Everything that depends on the channel set and the priors only; shared by the operators built from it. */
 struct SourceEstimateStream::Leads
 {
-    StringList names;            /**< Channels of the operator. */
-    std::vector<int> picks;      /**< Their rows in the data. */
-    Eigen::MatrixXd gain;        /**< Gain G of these channels, channels by source components. */
-    Eigen::VectorXd sourcePrior; /**< Depth times orientation prior R₀ of each source component. */
-    Eigen::MatrixXd gainCov;     /**< G·R₀·Gᵀ. */
-    Eigen::MatrixXd outputLeads; /**< R₀·Gᵀ of the estimated components, transposed: channels by components. */
+    StringList names;                /**< Channels of the operator. */
+    std::vector<int> picks;          /**< Their rows in the data. */
+    Eigen::MatrixXd gain;            /**< Gain G of these channels, channels by source components. */
+    Eigen::VectorXd sourcePrior;     /**< Depth times orientation prior R₀ of each source component. */
+    Eigen::MatrixXd gainCov;         /**< G·R₀·Gᵀ. */
+    mne::Matrix<double> outputLeads; /**< R₀·Gᵀ of the estimated components, components by channels. */
 };
 
 /** @brief Everything that depends on the channel set and the noise covariance; immutable once built. */
@@ -129,7 +129,8 @@ struct SourceEstimateStream::Operator
     /** @return Rows of an estimate: one per source. */
     [[nodiscard]] Index sources() const
     {
-        return magnitude ? leads->outputLeads.cols() / 3 : leads->outputLeads.cols();
+        const auto components = static_cast<Index>(leads->outputLeads.extent(0));
+        return magnitude ? components / 3 : components;
     }
 };
 
@@ -328,10 +329,12 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
         // Only the normal component of each free-orientation source if that is all that is estimated
         const Index step = !m_fixed && m_settings.pick_normal ? 3 : 1;
         const Index components = leads->gain.cols() / step;
-        leads->outputLeads.resize(n, components);
-        for (Index k = 0; k < components; ++k) {
-            const Index component = k * step + step - 1;
-            leads->outputLeads.col(k) = leads->gain.col(component) * leads->sourcePrior[component];
+        leads->outputLeads = mne::Matrix<double>(static_cast<std::size_t>(components), names.size());
+        for (Index channel = 0; channel < n; ++channel) {
+            for (Index k = 0; k < components; ++k) {
+                const Index component = k * step + step - 1;
+                leads->outputLeads[k, channel] = leads->gain(channel, component) * leads->sourcePrior[component];
+            }
         }
         op->leads = std::move(leads);
     }
@@ -503,8 +506,8 @@ Index SourceEstimateStream::source_count() const
 void SourceEstimateStream::allocate_workspace(const Operator& op, Workspace& workspace, Index samples)
 {
     workspace.picked.resize(std::ssize(op.leads->picks), samples);
-    workspace.whitened.resize(op.kernel.rows(), samples);
-    workspace.components.resize(op.magnitude ? op.leads->outputLeads.cols() : 0, samples);
+    workspace.whitened.resize(op.kernel.rows(), 1);
+    workspace.components.resize(op.magnitude ? static_cast<Index>(op.leads->outputLeads.extent(0)) : 0, 1);
 }
 
 //=============================================================================================================
@@ -518,33 +521,29 @@ void SourceEstimateStream::estimate(const Operator& op, const Ref<const MatrixXd
     for (Index row = 0; row < picked.rows(); ++row) {
         picked.row(row) = data.row(op.leads->picks[static_cast<std::size_t>(row)]);
     }
-    auto whitened = workspace.whitened.topLeftCorner(op.kernel.rows(), samples);
-    whitened.setZero();
-    add_tiled_product(whitened, op.kernel, picked);
+    // Only individual columns are contiguous when the workspace has spare rows or the output is strided.
+    static_assert(!MatrixXd::IsRowMajor);
+    const MatrixView<const double> kernel(op.kernel.data(), op.kernel.rows(), op.kernel.cols());
+    const auto leads = op.leads->outputLeads.view();
+    const VectorView<double> whitened(workspace.whitened.data(), kernel.extent(0));
+    const bool normalized = op.noiseNorm.size() > 0;
     // Averaging divides the noise variance by nave
     const double scale = std::sqrt(static_cast<double>(nave));
-    if (op.magnitude) {
-        // Magnitude of the three components of each source, normalized in the same pass: over the columns, whose
-        // components lie next to each other, without an expression per source (the loop runs for every sample of
-        // every block)
-        auto components = workspace.components.topLeftCorner(op.leads->outputLeads.cols(), samples);
-        components.setZero();
-        add_tiled_product(components, op.leads->outputLeads.transpose(), whitened);
-        const bool normalized = op.noiseNorm.size() > 0;
-        for (Index t = 0; t < samples; ++t) {
-            const double* xyz = components.col(t).data();
-            double* out = sources.col(t).data();
+    for (Index t = 0; t < samples; ++t) {
+        const VectorView<const double> sample(picked.col(t).data(), op.leads->picks.size());
+        double* out = sources.col(t).data();
+        const VectorView<double> components(op.magnitude ? workspace.components.data() : out, leads.extent(0));
+        if (!linalg::matrix_vector_product(kernel, sample, whitened) || !linalg::matrix_vector_product(leads, whitened, components)) {
+            sources.setZero();
+            return;
+        }
+        if (op.magnitude) {
+            const double* xyz = components.data();
             for (Index source = 0; source < sources.rows(); ++source, xyz += 3) {
                 const double magnitude = std::sqrt(xyz[0] * xyz[0] + xyz[1] * xyz[1] + xyz[2] * xyz[2]);
                 out[source] = normalized ? magnitude * (scale * op.noiseNorm[source]) : magnitude;
             }
-        }
-        return;
-    }
-    sources.setZero();
-    add_tiled_product(sources, op.leads->outputLeads.transpose(), whitened);
-    if (op.noiseNorm.size() > 0) {
-        for (Index t = 0; t < samples; ++t) {
+        } else if (normalized) {
             sources.col(t).array() *= scale * op.noiseNorm.array();
         }
     }
@@ -709,8 +708,8 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
     m_outputRows = source_count();
     m_maxSamples = std::max<Index>(1, max_samples);
     m_workspace.picked.resize(std::ssize(m_info.chs), m_maxSamples);
-    m_workspace.whitened.resize(std::ssize(m_info.chs), m_maxSamples);
-    m_workspace.components.resize(m_fixed ? 0 : m_forward.sol.data.cols(), m_maxSamples);
+    m_workspace.whitened.resize(std::ssize(m_info.chs), 1);
+    m_workspace.components.resize(m_fixed ? 0 : m_forward.sol.data.cols(), 1);
     m_timePoint = m_settings.time_point;
     m_rejectEog = m_settings.reject_eog;
     m_eogRows.clear();
