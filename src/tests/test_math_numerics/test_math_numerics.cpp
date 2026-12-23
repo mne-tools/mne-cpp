@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
-#include <mne/math/interop/eigen.h>
+#include <mne/math/matrix.h>
 #include <mne/math/linalg.h>
 #include <mne/math/numerics.h>
 #include <mne/base/log.h>
@@ -45,6 +45,8 @@
 
 using namespace mne;
 using namespace Eigen;
+
+static_assert(!MatrixXd::IsRowMajor);
 
 //=============================================================================================================
 /**
@@ -179,17 +181,18 @@ void TestMNEMath::testCombineXyz()
 void TestMNEMath::testConditionNumber()
 {
     // Well-conditioned identity matrix => condition number = 1
-    MatrixXd I = MatrixXd::Identity(3, 3);
+    mne::Matrix<double> I(3, 3);
+    I[0, 0] = I[1, 1] = I[2, 2] = 1;
     mne::Vector<double> s;
-    double c = Linalg::getConditionNumber(interop::from_eigen(I), s);
+    double c = Linalg::getConditionNumber(I.view(), s);
     MNE_VERIFY(std::abs(c - 1.0) < m_dEpsilon);
     MNE_COMPARE(s.size(), std::size_t{3});
 
     // Ill-conditioned matrix
-    MatrixXd A(2, 2);
-    A << 1.0, 0.0,
-        0.0, 1e-10;
-    double c2 = Linalg::getConditionNumber(interop::from_eigen(A), s);
+    mne::Matrix<double> A(2, 2);
+    A[0, 0] = 1.0;
+    A[1, 1] = 1e-10;
+    double c2 = Linalg::getConditionNumber(A.view(), s);
     MNE_VERIFY(c2 > 1e9);
 }
 
@@ -197,9 +200,10 @@ void TestMNEMath::testConditionNumber()
 
 void TestMNEMath::testConditionSlope()
 {
-    MatrixXd I = MatrixXd::Identity(3, 3);
+    mne::Matrix<double> I(3, 3);
+    I[0, 0] = I[1, 1] = I[2, 2] = 1;
     mne::Vector<double> s;
-    double c = Linalg::getConditionSlope(interop::from_eigen(I), s);
+    double c = Linalg::getConditionSlope(I.view(), s);
     // For identity: max/mean = 1/1 = 1
     MNE_VERIFY(std::abs(c - 1.0) < m_dEpsilon);
 }
@@ -209,14 +213,14 @@ void TestMNEMath::testConditionSlope()
 void TestMNEMath::testGetWhitener()
 {
     // Create a simple 3x3 symmetric positive definite matrix (covariance)
-    const Matrix3d cov{{4.0, 2.0, 0.0}, {2.0, 3.0, 1.0}, {0.0, 1.0, 2.0}};
+    const double cov[]{4.0, 2.0, 0.0, 2.0, 3.0, 1.0, 0.0, 1.0, 2.0};
 
     mne::Vector<double> eig;
     mne::Matrix<double> eigvec;
 
     // Full rank: PCA retains all three eigenvectors.
     for (const bool pca : {false, true}) {
-        Linalg::get_whitener(interop::from_eigen(cov), pca, "test", eig, eigvec);
+        Linalg::get_whitener(MatrixView<const double>(cov, 3, 3), pca, "test", eig, eigvec);
         MNE_COMPARE(eig.size(), std::size_t{3});
         MNE_COMPARE(eigvec.extent(0), std::size_t{3});
         MNE_COMPARE(eigvec.extent(1), std::size_t{3});
@@ -225,12 +229,12 @@ void TestMNEMath::testGetWhitener()
     // Rank 2: PCA keeps the two eigenvectors of the non-zero eigenvalues (3 and 1), one per row
     MatrixXd rank2 = MatrixXd::Zero(3, 3);
     rank2.topLeftCorner(2, 2) << 2.0, 1.0, 1.0, 2.0;
-    Linalg::get_whitener(interop::from_eigen(rank2), true, std::string("test"), eig, eigvec);
+    Linalg::get_whitener(MatrixView<const double>(rank2.data(), rank2.rows(), rank2.cols()), true, std::string("test"), eig, eigvec);
     MNE_COMPARE(eig.size(), std::size_t{3});
     MNE_COMPARE(eigvec.extent(0), std::size_t{2});
     MNE_COMPARE(eigvec.extent(1), std::size_t{3});
     MNE_COMPARE(eig[0], 0.0);
-    const auto rows = interop::to_eigen(eigvec.view());
+    const Map<const MatrixXd> rows(eigvec.data_handle(), eigvec.extent(0), eigvec.extent(1));
     MNE_VERIFY((rows * rank2 * rows.transpose() - Vector2d(1.0, 3.0).asDiagonal().toDenseMatrix()).cwiseAbs().maxCoeff() < 1e-12);
 }
 
@@ -271,31 +275,14 @@ void TestMNEMath::testIsSparse()
 
 void TestMNEMath::testMakeBlockDiag()
 {
-    // Create a 2x4 matrix => 2 blocks of size 2x2
-    MatrixXd A(2, 4);
-    A << 1, 2, 3, 4,
-        5, 6, 7, 8;
-
-    const auto blocks = Linalg::make_block_diag(interop::from_eigen(A), 2);
-    const auto bd = interop::to_eigen(blocks);
-
-    // Should be 4x4 (2 blocks of 2x2 on the diagonal)
-    MNE_COMPARE(bd.rows(), 4);
-    MNE_COMPARE(bd.cols(), 4);
-
-    // Check diagonal blocks
-    MNE_VERIFY(std::abs(bd.coeff(0, 0) - 1.0) < m_dEpsilon);
-    MNE_VERIFY(std::abs(bd.coeff(0, 1) - 2.0) < m_dEpsilon);
-    MNE_VERIFY(std::abs(bd.coeff(1, 0) - 5.0) < m_dEpsilon);
-    MNE_VERIFY(std::abs(bd.coeff(1, 1) - 6.0) < m_dEpsilon);
-    MNE_VERIFY(std::abs(bd.coeff(2, 2) - 3.0) < m_dEpsilon);
-    MNE_VERIFY(std::abs(bd.coeff(2, 3) - 4.0) < m_dEpsilon);
-    MNE_VERIFY(std::abs(bd.coeff(3, 2) - 7.0) < m_dEpsilon);
-    MNE_VERIFY(std::abs(bd.coeff(3, 3) - 8.0) < m_dEpsilon);
-
-    // Off-diagonal blocks should be zero
-    MNE_VERIFY(std::abs(bd.coeff(0, 2)) < m_dEpsilon);
-    MNE_VERIFY(std::abs(bd.coeff(2, 0)) < m_dEpsilon);
+    // Each pair of columns becomes a diagonal block. Check every value and all implicit zeros via CSC.
+    const double values[]{1, 5, 2, 6, 3, 7, 4, 8};
+    const auto blocks = Linalg::make_block_diag(MatrixView<const double>(values, 2, 4), 2);
+    MNE_COMPARE(blocks.extent(0), std::size_t{4});
+    MNE_COMPARE(blocks.extent(1), std::size_t{4});
+    MNE_VERIFY(std::ranges::equal(blocks.outer_starts(), std::array{0, 2, 4, 6, 8}));
+    MNE_VERIFY(std::ranges::equal(blocks.inner_indices(), std::array{0, 1, 0, 1, 2, 3, 2, 3}));
+    MNE_VERIFY(std::ranges::equal(blocks.values(), values));
 }
 
 //=============================================================================================================
@@ -315,26 +302,27 @@ void TestMNEMath::testNchoose2()
 void TestMNEMath::testRank()
 {
     // Full rank 3x3
-    MatrixXd A(3, 3);
-    A << 1, 0, 0,
-        0, 2, 0,
-        0, 0, 3;
-    MNE_COMPARE(Linalg::rank(interop::from_eigen(A)), std::int32_t{3});
+    mne::Matrix<double> A(3, 3);
+    A[0, 0] = 1;
+    A[1, 1] = 2;
+    A[2, 2] = 3;
+    MNE_COMPARE(Linalg::rank(A.view()), std::int32_t{3});
 
     // Rank deficient: last row is sum of first two
-    MatrixXd B(3, 3);
-    B << 1, 0, 0,
-        0, 1, 0,
-        1, 1, 0;
-    MNE_COMPARE(Linalg::rank(interop::from_eigen(B)), std::int32_t{2});
+    mne::Matrix<double> B(3, 3);
+    B[0, 0] = B[1, 1] = B[2, 0] = B[2, 1] = 1;
+    MNE_COMPARE(Linalg::rank(B.view()), std::int32_t{2});
 
     // Zero matrix
     const mne::Matrix<double> Z(3, 3);
     MNE_COMPARE(Linalg::rank(Z.view()), std::int32_t{0});
 
     // Identity
-    MatrixXd I = MatrixXd::Identity(5, 5);
-    MNE_COMPARE(Linalg::rank(interop::from_eigen(I)), std::int32_t{5});
+    mne::Matrix<double> I(5, 5);
+    for (std::size_t i = 0; i < 5; ++i) {
+        I[i, i] = 1;
+    }
+    MNE_COMPARE(Linalg::rank(I.view()), std::int32_t{5});
 }
 
 //=============================================================================================================
@@ -342,24 +330,24 @@ void TestMNEMath::testRank()
 void TestMNEMath::testRescaleMean()
 {
     // Simple 2x10 data, baseline in first 3 columns
-    MatrixXd data(2, 10);
-    data.setOnes();
-    data.row(0) *= 2.0;
-    data.row(1) *= 4.0;
+    mne::Matrix<double> result(2, 10);
+    for (std::size_t i = 0; i < 10; ++i) {
+        result[0, i] = 2.0;
+        result[1, i] = 4.0;
+    }
 
-    RowVectorXf times(10);
+    std::array<float, 10> times{};
     for (int i = 0; i < 10; ++i)
-        times(i) = -0.3f + 0.1f * i; // -0.3 to 0.6
+        times[i] = -0.3f + 0.1f * i; // -0.3 to 0.6
 
     std::pair<float, float> baseline(-0.3f, 0.0f);
 
-    MatrixXd result = data;
-    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {times.data(), static_cast<std::size_t>(times.size())}, baseline, "mean"));
+    MNE_VERIFY(Numerics::rescale(result.view(), times, baseline, "mean"));
 
     // Mean baseline subtraction: data - mean(baseline) should give zeros for constant data
-    for (int i = 0; i < result.cols(); ++i) {
-        MNE_VERIFY(std::abs(result(0, i)) < m_dEpsilon);
-        MNE_VERIFY(std::abs(result(1, i)) < m_dEpsilon);
+    for (std::size_t i = 0; i < result.extent(1); ++i) {
+        MNE_VERIFY(std::abs(result[0, i]) < m_dEpsilon);
+        MNE_VERIFY(std::abs(result[1, i]) < m_dEpsilon);
     }
 }
 
@@ -367,22 +355,20 @@ void TestMNEMath::testRescaleMean()
 
 void TestMNEMath::testRescaleRatio()
 {
-    MatrixXd data(1, 10);
-    data.setOnes();
-    data *= 2.0;
+    mne::Matrix<double> result(1, 10);
+    std::fill_n(result.data_handle(), result.size(), 2.0);
 
-    RowVectorXf times(10);
+    std::array<float, 10> times{};
     for (int i = 0; i < 10; ++i)
-        times(i) = -0.3f + 0.1f * i;
+        times[i] = -0.3f + 0.1f * i;
 
     std::pair<float, float> baseline(-0.3f, 0.0f);
 
-    MatrixXd result = data;
-    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {times.data(), static_cast<std::size_t>(times.size())}, baseline, std::string("ratio")));
+    MNE_VERIFY(Numerics::rescale(result.view(), times, baseline, std::string("ratio")));
 
     // Constant data / mean(baseline) = 1.0 everywhere
-    for (int i = 0; i < result.cols(); ++i) {
-        MNE_VERIFY(std::abs(result(0, i) - 1.0) < m_dEpsilon);
+    for (std::size_t i = 0; i < result.extent(1); ++i) {
+        MNE_VERIFY(std::abs(result[0, i] - 1.0) < m_dEpsilon);
     }
 }
 
@@ -391,89 +377,87 @@ void TestMNEMath::testRescaleRatio()
 void TestMNEMath::testRescaleZscore()
 {
     // Create data with known baseline stats
-    MatrixXd data(1, 10);
+    mne::Matrix<double> result(1, 10);
     for (int i = 0; i < 10; ++i)
-        data(0, i) = 1.0 + 0.1 * i;
+        result[0, i] = 1.0 + 0.1 * i;
 
-    RowVectorXf times(10);
+    std::array<float, 10> times{};
     for (int i = 0; i < 10; ++i)
-        times(i) = -0.3f + 0.1f * i;
+        times[i] = -0.3f + 0.1f * i;
 
     std::pair<float, float> baseline(-0.3f, 0.0f);
 
-    MatrixXd result = data;
-    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {times.data(), static_cast<std::size_t>(times.size())}, baseline, "zscore"));
+    MNE_VERIFY(Numerics::rescale(result.view(), times, baseline, "zscore"));
 
     // Result should be z-scored; verify it's finite
-    for (int i = 0; i < result.cols(); ++i) {
-        MNE_VERIFY(std::isfinite(result(0, i)));
+    for (std::size_t i = 0; i < result.extent(1); ++i) {
+        MNE_VERIFY(std::isfinite(result[0, i]));
     }
 
     // mne.baseline.rescale(d, times, (None, 0), 'zscore') and (-0.1, 0.1) with 'logratio' / 'ratio'
-    MatrixXd d(2, 5);
-    d << 1, 2, 3, 4, 5, 2, 4, 4, 8, 10;
-    RowVectorXf t(5);
-    t << -0.2f, -0.1f, 0.0f, 0.1f, 0.2f;
+    const std::array d{1.0, 2.0, 2.0, 4.0, 3.0, 4.0, 4.0, 8.0, 5.0, 10.0};
+    auto samples = d;
+    const MatrixView<double> values(samples.data(), 2, 5);
+    const Map<const MatrixXd> actual(samples.data(), 2, 5);
+    const std::array t{-0.2f, -0.1f, 0.0f, 0.1f, 0.2f};
     MatrixXd expected(2, 5);
     expected << -1.224744871391589, 0.0, 1.224744871391589, 2.449489742783178, 3.6742346141747673,
         -1.4142135623730951, 0.7071067811865474, 0.7071067811865474, 4.949747468305832, 7.071067811865475;
-    result = d;
-    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {t.data(), 5}, std::pair<float, float>(-0.2f, 0.0f), "zscore"));
-    MNE_VERIFY((result - expected).cwiseAbs().maxCoeff() < 1e-9);
+    MNE_VERIFY(Numerics::rescale(values, t, std::pair<float, float>(-0.2f, 0.0f), "zscore"));
+    MNE_VERIFY((actual - expected).cwiseAbs().maxCoeff() < 1e-9);
     expected << -0.47712125471966244, -0.17609125905568127, 0.0, 0.12493873660829993, 0.2218487496163564,
         -0.42596873227228116, -0.12493873660829995, -0.12493873660829995, 0.17609125905568124, 0.27300127206373764;
-    result = d;
-    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {t.data(), 5}, std::pair<float, float>(-0.1f, 0.1f), std::string("logratio")));
-    MNE_VERIFY((result - expected).cwiseAbs().maxCoeff() < 1e-9);
+    samples = d;
+    MNE_VERIFY(Numerics::rescale(values, t, std::pair<float, float>(-0.1f, 0.1f), std::string("logratio")));
+    MNE_VERIFY((actual - expected).cwiseAbs().maxCoeff() < 1e-9);
     expected << 1.0 / 3, 2.0 / 3, 1.0, 4.0 / 3, 5.0 / 3, 0.375, 0.75, 0.75, 1.5, 1.875;
-    result = d;
-    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {t.data(), 5}, std::pair<float, float>(-0.1f, 0.1f), "ratio"));
-    MNE_VERIFY((result - expected).cwiseAbs().maxCoeff() < 1e-9);
+    samples = d;
+    MNE_VERIFY(Numerics::rescale(values, t, std::pair<float, float>(-0.1f, 0.1f), "ratio"));
+    MNE_VERIFY((actual - expected).cwiseAbs().maxCoeff() < 1e-9);
 }
 
 //=============================================================================================================
 
 void TestMNEMath::testRescalePercent()
 {
-    MatrixXd data(1, 10);
-    data.setOnes();
-    data *= 4.0;
+    mne::Matrix<double> result(1, 10);
+    std::fill_n(result.data_handle(), result.size(), 4.0);
     // Make some columns different to see percent change
-    data(0, 5) = 8.0; // 100% increase from baseline mean of 4
+    result[0, 5] = 8.0; // 100% increase from baseline mean of 4
 
-    RowVectorXf times(10);
+    std::array<float, 10> times{};
     for (int i = 0; i < 10; ++i)
-        times(i) = -0.3f + 0.1f * i;
+        times[i] = -0.3f + 0.1f * i;
 
     std::pair<float, float> baseline(-0.3f, 0.0f);
 
-    MatrixXd result = data;
-    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {times.data(), static_cast<std::size_t>(times.size())}, baseline, "percent"));
+    MNE_VERIFY(Numerics::rescale(result.view(), times, baseline, "percent"));
 
     // For column 5: (8-4)/4 = 1.0
-    MNE_VERIFY(std::abs(result(0, 5) - 1.0) < m_dEpsilon);
+    MNE_VERIFY(std::abs(result[0, 5] - 1.0) < m_dEpsilon);
 
     // For baseline columns: (4-4)/4 = 0.0
-    MNE_VERIFY(std::abs(result(0, 0)) < m_dEpsilon);
+    MNE_VERIFY(std::abs(result[0, 0]) < m_dEpsilon);
 }
 
 //=============================================================================================================
 
 void TestMNEMath::testRescaleInvalidMode()
 {
-    MatrixXd data(1, 5);
-    data.setOnes();
-    RowVectorXf times(5);
+    mne::Matrix<double> result(1, 5);
+    std::fill_n(result.data_handle(), result.size(), 1.0);
+    std::array<float, 5> times{};
     for (int i = 0; i < 5; ++i)
-        times(i) = (float)i;
+        times[i] = (float)i;
     std::pair<float, float> baseline(0.0f, 2.0f);
 
     // Invalid mode should return input data unchanged
-    MatrixXd result = data;
-    MNE_VERIFY(!Numerics::rescale(interop::from_eigen(result), {times.data(), static_cast<std::size_t>(times.size())}, baseline, "invalid_mode"));
-    MNE_VERIFY(!Numerics::rescale(interop::from_eigen(result), {times.data(), 2}, baseline, "mean"));
-    MNE_VERIFY(!Numerics::rescale(interop::from_eigen(result), {times.data(), 5}, {20.0f, 30.0f}, "mean"));
-    MNE_VERIFY(result.isApprox(data));
+    MNE_VERIFY(!Numerics::rescale(result.view(), times, baseline, "invalid_mode"));
+    MNE_VERIFY(!Numerics::rescale(result.view(), {times.data(), 2}, baseline, "mean"));
+    MNE_VERIFY(!Numerics::rescale(result.view(), {times.data(), 5}, {20.0f, 30.0f}, "mean"));
+    for (std::size_t i = 0; i < result.extent(1); ++i) {
+        MNE_VERIFY((result[0, i] == 1.0));
+    }
 }
 
 //=============================================================================================================
@@ -557,13 +541,12 @@ void TestMNEMath::testNchoose2EdgeCases()
 void TestMNEMath::testHistcounts()
 {
     // Create simple data matrix
-    MatrixXd data(1, 10);
-    data << 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0;
+    const double data[]{1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0};
 
     mne::Vector<double> classLimits;
     mne::Vector<int> frequency;
 
-    Numerics::histcounts<double>(interop::from_eigen(data), false, 5, classLimits, frequency);
+    Numerics::histcounts<double>(MatrixView<const double>(data, 1, 10), false, 5, classLimits, frequency);
 
     // Should have 5 classes + 1 limit
     MNE_COMPARE(classLimits.size(), std::size_t{6});
@@ -592,11 +575,10 @@ void TestMNEMath::testHistcounts()
     MNE_COMPARE(frequency3.size(), std::size_t{5});
 
     // Test symmetric histogram
-    MatrixXd symData(1, 6);
-    symData << -5.0, -3.0, -1.0, 1.0, 3.0, 5.0;
+    const double symData[]{-5.0, -3.0, -1.0, 1.0, 3.0, 5.0};
     mne::Vector<double> symClassLimits;
     mne::Vector<int> symFrequency;
-    Numerics::histcounts<double>(interop::from_eigen(symData), true, 4, symClassLimits, symFrequency);
+    Numerics::histcounts<double>(MatrixView<const double>(symData, 1, 6), true, 4, symClassLimits, symFrequency);
     MNE_COMPARE(symClassLimits.size(), std::size_t{5});
     // Symmetric: limits should be mirrored
     MNE_VERIFY(std::abs(symClassLimits[0] + symClassLimits[4]) < m_dEpsilon);
@@ -611,8 +593,8 @@ void TestMNEMath::testPinv()
 {
     // Test pinv of identity => identity
     MatrixXd I = MatrixXd::Identity(3, 3);
-    const auto identity = Linalg::pinv(interop::from_eigen(I));
-    MNE_VERIFY(interop::to_eigen(identity.view()).isApprox(I, 1e-10));
+    const auto identity = Linalg::pinv(MatrixView<const double>(I.data(), I.rows(), I.cols()));
+    MNE_VERIFY(Map<const MatrixXd>(identity.data_handle(), identity.extent(0), identity.extent(1)).isApprox(I, 1e-10));
 
     const mne::Matrix<double> empty(0, 3);
     const auto emptyInverse = Linalg::pinv(empty.view());
@@ -623,8 +605,8 @@ void TestMNEMath::testPinv()
     A << 1, 2,
         3, 4,
         5, 6;
-    const auto inverse = Linalg::pinv(interop::from_eigen(A));
-    const auto A_pinv = interop::to_eigen(inverse.view());
+    const auto inverse = Linalg::pinv(MatrixView<const double>(A.data(), A.rows(), A.cols()));
+    const Map<const MatrixXd> A_pinv(inverse.data_handle(), inverse.extent(0), inverse.extent(1));
     MNE_COMPARE(A_pinv.rows(), (Eigen::Index)2);
     MNE_COMPARE(A_pinv.cols(), (Eigen::Index)3);
 
@@ -642,8 +624,8 @@ void TestMNEMath::testPinvRankDeficient()
         2, 4, 6,
         3, 6, 9;
 
-    const auto inverse = Linalg::pinv(interop::from_eigen(A));
-    const auto A_pinv = interop::to_eigen(inverse.view());
+    const auto inverse = Linalg::pinv(MatrixView<const double>(A.data(), A.rows(), A.cols()));
+    const Map<const MatrixXd> A_pinv(inverse.data_handle(), inverse.extent(0), inverse.extent(1));
     // A = v v^T and v^T v = 14, so A+ = A / 196.
     MNE_VERIFY(A_pinv.isApprox(A / 196.0, 1e-12));
 
@@ -694,11 +676,11 @@ void TestMNEMath::testThinSvd()
     left.array().rowwise() *= RowVectorXd::LinSpaced(rank, 1.0, 1e3).array();
     const MatrixXd A = left * randomMatrix(rank, cols, 8);
 
-    const Linalg::ThinSvd svd = Linalg::thin_svd(interop::from_eigen(A));
+    const Linalg::ThinSvd svd = Linalg::thin_svd(MatrixView<const double>(A.data(), A.rows(), A.cols()));
     MNE_COMPARE(svd.singularValues.size(), static_cast<std::size_t>(k));
     const Map<const VectorXd> singularValues(svd.singularValues.data_handle(), k);
-    const auto U = interop::to_eigen(svd.U.view());
-    const auto V = interop::to_eigen(svd.V.view());
+    const Map<const MatrixXd> U(svd.U.data_handle(), svd.U.extent(0), svd.U.extent(1));
+    const Map<const MatrixXd> V(svd.V.data_handle(), svd.V.extent(0), svd.V.extent(1));
     MNE_COMPARE(U.rows(), static_cast<Index>(rows));
     MNE_COMPARE(U.cols(), static_cast<Index>(k));
     MNE_COMPARE(V.rows(), static_cast<Index>(cols));
@@ -728,16 +710,16 @@ void TestMNEMath::testParallelProduct()
     const MatrixXd A = randomMatrix(300, 200, 11);
     const MatrixXd B = randomMatrix(200, 1001, 12);
     const MatrixXd expected = A * B;
-    const auto result = Linalg::parallel_product(interop::from_eigen(A), interop::from_eigen(B));
-    const auto product = interop::to_eigen(result.view());
+    const auto result = Linalg::parallel_product(MatrixView<const double>(A.data(), A.rows(), A.cols()), MatrixView<const double>(B.data(), B.rows(), B.cols()));
+    const Map<const MatrixXd> product(result.data_handle(), result.extent(0), result.extent(1));
     MNE_COMPARE(product.rows(), expected.rows());
     MNE_COMPARE(product.cols(), expected.cols());
     MNE_VERIFY((product - expected).cwiseAbs().maxCoeff() < 1e-12);
 
     const MatrixXd topA = A.topRows(3);
     const MatrixXd leftB = B.leftCols(2);
-    const auto small = Linalg::parallel_product(interop::from_eigen(topA), interop::from_eigen(leftB));
-    MNE_VERIFY((interop::to_eigen(small.view()) - expected.topLeftCorner(3, 2)).cwiseAbs().maxCoeff() < 1e-12);
+    const auto small = Linalg::parallel_product(MatrixView<const double>(topA.data(), topA.rows(), topA.cols()), MatrixView<const double>(leftB.data(), leftB.rows(), leftB.cols()));
+    MNE_VERIFY((Map<const MatrixXd>(small.data_handle(), small.extent(0), small.extent(1)) - expected.topLeftCorner(3, 2)).cwiseAbs().maxCoeff() < 1e-12);
 }
 
 //=============================================================================================================
@@ -747,18 +729,18 @@ void TestMNEMath::testParallelGram()
     // Wide enough to be split into blocks, as a lead field of a few hundred channels
     const MatrixXd A = randomMatrix(120, 5003, 13);
     const MatrixXd expected = A * A.transpose();
-    const auto result = Linalg::parallel_gram(interop::from_eigen(A));
-    const auto gram = interop::to_eigen(result.view());
+    const auto result = Linalg::parallel_gram(MatrixView<const double>(A.data(), A.rows(), A.cols()));
+    const Map<const MatrixXd> gram(result.data_handle(), result.extent(0), result.extent(1));
     MNE_COMPARE(gram.rows(), expected.rows());
     MNE_COMPARE(gram.cols(), expected.cols());
     MNE_VERIFY((gram - expected).cwiseAbs().maxCoeff() < 1e-9);
     MNE_VERIFY(gram == gram.transpose());
     // The same result on every call (a fixed order of the blocks), and for a matrix too small to split
-    const auto repeated = Linalg::parallel_gram(interop::from_eigen(A));
-    MNE_VERIFY(interop::to_eigen(repeated.view()) == gram);
+    const auto repeated = Linalg::parallel_gram(MatrixView<const double>(A.data(), A.rows(), A.cols()));
+    MNE_VERIFY(Map<const MatrixXd>(repeated.data_handle(), repeated.extent(0), repeated.extent(1)) == gram);
     const MatrixXd small = A.leftCols(4);
-    const auto smallGram = Linalg::parallel_gram(interop::from_eigen(small));
-    MNE_VERIFY((interop::to_eigen(smallGram.view()) - small * small.transpose()).cwiseAbs().maxCoeff() < 1e-12);
+    const auto smallGram = Linalg::parallel_gram(MatrixView<const double>(small.data(), small.rows(), small.cols()));
+    MNE_VERIFY((Map<const MatrixXd>(smallGram.data_handle(), smallGram.extent(0), smallGram.extent(1)) - small * small.transpose()).cwiseAbs().maxCoeff() < 1e-12);
 }
 
 //=============================================================================================================

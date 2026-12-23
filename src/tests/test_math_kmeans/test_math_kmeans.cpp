@@ -5,9 +5,11 @@
 #include "../common/mne_test.h"
 #include <Eigen/Dense>
 #include <mne/math/kmeans.h>
-#include <mne/math/interop/eigen.h>
+#include <mne/math/matrix.h>
 
 #include <algorithm>
+#include <array>
+#include <span>
 #include <cstdint>
 #include <format>
 #include <limits>
@@ -18,6 +20,8 @@
 
 using namespace mne;
 using namespace Eigen;
+
+static_assert(!MatrixXd::IsRowMajor);
 
 // Every KMeans with random starting centroids is seeded, so each run takes the same path
 constexpr std::uint32_t kSeed = 42;
@@ -188,7 +192,7 @@ public:
         mne::Matrix<double> C, D;
         mne::Vector<double> sumD;
 
-        bool ok = kmeans.calculate(interop::from_eigen(X), 2, idx, C, sumD, D);
+        bool ok = kmeans.calculate(MatrixView<const double>(X.data(), X.rows(), X.cols()), 2, idx, C, sumD, D);
         MNE_VERIFY(ok);
         MNE_COMPARE(idx.size(), 20);
     }
@@ -345,12 +349,13 @@ public:
     {
         KMeans kmeans;
         kmeans.seed(kSeed);
-        MatrixXd X = MatrixXd::Random(20, 3);
+        const MatrixXd data = MatrixXd::Random(20, 3);
+        const MatrixView<const double> X(data.data(), data.rows(), data.cols());
         mne::Vector<int> idx;
         mne::Matrix<double> C, D;
         mne::Vector<double> sumD;
 
-        bool ok = kmeans.calculate(interop::from_eigen(X), 1, idx, C, sumD, D);
+        bool ok = kmeans.calculate(X, 1, idx, C, sumD, D);
         MNE_VERIFY(ok);
         // All points should be in cluster 0
         for (std::size_t i = 0; i < idx.size(); ++i) {
@@ -359,13 +364,13 @@ public:
 
         // No clusters or more clusters than points are refused; 'cluster' start and a one-iteration
         // limit (batch phase stops early, online phase is skipped) still give a full assignment
-        MNE_VERIFY(!kmeans.calculate(interop::from_eigen(X), 0, idx, C, sumD, D));
-        MNE_VERIFY(!kmeans.calculate(interop::from_eigen(X), 21, idx, C, sumD, D));
+        MNE_VERIFY(!kmeans.calculate(X, 0, idx, C, sumD, D));
+        MNE_VERIFY(!kmeans.calculate(X, 21, idx, C, sumD, D));
         for (const auto& [start, maxit] : {std::pair{KMeansStart::Cluster, 100}, std::pair{KMeansStart::Sample, 1}}) {
             KMeans other(KMeansDistance::SquaredEuclidean, start, 2, KMeansEmptyAction::Singleton, true, maxit);
             other.seed(kSeed);
-            MNE_VERIFY(other.calculate(interop::from_eigen(X), 3, idx, C, sumD, D));
-            MNE_COMPARE(idx.size(), Index(20));
+            MNE_VERIFY(other.calculate(X, 3, idx, C, sumD, D));
+            MNE_COMPARE(idx.size(), std::size_t{20});
             MNE_VERIFY(std::ranges::all_of(idx.view(), [](int label) { return label >= 0 && label < 3; }));
         }
     }
@@ -379,7 +384,7 @@ public:
         mne::Matrix<double> C, D;
         mne::Vector<double> sumD;
 
-        bool ok = kmeans.calculate(interop::from_eigen(X), 5, idx, C, sumD, D);
+        bool ok = kmeans.calculate(MatrixView<const double>(X.data(), X.rows(), X.cols()), 5, idx, C, sumD, D);
         MNE_VERIFY(ok);
         MNE_COMPARE(C.extent(0), 5);
         MNE_COMPARE(C.extent(1), 10);
@@ -400,15 +405,17 @@ public:
         // Six copies of each of two points; seeds 0, 0 and 10 leave cluster 1 empty after the first assignment
         MNE_FETCH(std::string, emptyact);
         MNE_FETCH(bool, online);
-        MatrixXd X = MatrixXd::Zero(12, 2);
-        X.bottomRows(6).setConstant(10.0);
-        MatrixXd start(3, 2);
-        start << 0.0, 0.0, 0.0, 0.0, 10.0, 10.0;
+        mne::Matrix<double> X(12, 2);
+        for (std::size_t i = 6; i < 12; ++i) {
+            X[i, 0] = X[i, 1] = 10.0;
+        }
+        mne::Matrix<double> start(3, 2);
+        start[2, 0] = start[2, 1] = 10.0;
         KMeans kmeans("sqeuclidean", "sample", 1, emptyact, online, 50);
         mne::Vector<int> idx;
         mne::Matrix<double> C, D;
         mne::Vector<double> sumD;
-        const bool ok = kmeans.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D);
+        const bool ok = kmeans.calculate(X.view(), start.view(), idx, C, sumD, D);
 
         // Only two distinct points can never fill three clusters, whatever the random seeds
         mne::Vector<int> idxRandom;
@@ -416,7 +423,7 @@ public:
         mne::Vector<double> sumDRandom;
         KMeans replicated("sqeuclidean", "sample", 3, emptyact, online, 50);
         replicated.seed(kSeed);
-        const bool okRandom = replicated.calculate(interop::from_eigen(X), 3, idxRandom, CRandom, sumDRandom, DRandom);
+        const bool okRandom = replicated.calculate(X.view(), 3, idxRandom, CRandom, sumDRandom, DRandom);
 
         if (emptyact == "error") {
             MNE_VERIFY(!ok);
@@ -429,21 +436,24 @@ public:
         MNE_COMPARE(idx.size(), 12);
         MNE_COMPARE(D.extent(0), 12);
         MNE_COMPARE(D.extent(1), 3);
+        MNE_VERIFY(C.extent(0) == 3 && C.extent(1) == 2);
+        const Map<const MatrixXd> centers(C.data_handle(), C.extent(0), C.extent(1));
+        const Map<const MatrixXd> distances(D.data_handle(), D.extent(0), D.extent(1));
         VectorXi expectedIdx(12);
         if (emptyact == "drop") {
             // The empty cluster is dropped: no centroid, no distances (MATLAB's NaN)
             expectedIdx << 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2;
-            MNE_VERIFY(!interop::to_eigen(C.view()).row(1).allFinite());
-            MNE_VERIFY(!interop::to_eigen(D.view()).col(1).allFinite());
+            MNE_VERIFY(!centers.row(1).allFinite());
+            MNE_VERIFY(!distances.col(1).allFinite());
         } else {
             // The point farthest from its centroid (the first, all are on theirs) becomes a singleton cluster
             expectedIdx << 1, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2;
-            MNE_VERIFY(interop::to_eigen(C.view()).allFinite());
-            MNE_VERIFY(interop::to_eigen(D.view()).allFinite());
+            MNE_VERIFY(centers.allFinite());
+            MNE_VERIFY(distances.allFinite());
         }
         MNE_VERIFY(std::ranges::equal(idx.view(), expectedIdx));
         for (int i = 0; i < 12; ++i) {
-            MNE_COMPARE((interop::to_eigen(C.view()).row(idx[i]) - X.row(i)).norm(), 0.0);
+            MNE_COMPARE(std::hypot(C[idx[i], 0] - X[i, 0], C[idx[i], 1] - X[i, 1]), 0.0);
             MNE_COMPARE((D[i, idx[i]]), 0.0);
         }
         MNE_VERIFY(std::ranges::equal(sumD.view(), std::vector{0.0, 0.0, 0.0}));
@@ -453,44 +463,48 @@ public:
     {
         // Three overlapping 2-D groups: the batch (Lloyd) phase from a fixed start must end where scikit-learn's
         // KMeans(init=start, n_init=1, algorithm="lloyd") ends; reference values computed with scikit-learn 1.9.1
-        MatrixXd X(12, 2);
-        X << 0.0, 0.0, 1.0, 0.2, 0.4, 1.1, 2.1, 1.9, 2.6, 2.4, 3.0, 3.3, 3.4, 2.2, 4.1, 3.9, 4.6, 4.2, 5.2, 4.9, 1.5, 1.4, 3.6, 3.1;
-        MatrixXd start(3, 2);
-        start << 0.0, 0.0, 1.0, 0.2, 0.4, 1.1;
+        const double points[]{0.0, 1.0, 0.4, 2.1, 2.6, 3.0, 3.4, 4.1, 4.6, 5.2, 1.5, 3.6,
+                              0.0, 0.2, 1.1, 1.9, 2.4, 3.3, 2.2, 3.9, 4.2, 4.9, 1.4, 3.1};
+        const MatrixView<const double> X(points, 12, 2);
+        const double seeds[]{0.0, 1.0, 0.4, 0.0, 0.2, 1.1};
+        const MatrixView<const double> start(seeds, 3, 2);
         KMeans kmeans("sqeuclidean", "sample", 1, "error", false, 100);
         mne::Vector<int> idx;
         mne::Matrix<double> C, D;
         mne::Vector<double> sumD;
-        MNE_VERIFY(kmeans.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D));
+        MNE_VERIFY(kmeans.calculate(X, start, idx, C, sumD, D));
         VectorXi expectedIdx(12);
         expectedIdx << 0, 0, 0, 1, 1, 2, 1, 2, 2, 2, 1, 2;
         MatrixXd expectedC(3, 2);
         expectedC << 0.4666666666666668, 0.43333333333333357, 2.4, 1.975, 4.1, 3.8800000000000003;
         MNE_VERIFY(std::ranges::equal(idx.view(), expectedIdx));
-        MNE_VERIFY((interop::to_eigen(C.view()) - expectedC).cwiseAbs().maxCoeff() < 1e-12);
+        MNE_VERIFY((Map<const MatrixXd>(C.data_handle(), C.extent(0), C.extent(1)) - expectedC).cwiseAbs().maxCoeff() < 1e-12);
         MNE_VERIFY(std::abs(sumDistances(sumD) - 8.708833333333335) < 1e-12);
 
-        MatrixXd badStart(3, 3);
-        MNE_VERIFY(!kmeans.calculate(interop::from_eigen(X), interop::from_eigen(badStart), idx, C, sumD, D));
-        const MatrixXd tooFew = X.topRows(2);
-        MNE_VERIFY(!kmeans.calculate(interop::from_eigen(tooFew), interop::from_eigen(start), idx, C, sumD, D));
-        MNE_VERIFY(!kmeans.calculate(interop::from_eigen(X), MatrixView<const double>(nullptr, 0, 2), idx, C, sumD, D));
+        const mne::Matrix<double> badStart(3, 3);
+        MNE_VERIFY(!kmeans.calculate(X, badStart, idx, C, sumD, D));
+        const double pair[]{0.0, 1.0, 0.0, 0.2};
+        const MatrixView<const double> tooFew(pair, 2, 2);
+        MNE_VERIFY(!kmeans.calculate(tooFew, start, idx, C, sumD, D));
+        MNE_VERIFY(!kmeans.calculate(X, MatrixView<const double>(nullptr, 0, 2), idx, C, sumD, D));
 
         // Unknown names fall back to sqeuclidean / sample / error, and zero replicates to one
         KMeans fallback("bogus", "bogus", 0, "bogus", false, 100);
-        MNE_VERIFY(fallback.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D));
+        MNE_VERIFY(fallback.calculate(X, start, idx, C, sumD, D));
         MNE_VERIFY(std::ranges::equal(idx.view(), expectedIdx));
-        MNE_VERIFY((interop::to_eigen(C.view()) - expectedC).cwiseAbs().maxCoeff() < 1e-12);
-        MatrixXd twoPoints = MatrixXd::Zero(12, 2);
-        twoPoints.bottomRows(6).setConstant(10.0);
-        MatrixXd emptyingStart(3, 2);
-        emptyingStart << 0.0, 0.0, 0.0, 0.0, 10.0, 10.0;
-        MNE_VERIFY(!fallback.calculate(interop::from_eigen(twoPoints), interop::from_eigen(emptyingStart), idx, C, sumD, D));
+        MNE_VERIFY((Map<const MatrixXd>(C.data_handle(), C.extent(0), C.extent(1)) - expectedC).cwiseAbs().maxCoeff() < 1e-12);
+        mne::Matrix<double> twoPoints(12, 2);
+        for (std::size_t i = 6; i < 12; ++i) {
+            twoPoints[i, 0] = twoPoints[i, 1] = 10.0;
+        }
+        mne::Matrix<double> emptyingStart(3, 2);
+        emptyingStart[2, 0] = emptyingStart[2, 1] = 10.0;
+        MNE_VERIFY(!fallback.calculate(twoPoints, emptyingStart, idx, C, sumD, D));
 
         // A 'cluster' start whose preliminary clustering empties a cluster fails every replicate under 'error'
         KMeans clusterStart("sqeuclidean", "cluster", 4, "error", false, 100);
         clusterStart.seed(kSeed);
-        MNE_VERIFY(!clusterStart.calculate(interop::from_eigen(twoPoints), 3, idx, C, sumD, D));
+        MNE_VERIFY(!clusterStart.calculate(twoPoints, 3, idx, C, sumD, D));
     }
 
     void testEmptiedDuringIterations_data()
@@ -563,7 +577,7 @@ public:
         mne::Vector<int> assignments;
         mne::Matrix<double> C, D;
         mne::Vector<double> sumD;
-        MNE_VERIFY(kmeans.calculate(interop::from_eigen(X), interop::from_eigen(start), assignments, C, sumD, D));
+        MNE_VERIFY(kmeans.calculate(MatrixView<const double>(X.data(), X.rows(), X.cols()), MatrixView<const double>(start.data(), start.rows(), start.cols()), assignments, C, sumD, D));
         MNE_VERIFY(std::isnan(C[0, 0]));
         const Map<const VectorXi> idx(assignments.data_handle(), static_cast<Index>(assignments.size()));
         const auto total = [&X](const Ref<const VectorXi>& labels) {
@@ -597,25 +611,26 @@ public:
         // because 10 is nearer to the median 5 than to 16. Moving 10 saves 10 and costs |10 - 16| = 6, so the online
         // phase moves it and leaves {0} with a single member; {0}, {10, 16} (cost 6) is the optimum of the three
         // partitions (10, 6 and 16), as MATLAB's kmeans(X, [], 'Distance', 'cityblock', 'Start', [5; 16]) finds.
-        MatrixXd X(3, 1);
-        X << 0.0, 10.0, 16.0;
-        MatrixXd start(2, 1);
-        start << 5.0, 16.0;
+        const double points[]{0.0, 10.0, 16.0};
+        const double seeds[]{5.0, 16.0};
+        const MatrixView<const double> X(points, 3, 1);
+        const MatrixView<const double> start(seeds, 2, 1);
         mne::Vector<int> idx;
         mne::Matrix<double> C, D;
         mne::Vector<double> sumD;
         KMeans online("cityblock", "sample", 1, "error", true, 100);
-        MNE_VERIFY(online.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D));
+        MNE_VERIFY(online.calculate(X, start, idx, C, sumD, D));
         MNE_VERIFY(std::ranges::equal(idx.view(), std::vector{0, 1, 1}));
-        MNE_COMPARE(interop::to_eigen(C.view()), (MatrixXd(2, 1) << 0.0, 13.0).finished());
+        MNE_VERIFY((C.extent(0) == 2 && C.extent(1) == 1 && C[0, 0] == 0.0 && C[1, 0] == 13.0));
         MNE_VERIFY(std::ranges::equal(sumD.view(), std::vector{0.0, 6.0}));
-        MNE_COMPARE(interop::to_eigen(D.view()), (MatrixXd(3, 2) << 0.0, 13.0, 10.0, 3.0, 16.0, 3.0).finished());
+        MNE_VERIFY(D.extent(0) == 3 && D.extent(1) == 2);
+        MNE_VERIFY(std::ranges::equal(std::span(D.data_handle(), D.size()), std::array{0.0, 10.0, 16.0, 13.0, 3.0, 3.0}));
 
         // Without the online phase the batch result stays
         KMeans batch("cityblock", "sample", 1, "error", false, 100);
-        MNE_VERIFY(batch.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D));
+        MNE_VERIFY(batch.calculate(X, start, idx, C, sumD, D));
         MNE_VERIFY(std::ranges::equal(idx.view(), std::vector{0, 0, 1}));
-        MNE_COMPARE(interop::to_eigen(C.view()), (MatrixXd(2, 1) << 5.0, 16.0).finished());
+        MNE_VERIFY((C.extent(0) == 2 && C.extent(1) == 1 && C[0, 0] == 5.0 && C[1, 0] == 16.0));
         MNE_COMPARE(sumDistances(sumD), 10.0);
     }
 
@@ -645,13 +660,13 @@ public:
         mne::Vector<int> idx;
         mne::Matrix<double> C, D;
         mne::Vector<double> sumD;
-        MNE_VERIFY(kmeans.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D));
+        MNE_VERIFY(kmeans.calculate(MatrixView<const double>(X.data(), X.rows(), X.cols()), MatrixView<const double>(start.data(), start.rows(), start.cols()), idx, C, sumD, D));
         for (int i = 0; i < 8; ++i) {
             MNE_COMPARE(idx[i], i < 4 ? 0 : 1);
         }
         MatrixXd expectedC(2, 6);
         expectedC << 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1;
-        MNE_COMPARE(interop::to_eigen(C.view()), expectedC);
+        MNE_COMPARE(Map<const MatrixXd>(C.data_handle(), C.extent(0), C.extent(1)), expectedC);
         MNE_COMPARE((D[1, 0]), 1.0 / 6.0);
         MNE_COMPARE((D[0, 1]), 1.0);
         MNE_COMPARE(sumD[0], 2.0 / 6.0);
@@ -660,7 +675,7 @@ public:
         // Random sample starts reach the same partition with replicates
         KMeans replicated("hamming", "sample", 10, "drop", online, 100);
         replicated.seed(kSeed);
-        MNE_VERIFY(replicated.calculate(interop::from_eigen(X), 2, idx, C, sumD, D));
+        MNE_VERIFY(replicated.calculate(MatrixView<const double>(X.data(), X.rows(), X.cols()), 2, idx, C, sumD, D));
         MNE_COMPARE(sumDistances(sumD), 4.0 / 6.0);
     }
 
@@ -686,9 +701,10 @@ public:
             mne::Vector<double> sumDAgain;
             MNE_VERIFY(again.calculate(X, 3, idxAgain, CAgain, sumDAgain, DAgain));
             MNE_VERIFY(std::ranges::equal(idxAgain.view(), idx.view()));
-            MNE_COMPARE(interop::to_eigen(CAgain.view()), interop::to_eigen(C.view()));
+            MNE_VERIFY(CAgain.extent(0) == C.extent(0) && CAgain.extent(1) == C.extent(1));
+            MNE_VERIFY(std::ranges::equal(std::span(CAgain.data_handle(), CAgain.size()), std::span(C.data_handle(), C.size())));
         }
-        MNE_VERIFY(interop::to_eigen(C.view()).allFinite());
+        MNE_VERIFY(std::ranges::all_of(std::span(C.data_handle(), C.size()), [](double value) { return std::isfinite(value); }));
         for (int c = 0; c < 3; ++c) {
             for (int i = 1; i < 40; ++i) {
                 MNE_COMPARE(idx[c * 40 + i], idx[c * 40]);
@@ -727,7 +743,7 @@ public:
         mne::Vector<int> assignments;
         mne::Matrix<double> C, D;
         mne::Vector<double> sumD;
-        const bool ok = kmeans.calculate(interop::from_eigen(X), 3, assignments, C, sumD, D);
+        const bool ok = kmeans.calculate(MatrixView<const double>(X.data(), X.rows(), X.cols()), 3, assignments, C, sumD, D);
         if (hamming && start == "uniform") {
             // MATLAB refuses uniform seeds for Hamming distance
             MNE_VERIFY(!ok);
@@ -778,11 +794,12 @@ public:
             return sum;
         };
 
+        const Map<const MatrixXd> centers(C.data_handle(), C.extent(0), C.extent(1));
         for (int c = 0; c < 3; ++c) {
             MNE_VERIFY((idx.array() == c).any());
-            MNE_VERIFY((interop::to_eigen(C.view()).row(c) - centroid(idx, c)).cwiseAbs().maxCoeff() < 1e-9);
+            MNE_VERIFY((centers.row(c) - centroid(idx, c)).cwiseAbs().maxCoeff() < 1e-9);
             for (int i = 0; i < X.rows(); ++i)
-                MNE_VERIFY(std::abs(D[i, c] - std::max(0.0, dist(i, interop::to_eigen(C.view()).row(c)))) < 1e-9);
+                MNE_VERIFY(std::abs(D[i, c] - std::max(0.0, dist(i, centers.row(c)))) < 1e-9);
         }
         MNE_VERIFY(std::abs(sumDistances(sumD) - total(idx)) < 1e-9);
         // No single point can be moved to another cluster for a lower total
