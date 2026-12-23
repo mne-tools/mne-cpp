@@ -60,6 +60,32 @@ public:
         }
     }
 
+    void testNonAffinePlacement()
+    {
+        // Six MRI landmarks in metres. Raise both x poles by 4 mm, lower both y poles by 4 mm.
+        constexpr float a = 0.08f;
+        constexpr float bump = 0.004f;
+        MatrixXf source(6, 3);
+        source << a, 0, 0, -a, 0, 0, 0, a, 0, 0, -a, 0, 0, 0, a, 0, 0, -a;
+        MatrixXf destination = source;
+        destination.col(2) += (VectorXf(6) << bump, bump, -bump, -bump, 0, 0).finished();
+
+        // For U(r)=r the weights (+1,+1,-1,-1,0,0) have zero sum and first moments.
+        // The signed sum of distances is a(2-2√2) at an x pole and a(2-√5) halfway to it.
+        const float lift = bump * (2.0f - std::sqrt(5.0f)) / (2.0f - 2.0f * std::sqrt(2.0f));
+        MatrixXf interior(2, 3);
+        interior << a / 2, 0, 0, 0, -a / 2, 0;
+        MatrixXf expected = interior;
+        expected(0, 2) = lift;
+        expected(1, 2) = -lift;
+
+        std::vector<MatrixXf> surfaces{source, interior};
+        Warp warp;
+        warp.calculate(source, destination, surfaces);
+        MNE_VERIFY((surfaces[0] - destination).cwiseAbs().maxCoeff() < 1e-7f);
+        MNE_VERIFY((surfaces[1] - expected).cwiseAbs().maxCoeff() < 1e-7f);
+    }
+
     void testCalculateIdentity()
     {
         // When source and destination landmarks are the same,
@@ -181,4 +207,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMathWarp, MNE_TEST(testIdentityWarp), MNE_TEST(testTranslationWarp), MNE_TEST(testCalculateIdentity), MNE_TEST(testCalculateTranslation), MNE_TEST(testCalculateList), MNE_TEST(testReadsLmQString), MNE_TEST(testReadsLmStdString), MNE_TEST(testScalingWarp))
+MNE_TEST_MAIN(TestMathWarp, MNE_TEST(testIdentityWarp), MNE_TEST(testTranslationWarp), MNE_TEST(testNonAffinePlacement), MNE_TEST(testCalculateIdentity), MNE_TEST(testCalculateTranslation), MNE_TEST(testCalculateList), MNE_TEST(testReadsLmQString), MNE_TEST(testReadsLmStdString), MNE_TEST(testScalingWarp))
