@@ -326,9 +326,9 @@ void AnalyzeCommands::add_view(CommandEntry entry, std::function<std::expected<A
         entry.ui_hints.insert("reveals", "brain");
     }
     const std::string label = entry.label;
-    auto apply = [this, change = std::move(change), label](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
+    auto apply = [this, updateView = std::move(change), label](const JSONObject& params) -> std::expected<viz::UndoableChange, CommandError> {
         const AnalyzeViewState before = m_session.view();
-        std::expected<AnalyzeViewState, CommandError> after = change(params, before);
+        std::expected<AnalyzeViewState, CommandError> after = updateView(params, before);
         if (!after) {
             return std::unexpected(after.error());
         }
