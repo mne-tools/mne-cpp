@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "scan_session.h"
+#include "scan_alpha.h"
 #include "scan_result_summary.h"
 #include <digitize_commands.h>
 #include <digitize_session.h>
@@ -412,6 +413,7 @@ const ScanPresetTable& ScanSession::presets() const noexcept
 
 void ScanSession::register_node_types()
 {
+    register_scan_alpha(m_nodes, m_runEnded);
     // Sources read the session's devices, so their controls stay with the session; display rings are shared
     m_nodes.register_node(
         "stream_source", m_nodes.description("stream_source"),
