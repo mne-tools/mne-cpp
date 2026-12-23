@@ -33,12 +33,12 @@ No installation needed. These experimental WebAssembly apps process files locall
 
 | Application | What you can do | Release | Nightly |
 |:---|:---|:---:|:---:|
-| **MNE Browse** | Review signals and mark artifacts | [Open](https://mne-cpp.github.io/wasm/mne_browse.html) | [Open](https://mne-cpp.github.io/wasm/dev/mne_browse.html) |
-| **MNE Analyze** | Explore brain anatomy and source estimates | [Open](https://mne-cpp.github.io/wasm/mne_analyze.html) | [Open](https://mne-cpp.github.io/wasm/dev/mne_analyze.html) |
-| **MNE Inspect** | View cortical surfaces and source estimates in 3D | [Open 2.4](https://mne-cpp.github.io/wasm/mne_inspect.html) | — |
-| **MNE Anonymize** | Remove personal information from FIFF files | — | [Open](https://mne-cpp.github.io/wasm/dev/mne_anonymize_gui.html) |
+| [**MNE Browse**](https://mne-cpp.github.io/dev/docs/manual/browse-raw/) | Review signals and mark artifacts | [Open](https://mne-cpp.github.io/wasm/mne_browse.html) | [Open](https://mne-cpp.github.io/wasm/dev/mne_browse.html) |
+| [**MNE Analyze**](https://mne-cpp.github.io/dev/docs/manual/analyze/) | Explore brain anatomy and source estimates | [Open](https://mne-cpp.github.io/wasm/mne_analyze.html) | [Open](https://mne-cpp.github.io/wasm/dev/mne_analyze.html) |
+| [**MNE Inspect**](https://mne-cpp.github.io/dev/docs/manual/inspect/) | View cortical surfaces and source estimates in 3D | [Open](https://mne-cpp.github.io/wasm/mne_inspect.html) | — |
+| [**MNE Anonymize**](https://mne-cpp.github.io/dev/docs/manual/anonymize/) | Remove personal information from FIFF files | — | [Open](https://mne-cpp.github.io/wasm/dev/mne_anonymize_gui.html) |
 
-For live experiments, [**MNE Scan**](https://mne-cpp.github.io/dev/docs/manual/scan/) streams MEG, EEG and fNIRS. Replay a sample recording to try it without an amplifier.
+On the desktop, [**MNE Inspect 3.0**](https://mne-cpp.github.io/dev/docs/manual/inspect/#library) lets you preview a BIDS dataset and compare recordings side by side. [**MNE Scan**](https://mne-cpp.github.io/dev/docs/manual/scan/) streams live signals or replays a recording without an amplifier.
 
 [All applications](https://mne-cpp.github.io/dev/docs/overview/#applications) · [Browser guide](https://mne-cpp.github.io/dev/docs/manual/online/) · [Moving from 2.x](https://mne-cpp.github.io/dev/docs/manual/mne-analyze-migration/)
 
