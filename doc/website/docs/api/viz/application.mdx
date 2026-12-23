@@ -17,7 +17,7 @@ Minimal include: `#include <mne/viz/app/application.h>`
 class mne::viz::Application
 ```
 
-An MNE-CPP application in one process whose every action is a command of its [`CommandRegistry`](/docs/api/engine/command-registry), so menus, the palette, shortcuts, the control channel, scripts and agents (mne_mcp) run the same commands (D50).
+An MNE-CPP application in one process whose every action is a command of its [`CommandRegistry`](/docs/api/engine/command-registry), so menus, the palette, shortcuts, the control channel, scripts and agents (mne_mcp) run the same commands.
 
 The application registers its own namespace (e.g. "analyze.*"); the [`Application`](/docs/api/viz/application) adds the commands every application has:
 
@@ -307,7 +307,7 @@ Adds a command that computes long but answers with its result, like any other co
 - Started by the window on the application's thread (`start()`: a form's button, a menu, the palette, ui.invoke), it computes on a thread of its own as a job (app.jobs, app.job, app.cancel and the job listeners see it) and commits at a later update of the frame; the window learns its outcome then.
 - Run on the application's thread with `run()` (tests, scripts and commands that need its result at once), all three parts run there at once.
 
-One run of a command at a time: while it is planned, computed or committed, a second invocation of the same command is refused with "busy" (D36: a second result could otherwise replace the first one unseen); a cancelled run (app.cancel) computes to its end but is not committed.
+One run of a command at a time: while it is planned, computed or committed, a second invocation of the same command is refused with "busy" because a second result could otherwise replace the first one unseen; a cancelled run (app.cancel) computes to its end but is not committed.
 
 **Parameters:**
 

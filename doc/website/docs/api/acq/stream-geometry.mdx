@@ -17,7 +17,7 @@ Minimal include: `#include <mne/acq/stream_info.h>`
 struct mne::StreamGeometry
 ```
 
-Where the channels of a stream lie in space when a sample is an image, a volume or a k-space readout (D38).
+Where the channels of a stream lie in space when a sample is an image, a volume or a k-space readout.
 
 For ImageFrame and Volume the channels are voxels in the order x fastest, then y, then z: channel c = x + nx * (y + ny * z), as NIfTI stores them, so one sample is one frame and a block is a series of frames. The affine maps voxel indices (x, y, z, 1) to millimetres in `frame`, row major. For KSpace the channels are receive coils, the samples readout points; the position of every readout in k-space is device-specific and travels in the segment headers (`StreamSegmentation::headerSchema`), `trajectory` names how to read it. FIFF has no geometry: streams converted from and to [`Info`](/docs/api/core/info) have `StreamGeometryKind::None`.
 

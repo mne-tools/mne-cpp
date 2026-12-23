@@ -17,9 +17,7 @@ Minimal include: `#include <mne/engine/nodes/recording_output.h>`
 struct mne::RecordingHeadInfo
 ```
 
-What a recording writes into its measurement info instead of the input's: the digitization of the head and the head position in the MEG device (D59), e.g.
-
-those of MNE Scan's Digitize step and of an HPI fit.
+Head digitization and head position in the MEG device that override the input's measurement info in a recording, for example from MNE Scan's Digitize step and an HPI fit.
 
 ---
 

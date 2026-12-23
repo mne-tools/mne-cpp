@@ -17,7 +17,7 @@ Minimal include: `#include <mne/engine/command_registry.h>`
 class mne::CommandRegistry
 ```
 
-The one registry of an application (T15.1, D40).
+The shared command registry of an application.
 
 Thread-safe: the user interface, the control channel and agents use it at the same time; handlers run on the invoking thread, outside the registry's lock, so a handler may change the registry (e.g. a command that opens a device adds its controls).
 

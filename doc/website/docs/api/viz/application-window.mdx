@@ -17,7 +17,7 @@ Minimal include: `#include <mne/viz/app/application_window.h>`
 class mne::viz::ApplicationWindow
 ```
 
-The window of an MNE-CPP application as the shared frame sees it (D49): a root surface client with a workspace of tiles, menus and commands, a close request, a frame loop and the queries of its control endpoint (inspect, screenshot).
+The window of an MNE-CPP application as the shared frame sees it: a root surface client with a workspace of tiles, menus and commands, a close request, a frame loop and the queries of its control endpoint (inspect, screenshot).
 
 `run_application_window()` hosts it in a [`WorkbenchHost`](/docs/api/viz/workbench-host) of any backend; [`WindowEndpoint`](/docs/api/viz/window-endpoint) serves ui.inspect, ui.screenshot, ui.invoke, ui.commands and the layout commands (ui.tiles.*) on it. MNE Scan's ScanWindow and the generic [`ApplicationFrame`](/docs/api/viz/application-frame) implement it.
 

@@ -97,7 +97,7 @@ min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spa
 - **ClockSource** `[enum]` in [mne](/docs/api/core/) — What the anchor of the clock model is derived from.
 - **CoilAccuracy** `[enum]` in [mne](/docs/api/core/)
 - **command_error** `[fn]` in [mne](/docs/api/core/)
-- **CommandEffect** `[enum]` in [mne](/docs/api/core/) — What invoking an entry may do, as bits of `CommandEntry::effects`; agents are granted effects (D40).
+- **CommandEffect** `[enum]` in [mne](/docs/api/core/) — The effects of invoking an entry, encoded as bits of `CommandEntry::effects` and used to grant agent permissions.
 - **CommandKind** `[enum]` in [mne](/docs/api/core/) — What an entry is.
 - **CommandLinePathRole** `[enum]` in [mne](/docs/api/core/) — Whether a path the tool takes is read or written, so a client can check it against its read and write roots.
 - **CommandLineType** `[enum]` in [mne](/docs/api/core/) — The type of an option's value or of a positional argument, as describe-json reports it.
@@ -402,7 +402,7 @@ h_freq): the QRS detector of find_ecg_events on the source band-passed `l_freq` 
 - **launcher_key_id** `[fn]` in [mne](/docs/api/core/)
 - **launcher_pinned_keys** `[fn]` in [mne](/docs/api/core/) — The release keys pinned in this build: MNE-CPP's signing keys, the current one and, during a rotation, the next (see the developer documentation, "MNE Launcher").
 - **launcher_platform** `[fn]` in [mne](/docs/api/core/)
-- **LauncherChannel** `[enum]` in [mne](/docs/api/core/) — The release channels of MNE [`Launcher`](/docs/api/engine/launcher) (D63).
+- **LauncherChannel** `[enum]` in [mne](/docs/api/core/) — The release channels of MNE [`Launcher`](/docs/api/engine/launcher).
 - **LauncherExpected** `[type]` in [mne](/docs/api/core/) — A result or a [`LauncherError`](/docs/api/engine/launcher-error).
 - **ledoit_wolf_covariance** `[fn]` in [mne](/docs/api/core/) — Ledoit-Wolf shrinkage with the analytic coefficient of Ledoit & Wolf (2004), as scikit-learn's `LedoitWolf`(assume_centered=True) computes it.
 - **list_serial_ports** `[fn]` in [mne](/docs/api/core/)
@@ -545,7 +545,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **peak_memory_bytes** `[fn]` in [mne](/docs/api/core/) — The most physical memory this process has held at once: the peak resident set size (getrusage on macOS and Linux) or peak working set (Windows), e.g.
 - **peak_prominences** `[fn]` in [mne](/docs/api/core/) — Compute prominence of each peak.
 - **person_output_of** `[fn]` in [mne](/docs/api/core/)
-- **PersonOutput** `[enum]` in [mne](/docs/api/core/) — What a node delivers to a person, for the safety rules of graph validation (T14.6).
+- **PersonOutput** `[enum]` in [mne](/docs/api/core/) — What a node delivers to a person, used to check safety when validating the graph.
 - **pick_raw** `[fn]` in [mne](/docs/api/core/) — Keeps the channels of `sel` in that order, as raw.pick(picks): the info picked (`Info::pick_info`, the bad channels kept that remain) and the rows of the data.
 - **pin_current_thread** `[fn]` in [mne](/docs/api/core/) — Pins the calling thread to a core, with the same platform rules as `ThreadPool::pin_worker()`.
 - **pin_this_thread** `[fn]` in [mne](/docs/api/core/) — Restricts the calling thread to `cpus`.
@@ -581,7 +581,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **RawBlockUnits** `[enum]` in [mne](/docs/api/core/) — How the values of a block relate to physical units.
 - **RawSampleType** `[enum]` in [mne](/docs/api/core/) — Numeric type of the values of a [`RawBlockView`](/docs/api/io/raw-block-view), and of the samples a format stores.
 - **reaches_person** `[fn]` in [mne](/docs/api/core/)
-- **reaches_person** `[fn]` in [mne](/docs/api/core/) — An output stream that reaches a person underruns to zero unless the application declares otherwise (T14.6, D36): `StreamWriter::create()`, `DeviceBackend::addOutputStream()` and `StreamWriter::updateInfo()` reject an implicit `UnderrunFill::HoldLast` for it, and accept one with `StreamInfo::holdLastDeclared`.
+- **reaches_person** `[fn]` in [mne](/docs/api/core/) — An output stream that reaches a person outputs zeros on underrun unless the application declares otherwise: `StreamWriter::create()`, `DeviceBackend::addOutputStream()` and `StreamWriter::updateInfo()` reject an implicit `UnderrunFill::HoldLast` for it, and accept one with `StreamInfo::holdLastDeclared`.
 - **read** `[fn]` in [mne](/docs/api/core/) — Reads samples into an Eigen matrix, resizing it only when its shape differs (so a reused matrix does not allocate).
 - **read_agent_consent** `[fn]` in [mne](/docs/api/core/)
 - **read_agent_grant** `[fn]` in [mne](/docs/api/core/)
@@ -717,7 +717,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **SampleScaling** `[enum]` in [mne](/docs/api/core/) — Whether converters apply the per-channel scale and offset.
 - **save_raw** `[fn]` in [mne](/docs/api/core/) — Writes a recording held in memory to a FIFF file as raw.save(fname, fmt="single") of a preloaded [`Raw`](/docs/api/core/raw): the measurement info (its projectors as they are), FIFF_FIRST_SAMPLE and the data in buffers of 2000 samples, in single precision divided by each channel's calibration, and the annotations as raw.save writes raw.annotations.
 - **savgol_filter** `[fn]` in [mne](/docs/api/core/) — Low-passes every row with a Savitzky-Golay filter as raw.savgol_filter(h_freq): scipy.signal.savgol_filter with polyorder 5 and a window of round(sfreq / h_freq) rounded down to an even number plus one samples (mode "interp": the samples within half a window of the ends from a polynomial fitted to the first and last window).
-- **SessionEegFormat** `[enum]` in [mne](/docs/api/core/) — The format EEG is recorded to in a session (D69).
+- **SessionEegFormat** `[enum]` in [mne](/docs/api/core/) — The file format for EEG recordings in a session.
 - **SessionGrant** `[enum]` in [mne](/docs/api/core/) — The operator's grant for this session: none yet, granted or revoked (which also suspends a remembered grant).
 - **set_annotations** `[fn]` in [mne](/docs/api/core/) — The annotations of a recording as raw.set_annotations(annotations) keeps them: those that overlap the recording (0 to n_times / sfreq s from its first sample) clipped to it.
 - **set_bipolar_reference** `[fn]` in [mne](/docs/api/core/) — Create bipolar derivations from EEG channels.

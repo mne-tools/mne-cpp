@@ -17,7 +17,7 @@ Minimal include: `#include <mne/engine/nodes/recording_output.h>`
 class mne::RecordingOutput
 ```
 
-A sink that records its input to FIFF (D39).
+A sink that records its input to FIFF.
 
 [`Recording`](/docs/api/mna/recording) is controlled on the control path, thread-safe: `start()`, `pause()`, `resume()`, `stop()`, or the live parameter "recording". `process()` only copies the block into a ring and never waits; it allocates nothing.
 

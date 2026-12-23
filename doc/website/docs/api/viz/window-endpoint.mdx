@@ -37,7 +37,7 @@ The control endpoint of an application window: ui.
 | ui.controls.set | Uses one of them as the person does; a disabled one is refused with its reason |
 | ui.wheel | Turns the wheel over the side panel, an inspector section, a tile or a point, as the person does |
 
-The endpoint either owns its registry (MNE Scan's window, whose application commands live in the acquisition service) or adds the ui.* entries to the registry of an [`Application`](/docs/api/viz/application), which serves them with its own commands. Agents are observe-only until the operator grants acting ([`ControlServer`](/docs/api/engine/control-server), D40).
+The endpoint either owns its registry (MNE Scan's window, whose application commands live in the acquisition service) or adds the ui.* entries to the registry of an [`Application`](/docs/api/viz/application), which serves them with its own commands. Agents can only observe until the operator grants permission to act ([`ControlServer`](/docs/api/engine/control-server)).
 
 ```cpp title="src/examples/ex_viz_application/main.cpp"
 // The figure of the gallery: a frame that is never shown, driven through the registry as the control channel drives it

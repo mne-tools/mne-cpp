@@ -17,7 +17,7 @@ Minimal include: `#include <mne/engine/node.h>`
 struct mne::SignalGeometry
 ```
 
-The geometry of a signal whose samples are images, volumes or k-space readouts (D38), carried by a [`StreamSource`](/docs/api/engine/stream-source) from mne_acq's `StreamInfo::geometry`.
+The geometry of a signal whose samples are images, volumes or k-space readouts, carried by a [`StreamSource`](/docs/api/engine/stream-source) from mne_acq's `StreamInfo::geometry`.
 
 For ImageFrame and Volume the channels are voxels, x fastest, then y, then z (channel c = x + nx * (y + ny * z), as NIfTI), so a block of N samples is a series of N frames; the affine maps voxel indices (x, y, z, 1) to millimetres in `frame`. For KSpace the channels are receive coils and the k-space position of each readout comes with the device's segment headers, read as `trajectory` names.
 

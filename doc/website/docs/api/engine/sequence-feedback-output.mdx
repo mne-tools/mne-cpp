@@ -17,7 +17,7 @@ Minimal include: `#include <mne/engine/nodes/sequence_feedback_output.h>`
 class mne::SequenceFeedbackOutput
 ```
 
-The controller of a closed-loop MR acquisition: writes the sequence feedback of an MR device (blochsim:// of mne_acq, D13) from a live signal.
+Controls a closed-loop MR acquisition by writing sequence feedback to an MR device (blochsim:// of mne_acq) from a live signal.
 
 The output stream decides what it controls; its channel 0 is "valid" (1 for every sample the node writes, so the device tells feedback from underrun):
 

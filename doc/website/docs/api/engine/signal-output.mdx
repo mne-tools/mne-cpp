@@ -23,7 +23,7 @@ Writes rows of its input, scaled, into an output stream of mne_acq (an audio out
 
 It never waits ([`StreamOutput`](/docs/api/engine/stream-output)): when the stream has no space for a block (the device has stopped or plays slower than the graph produces) the block is dropped and counted, and when the graph falls behind the device plays the stream's underrun fill (zeros for audio) and the node counts the gap. [`StreamOutputSettings`](/docs/api/engine/stream-output-settings):: lead_samples of silence go before the first block and after every gap, so the device plays the signal that much later and the graph's jitter up to that margin causes no gap: the latency budget of the output. The input and the stream have the same sampling rate.
 
-What it delivers to a person (`NodeSpec::person_output`, for the safety rules of T14.6) follows from the stream's channel kinds unless the settings say otherwise: electrical or magnetic stimulation and MR transmit or gradient waveforms are Stimulation, sound and light Sensory, anything else (an analog output to a device) None.
+The safety classification (`NodeSpec::person_output`) follows from the stream's channel kinds unless the settings say otherwise: electrical or magnetic stimulation and MR transmit or gradient waveforms are Stimulation, sound and light Sensory, anything else (an analog output to a device) None.
 
 Sink node: rows of the input played on a clocked mne_acq output stream; never waits.
 

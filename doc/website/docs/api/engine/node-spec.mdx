@@ -17,7 +17,7 @@ Minimal include: `#include <mne/engine/node.h>`
 struct mne::NodeSpec
 ```
 
-What a node is: its type, its ports, its delay, whether its process() meets the real-time standard and, for the safety rules of graph validation (T14.6), whether it is a model and what it delivers to a person.
+What a node is: its type, its ports, its delay, whether its process() meets the real-time standard and, for graph safety checks, whether it is a model and what it delivers to a person.
 
 A model node computes a learned or estimated decision (ML inference, a decoder, a classifier); a compiled graph lists every path from a model node to a stimulation output and refuses it if the application's [`SafetyPolicy`](/docs/api/engine/safety-policy) says so. An output to a person (sensory or stimulation) is essential, so it and the nodes it reads from are never degraded, and is in an incident when a node it reads from fails, misses its budget, or is a model whose confidence falls below its threshold (`NodePolicy::confidence_threshold`): by default it then receives zeros until `CompiledGraph::resume_person_outputs()`; its [`OutputSafety`](/docs/api/engine/output-safety) may choose otherwise.
 

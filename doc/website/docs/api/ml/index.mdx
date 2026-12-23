@@ -144,7 +144,7 @@ if (loaded) {
 }
 ```
 
-ONNX Runtime (`mne_ml_onnx`) is the primary backend: its devices are execution providers. ExecuTorch (`.pte`, delegates fixed in the file, so not portable) and MNN (`.mnn`, CPU and Metal) are planned as further backends with descriptions of their own (D52); `InferenceStream` and `BoundInference` are unchanged.
+ONNX Runtime (`mne_ml_onnx`) is the primary backend: its devices are execution providers. ExecuTorch (`.pte`, delegates fixed in the file, so not portable) and MNN (`.mnn`, CPU and Metal) are planned as additional backends with their own descriptions; `InferenceStream` and `BoundInference` are unchanged.
 
 ---
 
@@ -243,12 +243,12 @@ and MEG, without Python and without the weights:
    gradiometer), in MNI305 m; -0.1 for a channel without a position, 0 for a recording without any (MEG without a device
    to head transform).
 
-Positions are frame-tagged (`PositionSet`, T19.2): MEG sensors go from device to head coordinates with `dev_head_t`, and
+`PositionSet` tags positions with their coordinate frame. `dev_head_t` maps MEG sensors from device to head coordinates, and
 head coordinates reach MNI305 by MNE-Python's `fsaverage-trans.fif`, which puts the head frame's fiducials on
 fsaverage's - not by the subject's MRI. This is how the model was trained, so it is the default
 (`UniversalBrainPreprocessor::fsaverageHeadToMni305()`); the subject's own chain head -> MRI -> MNI305
 (`talairach.xfm`, `TransformSet::headToMniTransform()`, `mne.head_to_mni`) can be passed instead. A transform or a
-channel in another frame is refused (D45).
+channel in another frame is refused.
 
 ```cpp
 #include <mne/dsp/dsp.h>
@@ -343,7 +343,7 @@ and of its code; per model its id, task, parameters, preprocessing id, input and
 axes, unit, coordinate frame) and parity reference (reference implementation, inputs, weights, tolerances, measured
 values); per variant the file, format, backend, devices, precision, URLs (primary, then mirrors), size, SHA-256 and
 whether it is published. `resources/models/universal-brain.json` (`scripts/ml/make_ubm_manifest.py`) lists the eight
-UBM encoders under the planned release URLs of `github.com/mne-cpp/models` (D52); none is published yet, so they have
+UBM encoders under the planned release URLs of `github.com/mne-cpp/models`; none is published yet, so they have
 no size and no SHA-256 and cannot be installed.
 
 `mne::ModelStore` keeps installed files under `user_settings_dir()/models` (`MNE_CPP_SETTINGS_DIR` moves it), one
@@ -352,7 +352,7 @@ run offline (`resolve()`, which hashes the files again by default and refuses a 
 local file or folder or downloads a URL (the system's `curl`, or a fetcher the application sets) into `<file>.part`,
 resumes it after an interruption or cancellation, and keeps the file only if its size and SHA-256 equal the manifest's.
 
-Licences that require acceptance (D53) are accepted by a person only: `acceptLicence()` takes a `HumanConsent` that a
+When a licence requires acceptance, only a person can accept it: `acceptLicence()` takes a `HumanConsent` that a
 dialog makes after showing the licence, notice and restriction, or the command line from `--accept-license <model>`;
 it is refused inside an `UnattendedScope` (code running for an agent, a script or the control channel). The acceptance
 is recorded per user and file (model, licence, SHA-256, time, origin) in `licence_acceptances.json`, and `install()`

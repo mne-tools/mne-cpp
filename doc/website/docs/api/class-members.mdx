@@ -242,7 +242,7 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **allocated** `[fn]` in [SharedDisplayMemoryProvider](/docs/api/engine/shared-display-memory-provider)
 - **allocation_free** `[fn]` in [BoundInference](/docs/api/ml/bound-inference)
 - **allocation_free** `[fn]` in [CompiledGraph](/docs/api/engine/compiled-graph)
-- **allocation_free** `[var]` in [NodeSpec](/docs/api/engine/node-spec) — process() allocates nothing (T14.2); false for nodes still to be converted.
+- **allocation_free** `[var]` in [NodeSpec](/docs/api/engine/node-spec) — True if process() runs without allocating memory.
 - **allowed** `[var]` in [AgentConsent](/docs/api/engine/agent-consent) — The switch; nothing if no one set it.
 - **allowed_character_sets** `[fn]` in [HEDSchema](/docs/api/core/hed-schema)
 - **allows** `[fn]` in [AgentGrant](/docs/api/engine/agent-grant)
@@ -2382,7 +2382,7 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **elementCount** `[fn]` in [HDF5Dataspace](/docs/api/io/hdf5-dataspace)
 - **elements** `[fn]` in [H5ioValue](/docs/api/io/h5io-value)
 - **elements** `[fn]` in [HDF5Value](/docs/api/io/hdf5-value)
-- **Elevation** `[type]` in [Launcher](/docs/api/engine/launcher) — Runs an operation for everyone with administrator rights (the platform's helper, T28.5).
+- **Elevation** `[type]` in [Launcher](/docs/api/engine/launcher) — Uses the platform's helper to run a system-wide operation with administrator rights.
 - **Elevation** `[enum]` in [Theme](/docs/api/viz/theme) — Raised levels of surfaces, each with its shadow.
 - **elided** `[fn]` in [ChromePainter](/docs/api/viz/chrome-painter)
 - **eLoretaWeights** `[fn]` in [MinimumNorm](/docs/api/inv/minimum-norm)
@@ -2440,7 +2440,7 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **enabled** `[var]` in [ControlDescription](/docs/api/viz/control-description) — Whether it takes input now.
 - **enabled** `[var]` in [ControlState](/docs/api/viz/control-state) — It reacts to input.
 - **enabled** `[fn]` in [FigureWriter](/docs/api/viz/figure-writer)
-- **enabled** `[var]` in [LauncherBackgroundSettings](/docs/api/engine/launcher-background-settings) — "background": whether it runs (D63: on by default).
+- **enabled** `[var]` in [LauncherBackgroundSettings](/docs/api/engine/launcher-background-settings) — "background": whether the background process runs (on by default).
 - **enabled** `[fn]` in [Log](/docs/api/base/log)
 - **enabled** `[var]` in [MenuItemDescription](/docs/api/viz/menu-item-description) — Whether it can be chosen.
 - **enabled** `[var]` in [PaletteEntry](/docs/api/viz/palette-entry) — Whether it can run now.
@@ -5076,7 +5076,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **model** `[var]` in [DeviceInfo](/docs/api/core/device-info) — Device model.
 - **model** `[var]` in [LicenceAcceptance](/docs/api/ml/licence-acceptance) — Model id.
 - **model** `[var]` in [LoadedModel](/docs/api/ml/loaded-model) — The loaded model.
-- **model** `[var]` in [NodeSpec](/docs/api/engine/node-spec) — Its outputs are learned or estimated decisions: ML inference, decoders (T14.6).
+- **model** `[var]` in [NodeSpec](/docs/api/engine/node-spec) — Its outputs are learned or estimated decisions, such as those from ML inference or a decoder.
 - **model_fiducial** `[fn]` in [PolhemusCoregistration](/docs/api/acq/polhemus-coregistration)
 - **model_stimulation_paths** `[fn]` in [CompiledGraph](/docs/api/engine/compiled-graph)
 - **model_to_stimulation** `[var]` in [SafetyPolicy](/docs/api/engine/safety-policy) — A path from a model node to a stimulation output.
@@ -6151,7 +6151,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **permutation** `[fn]` in [TTest](/docs/api/stats/t-test) — One-sample sign-flip permutation t-test with max-statistic correction, as mne.stats.permutation_t_test.
 - **permutationTest** `[fn]` in [ClusterPermutationTest](/docs/api/stats/cluster-permutation-test) — Cluster-based permutation test.
 - **persistent** `[var]` in [SettingField](/docs/api/viz/setting-field) — Whether hosts store the value with the other settings.
-- **person_output** `[var]` in [NodeSpec](/docs/api/engine/node-spec) — What it delivers to a person, e.g.
+- **person_output** `[var]` in [NodeSpec](/docs/api/engine/node-spec) — What the node delivers to a person, for example through an output device.
 - **person_outputs** `[fn]` in [CompiledGraph](/docs/api/engine/compiled-graph)
 - **phase** `[var]` in [DesignedFilter](/docs/api/dsp/designed-filter) — How it is applied.
 - **phase** `[var]` in [DigitizationTarget](/docs/api/acq/digitization-target) — What it belongs to.
@@ -6376,7 +6376,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **prefault** `[var]` in [SampleStreamOptions](/docs/api/acq/sample-stream-options) — Touch every page at creation, so start() never page-faults.
 - **preferred_height** `[fn]` in [FormView](/docs/api/viz/form-view) — The height the client's content takes at a width, for an owner that lays it out at its full height, e.g.
 - **preferred_height** `[fn]` in [RenderSurfaceClient](/docs/api/viz/render-surface-client) — The height the client's content takes at a width, for an owner that lays it out at its full height, e.g.
-- **prefetch** `[fn]` in [Launcher](/docs/api/engine/launcher) — Downloads and checks (size, SHA-256, signature) the archives of the updates of installed components and of the dependencies they need, without installing them (the background downloads of T28.4): a later update finds them in the downloads and only unpacks and switches, so nothing changes while a component runs or MNE Scan acquires.
+- **prefetch** `[fn]` in [Launcher](/docs/api/engine/launcher) — Downloads update archives for installed components and their dependencies and checks each archive's size, SHA-256 and signature without installing it.
 - **prefetch_factor** `[fn]` in [TraceGeometry](/docs/api/viz/trace-geometry)
 - **prefiltering** `[var]` in [EDFChannelInfo](/docs/api/io/edf-channel-info) — Prefiltering description.
 - **prefix** `[var]` in [SettingField](/docs/api/viz/setting-field) — Text before a number, e.g.
@@ -7033,7 +7033,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **required** `[var]` in [OperationSchemaAttribute](/docs/api/engine/operation-schema-attribute) — Must be set?
 - **required** `[var]` in [OperationSchemaPort](/docs/api/engine/operation-schema-port) — Must be connected?
 - **requirements_file** `[var]` in [PythonRunnerConfig](/docs/api/pybridge/python-runner-config) — requirements.txt to install when there is no package_dir.
-- **requires_acceptance** `[var]` in [ModelLicence](/docs/api/ml/model-licence) — Whether a person must accept it before the first download (D53).
+- **requires_acceptance** `[var]` in [ModelLicence](/docs/api/ml/model-licence) — Whether a person must accept the licence before the first download.
 - **resample** `[fn]` in [Resample](/docs/api/dsp/resample) — [`Resample`](/docs/api/dsp/resample) a single-channel row vector from `dOldSFreq` to `dNewSFreq`.
 - **resampledLength** `[fn]` in [Resample](/docs/api/dsp/resample)
 - **resampleFft** `[fn]` in [Resample](/docs/api/dsp/resample) — Resamples every row in the frequency domain, as `mne.io.Raw.resample` and `mne.filter.resample` do with their defaults (method "fft", npad "auto", window "auto" = boxcar, pad "auto" = "reflect_limited"): each row is padded by odd reflection about its end samples to a power of two (at least min(n / 8, 100) samples on each side), transformed, cut or zero-padded to the new length in the frequency domain and transformed back, and the padding is removed.

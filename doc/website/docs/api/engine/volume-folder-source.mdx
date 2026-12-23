@@ -21,7 +21,7 @@ Watches a folder into which an MR scanner exports the volumes of a real-time fMR
 
 It reads DICOM (mne_io's `read_dicom()`: Siemens mosaics as whole volumes, single slices grouped by series and acquisition number into volumes of their Images in Acquisition, or of slices_per_volume) and NIfTI-1 (.nii, .nii.gz through mne_mri's [`NIfTIReader`](/docs/api/mri/n-if-ti-reader), one 3-D volume per file). A thread of its own polls the folder, takes the files in name order, skips hidden and temporary (.tmp, .part) files and reads a file again at the next poll while it is still being written; `acquire()` waits for the volumes, `process()` copies them without allocating. The acquisition time of every volume and, for single-slice DICOM, the times of its slices are kept with it (`volume_record()`, the published result "volume").
 
-The files do not live in acq: a folder of files is data at rest read as it grows (D35), so the node reads them with the readers of io and mri, which acq, standard C++ without the data model, does not have.
+The node reads files as the folder grows. It uses the file readers in io and mri because acq handles device streams and does not depend on the data model.
 
 Source node of real-time fMRI: DICOM or NIfTI volumes exported into a folder, one volume per sample.
 

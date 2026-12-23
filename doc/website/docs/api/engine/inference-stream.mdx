@@ -23,7 +23,7 @@ Runs a model on each block.
 
 `prepare()` allocates one buffer per tensor of the model and binds them once (`InferenceModel::bind()`, an ONNX Runtime IoBinding for ONNX models); `process()` copies the block into the data input, runs the model on the bound buffers, writes the data output to the node's output and copies each state output into its state input, so a recurrent model continues from block to block. The state starts at zero and returns to zero with `reset()`.
 
-Tensors: the data input is [1, channels, samples] (channels first, row-major), in the element type the model declares (double or float, D22: the precision of a model is part of the model); the block's samples must equal the bound samples, which are the graph's block length where the model leaves them open. The data output is [1, outputs, samples], written sample by sample, or [1, outputs], one vector per block that the node holds over the block's samples (class probabilities, an embedding). State tensors have fixed shapes.
+Tensors: the data input is [1, channels, samples] (channels first, row-major), in the element type the model declares (double or float; the model determines the precision); the block's samples must equal the bound samples, which are the graph's block length where the model leaves them open. The data output is [1, outputs, samples], written sample by sample, or [1, outputs], one vector per block that the node holds over the block's samples (class probabilities, an embedding). State tensors have fixed shapes.
 
 Placement by measured latency: `prepare()` binds the model with each candidate of `Settings::placements` (operator threads and spinning on the CPU), times `Settings::calibration_runs` runs on zeros and keeps the one with the lowest median; with one candidate, it only times it. The runs also warm up the runtime's memory arena. Other execution providers (Core ML, CUDA, ...) become further candidates once mne_ml_onnx offers them.
 
@@ -97,7 +97,7 @@ classDiagram
 
 **Returns:**
 
-- *[NodeSpec](/docs/api/engine/node-spec)* — Type "inference_stream", input "in", output "out"; allocation-free if the bound model is; a model node (`NodeSpec::model`, T14.6) without a confidence port.
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "inference_stream", input "in", output "out"; allocation-free if the bound model is; a model node (`NodeSpec::model`) without a confidence port.
 
 ---
 

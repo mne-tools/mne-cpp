@@ -323,7 +323,9 @@ Switches a staged version of the launcher itself (see `install()`) to current; c
 
 ### prefetch(ids, task)
 
-Downloads and checks (size, SHA-256, signature) the archives of the updates of installed components and of the dependencies they need, without installing them (the background downloads of T28.4): a later update finds them in the downloads and only unpacks and switches, so nothing changes while a component runs or MNE Scan acquires.
+Downloads update archives for installed components and their dependencies and checks each archive's size, SHA-256 and signature without installing it.
+
+A later update only needs to unpack the archives and switch versions. Background downloads leave the installation unchanged while a component runs or MNE Scan acquires.
 
 **Parameters:**
 
