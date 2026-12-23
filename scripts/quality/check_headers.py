@@ -41,7 +41,7 @@ Rules
 ``relative``      No relative include (a path with a ``..`` component).
 ``eigen``         Count each installed library header with a direct Eigen include or qualified
                   name once, ignoring comments. The 3.0 SDK target is zero (D73).
-``interop``       No installed library header may pull in an opt-in interop adapter.
+``interop``       No installed library header may expose an adapter or the private math bridge.
 ``consumer``      Examples, tools and applications (the policy's ``consumers.areas``,
                   ``src/examples``, ``src/tools``, ``src/apps``) include one access header
                   per library they use, like ``import mne``: ``#include <mne/core/core.h>``,
@@ -655,7 +655,7 @@ def strip_cpp_comments(text: str) -> str:
 
 
 def scan_math_boundary(libraries_dir: Path, libraries: dict[str, Library]) -> list[Finding]:
-    """D73: count each installed header exposing Eigen once; adapters must remain opt-in."""
+    """D73: count each installed header exposing Eigen once, with no adapter exceptions."""
     findings: list[Finding] = []
     name = re.compile(r"\bEigen\s*::|\b(?:using|namespace)\s+(?:namespace\s+)?Eigen\b")
     for library in libraries.values():
@@ -666,11 +666,11 @@ def scan_math_boundary(libraries_dir: Path, libraries: dict[str, Library]) -> li
             code = strip_cpp_comments(path.read_text(encoding="utf-8", errors="replace"))
             location = (LIBRARIES_SUBDIR / library.directory / header).as_posix()
             includes = [m.group(2) for m in _INCLUDE_RE.finditer(code)]
-            if any("interop" in PurePosixPath(target).parts for target in includes):
-                findings.append(Finding("interop", library.name, location, "keep downstream adapters opt-in"))
-            # These two opt-in adapters are the boundary itself. Core headers may not include them.
-            if library.name == "mne_math" and header in {"interop/eigen.h", "interop/eigen_io.h"}:
-                continue
+            if (library.name == "mne_math" and "interop" in PurePosixPath(header).parts) or any(
+                "interop" in PurePosixPath(target).parts or PurePosixPath(target).name == "eigen_bridge.h"
+                for target in includes
+            ):
+                findings.append(Finding("interop", library.name, location, "keep math SDK headers native and backend-free"))
             if name.search(code) or any("Eigen" in PurePosixPath(target).parts for target in includes):
                 findings.append(Finding("eigen", library.name, location, "move Eigen types and includes behind the SDK boundary"))
     return findings

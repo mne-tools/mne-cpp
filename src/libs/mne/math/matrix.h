@@ -31,6 +31,7 @@
 #include <mdspan>
 #include <memory_resource>
 #include <new>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -38,6 +39,26 @@
 
 namespace mne
 {
+
+/**
+ * Validate the capacity and element strides before borrowing a column-major matrix. The caller owns the storage.
+ * @param[in] storage Contiguous CPU memory of the requested scalar type.
+ * @param[in] rows Number of rows.
+ * @param[in] columns Number of columns.
+ * @param[in] row_stride Distance between rows in elements.
+ * @param[in] column_stride Distance between columns in elements.
+ * @return A non-owning view, or nullopt if the layout or storage length is incompatible.
+ * @since 3.0.0
+ */
+template<typename T, std::size_t Extent>
+[[nodiscard]] constexpr std::optional<MatrixView<T>> checked_matrix_view(std::span<T, Extent> storage, std::size_t rows, std::size_t columns,
+                                                                         std::size_t row_stride, std::size_t column_stride) noexcept
+{
+    if (rows && columns && ((rows > 1 && row_stride != 1) || (columns > 1 && column_stride != rows) || columns > storage.size() / rows)) {
+        return std::nullopt;
+    }
+    return MatrixView<T>(storage.data(), rows, columns);
+}
 
 /** Three Cartesian coordinates in x, y, z order. @since 3.0.0 */
 template<typename T>

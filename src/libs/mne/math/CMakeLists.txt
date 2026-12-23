@@ -32,9 +32,6 @@ set(HEADERS
   warp.h
   simplex_algorithm.h
   matrix_io.h
-  interop/eigen.h
-  interop/eigen_io.h
-  interop/span.h
   kmeans.h
   multitaper.h
   mat_file.h
@@ -50,7 +47,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURR
 target_link_libraries(${PROJECT_NAME} PUBLIC
   mne_base
   PRIVATE
-  Eigen3::Eigen)
+  $<BUILD_INTERFACE:Eigen3::Eigen>)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_MATH_LIBRARY)
 

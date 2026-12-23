@@ -293,17 +293,17 @@ class TestCompleteness(HeaderTestCase):
 
 
 class TestIncludes(HeaderTestCase):
-    def test_only_the_math_eigen_adapters_can_expose_eigen(self) -> None:
-        self.add_library("math", ["interop/eigen.h", "interop/eigen_io.h", "interop/span.h"])
+    def test_math_adapters_cannot_be_installed_or_reexported(self) -> None:
+        self.add_library("math", ["interop/eigen.h", "interop/eigen_io.h", "interop/span.h", "matrix.h"])
         self.write("math/interop/eigen.h", "#include <Eigen/Core>\n")
         self.write("math/interop/eigen_io.h", '#include "eigen.h"\nusing M = Eigen::MatrixXd;\n')
-        self.assertEqual(0, self.run_checker()[0])
-        self.write("math/interop/span.h", "#include <Eigen/Core>\n")
+        self.write("math/matrix.h", '#include "private/eigen_bridge.h"\n')
         status, output = self.run_checker()
         self.assertEqual(1, status)
-        self.assertIn("eigen: mne_math has 1, ceiling 0", output)
+        self.assertIn("eigen: mne_math has 2, ceiling 0", output)
+        self.assertIn("interop: mne_math has 4, ceiling 0", output)
 
-    def test_public_eigen_and_opt_in_interop_are_separate_rules(self) -> None:
+    def test_public_eigen_and_interop_are_separate_rules(self) -> None:
         self.add_library("math", ["a.h", "b.h"])
         self.write("math/a.h", "#include <unsupported/Eigen/FFT>\nEigen::VectorXd x;\n")
         self.write("math/b.h", "using M = Eigen::MatrixXd;\n")

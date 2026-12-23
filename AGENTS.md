@@ -45,8 +45,9 @@ Keep `//====...` separator lines unchanged; do not wrap or shorten them.
 ## Library boundaries
 
 Prefer an existing library or a subdirectory owned by it. Before adding or removing a library, review the dependency
-layers, installed SDK, ABI and build cost with the maintainer. Optional header-only math adapters live under
-`mne/math/interop/` and must not be included by core public headers.
+layers, installed SDK, ABI and build cost with the maintainer. Use native C++23 matrix views and owners, not
+consumer adapters. The Eigen bridge is private to math implementation files. Do not include it in other libraries,
+tools, examples or tests. Do not expose Eigen in new SDK headers or add transitive dependencies for convenience.
 
 ## Which header to include
 

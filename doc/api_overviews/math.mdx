@@ -20,9 +20,8 @@ target_link_libraries(my_app PRIVATE MNE-CPP::math)
 #include <mne/math/math.h>   // the whole library
 ```
 
-The public math header uses native C++23 types. Dense views borrow contiguous columns and sparse matrices own
-compressed columns. Eigen is still a build dependency. For code that already owns Eigen matrices, include
-`<mne/math/interop/eigen.h>` explicitly to borrow compatible storage without copying.
+The math SDK uses native C++23 types. Dense views borrow contiguous columns and sparse matrices own
+compressed columns. Eigen is a private build dependency, not a requirement for applications using the math component.
 
 ## Class Inventory
 

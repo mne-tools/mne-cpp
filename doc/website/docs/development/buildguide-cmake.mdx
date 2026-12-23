@@ -80,7 +80,7 @@ MNE-CPP requires **C++23** with native `<mdspan>`, multidimensional subscripting
 
 ### Linear algebra SDK
 
-For native numeric buffers include `<mne/math/mne_math.h>`. This entry point has no Eigen includes. The optional adapters under `<mne/math/interop/>` ship with the math SDK and need no separate CMake target. Other legacy headers and the full SDK package still require Eigen during migration.
+For the math SDK, request `find_package(MNE-CPP 3.0 REQUIRED COMPONENTS math)` and link `MNE-CPP::math`. Its public headers and CMake interface do not require Eigen. Include `<mne/math/math.h>` for the full math API or `<mne/math/mne_math.h>` for the numerical kernels. Other components of the SDK still require Eigen during migration.
 
 ```cpp
 #include <mne/math/mne_math.h>
@@ -93,7 +93,9 @@ bool project(mne::MatrixView<const double> filters,
 }
 ```
 
-Allocate owners during setup. A view borrows contiguous CPU storage: row stride one, column stride equal to the row count, measured in elements. Pass `.view()` on an lvalue and keep the owner alive. Output storage must not overlap inputs. To check external storage, include `<mne/math/interop/span.h>` and call `mne::interop::from_span(buffer, rows, columns, row_stride, column_stride)` with a typed `std::span`. The caller must verify the scalar type, device and lifetime. Incompatible strides or capacity return `std::nullopt`; a row-major tensor cannot be interpreted as the same matrix without changing the layout. For Eigen clients only, include `<mne/math/interop/eigen.h>` and use `mne::interop::to_eigen(view)` or `mne::interop::from_eigen(matrix)`.
+Allocate owners during setup. Pass `.view()` on an lvalue and keep the owner alive. Output storage must not overlap inputs. A column-major view borrows contiguous CPU storage with row stride one and column stride equal to the row count, measured in elements.
+
+For an existing typed `std::span`, `mne::checked_matrix_view(buffer, rows, columns, row_stride, column_stride)` checks capacity and layout and returns `std::nullopt` on mismatch. The caller supplies the correct scalar type, device and lifetime. No implicit copy or transpose is performed.
 
 The offline `svd`, `eigh`, `generalized_eigh` and `cholesky` routines use the private Eigen implementation by default. Configure with `-DMNE_USE_LAPACK=ON` to use a system LP64 LAPACK instead, for example `-DBLA_VENDOR=Apple` on macOS. Do not use ILP64 libraries. These routines allocate workspace and must run outside the real-time callback. Backend selection does not change their signatures.
 

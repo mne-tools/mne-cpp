@@ -111,7 +111,7 @@ Linalg::ThinSvd thin_svd_tall(MatrixView<const double> input)
 
     const HouseholderQR<MatrixXd> top(stacked);
     const MatrixXd R = top.matrixQR().topRows(n).triangularView<Upper>();
-    Linalg::ThinSvd result = direct_svd(interop::from_eigen(R));
+    Linalg::ThinSvd result = direct_svd(MatrixView<const double>(R.data(), n, n));
 
     // The columns of W are independent, so the reduction's orthogonal factor is applied block by block in parallel
     MatrixXd W = MatrixXd::Zero(blocks * n, n);
@@ -168,7 +168,7 @@ Linalg::ThinSvd Linalg::thin_svd(MatrixView<const double> A)
     if (A.extent(0) >= A.extent(1))
         return thin_svd_tall(A);
     const MatrixXd tall = detail::as_eigen(A).transpose();
-    ThinSvd transposed = thin_svd_tall(interop::from_eigen(tall));
+    ThinSvd transposed = thin_svd_tall(MatrixView<const double>(tall.data(), A.extent(1), A.extent(0)));
     std::swap(transposed.U, transposed.V);
     return transposed;
 }
