@@ -116,12 +116,13 @@ viz::ApplicationDescription mne::inspect_application_description()
     description.title = "MNE Inspect";
     description.component = "mne_inspect";
     description.version = "3.0.0";
-    description.summary = "  The quick viewer of every file MNE reads, beside MNE Analyze: opens raw data, evoked responses, estimates, MRI, surfaces,\n"
-                          "  BEM, transforms, forward and inverse solutions at once, and hands them over to MNE Analyze or MNE Browse. It writes nothing\n"
-                          "  into the data: a library's flags, stars and notes are kept in the user's settings.\n";
+    description.summary = kInspectBrowser ? "  Read-only viewer for local files and folders, including BIDS datasets.\n"
+                                          : "  The quick viewer of every file MNE reads, beside MNE Analyze: opens raw data, evoked responses, estimates, MRI, surfaces,\n"
+                                            "  BEM, transforms, forward and inverse solutions at once, and hands them over to MNE Analyze or MNE Browse. It writes nothing\n"
+                                            "  into the data: a library's flags, stars and notes are kept in the user's settings.\n";
     description.icon_png = inspect_icon_png();
     description.project_argument = "file";
-    description.project_help = "open these files (any kind MNE reads) and FreeSurfer subject folders, side by side";
+    description.project_help = kInspectBrowser ? "open local files side by side" : "open these files (any kind MNE reads) and FreeSurfer subject folders, side by side";
     description.accent = viz::ThemeAccent::Gold;
     return description;
 }
@@ -132,10 +133,14 @@ AnalyzeWindowProfile mne::inspect_window_profile()
 {
     AnalyzeWindowProfile profile;
     profile.title = "MNE Inspect";
-    profile.summary = "A quick look at every file MNE reads in the view that suits it, read-only, handed over to MNE Analyze or MNE Browse.";
     profile.cookbook = false;
-    profile.find_subject = true;
-    profile.file_actions = {"inspect.handover.analyze", "inspect.handover.browse"};
+    if (kInspectBrowser) {
+        profile.summary = "View a local file or preview a small folder or BIDS dataset. Files stay in this page's memory, read-only.";
+    } else {
+        profile.summary = "A quick look at every file MNE reads in the view that suits it, read-only, handed over to MNE Analyze or MNE Browse.";
+        profile.find_subject = true;
+        profile.file_actions = {"inspect.handover.analyze", "inspect.handover.browse"};
+    }
     // The library and the comparison in front of the views of the files opened from it
     profile.layout = R"({"version": 1, "focus": "library", "maximised": "", "detached": [],
  "root": {"split": "horizontal", "weights": [0.12, 0.66, 0.22], "children": [
@@ -149,20 +154,28 @@ AnalyzeWindowProfile mne::inspect_window_profile()
 
 std::optional<CommandError> mne::inspect_admission(const CommandEntry& entry)
 {
-    // The one permission to write: the library's flags, stars and notes in the user's settings, by these commands only
-    const bool annotating = std::ranges::find(InspectLibraryCommands::kAnnotationWriters, entry.id) != InspectLibraryCommands::kAnnotationWriters.end();
+    const std::string_view id = entry.id;
+    // Sessions and SUBJECTS_DIR refer to desktop paths. The page has no process launcher or control channel.
+    if (kInspectBrowser) {
+        const bool desktopPath = id == "app.open" || id == "analyze.subject.open" || id == "app.reveal_installation";
+        const bool external = id.starts_with("inspect.handover.") || id.starts_with("app.update.") || id == "app.help" || id.starts_with("app.link.");
+        if (desktopPath || external || (entry.effects & EffectConsent) != 0U) {
+            return CommandError{"desktop_only", std::format("'{}' is not available in the browser", id), "Use the desktop application instead."};
+        }
+    }
+    // The one permission to write on desktop: the library's flags, stars and notes in the user's settings
+    const bool annotating = !kInspectBrowser && std::ranges::find(InspectLibraryCommands::kAnnotationWriters, entry.id) != InspectLibraryCommands::kAnnotationWriters.end();
     const std::uint32_t allowed = annotating ? (kViewerEffects | EffectWriteFile) : kViewerEffects;
     if ((entry.effects & ~allowed) != 0U) {
         return CommandError{"read_only",
                             std::format("MNE Inspect only views files: '{}' {}", entry.id, effects_text(entry.effects & ~kViewerEffects)),
-                            "Continue in MNE Analyze (inspect.handover.analyze) to do it there."};
+                            kInspectBrowser ? "Use the desktop application instead." : "Continue in MNE Analyze (inspect.handover.analyze) to do it there."};
     }
-    const std::string_view id = entry.id;
     const bool analysis = std::ranges::any_of(kAnalysis, [id](std::string_view part) { return part.ends_with('.') ? id.starts_with(part) : id == part; });
     if (analysis) {
         return CommandError{"analysis_only",
                             std::format("'{}' is a step of the analysis; MNE Inspect only views files", entry.id),
-                            "Continue in MNE Analyze (inspect.handover.analyze), which has the cookbook."};
+                            kInspectBrowser ? "Open the files separately in MNE Analyze." : "Continue in MNE Analyze (inspect.handover.analyze), which has the cookbook."};
     }
     return std::nullopt;
 }

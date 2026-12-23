@@ -366,7 +366,9 @@ InspectLibraryCommands::InspectLibraryCommands(viz::Application& application, In
 {
     register_browsing();
     register_scan();
-    register_annotations();
+    if (!kInspectBrowser) {
+        register_annotations();
+    }
     register_previews();
 }
 
@@ -424,6 +426,9 @@ void InspectLibraryCommands::register_browsing()
                        "their kind tells beside - from the BIDS sidecars, else from each file, are read afterwards by inspect.library.scan, a job with "
                        "progress (app.job) that can be cancelled (app.cancel), and kept in the user's cache so that the library opens again at once; the "
                        "previews are computed in the background and cached.";
+    if (kInspectBrowser) {
+        open.description = "Choose a small local folder or BIDS dataset. Its files, metadata and previews stay in this page's memory.";
+    }
     open.kind = CommandKind::Dialog;
     open.params = analyze_object_schema(JSONObject{{"folder", JSONObject{{"type", "string"}, {"description", "The folder or the root of the BIDS dataset."}}}}, {"folder"});
     open.result = analyze_result_schema("{\"name\", \"root\", \"bids\", \"items\", \"unread\", \"scan\": the job reading the metadata or null, \"facets\", \"seconds\"}");
@@ -517,6 +522,14 @@ void InspectLibraryCommands::register_browsing()
     list.effects = EffectConfigure;
     list.ui_hints = JSONObject{{"reveals", "library"}};
     list.examples = {JSONObject{}, JSONObject{{"subject", "01"}, {"datatype", "meg"}}, JSONObject{{"has_bads", true}, {"min_rating", 3}}};
+    if (kInspectBrowser) {
+        list.description = "Filter the library by name, kind or recording metadata.";
+        JSONObject properties = list.params["properties"].to_object();
+        properties.remove("flag");
+        properties.remove("min_rating");
+        list.params.insert("properties", properties);
+        list.examples = {JSONObject{}, JSONObject{{"subject", "01"}, {"datatype", "meg"}}};
+    }
     list.handler = [this](const JSONObject& params) -> CommandOutcome {
         std::expected<InspectLibraryFilter, CommandError> filter = filter_of(params);
         if (!filter) {
@@ -544,7 +557,8 @@ void InspectLibraryCommands::register_browsing()
     CommandEntry select;
     select.id = "inspect.library.select";
     select.label = "Select in library";
-    select.description = "Selects a file of the library and shows all its metadata, its flag, stars and note and its preview in the inspector.";
+    select.description = kInspectBrowser ? "Selects a file and shows its metadata and preview."
+                                         : "Selects a file of the library and shows all its metadata, its flag, stars and note and its preview in the inspector.";
     select.kind = CommandKind::Command;
     select.params = analyze_object_schema(JSONObject{{"item", item_property("The file.")}}, {"item"});
     select.result = analyze_result_schema("the file with its metadata, \"annotation\" and \"preview\"");
@@ -646,6 +660,9 @@ void InspectLibraryCommands::register_scan()
     scan.description = "Reads the metadata of the library's files that are not read yet (inspect.library.open starts it): the header of raw data, the "
                        "measurement info and facts of the other kinds. A job: its progress in app.job, cancelled by app.cancel (the files read so far "
                        "keep their metadata); what is read is kept in the user's cache, so that the library opens again at once.";
+    if (kInspectBrowser) {
+        scan.description = "Read missing metadata from local files in the background. The cache lasts until the page closes.";
+    }
     scan.params = analyze_object_schema();
     scan.effects = EffectConfigure;
     scan.examples = {JSONObject{}};
@@ -809,6 +826,9 @@ void InspectLibraryCommands::register_previews()
     preview.group = "Library";
     preview.description = "Computes the previews of files of the library off the application's thread, or takes them from the cache of the library under "
                           "the user's cache folder - a raw excerpt, the evoked butterfly, the estimate on the cortex, the MRI slices - and shows them.";
+    if (kInspectBrowser) {
+        preview.description = "Compute previews in the background, or reuse previews cached in this page's memory.";
+    }
     preview.kind = CommandKind::Command;
     preview.params = analyze_object_schema(JSONObject{
         {"items", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "string"}}}, {"description", "The files; empty or left out for every file listed that has a preview."}}}});

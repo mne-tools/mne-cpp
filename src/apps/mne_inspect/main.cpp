@@ -51,9 +51,11 @@ int main(int argc, char* argv[])
     application.registry().set_admission(mne::inspect_admission);
     mne::AnalyzeSession session;
     const mne::AnalyzeCommands commands(application, session);
+#if !defined(WASMBUILD)
     const mne::InspectCommands inspect(application, session);
-    // The library: its previews are drawn on threads of their own and handed to the application's thread
-    mne::InspectLibrarySession library([&application](std::function<void()> task) { application.post(std::move(task)); });
+#endif
+    // Leave workers in the browser's four-thread pool for the application's jobs and the metadata scan.
+    mne::InspectLibrarySession library([&application](std::function<void()> task) { application.post(std::move(task)); }, mne::kInspectBrowser ? 1 : 2);
     const mne::InspectLibraryCommands libraryCommands(application, library);
     // Files and subject folders given are opened once the window runs; the frame reads its options
     mne::AnalyzeCommandLine line = mne::analyze_command_line(std::span<char* const>(argv, static_cast<std::size_t>(argc)));

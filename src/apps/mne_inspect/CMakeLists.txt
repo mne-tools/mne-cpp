@@ -42,5 +42,7 @@ mne_add_application(${PROJECT_NAME}
     BUNDLE_NAME "MNE Inspect"
     BUNDLE_IDENTIFIER org.mne-cpp.mne-inspect
     DOCUMENT_NAME "MEG, EEG and MRI files"
-    DOCUMENT_EXTENSIONS fif stc mgz mgh dip bdip mna)
+    DOCUMENT_EXTENSIONS fif stc mgz mgh dip bdip mna
+    BROWSER_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne_inspect_1024x1024.png
+    BROWSER_RESOURCES general/coilDefinitions general/sensorSurfaces general/selectionGroups general/2DLayouts)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_inspect_profile)
