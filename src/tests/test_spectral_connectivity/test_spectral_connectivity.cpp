@@ -19,7 +19,7 @@
 
 #include "../common/mne_test.h"
 #include <mne/base/log.h>
-#include <mne/math/interop/eigen_io.h>
+#include <mne/math/matrix_io.h>
 #include <mne/connectivity/metrics/coherency.h>
 #include <mne/connectivity/metrics/coherence.h>
 #include <mne/connectivity/metrics/imag_coherence.h>
@@ -83,13 +83,11 @@ public:
     void cleanupTestCase();
 
 private:
-    void compareConnectivity(const char* method = nullptr);
-    std::vector<MatrixXd> readConnectivityData();
+    void compareConnectivity(const char* method, const std::string& refFileName);
     mne::JSONObject m_oracle;
     /** MNE-CPP's value agrees with MNE-Python's within this. */
     static constexpr double kTolerance = 1e-10;
     double m_dConnectivityOutput = 0.0;
-    double m_dRefConnectivityOutput = 0.0;
     ConnectivityData m_connectivitySettings;
 };
 
@@ -115,7 +113,15 @@ void TestSpectralConnectivity::initTestCase()
     // at every frequency.
     m_oracle = mne::JSONDocument::from_json(mne::read_text_file(CONNECTIVITY_TEST_DATA_DIR "/connectivity_oracle.json").value_or(std::string())).object();
     MNE_COMPARE(m_oracle["mne_connectivity"].to_std_string(), std::string("0.9.0"));
-    std::vector<MatrixXd> matDataList = readConnectivityData();
+    mne::Matrix<double> trials;
+    MNE_VERIFY(mne::read_matrix(trials, mne::executable_dir().parent_path() / "resources/data/mne-cpp-test-data/MEG/sample/data_spectral_connectivity.txt"));
+    MNE_VERIFY(trials.size() > 0 && trials.extent(0) % 2 == 0);
+    const Eigen::Map<const MatrixXd> inputTrials(trials.data_handle(), trials.extent(0), trials.extent(1));
+    std::vector<MatrixXd> matDataList;
+    matDataList.reserve(trials.extent(0) / 2);
+    for (Index i = 0; i < inputTrials.rows(); i += 2) {
+        matDataList.emplace_back(inputTrials.middleRows(i, 2));
+    }
     m_connectivitySettings.setFFTSize(matDataList.at(0).cols());
     m_connectivitySettings.setWindowType("hanning");
     m_connectivitySettings.append(matDataList);
@@ -136,15 +142,12 @@ void TestSpectralConnectivity::spectralConnectivityCoherence()
     // Load MNE-PYTHON Results As Reference
     //*********************************************************************************************************
 
-    MatrixXd refConnectivity;
     std::string refFileName(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/Connectivity/ref_spectral_connectivity_coh.txt");
-    mne::read_matrix(refConnectivity, refFileName);
-    m_dRefConnectivityOutput = refConnectivity.col(0).mean();
 
     //*********************************************************************************************************
     // Compare Connectivity
     //*********************************************************************************************************
-    compareConnectivity("coh");
+    compareConnectivity("coh", refFileName);
 }
 
 //=============================================================================================================
@@ -162,16 +165,13 @@ void TestSpectralConnectivity::spectralConnectivityImagCoherence()
     // Load MNE-PYTHON Results As Reference
     //*********************************************************************************************************
 
-    MatrixXd refConnectivity;
     std::string refFileName(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/Connectivity/ref_spectral_connectivity_imagcoh.txt");
-    mne::read_matrix(refConnectivity, refFileName);
-    m_dRefConnectivityOutput = refConnectivity.col(0).mean();
 
     //*********************************************************************************************************
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity("imcoh");
+    compareConnectivity("imcoh", refFileName);
 }
 
 //=============================================================================================================
@@ -189,16 +189,13 @@ void TestSpectralConnectivity::spectralConnectivityPLV()
     // Load MNE-PYTHON Results As Reference
     //*********************************************************************************************************
 
-    MatrixXd refConnectivity;
     std::string refFileName(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/Connectivity/ref_spectral_connectivity_plv.txt");
-    mne::read_matrix(refConnectivity, refFileName);
-    m_dRefConnectivityOutput = refConnectivity.col(0).mean();
 
     //*********************************************************************************************************
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity("plv");
+    compareConnectivity("plv", refFileName);
 }
 
 //=============================================================================================================
@@ -216,16 +213,13 @@ void TestSpectralConnectivity::spectralConnectivityPLI()
     // Load MNE-PYTHON Results As Reference
     //*********************************************************************************************************
 
-    MatrixXd refConnectivity;
     std::string refFileName(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/Connectivity/ref_spectral_connectivity_pli.txt");
-    mne::read_matrix(refConnectivity, refFileName);
-    m_dRefConnectivityOutput = refConnectivity.col(0).mean();
 
     //*********************************************************************************************************
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity("pli");
+    compareConnectivity("pli", refFileName);
 }
 
 //=============================================================================================================
@@ -243,16 +237,13 @@ void TestSpectralConnectivity::spectralConnectivityPLI2()
     // Load MNE-PYTHON Results As Reference
     //*********************************************************************************************************
 
-    MatrixXd refConnectivity;
     std::string refFileName(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/Connectivity/ref_spectral_connectivity_pli2.txt");
-    mne::read_matrix(refConnectivity, refFileName);
-    m_dRefConnectivityOutput = refConnectivity.col(0).mean();
 
     //*********************************************************************************************************
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity("pli2_unbiased");
+    compareConnectivity("pli2_unbiased", refFileName);
 }
 
 //=============================================================================================================
@@ -270,16 +261,13 @@ void TestSpectralConnectivity::spectralConnectivityWPLI()
     // Load MNE-PYTHON Results As Reference
     //*********************************************************************************************************
 
-    MatrixXd refConnectivity;
     std::string refFileName(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/Connectivity/ref_spectral_connectivity_wpli.txt");
-    mne::read_matrix(refConnectivity, refFileName);
-    m_dRefConnectivityOutput = refConnectivity.col(0).mean();
 
     //*********************************************************************************************************
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity("wpli");
+    compareConnectivity("wpli", refFileName);
 }
 
 //=============================================================================================================
@@ -297,16 +285,13 @@ void TestSpectralConnectivity::spectralConnectivityWPLI2()
     // Load MNE-PYTHON Results As Reference
     //*********************************************************************************************************
 
-    MatrixXd refConnectivity;
     std::string refFileName(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/Connectivity/ref_spectral_connectivity_wpli2.txt");
-    mne::read_matrix(refConnectivity, refFileName);
-    m_dRefConnectivityOutput = refConnectivity.col(0).mean();
 
     //*********************************************************************************************************
     // Compare Connectivity
     //*********************************************************************************************************
 
-    compareConnectivity("wpli2_debiased");
+    compareConnectivity("wpli2_debiased", refFileName);
 }
 
 //=============================================================================================================
@@ -324,26 +309,13 @@ void TestSpectralConnectivity::spectralConnectivityXCOR()
 
 //=============================================================================================================
 
-std::vector<MatrixXd> TestSpectralConnectivity::readConnectivityData()
+void TestSpectralConnectivity::compareConnectivity(const char* method, const std::string& refFileName)
 {
-    MatrixXd inputTrials;
-    std::string dataFileName(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/data_spectral_connectivity.txt");
-    mne::read_matrix(inputTrials, dataFileName);
-    int iNTrials = inputTrials.rows() / 2;
-
-    std::vector<MatrixXd> matDataList;
-    matDataList.reserve(iNTrials);
-    for (int i = 0; i < iNTrials; ++i) {
-        matDataList.push_back(inputTrials.middleRows(i * 2, 2));
-    }
-
-    return matDataList;
-}
-
-//=============================================================================================================
-
-void TestSpectralConnectivity::compareConnectivity(const char* method)
-{
+    mne::Matrix<double> reference;
+    MNE_VERIFY(mne::read_matrix(reference, refFileName));
+    MNE_VERIFY(reference.size() > 0);
+    const Eigen::Map<const VectorXd> firstColumn(reference.data_handle(), reference.extent(0));
+    const double refMean = firstColumn.mean();
     if (method != nullptr) {
         const double expected = m_oracle["methods"].to_object()[method].to_object()["mean"].to_double();
         std::printf("%s: MNE-CPP %.17g, mne_connectivity %.17g\n", method, m_dConnectivityOutput, expected);
@@ -359,7 +331,7 @@ void TestSpectralConnectivity::compareConnectivity(const char* method)
     // Compare connectivity estimate
     //*********************************************************************************************************
 
-    MNE_VERIFY((fabs(m_dConnectivityOutput - m_dRefConnectivityOutput)) < kTolerance);
+    MNE_VERIFY((fabs(m_dConnectivityOutput - refMean)) < kTolerance);
 
     printf("<<<<<<<<<<<<<<<<<<<<<<<<< Compare Spectral Connectivities Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
 }

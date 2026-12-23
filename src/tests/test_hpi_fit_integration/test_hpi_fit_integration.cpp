@@ -24,7 +24,7 @@
 #include <mne/core/dig_point_set.h>
 #include <mne/inv/hpi/hpi_fit.h>
 #include <mne/inv/hpi/hpi_data_updater.h>
-#include <mne/math/interop/eigen_io.h>
+#include <mne/math/matrix_io.h>
 #include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/base/string_utils.h>
 
@@ -135,9 +135,14 @@ void TestHPIFitIntegration::initTestCase()
     fiff_int_t quantum = ceil(quantum_sec * pInfo->sfreq);
 
     // Read Quaternion File from maxfilter and calculated movements/rotations with python
-    mne::read_matrix(mRefPos, mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/ref_hpiFit_pos.txt");
-    mne::read_matrix(mRefResult, mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/ref_angle_move.txt");
-
+    mne::Matrix<double> positions, results;
+    const auto dir = mne::executable_dir().parent_path() / "resources/data/mne-cpp-test-data/Result";
+    MNE_VERIFY(mne::read_matrix(positions, dir / "ref_hpiFit_pos.txt"));
+    MNE_VERIFY(mne::read_matrix(results, dir / "ref_angle_move.txt"));
+    MNE_VERIFY(positions.extent(0) > 0 && positions.extent(1) >= 7);
+    MNE_VERIFY(results.extent(0) == positions.extent(0) && results.extent(1) >= 3);
+    mRefPos = Eigen::Map<const MatrixXd>(positions.data_handle(), positions.extent(0), positions.extent(1));
+    mRefResult = Eigen::Map<const MatrixXd>(results.data_handle(), results.extent(0), results.extent(1));
     mHpiResult = mRefResult;
 
     // define thresholds for big head movement detection
@@ -206,8 +211,6 @@ void TestHPIFitIntegration::initTestCase()
         mHpiResult(i, 0) = devHeadT.translation_to(HPI.devHeadTrans.trans);
         mHpiResult(i, 1) = devHeadT.angle_to(HPI.devHeadTrans.trans);
     }
-    // For debug: position file for HPIFit
-    //    mne::write_matrix(mHpiPos, mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/MNE-sample-data/mHpiPos.txt");
 }
 
 //=============================================================================================================

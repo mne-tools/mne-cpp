@@ -24,7 +24,7 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
-#include <mne/math/interop/eigen_io.h>
+#include <mne/math/matrix_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/base/temporary_directory.h>
 
@@ -170,9 +170,11 @@ void TestCoreCovariance::initTestCase()
     covLoaded = read_cov(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-cov.fif").value();
 
     //Read the result data produced with mne_matlab
-    MatrixXd data;
-    mne::read_matrix(data, mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/ref_data_sample_audvis-cov.dat");
-    covResult.data = data;
+    mne::Matrix<double> data;
+    MNE_VERIFY(mne::read_matrix(data, mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/Result/ref_data_sample_audvis-cov.dat"));
+    MNE_COMPARE(data.extent(0), static_cast<std::size_t>(covLoaded.data.rows()));
+    MNE_COMPARE(data.extent(1), static_cast<std::size_t>(covLoaded.data.cols()));
+    covResult.data = Eigen::Map<const MatrixXd>(data.data_handle(), data.extent(0), data.extent(1));
 
     covResult.kind = 1;
     covResult.diag = 0;

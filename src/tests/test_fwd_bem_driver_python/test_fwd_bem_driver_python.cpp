@@ -24,7 +24,7 @@
 #include "../common/scoped_log_capture.h"
 #include <mne/fwd/bem/conductor_model.h>
 #include <mne/base/log.h>
-#include <mne/math/interop/eigen_io.h>
+#include <mne/math/matrix_io.h>
 #include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -67,14 +67,6 @@ constexpr int kNMeg = 4;
 constexpr int kNEeg = 4;
 constexpr int kNSrc = 5;
 
-MatrixXd readMatrix(const std::string& path)
-{
-    MatrixXd m;
-    if (!mne::read_matrix(m, mne::path_from_utf8(path)))
-        return {};
-    return m;
-}
-
 } // namespace
 
 //=============================================================================================================
@@ -91,7 +83,7 @@ private:
     std::unique_ptr<ConductorModel> m_model;
     std::unique_ptr<SensorCoilSet> m_meg;
     std::unique_ptr<SensorCoilSet> m_eeg;
-    MatrixXd m_gain;
+    mne::Matrix<double> m_gain;
     MatrixXf m_srcRr;
 
 public:
@@ -110,11 +102,14 @@ public:
 void TestFwdBemDriverPython::initTestCase()
 {
     const std::string dir = std::string(MNE_FWD_BEM_DRIVER_DATA_DIR);
-    m_gain = readMatrix(dir + "/gain.txt");
-    const MatrixXd geo = readMatrix(dir + "/geometry.txt");
-    MNE_COMPARE(m_gain.rows(), kNMeg + kNEeg);
-    MNE_COMPARE(m_gain.cols(), 3 * kNSrc);
-    MNE_COMPARE(geo.rows(), 2 * kNMeg + kNEeg + kNSrc);
+    mne::Matrix<double> geometry;
+    MNE_VERIFY(mne::read_matrix(m_gain, mne::path_from_utf8(dir + "/gain.txt")));
+    MNE_VERIFY(mne::read_matrix(geometry, mne::path_from_utf8(dir + "/geometry.txt")));
+    MNE_COMPARE(m_gain.extent(0), std::size_t{kNMeg + kNEeg});
+    MNE_COMPARE(m_gain.extent(1), std::size_t{3 * kNSrc});
+    MNE_COMPARE(geometry.extent(0), std::size_t{2 * kNMeg + kNEeg + kNSrc});
+    MNE_COMPARE(geometry.extent(1), std::size_t{3});
+    const Eigen::Map<const MatrixXd> geo(geometry.data_handle(), geometry.extent(0), geometry.extent(1));
     m_srcRr = geo.bottomRows(kNSrc).cast<float>();
 
     m_model = ConductorModel::fwd_bem_load_three_layer_surfaces((dir + "/sphere3-bem-sol.fif"));
@@ -205,7 +200,8 @@ void TestFwdBemDriverPython::gain()
     MNE_FETCH(bool, meg);
     MNE_FETCH(bool, threads);
 
-    const MatrixXd ref = meg ? m_gain.topRows(kNMeg) : m_gain.bottomRows(kNEeg);
+    const Eigen::Map<const MatrixXd> reference(m_gain.data_handle(), m_gain.extent(0), m_gain.extent(1));
+    const MatrixXd ref = meg ? reference.topRows(kNMeg) : reference.bottomRows(kNEeg);
     const MatrixXd free = forward(meg, false, threads, false, nullptr);
     MNE_COMPARE(free.rows(), ref.rows());
     MNE_COMPARE(free.cols(), ref.cols());

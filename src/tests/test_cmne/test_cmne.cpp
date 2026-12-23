@@ -21,7 +21,7 @@
 #include "../common/scoped_log_capture.h"
 #include <mne/inv/minimum_norm/cmne.h>
 #include <mne/base/log.h>
-#include <mne/math/interop/eigen_io.h>
+#include <mne/math/matrix_io.h>
 #include <mne/inv/minimum_norm/cmne_settings.h>
 #ifdef MNE_USE_ONNXRUNTIME
 #include <mne/ml/backends/onnx/onnx_backend.h>
@@ -420,29 +420,36 @@ void TestCMNE::cleanupTestCase()
 void TestCMNE::testCmneMatchesReference()
 {
     // make_cmne_reference.py: cmne 0.2.1 apply_cmne / control_estimate on a 12 x 30 estimate.
-    auto load = [](const std::string& name) {
-        MatrixXd m;
-        if (!mne::read_matrix(m, std::filesystem::path(std::format(MNE_CMNE_REF_DIR "/cmne_ref_{}.txt", name))))
-            return MatrixXd();
-        return m;
-    };
-    const MatrixXd source = load(std::string("source"));
-    MNE_COMPARE(source.rows(), 12);
-    MNE_COMPARE(source.cols(), 30);
-    auto close = [](const MatrixXd& got, const MatrixXd& ref, double tol) {
+    mne::Matrix<double> sourceData, sensingData, controlData;
+    MNE_VERIFY(mne::read_matrix(sourceData, MNE_CMNE_REF_DIR "/cmne_ref_source.txt"));
+    MNE_VERIFY(mne::read_matrix(sensingData, MNE_CMNE_REF_DIR "/cmne_ref_sensing.txt"));
+    MNE_VERIFY(mne::read_matrix(controlData, MNE_CMNE_REF_DIR "/cmne_ref_control.txt"));
+    MNE_COMPARE(sourceData.extent(0), std::size_t{12});
+    MNE_COMPARE(sourceData.extent(1), std::size_t{30});
+    const MatrixXd source = Eigen::Map<const MatrixXd>(sourceData.data_handle(), sourceData.extent(0), sourceData.extent(1));
+    const Eigen::Map<const MatrixXd> refSensing(sensingData.data_handle(), sensingData.extent(0), sensingData.extent(1));
+    const Eigen::Map<const MatrixXd> refControl(controlData.data_handle(), controlData.extent(0), controlData.extent(1));
+    auto close = [](const MatrixXd& got, const auto& ref, double tol) {
         return got.rows() == ref.rows() && got.cols() == ref.cols() && (got - ref).cwiseAbs().maxCoeff() <= tol * ref.cwiseAbs().maxCoeff();
     };
 
-    MNE_VERIFY(close(CMNE::zScoreRectify(source), load(std::string("sensing")), 1e-6));
-    MNE_VERIFY(close(CMNE::controlEstimate(source, 6), load(std::string("control")), 1e-6));
+    MNE_VERIFY(close(CMNE::zScoreRectify(source), refSensing, 1e-6));
+    MNE_VERIFY(close(CMNE::controlEstimate(source, 6), refControl, 1e-6));
 
     ScopedLogCapture capture;
 #ifdef MNE_USE_ONNXRUNTIME
+    mne::Matrix<double> predictionData, cmneData;
+    MNE_VERIFY(mne::read_matrix(predictionData, MNE_CMNE_REF_DIR "/cmne_ref_prediction.txt"));
+    MNE_VERIFY(mne::read_matrix(cmneData, MNE_CMNE_REF_DIR "/cmne_ref_cmne.txt"));
+    const Eigen::Map<const MatrixXd> refPrediction(predictionData.data_handle(), predictionData.extent(0), predictionData.extent(1));
+    const Eigen::Map<const MatrixXd> refCmne(cmneData.data_handle(), cmneData.extent(0), cmneData.extent(1));
     MatrixXd sensing, prediction, cmne;
     MNE_VERIFY(CMNE::applyCmne(source, MNE_CMNE_REF_DIR "/cmne_ref.onnx", sensing, prediction, cmne));
-    MNE_VERIFY(close(sensing, load(std::string("sensing")), 1e-6));
-    MNE_VERIFY2(close(prediction, load(std::string("prediction")), 1e-5), std::format("{}", (prediction - load(std::string("prediction"))).cwiseAbs().maxCoeff()));
-    MNE_VERIFY2(close(cmne, load(std::string("cmne")), 1e-5), std::format("{}", (cmne - load(std::string("cmne"))).cwiseAbs().maxCoeff()));
+    MNE_VERIFY(close(sensing, refSensing, 1e-6));
+    MNE_VERIFY(prediction.rows() == refPrediction.rows() && prediction.cols() == refPrediction.cols());
+    MNE_VERIFY(cmne.rows() == refCmne.rows() && cmne.cols() == refCmne.cols());
+    MNE_VERIFY2(close(prediction, refPrediction, 1e-5), std::format("{}", (prediction - refPrediction).cwiseAbs().maxCoeff()));
+    MNE_VERIFY2(close(cmne, refCmne, 1e-5), std::format("{}", (cmne - refCmne).cwiseAbs().maxCoeff()));
 
     // The model is for 12 sources and needs more than 6 samples.
     capture.clear();

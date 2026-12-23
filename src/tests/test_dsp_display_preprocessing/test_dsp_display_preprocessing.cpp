@@ -28,7 +28,7 @@
 #include <mne/core/compensation.h>
 #include <mne/core/info.h>
 #include <mne/core/projection.h>
-#include <mne/math/interop/eigen_io.h>
+#include <mne/math/matrix_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -196,7 +196,7 @@ void writeSpharaBases()
         }
     }
     const MatrixXd basis = HouseholderQR<MatrixXd>(random).householderQ();
-    write_matrix(basis, std::filesystem::path(kSpharaDir) / "Current_SPHARA_EEG.txt");
+    CHECK(write_matrix(MatrixView<const double>(basis.data(), basis.rows(), basis.cols()), std::filesystem::path(kSpharaDir) / "Current_SPHARA_EEG.txt"));
 }
 
 template<typename Fn>
@@ -348,14 +348,18 @@ public:
         MatrixXd multFirst = MatrixXd::Identity(n, n);
         MatrixXd multSecond = MatrixXd::Identity(n, n);
         if (system == "VectorView" && m_matSpharaVVGradLoaded.size() != 0 && m_matSpharaVVMagLoaded.size() != 0) {
-            multFirst = make_sphara_projector(m_matSpharaVVGradLoaded, m_vecIndicesFirstVV, m_pInfo->nchan, first, 1);
-            multSecond = make_sphara_projector(m_matSpharaVVMagLoaded, m_vecIndicesSecondVV, m_pInfo->nchan, second, 0);
+            const Eigen::Map<const MatrixXd> grad(m_matSpharaVVGradLoaded.data_handle(), m_matSpharaVVGradLoaded.extent(0), m_matSpharaVVGradLoaded.extent(1));
+            multFirst = make_sphara_projector(grad, m_vecIndicesFirstVV, m_pInfo->nchan, first, 1);
+            const Eigen::Map<const MatrixXd> mag(m_matSpharaVVMagLoaded.data_handle(), m_matSpharaVVMagLoaded.extent(0), m_matSpharaVVMagLoaded.extent(1));
+            multSecond = make_sphara_projector(mag, m_vecIndicesSecondVV, m_pInfo->nchan, second, 0);
         }
         if (system == "BabyMEG" && m_matSpharaBabyMEGInnerLoaded.size() != 0) {
-            multFirst = make_sphara_projector(m_matSpharaBabyMEGInnerLoaded, m_vecIndicesFirstBabyMEG, m_pInfo->nchan, first, 0);
+            const Eigen::Map<const MatrixXd> inner(m_matSpharaBabyMEGInnerLoaded.data_handle(), m_matSpharaBabyMEGInnerLoaded.extent(0), m_matSpharaBabyMEGInnerLoaded.extent(1));
+            multFirst = make_sphara_projector(inner, m_vecIndicesFirstBabyMEG, m_pInfo->nchan, first, 0);
         }
         if (system == "EEG" && m_matSpharaEEGLoaded.size() != 0) {
-            multFirst = make_sphara_projector(m_matSpharaEEGLoaded, m_vecIndicesFirstEEG, m_pInfo->nchan, first, 0);
+            const Eigen::Map<const MatrixXd> eeg(m_matSpharaEEGLoaded.data_handle(), m_matSpharaEEGLoaded.extent(0), m_matSpharaEEGLoaded.extent(1));
+            multFirst = make_sphara_projector(eeg, m_vecIndicesFirstEEG, m_pInfo->nchan, first, 0);
         }
         const Eigen::SparseMatrix<double> sparseFirst = multFirst.sparseView();
         const Eigen::SparseMatrix<double> sparseSecond = multSecond.sparseView();
@@ -533,10 +537,10 @@ private:
     Eigen::SparseMatrix<double> m_matSparseCompMult;
     Eigen::SparseMatrix<double> m_matSparseSpharaMult;
     Eigen::SparseMatrix<double> m_matSparseProjCompMult;
-    MatrixXd m_matSpharaVVGradLoaded;
-    MatrixXd m_matSpharaVVMagLoaded;
-    MatrixXd m_matSpharaBabyMEGInnerLoaded;
-    MatrixXd m_matSpharaEEGLoaded;
+    mne::Matrix<double> m_matSpharaVVGradLoaded;
+    mne::Matrix<double> m_matSpharaVVMagLoaded;
+    mne::Matrix<double> m_matSpharaBabyMEGInnerLoaded;
+    mne::Matrix<double> m_matSpharaEEGLoaded;
     VectorXi m_vecIndicesFirstVV;
     VectorXi m_vecIndicesSecondVV;
     VectorXi m_vecIndicesFirstBabyMEG;

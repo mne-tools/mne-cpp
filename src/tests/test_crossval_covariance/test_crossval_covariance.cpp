@@ -39,7 +39,7 @@
 #include <mne/stats/covariance_estimator.h>
 #include <mne/io/io.h>
 #include <mne/core/raw.h>
-#include <mne/math/interop/eigen_io.h>
+#include <mne/math/matrix_io.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -114,7 +114,7 @@ private:
     double m_cppAlpha = -1.0;
 
     // Python results
-    MatrixXd m_pyCov;
+    mne::Matrix<double> m_pyCov;
     double m_pyAlpha = -1.0;
 
     // Number of MEG channels used (for sanity checks)
@@ -246,8 +246,8 @@ void TestCrossvalCovariance::computePythonCovariance()
     // Read covariance matrix from file
     MNE_VERIFY2(mne::read_matrix(m_pyCov, covFilePath), "Failed to read Python covariance matrix from file");
 
-    MNE_COMPARE(m_pyCov.rows(), m_nChannels);
-    MNE_COMPARE(m_pyCov.cols(), m_nChannels);
+    MNE_COMPARE(m_pyCov.extent(0), static_cast<std::size_t>(m_nChannels));
+    MNE_COMPARE(m_pyCov.extent(1), static_cast<std::size_t>(m_nChannels));
 
     Log::debug("Python Ledoit-Wolf: shrinkage = {}", m_pyAlpha);
 }
@@ -270,7 +270,8 @@ void TestCrossvalCovariance::testLedoitWolfCovarianceVsPython()
     //   - We use a relative tolerance on the Frobenius norm.
     //
     double frobCpp = m_cppCov.norm();
-    double frobDiff = (m_cppCov - m_pyCov).norm();
+    const Eigen::Map<const MatrixXd> reference(m_pyCov.data_handle(), m_pyCov.extent(0), m_pyCov.extent(1));
+    double frobDiff = (m_cppCov - reference).norm();
     double relDiff = frobDiff / frobCpp;
 
     Log::debug("Covariance Frobenius norm (C++): {}  diff: {}  relative: {}", frobCpp, frobDiff, relDiff);

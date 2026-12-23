@@ -21,7 +21,7 @@
 #include <mne/fwd/surface/surface_projector.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
-#include <mne/math/interop/eigen_io.h>
+#include <mne/math/matrix_io.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -68,7 +68,7 @@ private:
     // declare thresholds, and variables
     double dEpsilon;
     MatrixXf matResult;
-    MatrixXd matRef;
+    mne::Matrix<double> matRef;
 };
 
 //=============================================================================================================
@@ -97,7 +97,9 @@ void TestFwdSurfaceProjector::initTestCase()
     mneSurfacePoints->find_closest_on_surface(matPointsShifted, iNP, matResult, vecNearest, vecDist);
 
     // read reference
-    mne::read_matrix(matRef, sRef);
+    MNE_VERIFY(mne::read_matrix(matRef, sRef));
+    MNE_COMPARE(matRef.extent(0), static_cast<std::size_t>(matResult.rows()));
+    MNE_COMPARE(matRef.extent(1), static_cast<std::size_t>(matResult.cols()));
 }
 
 //=============================================================================================================
@@ -105,7 +107,8 @@ void TestFwdSurfaceProjector::initTestCase()
 void TestFwdSurfaceProjector::compareValue()
 {
     // check if SurfaceProjector was able to get original points on surface
-    MatrixXf matDiff = matRef.cast<float>() - matResult;
+    const Eigen::Map<const MatrixXd> reference(matRef.data_handle(), matRef.extent(0), matRef.extent(1));
+    MatrixXf matDiff = reference.cast<float>() - matResult;
     Log::debug("Summed Difference: {}", std::abs(matDiff.sum()));
     MNE_VERIFY(std::abs(matDiff.sum()) < dEpsilon);
 }
