@@ -102,6 +102,9 @@ _QT_TARGET_RE = re.compile(r"^Qt(?:\d+|\$\{[A-Za-z_][A-Za-z0-9_]*\})?::")
 
 
 def normalise_target(token: str) -> str:
+    # A single build-only target is still a dependency, even when absent from SDK exports.
+    if match := re.fullmatch(r"\$<BUILD_INTERFACE:([A-Za-z0-9_.:+-]+)>", token):
+        token = match.group(1)
     return _QT_TARGET_RE.sub("Qt::", token)
 
 

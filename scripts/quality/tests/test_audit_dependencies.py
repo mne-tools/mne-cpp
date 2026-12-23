@@ -125,6 +125,15 @@ class TestGraphExtraction(AuditTestCase):
         self.assertEqual(["mne_channels", "mne_math"], graph["mne_fiff"].depends_on)
         self.assertEqual([], graph["mne_math"].depends_on)
 
+    def test_build_only_targets_are_audited(self) -> None:
+        self.add_library("base")
+        self.add_library("acq", ["$<BUILD_INTERFACE:mne_base>"], "$<BUILD_INTERFACE:Eigen3::Eigen> $<BUILD_INTERFACE:Other::New>")
+        graph = self.graph()
+        self.assertEqual(["mne_base"], graph["mne_acq"].depends_on)
+        findings = audit.check_external(graph, self.policy([], allowed_external=["Eigen3::Eigen"]))
+        self.assertEqual(["DEP020"], self.codes(findings))
+        self.assertIn("Other::New", findings[0].message)
+
     def test_nested_library_is_part_of_the_graph(self) -> None:
         """A library in a subdirectory of another (acq/fiff) is audited like any other."""
         self.add_library("fiff")
