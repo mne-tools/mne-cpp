@@ -50,7 +50,7 @@
       "cmake_targets": [
         "Eigen3::Eigen"
       ],
-      "used_by": "every library but base, network and mna; in acq only privately and in eigen_adapters.h",
+      "used_by": "every library but base, network and mna; in acq only at build time for the private Polhemus coregistration implementation",
       "purpose": "Dense and sparse linear algebra and decompositions.",
       "risk": "Numerically wrong forward models, inverse solutions, filters or statistics without a visible error.",
       "mitigation": "Results are compared with MNE-Python on shared reference data (scripts/parity, test_crossval_*); one pinned release for every build.",

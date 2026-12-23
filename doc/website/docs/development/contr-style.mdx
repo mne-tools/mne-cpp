@@ -122,7 +122,7 @@ An access header costs about a second of parse time per file over a single heade
 of its library (Eigen alone costs several); executables and plugins with more than
 one source file precompile the access headers of the libraries they link, so their
 files parse them once. Headers an access header leaves out (private headers and
-opt-in ones such as `<mne/acq/eigen_adapters.h>`) are included by their own path.
+opt-in ones such as `<mne/acq/dlpack_export.h>`) are included by their own path.
 In an application, a file that needs a single class of `mne_viz` or `mne_viz_qt`
 may keep that class's header when it is listed in `consumers.single_class_exceptions`
 of `header_policy.json`, because `<mne/viz/viz.h>` is the most expensive access
