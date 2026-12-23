@@ -17,11 +17,14 @@
 #include "../common/mne_test.h"
 #include <mne/math/interop/span.h>
 #include <mne/math/mne_math.h>
+#include <mne/math/simplex_algorithm.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <complex>
 #include <cstddef>
@@ -91,6 +94,106 @@ public:
         MNE_VERIFY(!triangular_matrix_matrix_left_solve(gram.view(), upper_triangle, explicit_diagonal, a, result.view()));
         MNE_VERIFY(triangular_matrix_matrix_left_solve(gram.view(), upper_triangle, implicit_unit_diagonal, a, result.view()));
         MNE_COMPARE((result[1, 2]), 6.0);
+    }
+
+    void simplexMinimum()
+    {
+        // f(x, y) = 1 + (x - 2)^2 + (y + 3)^2 has a unique minimum at (2, -3).
+        Matrix<double> vertices(3, 2);
+        vertices[1, 0] = 1;
+        vertices[2, 1] = 1;
+        Vector<double> values(3);
+        values[0] = 14;
+        values[1] = 11;
+        values[2] = 21;
+        int calls = 0;
+        const auto cost = [&calls](std::span<const double> x) {
+            ++calls;
+            return 1 + (x[0] - 2) * (x[0] - 2) + (x[1] + 3) * (x[1] + 3);
+        };
+        int evaluations = -1;
+        MNE_VERIFY(SimplexAlgorithm::simplex_minimize<double>(vertices, values, 1e-12, 0.0, cost, 500, evaluations));
+        MNE_COMPARE(evaluations, calls);
+        const auto best = std::ranges::min_element(values.view()) - values.view().begin();
+        MNE_VERIFY((std::hypot(vertices[best, 0] - 2, vertices[best, 1] + 3) < 1e-5));
+        MNE_VERIFY(std::abs(values[best] - 1) < 1e-10);
+    }
+
+    void simplexReports()
+    {
+        float buffer[] = {0, 1, 0, 0, 0, 1};
+        MatrixView<float> vertices(buffer, 3, 2);
+        float values[] = {14, 11, 21};
+        auto cost = [](std::span<const float> x) {
+            return 1 + (x[0] - 2) * (x[0] - 2) + (x[1] + 3) * (x[1] + 3);
+        };
+        int reports = 0;
+        bool initial = false, expanded = false;
+        auto report = [&](int loop, std::span<const float> x, double low, double high, double distance) {
+            ++reports;
+            if (loop == 0)
+                initial = x.size() == 2 && x[0] == 0 && x[1] == 0 && low == -1 && high == -1 && distance == 0;
+            if (loop == 2)
+                expanded = x[0] == 1.5f && x[1] == -2 && low == 2.25 && high == 14 && std::abs(distance - std::sqrt(2.0)) < 1e-12;
+            return false; // The initial announcement is informational; the next report cancels.
+        };
+        int evaluations = -1;
+        MNE_VERIFY(!SimplexAlgorithm::simplex_minimize<float>(vertices, values, 1e-5f, 1e-4f, cost, 500, evaluations, 1, report));
+        MNE_VERIFY(initial && expanded);
+        MNE_COMPARE(reports, 2);
+        MNE_COMPARE(evaluations, 2);
+        MNE_COMPARE(buffer[2], 1.5f);
+        MNE_COMPARE(buffer[5], -2.0f);
+        MNE_COMPARE(values[2], 2.25f); // Not moved to row zero, even on cancellation.
+    }
+
+    void simplexBudgetAndCollapse()
+    {
+        float buffer[] = {0, 2, 0, 0, 0, 2};
+        MatrixView<float> vertices(buffer, 3, 2);
+        std::array<float, 3> values{1, 2, 2};
+        int evaluations = -1;
+        int calls = 0;
+        auto plateau = [&](std::span<const float> x) {
+            ++calls;
+            return x[0] == 0 && x[1] == 0 ? 1.0f : 2.0f;
+        };
+        // A rejected reflection and contraction trigger a complete shrink before the budget check.
+        MNE_VERIFY(!SimplexAlgorithm::simplex_minimize<float>(vertices, values, 1e-5f, 0.0f, plateau, 1, evaluations));
+        MNE_COMPARE(evaluations, 4);
+        MNE_COMPARE(calls, 4);
+        MNE_COMPARE(buffer[1], 1.0f);
+        MNE_COMPARE(buffer[5], 1.0f);
+
+        // All-zero costs cannot meet the relative criterion. The spatial check starts on iteration six.
+        values.fill(0);
+        auto zero = [](std::span<const float>) {
+            return 0.0f;
+        };
+        MNE_VERIFY(SimplexAlgorithm::simplex_minimize<float>(vertices, values, 1e-5f, 2.0f, zero, 20, evaluations));
+        MNE_COMPARE(evaluations, 10);
+    }
+
+    void simplexInvalidShape()
+    {
+        std::array<double, 6> buffer{0, 1, 0, 0, 0, 1};
+        std::array<double, 3> values{3, 2, 1};
+        const auto original = buffer;
+        const auto costs = values;
+        int evaluations = -1;
+        int calls = 0;
+        auto cost = [&](std::span<const double>) {
+            return ++calls;
+        };
+        for (const auto vertices : {MatrixView<double>(buffer.data(), 2, 1), MatrixView<double>(buffer.data(), 2, 2)}) {
+            MNE_VERIFY(!SimplexAlgorithm::simplex_minimize<double>(vertices, std::span(values).first(2), 1e-5, 0.0, cost, 10, evaluations));
+            MNE_COMPARE(evaluations, 0);
+        }
+        const MatrixView<double> vertices(buffer.data(), 3, 2);
+        MNE_VERIFY(!SimplexAlgorithm::simplex_minimize<double>(vertices, std::span(values).first(2), 1e-5, 0.0, cost, 10, evaluations));
+        MNE_COMPARE(calls, 0);
+        MNE_COMPARE(buffer, original);
+        MNE_COMPARE(values, costs);
     }
 
     void offlineProducts()
@@ -183,4 +286,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMathSdk, MNE_TEST(storage), MNE_TEST(kernels), MNE_TEST(offlineProducts), MNE_TEST(singleAndDouble), MNE_TEST(complexFactors), MNE_TEST(complexThinSvd))
+MNE_TEST_MAIN(TestMathSdk, MNE_TEST(storage), MNE_TEST(kernels), MNE_TEST(simplexMinimum), MNE_TEST(simplexReports), MNE_TEST(simplexBudgetAndCollapse), MNE_TEST(simplexInvalidShape), MNE_TEST(offlineProducts), MNE_TEST(singleAndDouble), MNE_TEST(complexFactors), MNE_TEST(complexThinSvd))

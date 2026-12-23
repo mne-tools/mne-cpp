@@ -3295,7 +3295,7 @@
       "mne_c_tool": "libmne (simplex)",
       "mne_python": "scipy.optimize.fmin",
       "sklearn": null,
-      "test": "test_hpi_fit",
+      "test": "test_math_sdk",
       "example": "ex_math",
       "example_snippet": [
         "ex_math/main.cpp#simplex_minimize"
