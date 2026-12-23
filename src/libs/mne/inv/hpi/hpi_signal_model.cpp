@@ -26,6 +26,7 @@
 
 #include "hpi_model_parameters.h"
 #include <mne/base/log.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -113,7 +114,8 @@ void HPISignalModel::computeInverseBasicModel()
         matSimsig.col(i) = sin(2 * std::numbers::pi * m_modelParameters.vecHpiFreqs()[i] * vecTime.array());
         matSimsig.col(i + iNumCoils) = cos(2 * std::numbers::pi * m_modelParameters.vecHpiFreqs()[i] * vecTime.array());
     }
-    m_matInverseSignalModel = mne::Linalg::pinv(matSimsig);
+    const auto inverse = Linalg::pinv(interop::from_eigen(matSimsig));
+    m_matInverseSignalModel = interop::to_eigen(inverse.view());
 }
 
 //=============================================================================================================
@@ -123,7 +125,6 @@ void HPISignalModel::computeInverseAdvancedModel()
     const int iNumCoils = m_modelParameters.iNHpiCoils();
     const int iSampleFreq = m_modelParameters.iSampleFreq();
     MatrixXd matSimsig;
-    MatrixXd matSimsigInvTemp;
 
     const VectorXd vecTime = VectorXd::LinSpaced(m_iCurrentModelCols, 0, m_iCurrentModelCols - 1) * 1.0 / iSampleFreq;
 
@@ -137,6 +138,6 @@ void HPISignalModel::computeInverseAdvancedModel()
     }
     matSimsig.col(iNumCoils * 4) = RowVectorXd::LinSpaced(m_iCurrentModelCols, -0.5, 0.5);
     matSimsig.col(iNumCoils * 4 + 1).fill(1);
-    matSimsigInvTemp = mne::Linalg::pinv(matSimsig);
-    m_matInverseSignalModel = matSimsigInvTemp.block(0, 0, iNumCoils * 2, m_iCurrentModelCols);
+    const auto inverse = Linalg::pinv(interop::from_eigen(matSimsig));
+    m_matInverseSignalModel = interop::to_eigen(inverse.view()).topRows(iNumCoils * 2);
 }

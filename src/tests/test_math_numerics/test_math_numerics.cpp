@@ -665,15 +665,20 @@ void TestMNEMath::testPinv()
 {
     // Test pinv of identity => identity
     MatrixXd I = MatrixXd::Identity(3, 3);
-    MatrixXd I_pinv = Linalg::pinv<double>(I);
-    MNE_VERIFY(I_pinv.isApprox(I, 1e-10));
+    const auto identity = Linalg::pinv(interop::from_eigen(I));
+    MNE_VERIFY(interop::to_eigen(identity.view()).isApprox(I, 1e-10));
+
+    const mne::Matrix<double> empty(0, 3);
+    const auto emptyInverse = Linalg::pinv(empty.view());
+    MNE_VERIFY(emptyInverse.extent(0) == 3 && emptyInverse.extent(1) == 0);
 
     // Rectangular matrix: A * pinv(A) * A ≈ A (Moore-Penrose condition)
     MatrixXd A(3, 2);
     A << 1, 2,
         3, 4,
         5, 6;
-    MatrixXd A_pinv = Linalg::pinv<double>(A);
+    const auto inverse = Linalg::pinv(interop::from_eigen(A));
+    const auto A_pinv = interop::to_eigen(inverse.view());
     MNE_COMPARE(A_pinv.rows(), (Eigen::Index)2);
     MNE_COMPARE(A_pinv.cols(), (Eigen::Index)3);
 
@@ -691,7 +696,10 @@ void TestMNEMath::testPinvRankDeficient()
         2, 4, 6,
         3, 6, 9;
 
-    MatrixXd A_pinv = Linalg::pinv<double>(A);
+    const auto inverse = Linalg::pinv(interop::from_eigen(A));
+    const auto A_pinv = interop::to_eigen(inverse.view());
+    // A = v v^T and v^T v = 14, so A+ = A / 196.
+    MNE_VERIFY(A_pinv.isApprox(A / 196.0, 1e-12));
 
     // Moore-Penrose: A * A+ * A ≈ A
     MatrixXd reconstructed = A * A_pinv * A;

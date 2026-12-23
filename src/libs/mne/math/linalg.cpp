@@ -47,6 +47,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -155,6 +156,31 @@ Linalg::ThinSvd thin_svd_tall(const MatrixXd& A)
 }
 
 } // namespace
+
+//=============================================================================================================
+
+mne::Matrix<double> Linalg::pinv(MatrixView<const double> a)
+{
+    const auto rows = a.extent(0);
+    const auto cols = a.extent(1);
+    const auto k = std::min(rows, cols);
+    mne::Matrix<double> result(cols, rows);
+    if (k == 0) {
+        return result;
+    }
+    mne::Matrix<double> u(rows, k), vt(k, cols);
+    mne::Vector<double> singular(k);
+    if (!linalg::svd(a, u.view(), singular.view(), vt.view())) {
+        throw std::runtime_error("Pseudoinverse SVD failed");
+    }
+    const double tolerance = std::numeric_limits<double>::epsilon() * static_cast<double>(std::max(rows, cols)) * singular[0];
+    auto right = detail::as_eigen(vt.view());
+    for (std::size_t i = 0; i < k; ++i) {
+        right.row(static_cast<Index>(i)) *= singular[i] > tolerance ? 1.0 / singular[i] : 0.0;
+    }
+    detail::as_eigen(result.view()).noalias() = right.transpose() * detail::as_eigen(u.view()).transpose();
+    return result;
+}
 
 //=============================================================================================================
 

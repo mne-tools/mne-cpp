@@ -35,6 +35,7 @@
 //=============================================================================================================
 
 #include "math_global.h"
+#include "matrix.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -42,7 +43,6 @@
 
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
-#include <Eigen/SVD>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -163,14 +163,15 @@ public:
 
     //=========================================================================================================
     /**
-     * Creates the pseudo inverse of a matrix.
+     * Compute the Moore-Penrose pseudoinverse using the compiled SVD backend. Singular values at or below
+     * machine epsilon times the larger dimension times the largest singular value are discarded.
      *
-     * @param[in] a    Matrix to compute the pseudo inverse of.
-     *
-     * @return the pseudo inverse of a.
+     * @param[in] a   Finite, column-major matrix.
+     * @return The pseudoinverse with the dimensions reversed, including for empty inputs.
+     * @throws std::runtime_error if the decomposition fails.
+     * @since 3.0.0
      */
-    template<typename T>
-    static Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> pinv(const Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>& a);
+    [[nodiscard]] static Matrix<double> pinv(MatrixView<const double> a);
 
     //=========================================================================================================
     /**
@@ -441,18 +442,6 @@ inline bool Linalg::compareTripletSecondEntry(const Eigen::Triplet<T>& lhs,
 
 //=============================================================================================================
 
-template<typename T>
-Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> Linalg::pinv(const Eigen::Matrix<T,
-                                                                                  Eigen::Dynamic,
-                                                                                  Eigen::Dynamic>& a)
-{
-    double epsilon = std::numeric_limits<double>::epsilon();
-    Eigen::JacobiSVD<Eigen::MatrixXd> svd(a, Eigen::ComputeThinU | Eigen::ComputeThinV);
-    double tolerance = epsilon * static_cast<double>(std::max(a.cols(), a.rows())) * svd.singularValues().array().abs()(0);
-    return svd.matrixV() * (svd.singularValues().array().abs() > tolerance).select(svd.singularValues().array().inverse(), 0).matrix().asDiagonal() * svd.matrixU().adjoint();
-}
-
-//=============================================================================================================
 } // NAMESPACE
 
 #endif // LINALG_H
