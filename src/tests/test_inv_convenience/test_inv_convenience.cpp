@@ -15,6 +15,10 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include "../common/scoped_log_capture.h"
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fwd/forward.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
 #include <mne/inv/inv_convenience.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/inv/beamformer/lcmv.h>
@@ -35,6 +39,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
 #include <random>
 #include <numbers>
@@ -209,6 +214,87 @@ public:
 
         const std::vector<SourceEstimate> results = apply_inverse_epochs(epochs, inv, 1.0f / 9.0f);
         MNE_VERIFY(results.empty());
+    }
+
+    void testRegionalClusteringIsAtomic()
+    {
+        Forward fwd;
+        fwd.source_ori = FIFFV_MNE_FREE_ORI;
+        fwd.nchan = 1;
+        fwd.nsource = 8;
+        fwd.sol.data = MatrixXd::Ones(1, 24);
+        fwd.sol.nrow = 1;
+        fwd.sol.ncol = 24;
+        fwd.source_rr = MatrixX3f::Zero(8, 3);
+        FreeSurferAnnotationSet atlas;
+        for (int h = 0; h < 2; ++h) {
+            SourceSpaceHemisphere hemi;
+            hemi.id = h == 0 ? FIFFV_MNE_SURF_LEFT_HEMI : FIFFV_MNE_SURF_RIGHT_HEMI;
+            hemi.np = 5;
+            hemi.nuse = 4;
+            hemi.rr = MatrixX3f::Zero(5, 3);
+            for (int v = 1; v <= 4; ++v) {
+                hemi.vertno.emplace_back(v);
+                hemi.rr(v, 0) = static_cast<float>(10 * h + v) * 0.001f;
+                fwd.source_rr.row(4 * h + v - 1) = hemi.rr.row(v);
+            }
+            fwd.src.append(hemi);
+            atlas[h].getLabelIds() = (VectorXi(5) << 11, 23, 23, 23, 23).finished();
+            auto& table = atlas[h].getColortable();
+            table.numEntries = 2;
+            table.struct_names = {"Medial_wall", "cortex"};
+            table.table = MatrixXi::Zero(2, 5);
+            table.table.col(4) << 11, 23;
+        }
+        InverseOperator inv;
+        inv.source_ori = fwd.source_ori;
+        inv.src = fwd.src;
+        inv.getKernel() = fwd.sol.data.transpose();
+
+        // Identical rows still have real members under singleton repair. Vertex zero is not a source.
+        ScopedLogCapture capture;
+        MatrixXd D;
+        const Forward clustered = fwd.cluster_forward_solution(atlas, 2, D);
+        MNE_COMPARE(clustered.nsource, 4);
+        MNE_COMPARE(D.cols(), 12);
+        MNE_VERIFY((D.colwise().sum().array() == 1.0).all());
+        for (int h = 0; h < 2; ++h) {
+            const auto& info = clustered.src.hemisphereAt(h)->cluster_info;
+            MNE_COMPARE(info.clusterVertnos.size(), 2);
+            MNE_COMPARE(info.centroidVertno.size(), 2);
+            for (std::size_t c = 0; c < 2; ++c) {
+                MNE_VERIFY(std::ranges::contains(info.clusterVertnos[c], info.centroidVertno[c]));
+                MNE_COMPARE(info.clusterLabelIds[c].value(), 23);
+            }
+        }
+        MatrixXd inverseD;
+        const MatrixXd kernel = inv.cluster_kernel(atlas, 2, inverseD);
+        MNE_COMPARE(kernel.cols(), 12);
+        MNE_VERIFY((inverseD.colwise().sum().array() == 1.0).all());
+
+        MNE_VERIFY(capture.contains(Log::Level::Warning, "Medial_wall"));
+        capture.clear();
+
+        // Only the right fit fails: its squared distances overflow for every start. Do not retain the left
+        // clusters or a previously successful operator. The full input data must survive in both paths.
+        fwd.sol.data.rightCols(12).setConstant(1e200);
+        fwd.sol.data.rightCols(6).setConstant(-1e200);
+        inv.getKernel() = fwd.sol.data.transpose();
+        const Forward failed = fwd.cluster_forward_solution(atlas, 4, D, Covariance(), Info(), "sqeuclidean");
+        MNE_VERIFY(!failed.isClustered());
+        MNE_COMPARE(failed.nsource, 8);
+        MNE_COMPARE(failed.sol.data, fwd.sol.data);
+        MNE_COMPARE(D.size(), 0);
+        MNE_VERIFY(capture.contains(Log::Level::Warning, "cortex"));
+        const MatrixXd failedKernel = inv.cluster_kernel(atlas, 4, inverseD, "sqeuclidean");
+        MNE_COMPARE(failedKernel, fwd.sol.data);
+        MNE_COMPARE(inverseD.size(), 0);
+        MNE_VERIFY(capture.contains(Log::Level::Critical, "cortex"));
+
+        // L1 still fits a median, but no finite squared distance can select a representative vertex.
+        MNE_VERIFY(!fwd.cluster_forward_solution(atlas, 4, D).isClustered());
+        MNE_COMPARE(D.size(), 0);
+        MNE_VERIFY(capture.contains(Log::Level::Warning, "No finite centroid candidate"));
     }
 
     //--- compute_source_psd tests ---
@@ -515,4 +601,4 @@ public:
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestInvConvenience, MNE_TEST(testWhitenerDimensions), MNE_TEST(testWhitenerIdentityCov), MNE_TEST(testWhitenerProducesIdentityCov), MNE_TEST(testWhitenerAutoRank), MNE_TEST(testWhitenerExplicitRank), MNE_TEST(testWhitenerEmptyCov), MNE_TEST(testApplyInverseEpochsEmpty), MNE_TEST(testSourcePsdDimensions), MNE_TEST(testSourcePsdSineWave), MNE_TEST(testSourcePsdFreqRange), MNE_TEST(testSourcePsdEmpty), MNE_TEST(testSourcePsdPositive), MNE_TEST(testBandPowerDimensions), MNE_TEST(testBandPowerPositive), MNE_TEST(testBandPowerSineConcentration), MNE_TEST(testBandPowerEmpty), MNE_TEST(testBeamformerFiltersCarryHemisphereSplit), MNE_TEST(testWriteHemispherePair), MNE_TEST(testWriteHemispherePairStripsSuffix), MNE_TEST(testWriteHemispherePairRejectsUnknownSplit))
+MNE_TEST_MAIN(TestInvConvenience, MNE_TEST(testWhitenerDimensions), MNE_TEST(testWhitenerIdentityCov), MNE_TEST(testWhitenerProducesIdentityCov), MNE_TEST(testWhitenerAutoRank), MNE_TEST(testWhitenerExplicitRank), MNE_TEST(testWhitenerEmptyCov), MNE_TEST(testApplyInverseEpochsEmpty), MNE_TEST(testRegionalClusteringIsAtomic), MNE_TEST(testSourcePsdDimensions), MNE_TEST(testSourcePsdSineWave), MNE_TEST(testSourcePsdFreqRange), MNE_TEST(testSourcePsdEmpty), MNE_TEST(testSourcePsdPositive), MNE_TEST(testBandPowerDimensions), MNE_TEST(testBandPowerPositive), MNE_TEST(testBandPowerSineConcentration), MNE_TEST(testBandPowerEmpty), MNE_TEST(testBeamformerFiltersCarryHemisphereSplit), MNE_TEST(testWriteHemispherePair), MNE_TEST(testWriteHemispherePairStripsSuffix), MNE_TEST(testWriteHemispherePairRejectsUnknownSplit))

@@ -104,7 +104,7 @@ public:
     /** @brief A solution as the node publishes it ("forward"). @since 3.0.0 */
     struct Published
     {
-        std::shared_ptr<const Forward> forward{};                 /**< The solution, clustered if clustering is on. */
+        std::shared_ptr<const Forward> forward{};                 /**< The full solution unless clustering succeeded. */
         Eigen::Matrix4d dev_head_t = Eigen::Matrix4d::Identity(); /**< Device to head transformation it was computed for. */
         bool clustered = false;                                   /**< Whether it is clustered. */
         std::uint64_t computation = 0;                            /**< Solutions computed so far, this one included. */
@@ -133,7 +133,7 @@ public:
 
     //=========================================================================================================
     /**
-     * @return The newest solution, clustered if clustering is on; null before compute().
+     * @return The newest solution, clustered if clustering succeeded; null before compute().
      */
     [[nodiscard]] std::shared_ptr<const Forward> forward() const;
 

@@ -226,7 +226,7 @@ void ForwardStream::publish(const std::shared_ptr<const Forward>& full, const Ma
             MatrixXd operatorD;
             solution = std::make_shared<const Forward>(full->cluster_forward_solution(*state.atlas, state.settings.cluster_size, operatorD, Covariance(), Info(), "cityblock",
                                                                                       static_cast<std::uint32_t>(state.settings.seed)));
-            clustered = true;
+            clustered = operatorD.cols() > 0;
         }
     }
     state.current = solution;

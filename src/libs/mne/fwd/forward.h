@@ -125,8 +125,8 @@ public:
 
     //=========================================================================================================
     /**
-     * Cluster the forward solution and stores the result to p_fwdOut.
-     * The clustering is done by using the provided annotations
+     * Cluster the forward solution by annotation. Labels without sources are skipped.
+     * If any populated region cannot be clustered or placed, return the original forward and clear p_D.
      *
      * @param[in]   p_AnnotationSet     FreeSurferAnnotation set containing the annotation of left & right hemisphere.
      * @param[in]   p_iClusterSize      Maximal cluster size per roi.
@@ -138,7 +138,7 @@ public:
      *                                  k-means from it and its label, so equal seeds give equal clusters whatever the
      *                                  threads do. Before 3.0.0 every call drew a random seed.
      *
-     * @return clustered MNE forward solution.
+     * @return The clustered forward solution, or the original solution on failure.
      */
     Forward cluster_forward_solution(const mne::FreeSurferAnnotationSet& p_AnnotationSet,
                                      std::int32_t p_iClusterSize,

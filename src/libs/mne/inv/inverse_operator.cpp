@@ -32,6 +32,7 @@
 
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
+#include <mne/base/placement_issue.h>
 #include <mne/base/thread_pool.h>
 #include <mne/base/string_utils.h>
 #include <mne/fs/label.h>
@@ -49,6 +50,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 #include <iostream>
 
@@ -71,11 +73,10 @@ namespace
  */
 struct RegionMTOut
 {
-    mne::Vector<int> roiIdx;   /**< Per-source cluster assignment indices. */
-    mne::Matrix<double> ctrs;  /**< Cluster centroids (nClusters x features). */
-    mne::Vector<double> sumd;  /**< Sum of distances to the assigned centroid. */
-    mne::Matrix<double> D;     /**< Distance matrix (nSources x nClusters). */
-    std::int32_t iLabelIdxOut; /**< Label index carried through from the input. */
+    mne::Vector<int> roiIdx;  /**< Per-source cluster assignment indices. */
+    mne::Matrix<double> ctrs; /**< Cluster centroids (nClusters x features). */
+    mne::Vector<double> sumd; /**< Sum of distances to the assigned centroid. */
+    mne::Matrix<double> D;    /**< Distance matrix (nSources x nClusters). */
 };
 
 /**
@@ -87,22 +88,22 @@ struct RegionMT
     Eigen::MatrixXd matRoiMTOrig; /**< Original gain matrix (sensors x sources*3). */
     std::int32_t nClusters;       /**< Number of clusters for this region. */
     Eigen::VectorXi idcs;         /**< Source-space indices for this region. */
-    std::int32_t iLabelIdxIn;     /**< Label index passed through to the output. */
+    std::int32_t iLabelIdxIn;     /**< Row in the hemisphere's annotation color table. */
     std::string sDistMeasure;     /**< Distance metric: "cityblock" or "sqeuclidean". */
 
     /**
      * @brief Run KMeans clustering on this region.
-     * @return Clustering result including centroid positions and assignments.
+     * @return Centroids and assignments, or no result if the fit failed.
      */
-    RegionMTOut cluster() const
+    std::optional<RegionMTOut> cluster() const
     {
         const std::string distMeasure = sDistMeasure.empty() ? std::string("cityblock") : sDistMeasure;
 
         RegionMTOut out;
         mne::KMeans kMeans(distMeasure, "sample", 5);
-        kMeans.calculate(interop::from_eigen(matRoiMT), nClusters,
-                         out.roiIdx, out.ctrs, out.sumd, out.D);
-        out.iLabelIdxOut = iLabelIdxIn;
+        if (!matRoiMT.allFinite() || !kMeans.calculate(interop::from_eigen(matRoiMT), nClusters, out.roiIdx, out.ctrs, out.sumd, out.D)) {
+            return std::nullopt;
+        }
         return out;
     }
 };
@@ -306,6 +307,11 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
     Log::info("Cluster kernel using {}.\n", p_sMethod);
 
     MatrixXd p_outMT = m_K.transpose();
+    p_D.resize(0, 0);
+    if (p_iClusterSize <= 0 || p_outMT.size() == 0) {
+        Log::critical("[InverseOperator::cluster_kernel] Clustering requires a nonempty kernel and positive cluster size.");
+        return p_outMT;
+    }
 
     std::vector<ForwardClusterInfo> t_qListMNEClusterInfo;
     ForwardClusterInfo t_MNEClusterInfo;
@@ -407,7 +413,7 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
 
                     Log::info("[added]\n");
                 } else {
-                    Log::info("failed! Label contains no sources.\n");
+                    Log::info("Skipping label '{}': no sources in this source space.", curr_name);
                 }
             }
         }
@@ -416,7 +422,7 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
         // Calculate clusters
         //
         Log::info("Clustering... ");
-        const std::vector<RegionMTOut> res = mne::ThreadPool::global().parallel_map(m_qListRegionMTIn, [](const RegionMT& region) { return region.cluster(); });
+        const auto res = mne::ThreadPool::global().parallel_map(m_qListRegionMTIn, [](const RegionMT& region) { return region.cluster(); });
 
         //
         // Assign results
@@ -425,9 +431,14 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
 
         std::vector<RegionMT>::const_iterator itIn;
         itIn = m_qListRegionMTIn.begin();
-        for (auto itOut = res.cbegin(); itOut != res.cend(); ++itOut) {
-            const auto centers = interop::to_eigen(itOut->ctrs.view());
-            const auto sourceCount = static_cast<std::int32_t>(itOut->roiIdx.size());
+        for (const auto& out : res) {
+            const auto& labelName = t_CurrentColorTable.struct_names[static_cast<std::size_t>(itIn->iLabelIdxIn)];
+            if (!out || !interop::to_eigen(out->ctrs.view()).allFinite()) {
+                Log::critical("[InverseOperator::cluster_kernel] Clustering failed for '{}' in hemisphere {}.", labelName, h);
+                return p_outMT;
+            }
+            const auto centers = interop::to_eigen(out->ctrs.view());
+            const auto sourceCount = static_cast<std::int32_t>(out->roiIdx.size());
             const Index nClusters = centers.rows();
             const Index nSens = centers.cols() / 3;
             t_MT_partial = MatrixXd::Zero(nSens, nClusters * 3);
@@ -447,11 +458,15 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
                 VectorXd clusterDistance = VectorXd::Zero(sourceCount);
                 std::int32_t nClusterIdcs = 0;
                 for (std::int32_t k = 0; k < sourceCount; ++k) {
-                    if (itOut->roiIdx[k] == j) {
+                    if (out->roiIdx[k] == j) {
                         clusterIdcs[nClusterIdcs] = itIn->idcs[k];
-                        clusterDistance[nClusterIdcs] = itOut->D[k, j];
+                        clusterDistance[nClusterIdcs] = out->D[k, j];
                         ++nClusterIdcs;
                     }
+                }
+                if (nClusterIdcs == 0) {
+                    Log::critical("{} [InverseOperator::cluster_kernel] Empty cluster {} of '{}' in hemisphere {}.", placement_issue_tag(PlacementIssue::EmptyCluster), j, labelName, h);
+                    return p_outMT;
                 }
                 clusterIdcs.conservativeResize(nClusterIdcs);
                 clusterDistance.conservativeResize(nClusterIdcs);
@@ -476,6 +491,11 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
         }
 
         Log::info("[done]\n");
+    }
+
+    if (t_MT_new.cols() == 0) {
+        Log::critical("[InverseOperator::cluster_kernel] No annotated sources to cluster.");
+        return p_outMT;
     }
 
     //

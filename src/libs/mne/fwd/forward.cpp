@@ -57,6 +57,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <vector>
 #include <algorithm>
 #include <numeric>
@@ -91,8 +92,6 @@ struct RegionDataOut
     mne::Matrix<double> ctrs; /**< Cluster centers. */
     mne::Vector<double> sumd; /**< Sums of the distances to the centroid. */
     mne::Matrix<double> D;    /**< Distances to the centroid. */
-
-    std::int32_t iLabelIdxOut; /**< Label ID. */
 };
 
 /**
@@ -111,11 +110,11 @@ struct RegionData
     std::int32_t nClusters; /**< Number of clusters within this region. */
 
     Eigen::VectorXi idcs;     /**< Get source space indeces. */
-    std::int32_t iLabelIdxIn; /**< Label ID. */
+    std::int32_t iLabelIdxIn; /**< Row in the hemisphere's annotation color table. */
     std::string sDistMeasure; /**< "cityblock" or "sqeuclidean". */
     std::uint32_t seed = 0;   /**< Seed of the k-means of this region. */
 
-    RegionDataOut cluster() const
+    std::optional<RegionDataOut> cluster() const
     {
         const std::string t_sDistMeasure = sDistMeasure.empty() ? std::string("cityblock") : sDistMeasure;
 
@@ -125,10 +124,9 @@ struct RegionData
         mne::KMeans t_kMeans(t_sDistMeasure, "sample", 5);
         t_kMeans.seed(seed);
 
-        p_RegionDataOut.iLabelIdxOut = iLabelIdxIn;
         const auto& gain = bUseWhitened ? matRoiGWhitened : matRoiG;
-        if (!t_kMeans.calculate(interop::from_eigen(gain), nClusters, p_RegionDataOut.roiIdx, p_RegionDataOut.ctrs, p_RegionDataOut.sumd, p_RegionDataOut.D)) {
-            return p_RegionDataOut;
+        if (!gain.allFinite() || !t_kMeans.calculate(interop::from_eigen(gain), nClusters, p_RegionDataOut.roiIdx, p_RegionDataOut.ctrs, p_RegionDataOut.sumd, p_RegionDataOut.D)) {
+            return std::nullopt;
         }
 
         if (bUseWhitened) {
@@ -143,8 +141,10 @@ struct RegionData
                         ++num;
                     }
                 }
-                if (num > 0)
-                    newCtrs.row(c) /= num;
+                if (num == 0) {
+                    return std::nullopt;
+                }
+                newCtrs.row(c) /= num;
             }
         }
 
@@ -447,6 +447,11 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
 {
     Log::info("Cluster forward solution using {}.", p_sMethod);
 
+    p_D.resize(0, 0);
+    if (p_iClusterSize <= 0) {
+        Log::warning("[Forward::cluster_forward_solution] Cluster size must be positive.");
+        return *this;
+    }
     Forward p_fwdOut = Forward(*this);
 
     //Check if cov naming conventions are matching
@@ -471,9 +476,13 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
         Info p_outFwdInfo;
         Covariance p_outNoiseCov;
         MatrixXd p_outWhitener;
-        std::int32_t p_outNumNonZero;
+        std::int32_t p_outNumNonZero = 0;
         //do whitening with noise cov
         this->prepare_forward(p_pInfo, p_pNoise_cov, false, p_outFwdInfo, t_G_Whitened, p_outNoiseCov, p_outWhitener, p_outNumNonZero);
+        if (p_outNumNonZero == 0) {
+            Log::warning("[Forward::cluster_forward_solution] No usable channels for whitening.");
+            return *this;
+        }
         Log::info("\tWhitening the forward solution.");
 
         t_G_Whitened = p_outWhitener * t_G_Whitened;
@@ -588,7 +597,7 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
 
                     Log::info("[added]");
                 } else {
-                    Log::warning("{} failed! Label contains no sources.", mne::placement_issue_tag(mne::PlacementIssue::EmptyCluster));
+                    Log::warning("{} Skipping label '{}': no sources in this source space.", placement_issue_tag(PlacementIssue::EmptyCluster), curr_name);
                 }
             }
         }
@@ -597,7 +606,7 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
         // Calculate clusters
         //
         Log::info("Clustering...");
-        const std::vector<RegionDataOut> res = mne::ThreadPool::global().parallel_map(regionDataIn, [](const RegionData& region) { return region.cluster(); });
+        const auto res = mne::ThreadPool::global().parallel_map(regionDataIn, [](const RegionData& region) { return region.cluster(); });
 
         //
         // Assign results
@@ -605,9 +614,14 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
         MatrixXd t_G_partial;
 
         auto itIn = regionDataIn.cbegin();
-        for (auto itOut = res.cbegin(); itOut != res.cend(); ++itOut) {
-            const auto centers = interop::to_eigen(itOut->ctrs.view());
-            const auto sourceCount = static_cast<std::int32_t>(itOut->roiIdx.size());
+        for (const auto& out : res) {
+            const auto& labelName = t_CurrentColorTable.struct_names[static_cast<std::size_t>(itIn->iLabelIdxIn)];
+            if (!out || !interop::to_eigen(out->ctrs.view()).allFinite()) {
+                Log::warning("[Forward::cluster_forward_solution] Clustering failed for '{}' in hemisphere {}.", labelName, h);
+                return *this;
+            }
+            const auto centers = interop::to_eigen(out->ctrs.view());
+            const auto sourceCount = static_cast<std::int32_t>(out->roiIdx.size());
             const Index nClusters = centers.rows();
             const Index nSens = centers.cols() / 3;
             t_G_partial = MatrixXd::Zero(nSens, nClusters * 3);
@@ -629,14 +643,18 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
                 MatrixX3f clusterSource_rr = MatrixX3f::Zero(sourceCount, 3);
                 std::int32_t nClusterIdcs = 0;
                 for (std::int32_t k = 0; k < sourceCount; ++k) {
-                    if (itOut->roiIdx[k] == j) {
+                    if (out->roiIdx[k] == j) {
                         clusterIdcs[nClusterIdcs] = itIn->idcs[k];
 
                         const std::int32_t hemiOffset = h == 0 ? 0 : this->src[0].nuse;
                         clusterSource_rr.row(nClusterIdcs) = this->source_rr.row(hemiOffset + itIn->idcs[k]);
-                        clusterDistance[nClusterIdcs] = itOut->D[k, j];
+                        clusterDistance[nClusterIdcs] = out->D[k, j];
                         ++nClusterIdcs;
                     }
+                }
+                if (nClusterIdcs == 0) {
+                    Log::warning("{} [Forward::cluster_forward_solution] Empty cluster {} of '{}' in hemisphere {}.", placement_issue_tag(PlacementIssue::EmptyCluster), j, labelName, h);
+                    return *this;
                 }
                 clusterIdcs.conservativeResize(nClusterIdcs);
                 clusterSource_rr.conservativeResize(nClusterIdcs, 3);
@@ -650,8 +668,8 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
                 p_fwdOut.src.hemisphereAt(h)->cluster_info.clusterVertnos.push_back(std::move(clusterVertnos));
                 p_fwdOut.src.hemisphereAt(h)->cluster_info.clusterSource_rr.push_back(clusterSource_rr);
                 p_fwdOut.src.hemisphereAt(h)->cluster_info.clusterDistances.push_back(clusterDistance);
-                p_fwdOut.src.hemisphereAt(h)->cluster_info.clusterLabelIds.emplace_back(label_ids[itOut->iLabelIdxOut]);
-                p_fwdOut.src.hemisphereAt(h)->cluster_info.clusterLabelNames.push_back(t_CurrentColorTable.getNames()[itOut->iLabelIdxOut]);
+                p_fwdOut.src.hemisphereAt(h)->cluster_info.clusterLabelIds.emplace_back(label_ids[itIn->iLabelIdxIn]);
+                p_fwdOut.src.hemisphereAt(h)->cluster_info.clusterLabelNames.push_back(labelName);
             }
 
             //
@@ -664,10 +682,10 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
                 // The centroid of a cluster is its source whose gain is closest to the cluster's: one of its own
                 // sources, not one of another cluster of the same region
                 for (std::int32_t k = 0; k < nClusters; ++k) {
-                    double sqec_min = std::numeric_limits<double>::max();
+                    double sqec_min = std::numeric_limits<double>::infinity();
                     std::int32_t j_min = -1;
                     for (std::int32_t j = 0; j < itIn->idcs.rows(); ++j) {
-                        if (itOut->roiIdx[j] != k) {
+                        if (out->roiIdx[j] != k) {
                             continue;
                         }
                         const double sqec = (itIn->matRoiGOrig.block(0, j * 3, itIn->matRoiGOrig.rows(), 3) - t_G_partial.block(0, k * 3, t_G_partial.rows(), 3)).squaredNorm();
@@ -676,8 +694,10 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
                             j_min = j;
                         }
                     }
-                    // k-means leaves no cluster empty; were one empty, its first source of the region stands in
-                    j_min = std::max(j_min, 0);
+                    if (j_min < 0) {
+                        Log::warning("[Forward::cluster_forward_solution] No finite centroid candidate for cluster {} of '{}' in hemisphere {}.", k, labelName, h);
+                        return *this;
+                    }
 
                     // Take the closest coordinates
                     std::int32_t sel_idx = itIn->idcs[j_min];
@@ -704,6 +724,11 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
         p_fwdOut.src.hemisphereAt(h)->patch_inds = VectorXi();
 
         Log::info("[done]");
+    }
+
+    if (t_G_new.cols() == 0) {
+        Log::warning("[Forward::cluster_forward_solution] No annotated sources to cluster.");
+        return *this;
     }
 
     //
