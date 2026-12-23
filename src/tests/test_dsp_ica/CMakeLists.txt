@@ -9,7 +9,12 @@ set(SOURCES test_dsp_ica.cpp)
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 if(BUILD_SHARED_LIBS)
-    mne_test_private_sources(${PROJECT_NAME} ../../libs/mne/dsp/ica/orica.cpp)
+    set(orica_source ../../libs/mne/dsp/ica/orica.cpp)
+    mne_test_private_sources(${PROJECT_NAME} ${orica_source})
+    if(WITH_CODE_COV)
+        # The instrumented source uses -O1, unlike the rest of the test and its precompiled header.
+        set_source_files_properties(${orica_source} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    endif()
 else()
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()
