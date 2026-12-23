@@ -26,7 +26,6 @@
 #include "../common/mne_test.h"
 #include <mne/acq/devices/polhemus/polhemus_coregistration.h>
 #include <mne/acq/devices/polhemus/digitized_point_set.h>
-#include <mne/acq/eigen_adapters.h>
 #include <mne/base/json.h>
 #include <mne/acq/devices/polhemus/polhemus_digitizer.h>
 
@@ -64,23 +63,7 @@ namespace
 
 using Vec3 = Eigen::Vector3f;
 using Quat = Eigen::Quaternionf;
-using Mat4 = Eigen::Matrix4f;
-
-Vec3 eigen(const std::array<float, 3>& v)
-{
-    return mne::to_eigen(v);
-}
-
-Quat eigen(const std::array<float, 4>& q)
-{
-    return mne::to_eigen_quaternion(q);
-}
-
-// The transforms are column-major.
-Mat4 eigen(const std::array<float, 16>& m)
-{
-    return mne::to_eigen(m);
-}
+using Mat4 = Eigen::Matrix<float, 4, 4, Eigen::ColMajor>;
 
 /** @p degrees in radians, as qDegreesToRadians(float). */
 float radians(float degrees)
@@ -124,34 +107,19 @@ bool is_identity(const Mat4& m)
 
 constexpr std::array<float, 4> kIdentity{1.0f, 0.0f, 0.0f, 0.0f};
 
-bool optical_ray_in_world(const PolhemusCoregistration& coreg, Vec3& origin, Vec3& direction)
-{
-    std::array<float, 3> o{};
-    std::array<float, 3> d{};
-    const bool ok = coreg.optical_ray_in_world(o, d);
-    origin = eigen(o);
-    direction = eigen(d);
-    return ok;
-}
-
-bool optical_up_in_world(const PolhemusCoregistration& coreg, Vec3& up)
-{
-    std::array<float, 3> u{};
-    const bool ok = coreg.optical_up_in_world(u);
-    up = eigen(u);
-    return ok;
-}
-
 /** Counts the events a coregistration reports through its listener. */
 struct Events
 {
     explicit Events(PolhemusCoregistration& coreg)
     {
         PolhemusCoregistration::Listener listener;
-        listener.device_pose_changed = [this](const std::array<float, 16>&) {
+        listener.device_pose_changed = [this](const std::array<float, 16>& pose) {
+            device_pose = pose;
             ++device_poses;
         };
-        listener.pen_pose_changed = [this](const std::array<float, 3>&, const std::array<float, 4>&) {
+        listener.pen_pose_changed = [this](const std::array<float, 3>& position, const std::array<float, 4>& orientation) {
+            pen_position = position;
+            pen_orientation = orientation;
             ++pen_poses;
         };
         listener.probe_pose_changed = [this](const std::array<float, 3>&, const std::array<float, 4>&) {
@@ -180,6 +148,9 @@ struct Events
     Events(const Events&) = delete;
     Events& operator=(const Events&) = delete;
 
+    std::array<float, 16> device_pose{};
+    std::array<float, 3> pen_position{};
+    std::array<float, 4> pen_orientation{};
     int device_poses = 0;
     int pen_poses = 0;
     int probe_poses = 0;
@@ -256,7 +227,6 @@ public:
     void digitizer_reportsAMissingPort();
 
 private:
-    static void feed(PolhemusCoregistration& coreg, int station, const Vec3& pos, const Quat& ori);
     static void calibrateOptics(PolhemusCoregistration& coreg, const Vec3& center, const Vec3& axis);
 };
 
@@ -271,10 +241,10 @@ void TestPolhemusCoregistration::defaultsAndConfiguration()
     MNE_COMPARE(coreg.tracker_station(), 2);
     MNE_COMPARE(coreg.pen_station(), 1);
     MNE_COMPARE(coreg.probe_station(), 3);
-    MNE_VERIFY(is_identity(eigen(coreg.device_to_world())));
-    MNE_VERIFY(is_identity(eigen(coreg.head_to_world())));
-    MNE_VERIFY(is_identity(eigen(coreg.head_to_device())));
-    MNE_VERIFY(is_identity(eigen(coreg.world_to_model())));
+    MNE_VERIFY(is_identity(Mat4(coreg.device_to_world().data())));
+    MNE_VERIFY(is_identity(Mat4(coreg.head_to_world().data())));
+    MNE_VERIFY(is_identity(Mat4(coreg.head_to_device().data())));
+    MNE_VERIFY(is_identity(Mat4(coreg.world_to_model().data())));
     MNE_VERIFY(!coreg.registration_valid());
     MNE_VERIFY(!coreg.have_live_pen_position());
     MNE_VERIFY(!coreg.have_live_probe_position());
@@ -286,21 +256,22 @@ void TestPolhemusCoregistration::defaultsAndConfiguration()
     MNE_COMPARE(coreg.pen_station(), 6);
     MNE_COMPARE(coreg.probe_station(), 7);
 
-    const Vec3 tipOffset(0.001f, -0.002f, 0.003f);
-    coreg.set_pen_tip_offset(to_array(tipOffset));
+    const std::array tipOffset{0.001f, -0.002f, 0.003f};
+    coreg.set_pen_tip_offset(tipOffset);
     coreg.set_tip_offset_enabled(true);
-    MNE_COMPARE(eigen(coreg.pen_tip_offset()), tipOffset);
+    MNE_COMPARE(coreg.pen_tip_offset(), tipOffset);
     MNE_VERIFY(coreg.tip_offset_enabled());
 
     coreg.set_axis_mirror(true, true);
     MNE_VERIFY(coreg.mirror_x());
     MNE_VERIFY(coreg.mirror_y());
 
-    const Vec3 trackerOffset(0.01f, 0.02f, -0.03f);
+    const std::array trackerOffset{0.01f, 0.02f, -0.03f};
     const Quat trackerRotation = from_axis_and_angle(Vec3(0, 0, 1), 25.0f);
-    coreg.set_tracker_to_device_offset(to_array(trackerOffset), to_array(trackerRotation));
-    MNE_COMPARE(eigen(coreg.tracker_to_device_translation()), trackerOffset);
-    MNE_COMPARE(eigen(coreg.tracker_to_device_rotation()).coeffs(), trackerRotation.coeffs());
+    const std::array wxyz{trackerRotation.w(), trackerRotation.x(), trackerRotation.y(), trackerRotation.z()};
+    coreg.set_tracker_to_device_offset(trackerOffset, wxyz);
+    MNE_COMPARE(coreg.tracker_to_device_translation(), trackerOffset);
+    MNE_COMPARE(coreg.tracker_to_device_rotation(), wxyz);
 
     coreg.set_known_tracker_to_objective_distance(0.15f);
     MNE_COMPARE(coreg.known_tracker_to_objective_distance(), 0.15f);
@@ -319,13 +290,11 @@ void TestPolhemusCoregistration::liveDataOperationsRequireSamples()
     MNE_VERIFY(!coreg.capture_objective_center());
     MNE_VERIFY(!coreg.solve_optical_calibration());
 
-    Vec3 origin = Vec3::Zero();
-    Vec3 direction = Vec3::Zero();
-    Vec3 up = Vec3::Zero();
+    std::array<float, 3> origin{}, direction{}, up{};
     float correctionDeg = -1.0f;
-    MNE_VERIFY(!optical_ray_in_world(coreg, origin, direction));
-    MNE_VERIFY(!optical_up_in_world(coreg, up));
-    MNE_VERIFY(!coreg.apply_optical_axis_fine_adjust(to_array(Vec3(0.0f, 0.0f, 1.0f)), correctionDeg));
+    MNE_VERIFY(!coreg.optical_ray_in_world(origin, direction));
+    MNE_VERIFY(!coreg.optical_up_in_world(up));
+    MNE_VERIFY(!coreg.apply_optical_axis_fine_adjust({0.0f, 0.0f, 1.0f}, correctionDeg));
 
     coreg.clear_optical_calib_samples();
     coreg.clear_objective_center();
@@ -354,13 +323,13 @@ void TestPolhemusCoregistration::pivotAndRegistrationReset()
     MNE_COMPARE(coreg.pivot_sample_count(), 0);
     MNE_COMPARE(events.pivot_states, 2);
 
-    coreg.set_model_vertex(to_array(Vec3(0.0f, 0.1f, 0.1f)));
+    coreg.set_model_vertex({0.0f, 0.1f, 0.1f});
     MNE_VERIFY(coreg.has_model_vertex());
     coreg.reset_registration();
     MNE_VERIFY(!coreg.registration_valid());
-    MNE_VERIFY(is_identity(eigen(coreg.head_to_world())));
-    MNE_VERIFY(is_identity(eigen(coreg.head_to_device())));
-    MNE_VERIFY(is_identity(eigen(coreg.world_to_model())));
+    MNE_VERIFY(is_identity(Mat4(coreg.head_to_world().data())));
+    MNE_VERIFY(is_identity(Mat4(coreg.head_to_device().data())));
+    MNE_VERIFY(is_identity(Mat4(coreg.world_to_model().data())));
     MNE_VERIFY(!coreg.has_pen_vertex());
     MNE_VERIFY(!coreg.has_all_pen_fiducials());
     MNE_COMPARE(events.registrations, 1);
@@ -465,7 +434,7 @@ void TestPolhemusCoregistration::registration_recoversKnownTransform()
     // The fit is only meaningful through what it does to points, so check the
     // mapping rather than the matrix entries, which lets an equally valid but
     // differently expressed transform pass.
-    const Mat4 actual = eigen(coreg.world_to_model());
+    const Mat4 actual(coreg.world_to_model().data());
 
     struct
     {
@@ -592,9 +561,9 @@ void TestPolhemusCoregistration::sessionState_namesTheFiducials()
     PolhemusCoregistration coreg;
     const Vec3 lpa(-0.075f, 0.0f, 0.0f), nas(0.0f, 0.095f, 0.0f), rpa(0.075f, 0.0f, 0.0f);
     for (const auto& [id, pos] : {std::pair{FiducialId::LPA, lpa}, std::pair{FiducialId::NAS, nas}, std::pair{FiducialId::RPA, rpa}}) {
-        feed(coreg, 1, pos, Quat::Identity());
+        coreg.on_pose(1, {pos.x(), pos.y(), pos.z()}, kIdentity);
         MNE_VERIFY(coreg.capture_current_pen_position_as_fiducial(id));
-        coreg.set_model_fiducial(id, to_array(pos));
+        coreg.set_model_fiducial(id, {pos.x(), pos.y(), pos.z()});
     }
     const JSONObject saved = coreg.session_state();
     for (const auto& [name, pos] : {std::pair{"LPA", lpa}, std::pair{"NAS", nas}, std::pair{"RPA", rpa}}) {
@@ -634,17 +603,10 @@ void TestPolhemusCoregistration::sessionState_roundTrip()
     MNE_VERIFY(second.compute_registration());
 
     const Vec3 probe(0.01f, 0.02f, 0.03f);
-    const Vec3 mappedFirst = map_point(eigen(first.world_to_model()), probe);
-    const Vec3 mappedSecond = map_point(eigen(second.world_to_model()), probe);
+    const Vec3 mappedFirst = map_point(Mat4(first.world_to_model().data()), probe);
+    const Vec3 mappedSecond = map_point(Mat4(second.world_to_model().data()), probe);
     MNE_VERIFY2((mappedFirst - mappedSecond).norm() < 1.0e-5f,
                 "registration differs after a save and restore cycle");
-}
-
-//=============================================================================================================
-
-void TestPolhemusCoregistration::feed(PolhemusCoregistration& coreg, int station, const Vec3& pos, const Quat& ori)
-{
-    coreg.on_pose(station, to_array(pos), to_array(ori));
 }
 
 //=============================================================================================================
@@ -657,36 +619,42 @@ void TestPolhemusCoregistration::liveTracking_stationsMirrorTipAndGimbalGuard()
     // Tracker (station 2): device_to_world = T(pos) R(ori) T(offset) R(offsetRot)
     const Quat tracker_ori = from_axis_and_angle(Vec3(0, 0, 1), 30.0f);
     const Quat offsetRot = from_axis_and_angle(Vec3(1, 0, 0), 90.0f);
-    coreg.set_tracker_to_device_offset(std::array<float, 3>{0.01f, 0.0f, 0.0f}, to_array(offsetRot));
-    feed(coreg, 2, Vec3(0.1f, 0.2f, 0.3f), tracker_ori);
+    coreg.set_tracker_to_device_offset({0.01f, 0.0f, 0.0f}, {offsetRot.w(), offsetRot.x(), offsetRot.y(), offsetRot.z()});
+    coreg.on_pose(2, {0.1f, 0.2f, 0.3f}, {tracker_ori.w(), tracker_ori.x(), tracker_ori.y(), tracker_ori.z()});
     MNE_COMPARE(events.device_poses, 1);
-    const Vec3 deviceOrigin = map_point(eigen(coreg.device_to_world()), Vec3::Zero());
+    MNE_COMPARE(events.device_pose, coreg.device_to_world());
+    const Vec3 deviceOrigin = map_point(Mat4(coreg.device_to_world().data()), Vec3::Zero());
     const Vec3 expectedOrigin = Vec3(0.1f, 0.2f, 0.3f) + rotated(tracker_ori, Vec3(0.01f, 0, 0));
     MNE_VERIFY((deviceOrigin - expectedOrigin).norm() < 1e-6f);
-    const Vec3 deviceY = map_vector(eigen(coreg.device_to_world()), Vec3(0, 1, 0));
+    const Vec3 deviceY = map_vector(Mat4(coreg.device_to_world().data()), Vec3(0, 1, 0));
     MNE_VERIFY((deviceY - rotated(tracker_ori * offsetRot, Vec3(0, 1, 0))).norm() < 1e-6f);
 
     // Pen (station 1): mirrored X/Y, tip offset rotated by the sensor orientation
     const Quat penOri = from_axis_and_angle(Vec3(1, 0, 0), 90.0f);
+    const std::array penWxyz{penOri.w(), penOri.x(), penOri.y(), penOri.z()};
     coreg.set_axis_mirror(true, true);
-    coreg.set_pen_tip_offset(to_array(Vec3(0.0f, 0.0f, -0.1f)));
+    coreg.set_pen_tip_offset({0.0f, 0.0f, -0.1f});
     coreg.set_tip_offset_enabled(true);
-    feed(coreg, 1, Vec3(0.05f, 0.06f, 0.07f), penOri);
+    coreg.on_pose(1, {0.05f, 0.06f, 0.07f}, penWxyz);
     MNE_VERIFY(coreg.have_live_pen_position());
-    MNE_VERIFY((eigen(coreg.pen_position()) - Vec3(-0.05f, 0.04f, 0.07f)).norm() < 1e-6f);
+    MNE_VERIFY((Vec3(coreg.pen_position().data()) - Vec3(-0.05f, 0.04f, 0.07f)).norm() < 1e-6f);
     MNE_COMPARE(events.pen_poses, 1);
 
     // Near gimbal lock (pitch 85 deg about Y) the pose is frozen, but the signal still fires
-    feed(coreg, 1, Vec3(0.5f, 0.5f, 0.5f), from_axis_and_angle(Vec3(0, 1, 0), 85.0f));
-    MNE_VERIFY((eigen(coreg.pen_position()) - Vec3(-0.05f, 0.04f, 0.07f)).norm() < 1e-6f);
+    const Quat locked = from_axis_and_angle(Vec3(0, 1, 0), 85.0f);
+    coreg.on_pose(1, {0.5f, 0.5f, 0.5f}, {locked.w(), locked.x(), locked.y(), locked.z()});
+    MNE_VERIFY((Vec3(coreg.pen_position().data()) - Vec3(-0.05f, 0.04f, 0.07f)).norm() < 1e-6f);
     MNE_COMPARE(events.pen_poses, 2);
+    MNE_COMPARE(events.pen_position, coreg.pen_position());
+    MNE_COMPARE(events.pen_orientation, penWxyz);
+    MNE_COMPARE(coreg.pen_orientation(), penWxyz);
 
     // Probe (station 3) and an unknown station
-    feed(coreg, 3, Vec3(0.2f, 0.1f, 0.0f), penOri);
+    coreg.on_pose(3, {0.2f, 0.1f, 0.0f}, penWxyz);
     MNE_VERIFY(coreg.have_live_probe_position());
-    MNE_COMPARE(eigen(coreg.probe_position()), Vec3(-0.2f, -0.1f, 0.0f));
-    MNE_COMPARE(eigen(coreg.probe_orientation()).coeffs(), penOri.coeffs());
-    feed(coreg, 4, Vec3::Zero(), Quat::Identity());
+    MNE_COMPARE(Vec3(coreg.probe_position().data()), Vec3(-0.2f, -0.1f, 0.0f));
+    MNE_COMPARE(coreg.probe_orientation(), penWxyz);
+    coreg.on_pose(4, {}, kIdentity);
     MNE_COMPARE(events.device_poses + events.pen_poses + events.probe_poses, 4);
 }
 
@@ -701,32 +669,32 @@ void TestPolhemusCoregistration::liveCapture_fiducialsHeadShapeVertexAndButton()
     const std::vector<std::pair<FiducialId, Vec3>> fids = {
         {FiducialId::LPA, lpa + Vec3(0, 0, 0.01f)}, {FiducialId::LPA, lpa}, {FiducialId::NAS, nas}, {FiducialId::RPA, rpa}};
     for (const auto& [id, pos] : fids) {
-        feed(coreg, 1, pos, Quat::Identity());
+        coreg.on_pose(1, {pos.x(), pos.y(), pos.z()}, kIdentity);
         MNE_VERIFY(coreg.capture_current_pen_position_as_fiducial(id));
     }
     // Re-capturing LPA replaced the first one
     MNE_COMPARE(coreg.acquired_points().count_of(DigitizedPointKind::Fiducial), 3);
-    MNE_COMPARE(eigen(coreg.acquired_points().fiducial(FiducialId::LPA)), lpa);
+    MNE_COMPARE(Vec3(coreg.acquired_points().fiducial(FiducialId::LPA).data()), lpa);
     MNE_VERIFY(coreg.has_all_pen_fiducials());
 
     for (int i = 0; i < 2; ++i) {
-        feed(coreg, 1, Vec3(0.01f * i, 0.02f, 0.09f), Quat::Identity());
+        coreg.on_pose(1, {0.01f * i, 0.02f, 0.09f}, kIdentity);
         MNE_VERIFY(coreg.capture_current_pen_position_as_head_shape());
     }
     MNE_COMPARE(coreg.acquired_points().count_of(DigitizedPointKind::HeadShape), 2);
     MNE_COMPARE(coreg.acquired_points().points().back().label, std::string("HSP-2"));
 
-    feed(coreg, 1, Vec3(0.0f, 0.02f, 0.1f), Quat::Identity());
+    coreg.on_pose(1, {0.0f, 0.02f, 0.1f}, kIdentity);
     MNE_VERIFY(coreg.capture_current_pen_position_as_vertex());
     MNE_VERIFY(coreg.has_pen_vertex());
-    MNE_COMPARE(eigen(coreg.pen_vertex()), Vec3(0.0f, 0.02f, 0.1f));
+    MNE_COMPARE(Vec3(coreg.pen_vertex().data()), Vec3(0.0f, 0.02f, 0.1f));
 
     // The pen button is forwarded only for the pen station, with the tip-adjusted position
-    coreg.on_button(3, to_array(Vec3(1, 1, 1)), kIdentity);
+    coreg.on_button(3, {1, 1, 1}, kIdentity);
     MNE_COMPARE(events.button_presses.size(), std::size_t(0));
-    coreg.on_button(1, to_array(Vec3(0.03f, 0.0f, 0.0f)), kIdentity);
+    coreg.on_button(1, {0.03f, 0.0f, 0.0f}, kIdentity);
     MNE_COMPARE(events.button_presses.size(), std::size_t(1));
-    MNE_COMPARE(eigen(events.button_presses.front()), Vec3(0.03f, 0.0f, 0.0f));
+    MNE_COMPARE(Vec3(events.button_presses.front().data()), Vec3(0.03f, 0.0f, 0.0f));
 }
 
 //=============================================================================================================
@@ -739,14 +707,14 @@ void TestPolhemusCoregistration::headFrameFallback_buildsFrameFromCapturedFiduci
     const std::vector<std::pair<FiducialId, Vec3>> fids = {
         {FiducialId::LPA, o + Vec3(-0.07f, 0, 0)}, {FiducialId::NAS, o + Vec3(0.01f, 0.1f, 0)}, {FiducialId::RPA, o + Vec3(0.07f, 0, 0)}};
     for (const auto& [id, pos] : fids) {
-        feed(coreg, 1, pos, Quat::Identity());
+        coreg.on_pose(1, {pos.x(), pos.y(), pos.z()}, kIdentity);
         MNE_VERIFY(coreg.capture_current_pen_position_as_fiducial(id));
     }
-    feed(coreg, 2, Vec3(0.2f, 0.0f, 0.0f), Quat::Identity());
+    coreg.on_pose(2, {0.2f, 0.0f, 0.0f}, kIdentity);
 
     MNE_VERIFY(coreg.compute_registration());
     // Head frame: origin midway between the ears, x towards NAS, y towards LPA (orthogonalised), z = x cross y
-    const Mat4 h = eigen(coreg.head_to_world());
+    const Mat4 h(coreg.head_to_world().data());
     MNE_VERIFY((map_point(h, Vec3::Zero()) - o).norm() < 1e-6f);
     const Vec3 ex = Vec3(0.01f, 0.1f, 0).normalized();
     MNE_VERIFY((map_vector(h, Vec3(1, 0, 0)) - ex).norm() < 1e-5f);
@@ -754,15 +722,15 @@ void TestPolhemusCoregistration::headFrameFallback_buildsFrameFromCapturedFiduci
     MNE_VERIFY(std::fabs(ey.dot(ex)) < 1e-5f);
     MNE_VERIFY(ey.x() < 0.0f);
     MNE_VERIFY((map_vector(h, Vec3(0, 0, 1)) - Vec3(0, 0, 1)).norm() < 1e-5f);
-    MNE_VERIFY(is_identity(eigen(coreg.world_to_model())));
-    MNE_VERIFY((map_point(eigen(coreg.head_to_device()), Vec3::Zero()) - (o - Vec3(0.2f, 0, 0))).norm() < 1e-6f);
+    MNE_VERIFY(is_identity(Mat4(coreg.world_to_model().data())));
+    MNE_VERIFY((map_point(Mat4(coreg.head_to_device().data()), Vec3::Zero()) - (o - Vec3(0.2f, 0, 0))).norm() < 1e-6f);
 
     // NAS on the ear line: no frame can be built
     PolhemusCoregistration flat;
     const std::vector<std::pair<FiducialId, Vec3>> line = {
         {FiducialId::LPA, Vec3(-0.07f, 0, 0)}, {FiducialId::NAS, Vec3(0.03f, 0, 0)}, {FiducialId::RPA, Vec3(0.07f, 0, 0)}};
     for (const auto& [id, pos] : line) {
-        feed(flat, 1, pos, Quat::Identity());
+        flat.on_pose(1, {pos.x(), pos.y(), pos.z()}, kIdentity);
         MNE_VERIFY(flat.capture_current_pen_position_as_fiducial(id));
     }
     MNE_VERIFY(!flat.compute_registration());
@@ -779,26 +747,31 @@ void TestPolhemusCoregistration::pivotCalibration_recoversTipOffset()
     const Vec3 tip(0.1f, 0.2f, 0.05f);
     const Vec3 offset(0.01f, -0.02f, -0.12f);
     coreg.start_pivot_calibration();
-    coreg.on_button(1, to_array(tip), kIdentity);
+    coreg.on_button(1, {tip.x(), tip.y(), tip.z()}, kIdentity);
     MNE_COMPARE(coreg.pivot_state(), PolhemusCoregistration::PivotState::Collecting);
 
     for (int i = 0; i < 14; ++i) {
         const float phi = radians(25.0f * i);
         const Quat r = from_axis_and_angle(Vec3(std::cos(phi), std::sin(phi), 0.3f), 30.0f);
-        feed(coreg, 1, tip - rotated(r, offset), r);
+        const Vec3 sensor = tip - rotated(r, offset);
+        const std::array xyz{sensor.x(), sensor.y(), sensor.z()};
+        const std::array wxyz{r.w(), r.x(), r.y(), r.z()};
+        coreg.on_pose(1, xyz, wxyz);
         // A repeat of the same orientation and a gimbal-locked pose are not collected
-        feed(coreg, 1, tip - rotated(r, offset), r);
-        feed(coreg, 1, tip, from_axis_and_angle(Vec3(0, 1, 0), 85.0f));
+        coreg.on_pose(1, xyz, wxyz);
+        const Quat locked = from_axis_and_angle(Vec3(0, 1, 0), 85.0f);
+        coreg.on_pose(1, {tip.x(), tip.y(), tip.z()}, {locked.w(), locked.x(), locked.y(), locked.z()});
     }
     MNE_COMPARE(coreg.pivot_sample_count(), 14);
     MNE_COMPARE(events.pivot_spans.size(), std::size_t(14));
     MNE_VERIFY(events.pivot_spans.back() > 30.0f);
 
-    coreg.on_button(1, to_array(tip), kIdentity);
+    coreg.on_button(1, {tip.x(), tip.y(), tip.z()}, kIdentity);
     MNE_COMPARE(coreg.pivot_state(), PolhemusCoregistration::PivotState::Done);
     MNE_COMPARE(events.pivot_done, 1);
-    MNE_VERIFY2((eigen(coreg.pen_tip_offset()) - offset).norm() < 1e-5f,
-                std::format("offset {} {} {}", eigen(coreg.pen_tip_offset()).x(), eigen(coreg.pen_tip_offset()).y(), eigen(coreg.pen_tip_offset()).z()));
+    const Vec3 recovered(coreg.pen_tip_offset().data());
+    MNE_VERIFY2((recovered - offset).norm() < 1e-5f,
+                std::format("offset {} {} {}", recovered.x(), recovered.y(), recovered.z()));
     MNE_VERIFY(coreg.pivot_residual_mm() < 0.01f);
 }
 
@@ -811,25 +784,27 @@ void TestPolhemusCoregistration::pivotCalibration_rejectsTooFewOrSingleAxisSampl
 
     // Fewer than 10 samples
     coreg.start_pivot_calibration();
-    coreg.on_button(1, to_array(Vec3(0, 0, 0)), kIdentity);
+    coreg.on_button(1, {0, 0, 0}, kIdentity);
     for (int i = 0; i < 5; ++i) {
         const Quat r = from_axis_and_angle(Vec3(1, 0, 0), 10.0f * i);
-        feed(coreg, 1, -rotated(r, offset), r);
+        const Vec3 sensor = -rotated(r, offset);
+        coreg.on_pose(1, {sensor.x(), sensor.y(), sensor.z()}, {r.w(), r.x(), r.y(), r.z()});
     }
-    coreg.on_button(1, to_array(Vec3(0, 0, 0)), kIdentity);
+    coreg.on_button(1, {0, 0, 0}, kIdentity);
     MNE_COMPARE(coreg.pivot_state(), PolhemusCoregistration::PivotState::Idle);
 
     // Rotations about the pen's own axis leave tip depth and offset length indistinguishable
     coreg.start_pivot_calibration();
-    coreg.on_button(1, to_array(Vec3(0, 0, 0)), kIdentity);
+    coreg.on_button(1, {0, 0, 0}, kIdentity);
     for (int i = 0; i < 12; ++i) {
         const Quat r = from_axis_and_angle(Vec3(0, 0, 1), 10.0f * i);
-        feed(coreg, 1, -rotated(r, offset), r);
+        const Vec3 sensor = -rotated(r, offset);
+        coreg.on_pose(1, {sensor.x(), sensor.y(), sensor.z()}, {r.w(), r.x(), r.y(), r.z()});
     }
     MNE_COMPARE(coreg.pivot_sample_count(), 12);
-    coreg.on_button(1, to_array(Vec3(0, 0, 0)), kIdentity);
+    coreg.on_button(1, {0, 0, 0}, kIdentity);
     MNE_COMPARE(coreg.pivot_state(), PolhemusCoregistration::PivotState::Idle);
-    MNE_COMPARE(eigen(coreg.pen_tip_offset()), Vec3::Zero());
+    MNE_COMPARE(Vec3(coreg.pen_tip_offset().data()), Vec3::Zero());
 }
 
 //=============================================================================================================
@@ -840,8 +815,9 @@ void TestPolhemusCoregistration::calibrateOptics(PolhemusCoregistration& coreg, 
     for (int k = 0; k < 5; ++k) {
         const Quat tracker_ori = from_axis_and_angle(Vec3(0.2f * k, 1.0f, 0.5f), 15.0f + 7.0f * k);
         const Vec3 tracker_pos(0.3f + 0.01f * k, -0.1f, 0.4f - 0.02f * k);
-        feed(coreg, 2, tracker_pos, tracker_ori);
-        feed(coreg, 1, tracker_pos + rotated(tracker_ori, center + (0.10f + 0.06f * k) * axis), Quat::Identity());
+        coreg.on_pose(2, {tracker_pos.x(), tracker_pos.y(), tracker_pos.z()}, {tracker_ori.w(), tracker_ori.x(), tracker_ori.y(), tracker_ori.z()});
+        const Vec3 focus = tracker_pos + rotated(tracker_ori, center + (0.10f + 0.06f * k) * axis);
+        coreg.on_pose(1, {focus.x(), focus.y(), focus.z()}, kIdentity);
         MNE_VERIFY(coreg.capture_optical_calib_sample());
     }
     MNE_COMPARE(coreg.optical_calib_sample_count(), 5);
@@ -872,21 +848,23 @@ void TestPolhemusCoregistration::opticalCalibration_recoversAxis()
     calibrateOptics(coreg, center, axis);
     if (mode == 0) {
         const Quat tracker_ori = from_axis_and_angle(Vec3(0, 0, 1), 40.0f);
-        feed(coreg, 2, Vec3(0.1f, 0.1f, 0.1f), tracker_ori);
-        feed(coreg, 1, Vec3(0.1f, 0.1f, 0.1f) + rotated(tracker_ori, center), Quat::Identity());
+        coreg.on_pose(2, {0.1f, 0.1f, 0.1f}, {tracker_ori.w(), tracker_ori.x(), tracker_ori.y(), tracker_ori.z()});
+        const Vec3 objective = Vec3(0.1f, 0.1f, 0.1f) + rotated(tracker_ori, center);
+        coreg.on_pose(1, {objective.x(), objective.y(), objective.z()}, kIdentity);
         MNE_VERIFY(coreg.capture_objective_center());
-        MNE_VERIFY((eigen(coreg.objective_center_local()) - center).norm() < 1e-5f);
+        MNE_VERIFY((Vec3(coreg.objective_center_local().data()) - center).norm() < 1e-5f);
     }
     MNE_VERIFY(coreg.solve_optical_calibration());
     MNE_VERIFY(coreg.optical_calibration_valid());
     MNE_COMPARE(events.optical_changes, 1);
 
-    MNE_VERIFY2(eigen(coreg.optical_axis_local()).dot(axis) > 1.0f - 1e-5f,
-                std::format("axis {} {} {}", eigen(coreg.optical_axis_local()).x(), eigen(coreg.optical_axis_local()).y(), eigen(coreg.optical_axis_local()).z()));
+    const Vec3 measuredAxis(coreg.optical_axis_local().data());
+    MNE_VERIFY2(measuredAxis.dot(axis) > 1.0f - 1e-5f,
+                std::format("axis {} {} {}", measuredAxis.x(), measuredAxis.y(), measuredAxis.z()));
     MNE_VERIFY(coreg.optical_calib_residual_mm() < 0.05f);
     MNE_VERIFY(std::fabs(coreg.optical_calib_depth_spread_mm() - 240.0f) < 0.1f);
     // The centre lies on the axis; with a captured centre or a known distance it is the true one
-    const Vec3 c = eigen(coreg.optical_center_local());
+    const Vec3 c(coreg.optical_center_local().data());
     const Vec3 rel = c - center;
     MNE_VERIFY((rel - rel.dot(axis) * axis).norm() < 1e-5f);
     if (mode != 2) {
@@ -896,32 +874,36 @@ void TestPolhemusCoregistration::opticalCalibration_recoversAxis()
     // World ray and up vector for the current tracker pose
     const Quat tracker_ori = from_axis_and_angle(Vec3(1, 0, 0), 20.0f);
     const Vec3 tracker_pos(0.2f, 0.0f, 0.1f);
-    feed(coreg, 2, tracker_pos, tracker_ori);
-    Vec3 origin = Vec3::Zero();
-    Vec3 direction = Vec3::Zero();
-    Vec3 up = Vec3::Zero();
-    MNE_VERIFY(optical_ray_in_world(coreg, origin, direction));
+    coreg.on_pose(2, {tracker_pos.x(), tracker_pos.y(), tracker_pos.z()}, {tracker_ori.w(), tracker_ori.x(), tracker_ori.y(), tracker_ori.z()});
+    std::array<float, 3> rayOrigin{}, rayDirection{}, rayUp{};
+    MNE_VERIFY(coreg.optical_ray_in_world(rayOrigin, rayDirection));
+    const Vec3 origin(rayOrigin.data());
+    const Vec3 direction(rayDirection.data());
     MNE_VERIFY((origin - (tracker_pos + rotated(tracker_ori, c))).norm() < 1e-5f);
     MNE_VERIFY((direction - rotated(tracker_ori, axis)).norm() < 1e-4f);
-    MNE_VERIFY(optical_up_in_world(coreg, up));
+    MNE_VERIFY(coreg.optical_up_in_world(rayUp));
+    const Vec3 up(rayUp.data());
     MNE_VERIFY(std::fabs(up.dot(direction)) < 1e-5f);
     MNE_VERIFY(up.dot(rotated(tracker_ori, Vec3(0, 0, 1))) > 0.9f);
 
     // Fine adjustment towards a target 2 degrees off the axis, then undo
     const Vec3 tilted = rotated(from_axis_and_angle(up, 2.0f), direction);
     float correction = 0.0f;
-    MNE_VERIFY(coreg.apply_optical_axis_fine_adjust(to_array(Vec3(origin + 0.3f * tilted)), correction));
+    const Vec3 target = origin + 0.3f * tilted;
+    MNE_VERIFY(coreg.apply_optical_axis_fine_adjust({target.x(), target.y(), target.z()}, correction));
     MNE_VERIFY(std::fabs(correction - 2.0f) < 0.01f);
     MNE_VERIFY(coreg.optical_fine_adjust_applied());
     MNE_COMPARE(coreg.optical_fine_adjust_deg(), correction);
-    MNE_VERIFY(optical_ray_in_world(coreg, origin, direction));
-    MNE_VERIFY((direction - tilted).norm() < 1e-4f);
-    MNE_VERIFY(!coreg.apply_optical_axis_fine_adjust(to_array(Vec3(origin + 0.3f * rotated(from_axis_and_angle(up, 20.0f), direction))), correction));
+    MNE_VERIFY(coreg.optical_ray_in_world(rayOrigin, rayDirection));
+    const Vec3 adjusted(rayDirection.data());
+    MNE_VERIFY((adjusted - tilted).norm() < 1e-4f);
+    const Vec3 farTarget = Vec3(rayOrigin.data()) + 0.3f * rotated(from_axis_and_angle(up, 20.0f), adjusted);
+    MNE_VERIFY(!coreg.apply_optical_axis_fine_adjust({farTarget.x(), farTarget.y(), farTarget.z()}, correction));
     MNE_VERIFY(correction > 10.0f);
-    MNE_VERIFY(!coreg.apply_optical_axis_fine_adjust(to_array(origin), correction));
+    MNE_VERIFY(!coreg.apply_optical_axis_fine_adjust(rayOrigin, correction));
     coreg.clear_optical_fine_adjust();
     MNE_VERIFY(!coreg.optical_fine_adjust_applied());
-    MNE_VERIFY((eigen(coreg.optical_axis_local()) - axis).norm() < 1e-4f);
+    MNE_VERIFY((Vec3(coreg.optical_axis_local().data()) - axis).norm() < 1e-4f);
 
     coreg.clear_optical_calib_samples();
     MNE_VERIFY(!coreg.optical_calibration_valid());
@@ -936,22 +918,23 @@ void TestPolhemusCoregistration::opticalSession_roundTripAndRestoreReplacesFiduc
     const Vec3 center(0.0f, 0.2f, 0.0f);
     const Vec3 axis = Vec3(0.0f, 1.0f, 0.2f).normalized();
     calibrateOptics(first, center, axis);
-    feed(first, 1, Vec3(0.3f, 0.0f, 0.4f) + center, Quat::Identity());
-    feed(first, 2, Vec3(0.3f, 0.0f, 0.4f), Quat::Identity());
+    const Vec3 objective = Vec3(0.3f, 0.0f, 0.4f) + center;
+    first.on_pose(1, {objective.x(), objective.y(), objective.z()}, kIdentity);
+    first.on_pose(2, {0.3f, 0.0f, 0.4f}, kIdentity);
     MNE_VERIFY(first.capture_objective_center());
     MNE_VERIFY(first.solve_optical_calibration());
-    Vec3 origin = Vec3::Zero();
-    Vec3 direction = Vec3::Zero();
-    MNE_VERIFY(optical_ray_in_world(first, origin, direction));
+    std::array<float, 3> origin{}, direction{};
+    MNE_VERIFY(first.optical_ray_in_world(origin, direction));
     float correction = 0.0f;
-    MNE_VERIFY(first.apply_optical_axis_fine_adjust(to_array(Vec3(origin + 0.3f * rotated(from_axis_and_angle(Vec3(1, 0, 0), 1.0f), direction))), correction));
-    first.set_model_vertex(to_array(Vec3(0.0f, 0.0f, 0.12f)));
-    feed(first, 1, Vec3(0.0f, 0.01f, 0.11f), Quat::Identity());
+    const Vec3 target = Vec3(origin.data()) + 0.3f * rotated(from_axis_and_angle(Vec3(1, 0, 0), 1.0f), Vec3(direction.data()));
+    MNE_VERIFY(first.apply_optical_axis_fine_adjust({target.x(), target.y(), target.z()}, correction));
+    first.set_model_vertex({0.0f, 0.0f, 0.12f});
+    first.on_pose(1, {0.0f, 0.01f, 0.11f}, kIdentity);
     MNE_VERIFY(first.capture_current_pen_position_as_vertex());
     const std::vector<std::pair<FiducialId, Vec3>> fids = {
         {FiducialId::LPA, Vec3(-0.07f, 0, 0)}, {FiducialId::NAS, Vec3(0, 0.1f, 0)}, {FiducialId::RPA, Vec3(0.07f, 0, 0)}};
     for (const auto& [id, pos] : fids) {
-        feed(first, 1, pos, Quat::Identity());
+        first.on_pose(1, {pos.x(), pos.y(), pos.z()}, kIdentity);
         MNE_VERIFY(first.capture_current_pen_position_as_fiducial(id));
     }
     MNE_VERIFY(first.compute_registration());
@@ -961,33 +944,33 @@ void TestPolhemusCoregistration::opticalSession_roundTripAndRestoreReplacesFiduc
     // The restoring side already holds different live fiducials; the restored ones must replace them
     PolhemusCoregistration second;
     for (const auto& [id, pos] : fids) {
-        feed(second, 1, pos + Vec3(0.0f, 0.0f, 0.05f), Quat::Identity());
+        second.on_pose(1, {pos.x(), pos.y(), pos.z() + 0.05f}, kIdentity);
         MNE_VERIFY(second.capture_current_pen_position_as_fiducial(id));
     }
     MNE_VERIFY(second.restore_session_state(saved));
     MNE_VERIFY(second.restore_session_state(saved));
     MNE_COMPARE(second.acquired_points().count_of(DigitizedPointKind::Fiducial), 3);
     for (const auto& [id, pos] : fids) {
-        MNE_COMPARE(eigen(second.acquired_points().fiducial(id)), pos);
+        MNE_COMPARE(Vec3(second.acquired_points().fiducial(id).data()), pos);
     }
 
     MNE_COMPARE(second.optical_calibration_valid(), true);
     MNE_COMPARE(second.optical_calib_sample_count(), 5);
     MNE_COMPARE(second.has_objective_center(), true);
-    MNE_VERIFY((eigen(second.objective_center_local()) - eigen(first.objective_center_local())).norm() < 1e-6f);
-    MNE_VERIFY((eigen(second.optical_axis_local()) - eigen(first.optical_axis_local())).norm() < 1e-6f);
-    MNE_VERIFY((eigen(second.optical_center_local()) - eigen(first.optical_center_local())).norm() < 1e-6f);
+    MNE_VERIFY((Vec3(second.objective_center_local().data()) - Vec3(first.objective_center_local().data())).norm() < 1e-6f);
+    MNE_VERIFY((Vec3(second.optical_axis_local().data()) - Vec3(first.optical_axis_local().data())).norm() < 1e-6f);
+    MNE_VERIFY((Vec3(second.optical_center_local().data()) - Vec3(first.optical_center_local().data())).norm() < 1e-6f);
     MNE_COMPARE(second.optical_fine_adjust_applied(), true);
     MNE_VERIFY(std::fabs(second.optical_fine_adjust_deg() - first.optical_fine_adjust_deg()) < 1e-6f);
     MNE_VERIFY(std::fabs(second.optical_calib_residual_mm() - first.optical_calib_residual_mm()) < 1e-4f);
     MNE_VERIFY(std::fabs(second.optical_calib_depth_spread_mm() - first.optical_calib_depth_spread_mm()) < 1e-3f);
     MNE_COMPARE(second.has_pen_vertex(), true);
     MNE_COMPARE(second.has_model_vertex(), true);
-    MNE_COMPARE(eigen(second.pen_vertex()), eigen(first.pen_vertex()));
-    MNE_COMPARE(eigen(second.model_vertex()), eigen(first.model_vertex()));
-    MNE_COMPARE(eigen(second.head_to_world()), eigen(first.head_to_world()));
+    MNE_COMPARE(second.pen_vertex(), first.pen_vertex());
+    MNE_COMPARE(second.model_vertex(), first.model_vertex());
+    MNE_COMPARE(second.head_to_world(), first.head_to_world());
     second.clear_optical_fine_adjust();
-    MNE_VERIFY((eigen(second.optical_axis_local()) - axis).norm() < 1e-4f);
+    MNE_VERIFY((Vec3(second.optical_axis_local().data()) - axis).norm() < 1e-4f);
     MNE_VERIFY(second.solve_optical_calibration());
 
     MNE_VERIFY(!second.restore_session_state(JSONObject()));
@@ -1024,7 +1007,8 @@ void TestPolhemusCoregistration::digitizer_feedsTheSimulatedStylusAndTracker()
     }(),
                                 5000);
     // The simulated stylus sweeps a head of 10 cm radius
-    MNE_VERIFY(std::abs(mne::to_eigen(coreg.pen_position()).head<2>().norm() - 0.10f) < 1e-3f);
+    const auto pen = coreg.pen_position();
+    MNE_VERIFY(std::abs(std::hypot(pen[0], pen[1]) - 0.10f) < 1e-3f);
     MNE_TRY_VERIFY_WITH_TIMEOUT([&] {
         digitizer.poll();
         return stations.size() >= 20;

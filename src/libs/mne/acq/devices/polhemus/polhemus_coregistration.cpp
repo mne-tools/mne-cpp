@@ -24,7 +24,6 @@
 
 #include "polhemus_coregistration.h"
 #include "digitized_point_set.h"
-#include <mne/acq/eigen_adapters.h>
 #include <mne/base/log.h>
 #include <mne/base/json.h>
 
@@ -38,6 +37,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <format>
@@ -51,59 +52,39 @@ using namespace mne;
 namespace
 {
 
-Eigen::Matrix4f poseMatrix(const Eigen::Vector3f& translation, const Eigen::Quaternionf& rotation)
+using PoseMatrix = Eigen::Matrix<float, 4, 4, Eigen::ColMajor>;
+
+PoseMatrix poseMatrix(const Eigen::Vector3f& translation, const Eigen::Quaternionf& rotation)
 {
-    Eigen::Matrix4f pose = Eigen::Matrix4f::Identity();
+    PoseMatrix pose = PoseMatrix::Identity();
     pose.topLeftCorner<3, 3>() = rotation.toRotationMatrix();
     pose.topRightCorner<3, 1>() = translation;
     return pose;
 }
 
 // Raw tracker pose: device_to_world with the tracker-to-device offset removed.
-void trackerPose(const Eigen::Matrix4f& device_to_world,
+void trackerPose(const PoseMatrix& device_to_world,
                  const Eigen::Vector3f& offsetTranslation,
                  const Eigen::Quaternionf& offsetRotation,
                  Eigen::Vector3f& position,
                  Eigen::Quaternionf& orientation)
 {
-    const Eigen::Matrix4f trackerToWorld = device_to_world * poseMatrix(offsetTranslation, offsetRotation).inverse();
+    const PoseMatrix trackerToWorld = device_to_world * poseMatrix(offsetTranslation, offsetRotation).inverse();
     position = trackerToWorld.topRightCorner<3, 1>();
     orientation = Eigen::Quaternionf(Eigen::Matrix3f(trackerToWorld.topLeftCorner<3, 3>()));
 }
 
-// The listener receives the Eigen values of the computation as std::array; other arguments pass unchanged.
-template<class T>
-T toListener(const T& value)
-{
-    return value;
-}
-
-std::array<float, 3> toListener(const Eigen::Vector3f& v)
-{
-    return to_array(v);
-}
-
-std::array<float, 4> toListener(const Eigen::Quaternionf& q)
-{
-    return to_array(q);
-}
-
-std::array<float, 16> toListener(const Eigen::Matrix4f& m)
-{
-    return to_array(m);
-}
-
 // Calls an event callback of the listener if it is set.
 template<class Callback, class... Args>
-void notify(const Callback& callback, const Args&... args)
+void notify(const Callback& callback, Args... args)
 {
     if (callback)
-        callback(toListener(args)...);
+        callback(args...);
 }
 
-bool isIdentity(const Eigen::Matrix4f& m)
+bool isIdentity(const PoseMatrix& m)
 {
-    return m == Eigen::Matrix4f::Identity();
+    return m == PoseMatrix::Identity();
 }
 
 } // anonymous namespace
@@ -135,10 +116,10 @@ public:
     bool has_all_pen_fiducials() const;
     bool capture_current_pen_position_as_vertex();
     bool compute_registration();
-    void on_pose(int station, const Eigen::Vector3f& position, const Eigen::Quaternionf& orientation);
-    void on_button(int station, const Eigen::Vector3f& position, const Eigen::Quaternionf& orientation);
-    Eigen::Matrix4f buildDevicePose(const Eigen::Vector3f& tracker_pos, const Eigen::Quaternionf& tracker_ori) const;
-    Eigen::Matrix4f buildHeadFrame() const;
+    void on_pose(int station, const std::array<float, 3>& position, const std::array<float, 4>& wxyz);
+    void on_button(int station, const std::array<float, 3>& position, const std::array<float, 4>& wxyz);
+    PoseMatrix buildDevicePose(const Eigen::Vector3f& tracker_pos, const Eigen::Quaternionf& tracker_ori) const;
+    PoseMatrix buildHeadFrame() const;
     void start_pivot_calibration();
     void cancel_pivot_calibration();
     bool solvePivotCalibration();
@@ -147,8 +128,8 @@ public:
     bool capture_objective_center();
     void clear_objective_center();
     bool solve_optical_calibration();
-    bool optical_ray_in_world(Eigen::Vector3f& origin, Eigen::Vector3f& direction) const;
-    bool optical_up_in_world(Eigen::Vector3f& up) const;
+    bool optical_ray_in_world(std::array<float, 3>& origin, std::array<float, 3>& direction) const;
+    bool optical_up_in_world(std::array<float, 3>& up) const;
     bool apply_optical_axis_fine_adjust(const Eigen::Vector3f& targetWorldPos, float& correctionDeg);
     void clear_optical_fine_adjust();
     JSONObject session_state() const;
@@ -169,17 +150,17 @@ public:
     Listener m_listener;
 
     Eigen::Vector3f m_penPosition = Eigen::Vector3f::Zero();
-    Eigen::Quaternionf m_penOrientation = Eigen::Quaternionf::Identity();
+    std::array<float, 4> m_penOrientation{1.0f, 0.0f, 0.0f, 0.0f};
     bool m_havePenPos = false;
 
-    Eigen::Vector3f m_probePosition = Eigen::Vector3f::Zero();
-    Eigen::Quaternionf m_probeOrientation = Eigen::Quaternionf::Identity();
+    std::array<float, 3> m_probePosition{};
+    std::array<float, 4> m_probeOrientation{1.0f, 0.0f, 0.0f, 0.0f};
     bool m_haveProbePos = false;
 
-    Eigen::Matrix4f m_deviceToWorld = Eigen::Matrix4f::Identity();
-    Eigen::Matrix4f m_headToWorld = Eigen::Matrix4f::Identity();
-    Eigen::Matrix4f m_headToDevice = Eigen::Matrix4f::Identity();
-    Eigen::Matrix4f m_worldToModel = Eigen::Matrix4f::Identity();
+    PoseMatrix m_deviceToWorld = PoseMatrix::Identity();
+    PoseMatrix m_headToWorld = PoseMatrix::Identity();
+    PoseMatrix m_headToDevice = PoseMatrix::Identity();
+    PoseMatrix m_worldToModel = PoseMatrix::Identity();
     bool m_registrationValid = false;
 
     // Pen fiducials (captured from stylus in Polhemus world frame)
@@ -284,7 +265,7 @@ bool PolhemusCoregistration::Impl::capture_current_pen_position_as_fiducial(Fidu
     dp.kind = DigitizedPointKind::Fiducial;
     dp.label = labels[ident];
     dp.ident_number = ident;
-    dp.position = to_array(m_penPosition);
+    dp.position = {m_penPosition.x(), m_penPosition.y(), m_penPosition.z()};
     m_points.append(dp);
     return true;
 }
@@ -301,7 +282,7 @@ bool PolhemusCoregistration::Impl::capture_current_pen_position_as_head_shape()
     dp.kind = DigitizedPointKind::HeadShape;
     dp.label = std::format("HSP-{}", n);
     dp.ident_number = n;
-    dp.position = to_array(m_penPosition);
+    dp.position = {m_penPosition.x(), m_penPosition.y(), m_penPosition.z()};
     m_points.append(dp);
     return true;
 }
@@ -494,7 +475,7 @@ bool PolhemusCoregistration::Impl::compute_registration()
     }
 
     // --- Fallback: head-frame-only registration ---
-    const Eigen::Matrix4f headFrame = buildHeadFrame();
+    const PoseMatrix headFrame = buildHeadFrame();
     if (headFrame.block<3, 1>(0, 2).norm() < 1e-6f) {
         return false;
     }
@@ -510,16 +491,21 @@ bool PolhemusCoregistration::Impl::compute_registration()
 
 //=============================================================================================================
 
-void PolhemusCoregistration::Impl::on_pose(int station, const Eigen::Vector3f& position, const Eigen::Quaternionf& orientation)
+void PolhemusCoregistration::Impl::on_pose(int station, const std::array<float, 3>& position, const std::array<float, 4>& wxyz)
 {
+    const Eigen::Quaternionf orientation(wxyz[0], wxyz[1], wxyz[2], wxyz[3]);
     // Apply axis mirroring to compensate for transmitter placement
-    const Eigen::Vector3f pos(m_mirrorX ? -position.x() : position.x(),
-                              m_mirrorY ? -position.y() : position.y(),
-                              position.z());
+    const Eigen::Vector3f pos(m_mirrorX ? -position[0] : position[0],
+                              m_mirrorY ? -position[1] : position[1],
+                              position[2]);
 
     if (station == m_trackerStation) {
         m_deviceToWorld = buildDevicePose(pos, orientation);
-        notify(m_listener.device_pose_changed, m_deviceToWorld);
+        if (m_listener.device_pose_changed) {
+            std::array<float, 16> pose;
+            std::copy_n(m_deviceToWorld.data(), pose.size(), pose.begin());
+            m_listener.device_pose_changed(pose);
+        }
     } else if (station == m_penStation) {
         // Gimbal-lock guard: for ZYX Euler, sin(el) = 2*(w*y - x*z).
         // When |el| > 80° the Euler→quaternion conversion is unreliable,
@@ -533,7 +519,7 @@ void PolhemusCoregistration::Impl::on_pose(int station, const Eigen::Vector3f& p
                 ? Eigen::Vector3f(orientation * m_penTipOffset)
                 : Eigen::Vector3f::Zero();
             m_penPosition = pos + tipAdj;
-            m_penOrientation = orientation;
+            m_penOrientation = wxyz;
             m_havePenPos = true;
         }
 
@@ -580,28 +566,29 @@ void PolhemusCoregistration::Impl::on_pose(int station, const Eigen::Vector3f& p
             }
         }
 
-        notify(m_listener.pen_pose_changed, m_penPosition, m_penOrientation);
+        notify(m_listener.pen_pose_changed, std::array{m_penPosition.x(), m_penPosition.y(), m_penPosition.z()}, m_penOrientation);
     } else if (station == m_probeStation) {
-        m_probePosition = pos;
-        m_probeOrientation = orientation;
+        m_probePosition = {pos.x(), pos.y(), pos.z()};
+        m_probeOrientation = wxyz;
         m_haveProbePos = true;
         notify(m_listener.probe_pose_changed, m_probePosition, m_probeOrientation);
     }
 }
 
-void PolhemusCoregistration::Impl::on_button(int station, const Eigen::Vector3f& position, const Eigen::Quaternionf& orientation)
+void PolhemusCoregistration::Impl::on_button(int station, const std::array<float, 3>& position, const std::array<float, 4>& wxyz)
 {
     if (station == m_penStation) {
+        const Eigen::Quaternionf orientation(wxyz[0], wxyz[1], wxyz[2], wxyz[3]);
         // Apply axis mirroring to compensate for transmitter placement
-        const Eigen::Vector3f pos(m_mirrorX ? -position.x() : position.x(),
-                                  m_mirrorY ? -position.y() : position.y(),
-                                  position.z());
+        const Eigen::Vector3f pos(m_mirrorX ? -position[0] : position[0],
+                                  m_mirrorY ? -position[1] : position[1],
+                                  position[2]);
 
         const Eigen::Vector3f tipAdj = m_tipOffsetEnabled
             ? Eigen::Vector3f(orientation * m_penTipOffset)
             : Eigen::Vector3f::Zero();
         m_penPosition = pos + tipAdj;
-        m_penOrientation = orientation;
+        m_penOrientation = wxyz;
         m_havePenPos = true;
 
         // Pivot calibration state machine
@@ -618,23 +605,23 @@ void PolhemusCoregistration::Impl::on_button(int station, const Eigen::Vector3f&
             return;
         }
 
-        notify(m_listener.pen_button_pressed, m_penPosition, orientation);
+        notify(m_listener.pen_button_pressed, std::array{m_penPosition.x(), m_penPosition.y(), m_penPosition.z()}, m_penOrientation);
     }
 }
 
 //=============================================================================================================
 
-Eigen::Matrix4f PolhemusCoregistration::Impl::buildDevicePose(const Eigen::Vector3f& tracker_pos,
-                                                              const Eigen::Quaternionf& tracker_ori) const
+PoseMatrix PolhemusCoregistration::Impl::buildDevicePose(const Eigen::Vector3f& tracker_pos,
+                                                         const Eigen::Quaternionf& tracker_ori) const
 {
     return poseMatrix(tracker_pos, tracker_ori) * poseMatrix(m_offsetTranslation, m_offsetRotation);
 }
 
-Eigen::Matrix4f PolhemusCoregistration::Impl::buildHeadFrame() const
+PoseMatrix PolhemusCoregistration::Impl::buildHeadFrame() const
 {
-    const Eigen::Vector3f nas = to_eigen(m_points.fiducial(FiducialId::NAS));
-    const Eigen::Vector3f lpa = to_eigen(m_points.fiducial(FiducialId::LPA));
-    const Eigen::Vector3f rpa = to_eigen(m_points.fiducial(FiducialId::RPA));
+    const Eigen::Vector3f nas(m_points.fiducial(FiducialId::NAS).data());
+    const Eigen::Vector3f lpa(m_points.fiducial(FiducialId::LPA).data());
+    const Eigen::Vector3f rpa(m_points.fiducial(FiducialId::RPA).data());
 
     const Eigen::Vector3f origin = (lpa + rpa) * 0.5f;
     const Eigen::Vector3f ex = (nas - origin).normalized();
@@ -643,7 +630,7 @@ Eigen::Matrix4f PolhemusCoregistration::Impl::buildHeadFrame() const
     const Eigen::Vector3f ey = (eyApprox - eyApprox.dot(ex) * ex).normalized();
     const Eigen::Vector3f ez = ex.cross(ey).normalized();
 
-    Eigen::Matrix4f frame = Eigen::Matrix4f::Identity();
+    PoseMatrix frame = PoseMatrix::Identity();
     frame.block<3, 1>(0, 0) = ex;
     frame.block<3, 1>(0, 1) = ey;
     frame.block<3, 1>(0, 2) = ez;
@@ -742,7 +729,7 @@ bool PolhemusCoregistration::Impl::solvePivotCalibration()
     m_penTipOffset = offset;
     m_pivotState = PivotState::Done;
     notify(m_listener.pivot_state_changed, m_pivotState);
-    notify(m_listener.pivot_calibration_done, offset, rms);
+    notify(m_listener.pivot_calibration_done, std::array{offset.x(), offset.y(), offset.z()}, rms);
     return true;
 }
 
@@ -757,7 +744,7 @@ bool PolhemusCoregistration::Impl::capture_optical_calib_sample()
         return false;
     }
 
-    const Eigen::Matrix4f& dev = m_deviceToWorld;
+    const PoseMatrix& dev = m_deviceToWorld;
     if (isIdentity(dev)) {
         mne::Log::warning("Optical calibration: no tracker data available");
         return false;
@@ -818,7 +805,7 @@ bool PolhemusCoregistration::Impl::capture_objective_center()
         return false;
     }
 
-    const Eigen::Matrix4f& dev = m_deviceToWorld;
+    const PoseMatrix& dev = m_deviceToWorld;
     if (isIdentity(dev)) {
         mne::Log::warning("Objective center capture: no tracker data available");
         return false;
@@ -1077,12 +1064,12 @@ bool PolhemusCoregistration::Impl::solve_optical_calibration()
     return true;
 }
 
-bool PolhemusCoregistration::Impl::optical_ray_in_world(Eigen::Vector3f& origin, Eigen::Vector3f& direction) const
+bool PolhemusCoregistration::Impl::optical_ray_in_world(std::array<float, 3>& origin, std::array<float, 3>& direction) const
 {
     if (!m_opticalCalibValid)
         return false;
 
-    const Eigen::Matrix4f& dev = m_deviceToWorld;
+    const PoseMatrix& dev = m_deviceToWorld;
     if (isIdentity(dev))
         return false;
 
@@ -1091,19 +1078,21 @@ bool PolhemusCoregistration::Impl::optical_ray_in_world(Eigen::Vector3f& origin,
     Eigen::Quaternionf tracker_ori;
     trackerPose(dev, m_offsetTranslation, m_offsetRotation, tracker_pos, tracker_ori);
 
-    origin = tracker_pos + tracker_ori * m_opticalCenterLocal;
-    direction = (tracker_ori * m_opticalAxisLocal).normalized();
+    const Eigen::Vector3f center = tracker_pos + tracker_ori * m_opticalCenterLocal;
+    const Eigen::Vector3f axis = (tracker_ori * m_opticalAxisLocal).normalized();
+    origin = {center.x(), center.y(), center.z()};
+    direction = {axis.x(), axis.y(), axis.z()};
     return true;
 }
 
 //=============================================================================================================
 
-bool PolhemusCoregistration::Impl::optical_up_in_world(Eigen::Vector3f& up) const
+bool PolhemusCoregistration::Impl::optical_up_in_world(std::array<float, 3>& up) const
 {
     if (!m_opticalCalibValid)
         return false;
 
-    const Eigen::Matrix4f& dev = m_deviceToWorld;
+    const PoseMatrix& dev = m_deviceToWorld;
     if (isIdentity(dev))
         return false;
 
@@ -1115,8 +1104,9 @@ bool PolhemusCoregistration::Impl::optical_up_in_world(Eigen::Vector3f& up) cons
     // Orthogonalise against the optical axis to remove any tilt component.
     const Eigen::Vector3f rawUp = tracker_ori * Eigen::Vector3f::UnitZ();
     const Eigen::Vector3f axis = (tracker_ori * m_opticalAxisLocal).normalized();
-    up = (rawUp - rawUp.dot(axis) * axis).normalized();
-    return up.squaredNorm() > 0.5f; // degenerate if Y ≈ optical axis
+    const Eigen::Vector3f orthogonal = (rawUp - rawUp.dot(axis) * axis).normalized();
+    up = {orthogonal.x(), orthogonal.y(), orthogonal.z()};
+    return orthogonal.squaredNorm() > 0.5f; // degenerate if Z ≈ optical axis
 }
 
 //=============================================================================================================
@@ -1129,7 +1119,7 @@ bool PolhemusCoregistration::Impl::apply_optical_axis_fine_adjust(const Eigen::V
         return false;
 
     // Get tracker-to-world transform (same as optical_ray_in_world)
-    const Eigen::Matrix4f& dev = m_deviceToWorld;
+    const PoseMatrix& dev = m_deviceToWorld;
     if (isIdentity(dev))
         return false;
 
@@ -1219,8 +1209,8 @@ Eigen::Vector3f vec3FromJson(const JSONValue& v)
     return Eigen::Vector3f(static_cast<float>(v["x"].to_double()), static_cast<float>(v["y"].to_double()), static_cast<float>(v["z"].to_double()));
 }
 
-// Column-major, like Eigen stores it
-JSONValue mat4ToJson(const Eigen::Matrix4f& m)
+// Session transforms use the same column order as the public API.
+JSONValue mat4ToJson(const PoseMatrix& m)
 {
     JSONArray a;
     for (int i = 0; i < 16; ++i) {
@@ -1231,9 +1221,9 @@ JSONValue mat4ToJson(const Eigen::Matrix4f& m)
     return a;
 }
 
-Eigen::Matrix4f mat4FromJson(const JSONValue& v)
+PoseMatrix mat4FromJson(const JSONValue& v)
 {
-    Eigen::Matrix4f m = Eigen::Matrix4f::Identity();
+    PoseMatrix m = PoseMatrix::Identity();
     const JSONArray& a = v.to_array();
     if (a.size() == 16) {
         for (int i = 0; i < 16; ++i)
@@ -1424,7 +1414,7 @@ bool PolhemusCoregistration::Impl::restore_session_state(const JSONObject& state
                 dp.kind = DigitizedPointKind::Fiducial;
                 dp.label = fidLabels[i];
                 dp.ident_number = i;
-                dp.position = to_array(m_penFid[i]);
+                dp.position = {m_penFid[i].x(), m_penFid[i].y(), m_penFid[i].z()};
                 m_points.append(dp);
             }
         }
@@ -1488,12 +1478,13 @@ int PolhemusCoregistration::probe_station() const
 
 void PolhemusCoregistration::set_pen_tip_offset(const std::array<float, 3>& offset)
 {
-    m_impl->m_penTipOffset = to_eigen(offset);
+    m_impl->m_penTipOffset = Eigen::Vector3f(offset.data());
 }
 
 std::array<float, 3> PolhemusCoregistration::pen_tip_offset() const
 {
-    return to_array(m_impl->m_penTipOffset);
+    const auto& v = m_impl->m_penTipOffset;
+    return {v.x(), v.y(), v.z()};
 }
 
 void PolhemusCoregistration::set_tip_offset_enabled(bool on)
@@ -1550,17 +1541,19 @@ float PolhemusCoregistration::pivot_residual_mm() const
 void PolhemusCoregistration::set_tracker_to_device_offset(const std::array<float, 3>& translation,
                                                           const std::array<float, 4>& rotation)
 {
-    m_impl->set_tracker_to_device_offset(to_eigen(translation), to_eigen_quaternion(rotation));
+    m_impl->set_tracker_to_device_offset(Eigen::Vector3f(translation.data()), Eigen::Quaternionf(rotation[0], rotation[1], rotation[2], rotation[3]));
 }
 
 std::array<float, 3> PolhemusCoregistration::tracker_to_device_translation() const
 {
-    return to_array(m_impl->m_offsetTranslation);
+    const auto& v = m_impl->m_offsetTranslation;
+    return {v.x(), v.y(), v.z()};
 }
 
 std::array<float, 4> PolhemusCoregistration::tracker_to_device_rotation() const
 {
-    return to_array(m_impl->m_offsetRotation);
+    const auto& q = m_impl->m_offsetRotation;
+    return {q.w(), q.x(), q.y(), q.z()};
 }
 
 bool PolhemusCoregistration::capture_optical_calib_sample()
@@ -1595,7 +1588,8 @@ void PolhemusCoregistration::clear_objective_center()
 
 std::array<float, 3> PolhemusCoregistration::objective_center_local() const
 {
-    return to_array(m_impl->m_objectiveCenterLocal);
+    const auto& v = m_impl->m_objectiveCenterLocal;
+    return {v.x(), v.y(), v.z()};
 }
 
 bool PolhemusCoregistration::solve_optical_calibration()
@@ -1620,12 +1614,14 @@ bool PolhemusCoregistration::optical_calibration_valid() const
 
 std::array<float, 3> PolhemusCoregistration::optical_axis_local() const
 {
-    return to_array(m_impl->m_opticalAxisLocal);
+    const auto& v = m_impl->m_opticalAxisLocal;
+    return {v.x(), v.y(), v.z()};
 }
 
 std::array<float, 3> PolhemusCoregistration::optical_center_local() const
 {
-    return to_array(m_impl->m_opticalCenterLocal);
+    const auto& v = m_impl->m_opticalCenterLocal;
+    return {v.x(), v.y(), v.z()};
 }
 
 float PolhemusCoregistration::optical_calib_residual_mm() const
@@ -1640,7 +1636,7 @@ float PolhemusCoregistration::optical_calib_depth_spread_mm() const
 
 bool PolhemusCoregistration::apply_optical_axis_fine_adjust(const std::array<float, 3>& targetWorldPos, float& correctionDeg)
 {
-    return m_impl->apply_optical_axis_fine_adjust(to_eigen(targetWorldPos), correctionDeg);
+    return m_impl->apply_optical_axis_fine_adjust(Eigen::Vector3f(targetWorldPos.data()), correctionDeg);
 }
 
 bool PolhemusCoregistration::optical_fine_adjust_applied() const
@@ -1660,30 +1656,22 @@ void PolhemusCoregistration::clear_optical_fine_adjust()
 
 bool PolhemusCoregistration::optical_ray_in_world(std::array<float, 3>& origin, std::array<float, 3>& direction) const
 {
-    Eigen::Vector3f o = to_eigen(origin);
-    Eigen::Vector3f d = to_eigen(direction);
-    const bool ok = m_impl->optical_ray_in_world(o, d);
-    origin = to_array(o);
-    direction = to_array(d);
-    return ok;
+    return m_impl->optical_ray_in_world(origin, direction);
 }
 
 bool PolhemusCoregistration::optical_up_in_world(std::array<float, 3>& up) const
 {
-    Eigen::Vector3f u = to_eigen(up);
-    const bool ok = m_impl->optical_up_in_world(u);
-    up = to_array(u);
-    return ok;
+    return m_impl->optical_up_in_world(up);
 }
 
 void PolhemusCoregistration::on_pose(int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation)
 {
-    m_impl->on_pose(station, to_eigen(position), to_eigen_quaternion(orientation));
+    m_impl->on_pose(station, position, orientation);
 }
 
 void PolhemusCoregistration::on_button(int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation)
 {
-    m_impl->on_button(station, to_eigen(position), to_eigen_quaternion(orientation));
+    m_impl->on_button(station, position, orientation);
 }
 
 DigitizedPointSet& PolhemusCoregistration::acquired_points()
@@ -1708,7 +1696,7 @@ bool PolhemusCoregistration::capture_current_pen_position_as_head_shape()
 
 void PolhemusCoregistration::set_model_fiducial(FiducialId id, const std::array<float, 3>& posInModel)
 {
-    m_impl->set_model_fiducial(id, to_eigen(posInModel));
+    m_impl->set_model_fiducial(id, Eigen::Vector3f(posInModel.data()));
 }
 
 bool PolhemusCoregistration::has_model_fiducial(FiducialId id) const
@@ -1723,7 +1711,8 @@ bool PolhemusCoregistration::has_all_model_fiducials() const
 
 std::array<float, 3> PolhemusCoregistration::model_fiducial(FiducialId id) const
 {
-    return to_array(m_impl->model_fiducial(id));
+    const auto& v = m_impl->model_fiducial(id);
+    return {v.x(), v.y(), v.z()};
 }
 
 bool PolhemusCoregistration::has_all_pen_fiducials() const
@@ -1733,7 +1722,7 @@ bool PolhemusCoregistration::has_all_pen_fiducials() const
 
 void PolhemusCoregistration::set_model_vertex(const std::array<float, 3>& pos)
 {
-    m_impl->m_modelVertex = to_eigen(pos);
+    m_impl->m_modelVertex = Eigen::Vector3f(pos.data());
     m_impl->m_hasModelVertex = true;
 }
 
@@ -1744,7 +1733,8 @@ bool PolhemusCoregistration::has_model_vertex() const
 
 std::array<float, 3> PolhemusCoregistration::model_vertex() const
 {
-    return to_array(m_impl->m_modelVertex);
+    const auto& v = m_impl->m_modelVertex;
+    return {v.x(), v.y(), v.z()};
 }
 
 bool PolhemusCoregistration::capture_current_pen_position_as_vertex()
@@ -1759,7 +1749,8 @@ bool PolhemusCoregistration::has_pen_vertex() const
 
 std::array<float, 3> PolhemusCoregistration::pen_vertex() const
 {
-    return to_array(m_impl->m_penVertex);
+    const auto& v = m_impl->m_penVertex;
+    return {v.x(), v.y(), v.z()};
 }
 
 bool PolhemusCoregistration::compute_registration()
@@ -1789,32 +1780,41 @@ bool PolhemusCoregistration::registration_valid() const
 
 std::array<float, 16> PolhemusCoregistration::device_to_world() const
 {
-    return to_array(m_impl->m_deviceToWorld);
+    std::array<float, 16> transform;
+    std::copy_n(m_impl->m_deviceToWorld.data(), transform.size(), transform.begin());
+    return transform;
 }
 
 std::array<float, 16> PolhemusCoregistration::head_to_world() const
 {
-    return to_array(m_impl->m_headToWorld);
+    std::array<float, 16> transform;
+    std::copy_n(m_impl->m_headToWorld.data(), transform.size(), transform.begin());
+    return transform;
 }
 
 std::array<float, 16> PolhemusCoregistration::head_to_device() const
 {
-    return to_array(m_impl->m_headToDevice);
+    std::array<float, 16> transform;
+    std::copy_n(m_impl->m_headToDevice.data(), transform.size(), transform.begin());
+    return transform;
 }
 
 std::array<float, 16> PolhemusCoregistration::world_to_model() const
 {
-    return to_array(m_impl->m_worldToModel);
+    std::array<float, 16> transform;
+    std::copy_n(m_impl->m_worldToModel.data(), transform.size(), transform.begin());
+    return transform;
 }
 
 std::array<float, 3> PolhemusCoregistration::pen_position() const
 {
-    return to_array(m_impl->m_penPosition);
+    const auto& v = m_impl->m_penPosition;
+    return {v.x(), v.y(), v.z()};
 }
 
 std::array<float, 4> PolhemusCoregistration::pen_orientation() const
 {
-    return to_array(m_impl->m_penOrientation);
+    return m_impl->m_penOrientation;
 }
 
 bool PolhemusCoregistration::have_live_pen_position() const
@@ -1824,12 +1824,12 @@ bool PolhemusCoregistration::have_live_pen_position() const
 
 std::array<float, 3> PolhemusCoregistration::probe_position() const
 {
-    return to_array(m_impl->m_probePosition);
+    return m_impl->m_probePosition;
 }
 
 std::array<float, 4> PolhemusCoregistration::probe_orientation() const
 {
-    return to_array(m_impl->m_probeOrientation);
+    return m_impl->m_probeOrientation;
 }
 
 bool PolhemusCoregistration::have_live_probe_position() const
