@@ -41,6 +41,37 @@ An attribute that names a file is a path (`forward`, `covariance`, `digitizer`, 
 `"covariance_from": "covariance"`. `NodeRegistry` lists every type with its description and live parameters; the
 [API pages](../api/engine/node-registry.mdx) document each attribute.
 
+## Observe EEG alpha in Scan
+
+In a copy of `scan_default.mna`, append this Scan-only node to the setup's `graph.nodes`. The default synthetic
+source has `EEG 002`. For a replay, use the exact name of a good EEG channel in volts from `stream.info`.
+
+```json
+{
+  "id": "meter", "op_type": "alpha_feedback", "exec_mode": "stream",
+  "attributes": {"channel": "EEG 002"},
+  "inputs": [{"name": "in", "direction": "input", "data_kind": "raw",
+              "source_node": "source", "source_port": "out"}],
+  "outputs": []
+}
+```
+
+Load the copy with `setup.load`, start with `scan.start` and poll `observe.result` with
+`{"node":"meter","name":"alpha"}`. Its JSON `summary` reports the latest update, not a history. `sample` is the
+inclusive last sample of the trailing window (or the sample that blanked the result), counting from zero at the
+start of the source, not the file's first-sample offset. `sample / sfreq` is source time only.
+
+`power_v2` integrates the 8–13 Hz bins of a rectangular periodogram. `window` is one second rounded to samples;
+`hop` is a quarter of that count rounded down. The first four clean windows form a frozen baseline. `z_score`
+uses their population standard deviation once none overlaps the current window. At 100 Hz the first power is
+at sample 99 and the earliest feedback at 274.
+
+Use `z_score` only for `status: "feedback"`. Otherwise it is `null`: while waiting or calibrating, for zero baseline
+variance, on rejection (flat window, nonfinite sample or magnitude above 100 µV), on a sample gap, on stop or
+when no update has arrived for one second. Invalid samples blank immediately and reject overlapping windows;
+a gap restarts calibration. Check status even if `version` has not changed: a result can expire between reads.
+This is an operator observation, not a participant display.
+
 ## Differences to the 2.x plugins
 
 Each node equals the output of its 2.x plugin on the same FIFF replay within recorded tolerances, except where 2.x was
