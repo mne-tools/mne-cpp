@@ -16,7 +16,6 @@
 
 #include "riemannian_mdm.h"
 #include <mne/math/mne_math.h>
-#include <mne/math/private/eigen_bridge.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -32,6 +31,7 @@
 #include <cmath>
 #include <limits>
 #include <numeric>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -39,10 +39,11 @@ namespace
 {
 
 using Eigen::MatrixXd;
-using mne::detail::as_eigen;
-using mne::interop::from_eigen;
+using mne::MatrixView;
 using Dense = mne::Matrix<double>;
 using View = mne::MatrixView<const double>;
+
+static_assert(!MatrixXd::IsRowMajor);
 
 // Reject numerically zero pivots relative to each channel's variance, not to an absolute power threshold.
 Dense factor(View matrix)
@@ -64,12 +65,14 @@ Dense checked_trial(View trial, std::size_t channels)
     if (!channels || trial.extent(0) != channels || trial.extent(1) != channels || !trial.data_handle()) {
         throw std::invalid_argument("RiemannianMDM: expected a square covariance in the calibration channel space");
     }
-    const auto input = as_eigen(trial);
-    if (!input.allFinite() || (input.diagonal().array() <= 0.0).any()) {
+    if (!std::ranges::all_of(std::span(trial.data_handle(), trial.size()), [](double value) { return std::isfinite(value); })) {
         throw std::invalid_argument("RiemannianMDM: expected finite covariance with positive variances");
     }
     Dense matrix(channels, channels);
     for (std::size_t i = 0; i < channels; ++i) {
+        if (trial[i, i] <= 0.0) {
+            throw std::invalid_argument("RiemannianMDM: expected finite covariance with positive variances");
+        }
         matrix[i, i] = trial[i, i];
         for (std::size_t j = 0; j < i; ++j) {
             const double tolerance = 1e-12 * std::sqrt(trial[i, i]) * std::sqrt(trial[j, j]);
@@ -89,7 +92,8 @@ std::pair<Eigen::VectorXd, MatrixXd> symmetric_spectrum(const MatrixXd& matrix)
     const MatrixXd symmetric = 0.5 * matrix + 0.5 * matrix.transpose();
     Eigen::VectorXd values(matrix.rows());
     MatrixXd vectors(matrix.rows(), matrix.cols());
-    if (!mne::linalg::eigh(from_eigen(symmetric), {values.data(), static_cast<std::size_t>(values.size())}, from_eigen(vectors))) {
+    const auto n = static_cast<std::size_t>(matrix.rows());
+    if (!mne::linalg::eigh(View(symmetric.data(), n, n), {values.data(), n}, MatrixView<double>(vectors.data(), n, n))) {
         throw std::runtime_error("RiemannianMDM: symmetric eigensolver failed");
     }
     return {std::move(values), std::move(vectors)};
@@ -101,11 +105,12 @@ MatrixXd relative_log(View lower, View trial)
     using namespace mne::linalg;
     const auto n = static_cast<Eigen::Index>(lower.extent(0));
     MatrixXd left(n, n), whitened(n, n);
-    if (!triangular_matrix_matrix_left_solve(lower, lower_triangle, explicit_diagonal, trial, from_eigen(left))) {
+    if (!triangular_matrix_matrix_left_solve(lower, lower_triangle, explicit_diagonal, trial, MatrixView<double>(left.data(), n, n))) {
         throw std::runtime_error("RiemannianMDM: left whitening solve failed");
     }
     left.transposeInPlace();
-    if (!triangular_matrix_matrix_left_solve(lower, lower_triangle, explicit_diagonal, from_eigen(left), from_eigen(whitened)) || !whitened.allFinite()) {
+    if (!triangular_matrix_matrix_left_solve(lower, lower_triangle, explicit_diagonal, View(left.data(), n, n), MatrixView<double>(whitened.data(), n, n)) ||
+        !whitened.allFinite()) {
         throw std::runtime_error("RiemannianMDM: right whitening solve failed");
     }
     const auto [values, vectors] = symmetric_spectrum(whitened);
@@ -118,12 +123,20 @@ MatrixXd relative_log(View lower, View trial)
 Dense advance_mean(View lower, const MatrixXd& tangent, double step)
 {
     const auto [values, vectors] = symmetric_spectrum(tangent);
-    const MatrixXd basis = as_eigen(lower) * vectors;
+    MatrixXd basis(vectors.rows(), vectors.cols());
+    if (!mne::linalg::matrix_product(lower, View(vectors.data(), vectors.rows(), vectors.cols()), MatrixView<double>(basis.data(), basis.rows(), basis.cols()))) {
+        throw std::runtime_error("RiemannianMDM: incompatible tangent basis");
+    }
     const MatrixXd moved = basis * (step * values.array()).exp().matrix().asDiagonal() * basis.transpose();
     Dense result(lower.extent(0), lower.extent(1));
-    as_eigen(result.view()) = 0.5 * moved + 0.5 * moved.transpose();
-    if (!as_eigen(result.view()).allFinite()) {
-        throw std::runtime_error("RiemannianMDM: exponential map overflow");
+    for (Eigen::Index j = 0; j < moved.cols(); ++j) {
+        for (Eigen::Index i = j; i < moved.rows(); ++i) {
+            const double value = 0.5 * moved(i, j) + 0.5 * moved(j, i);
+            if (!std::isfinite(value)) {
+                throw std::runtime_error("RiemannianMDM: exponential map overflow");
+            }
+            result[i, j] = result[j, i] = value;
+        }
     }
     return result;
 }
