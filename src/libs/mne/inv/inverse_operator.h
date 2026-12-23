@@ -109,7 +109,7 @@ public:
     /**
      * @brief Constructs an inverse operator from measurement info, forward solution, and noise covariance.
      *
-     * @param[in] info               Measurement info specifying channels; bad channels in info.bads are excluded.
+     * @param[in] measurementInfo    Measurement info specifying channels; bad channels are excluded.
      * @param[in] forward            Forward operator.
      * @param[in] noiseCov           Noise covariance matrix.
      * @param[in] loose              Tangential-component weight in [0, 1] (ignored when @p fixed is true).
@@ -117,7 +117,7 @@ public:
      * @param[in] fixed              If true, use fixed source orientations normal to the cortical mantle.
      * @param[in] limit_depth_chs    If true, restrict depth weighting to gradiometers (or magnetometers/EEG as fallback).
      */
-    InverseOperator(const mne::Info& info,
+    InverseOperator(const mne::Info& measurementInfo,
                     const Forward& forward,
                     const mne::Covariance& noiseCov,
                     float loose = 0.2f,

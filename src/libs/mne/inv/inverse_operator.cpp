@@ -121,14 +121,14 @@ InverseOperator::InverseOperator(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-InverseOperator::InverseOperator(const Info& info,
+InverseOperator::InverseOperator(const Info& measurementInfo,
                                  const Forward& forward,
                                  const Covariance& p_noise_cov,
                                  float loose,
                                  float depth,
                                  bool fixed,
                                  bool limit_depth_chs)
-: InverseOperator(make_inverse_operator(info, forward, p_noise_cov, loose, depth, fixed, limit_depth_chs))
+: InverseOperator(make_inverse_operator(measurementInfo, forward, p_noise_cov, loose, depth, fixed, limit_depth_chs))
 {
 }
 
