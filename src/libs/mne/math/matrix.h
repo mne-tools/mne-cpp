@@ -39,14 +39,6 @@
 namespace mne
 {
 
-/** Borrowed contiguous columns. Element [r,c] lives at r + c * extent(0). The owner must outlive the view. @since 3.0.0 */
-template<typename T>
-using MatrixView = std::mdspan<T, std::dextents<std::size_t, 2>, std::layout_left>;
-
-/** Borrowed unit-stride vector. @since 3.0.0 */
-template<typename T>
-using VectorView = std::span<T>;
-
 /** Three Cartesian coordinates in x, y, z order. @since 3.0.0 */
 template<typename T>
 using Vec3 = std::array<T, 3>;
@@ -93,10 +85,6 @@ struct NumericAllocator
     bool operator==(const NumericAllocator&) const noexcept = default;
 };
 } // namespace detail
-
-/** Scalars with compiled offline arithmetic. @since 3.0.0 */
-template<typename T>
-concept ArithmeticScalar = std::same_as<T, float> || std::same_as<T, double> || std::same_as<T, std::complex<double>>;
 
 /**
  * @brief Owning, value-initialized matrix.
