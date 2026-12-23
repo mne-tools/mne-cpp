@@ -82,11 +82,13 @@ MNE Browse 3.0 runs in the browser in full, without Qt (decision D51): open a ra
 through the file picker, mark bad channels, filter, find events, apply SSP, average and compute the noise covariance;
 what it writes comes back as a download.
 
+### MNE Inspect {#inspect}
+
+[Open MNE Inspect 2.4](https://mne-cpp.github.io/wasm/mne_inspect.html) to view cortical surfaces and source estimates in 3D. For the 3.0 browser experience, use the [inspector in MNE Analyze](#analyze).
+
 ### MNE Anonymize {#anonymize}
 
-<div style={{display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem'}}>
-  <span>[Full documentation](anonymize.mdx) &nbsp;·&nbsp; **[Stable](https://mne-cpp.github.io/wasm/mne_anonymize_gui.html)** &nbsp;·&nbsp; **[Nightly](https://mne-cpp.github.io/wasm/dev/mne_anonymize_gui.html)**</span>
-</div>
+[Full documentation](anonymize.mdx) &nbsp;·&nbsp; **[Nightly](https://mne-cpp.github.io/wasm/dev/mne_anonymize_gui.html)**
 
 MNE Anonymize removes or substitutes Protected Health Information (PHI) and Personally Identifiable Information (PII) from FIFF files, following the HIPAA Safe Harbor approach. Handled fields include measurement dates, subject demographics, experimenter name, HIS IDs, project metadata, and hardware MAC addresses. The output file is completely rewritten — hidden or unlinked FIFF tags are never carried over.
 

@@ -17,13 +17,30 @@
 
 *In this sample recording, the estimated auditory response peaks in the left superior temporal gyrus at 99.9 ms. [Follow the analysis →](https://mne-cpp.github.io/dev/docs/manual/analyze/)*
 
+<p align="center">
+  <a href="https://github.com/mne-tools/mne-cpp/releases/latest"><img src="https://img.shields.io/badge/version-2.4.0-blue.svg" alt="Latest release: 2.4.0"></a>&nbsp;
+  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml/badge.svg" alt="Release"></a>&nbsp;
+  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml/badge.svg?branch=staging" alt="Staging"></a>&nbsp;
+  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml/badge.svg" alt="Static Analysis"></a>&nbsp;
+  <a href="https://codecov.io/gh/mne-tools/mne-cpp/tree/staging"><img src="https://codecov.io/gh/mne-tools/mne-cpp/branch/staging/graph/badge.svg" alt="Codecov"></a>
+</p>
+
+MNE-CPP is an open-source C++ framework for **real-time and offline brain imaging**. Its apps and libraries bring together MEG, EEG, intracranial recordings (sEEG and ECoG), fNIRS and real-time fMRI. Use them to record an experiment, study how brain regions interact or build a brain–computer interface.
+
 ## Try it now
 
-Open a recording in [**MNE Browse**](https://mne-cpp.github.io/wasm/mne_browse.html), explore sources in [**MNE Analyze**](https://mne-cpp.github.io/wasm/mne_analyze.html) or remove personal details from FIFF files with [**MNE Anonymize**](https://mne-cpp.github.io/wasm/mne_anonymize_gui.html). These experimental browser apps process your files locally, without uploading them.
+No installation needed. These experimental WebAssembly apps process files locally in your browser.
+
+| Application | What you can do | Release | Nightly |
+|:---|:---|:---:|:---:|
+| **MNE Browse** | Review signals and mark artifacts | [Open](https://mne-cpp.github.io/wasm/mne_browse.html) | [Open](https://mne-cpp.github.io/wasm/dev/mne_browse.html) |
+| **MNE Analyze** | Explore brain anatomy and source estimates | [Open](https://mne-cpp.github.io/wasm/mne_analyze.html) | [Open](https://mne-cpp.github.io/wasm/dev/mne_analyze.html) |
+| **MNE Inspect** | View cortical surfaces and source estimates in 3D | [Open 2.4](https://mne-cpp.github.io/wasm/mne_inspect.html) | — |
+| **MNE Anonymize** | Remove personal information from FIFF files | — | [Open](https://mne-cpp.github.io/wasm/dev/mne_anonymize_gui.html) |
 
 For live experiments, [**MNE Scan**](https://mne-cpp.github.io/dev/docs/manual/scan/) streams MEG, EEG and fNIRS. Replay a sample recording to try it without an amplifier.
 
-[All applications](https://mne-cpp.github.io/dev/docs/overview/#applications) · [Browser builds and nightlies](https://mne-cpp.github.io/dev/docs/manual/online/) · [Moving from 2.x](https://mne-cpp.github.io/dev/docs/manual/mne-analyze-migration/)
+[All applications](https://mne-cpp.github.io/dev/docs/overview/#applications) · [Browser guide](https://mne-cpp.github.io/dev/docs/manual/online/) · [Moving from 2.x](https://mne-cpp.github.io/dev/docs/manual/mne-analyze-migration/)
 
 ## Explore the examples
 
@@ -31,6 +48,8 @@ For live experiments, [**MNE Scan**](https://mne-cpp.github.io/dev/docs/manual/s
 |:---:|:---:|:---:|
 | [![EEG responses to rare and frequent tones](doc/readme/oddball.png)](src/examples/ex_acq_oddball/main.cpp) | [![Estimated activity on both cortical hemispheres](doc/readme/sources.png)](src/examples/ex_plot_source_estimate/main.cpp) | [![Connectivity network and its matrix](doc/readme/connectivity.png)](src/examples/ex_connectivity/main.cpp) |
 | Compare rare and frequent tones in simulated EEG. | Plot a cortical source estimate at its peak. | Visualize imaginary coherence from 7 to 13 Hz. |
+
+**[Explore the full example gallery →](https://mne-cpp.github.io/dev/docs/examples/)** · [Browse all C++ sources](src/examples/)
 
 ## Build with MNE-CPP
 
@@ -70,14 +89,7 @@ cmake --build build\developer-dynamic --parallel 2
 
 Bring a recording format, device driver or research question. Start with the [contribution guide](CONTRIBUTING.md), [compare methods with MNE-Python](https://mne-cpp.github.io/dev/docs/development/parity-matrix/) or [contact the team](https://mne-cpp.github.io/docs/overview#contact).
 
-<p align="center">
-  <a href="https://github.com/mne-tools/mne-cpp/releases/latest"><img src="https://img.shields.io/badge/version-2.4.0-blue.svg" alt="Latest release: 2.4.0"></a>&nbsp;
-  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml/badge.svg" alt="Release"></a>&nbsp;
-  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml/badge.svg?branch=staging" alt="Staging"></a>
-  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml/badge.svg" alt="Static Analysis"></a>&nbsp;
-  <a href="https://codecov.io/gh/mne-tools/mne-cpp/tree/staging"><img src="https://codecov.io/gh/mne-tools/mne-cpp/branch/staging/graph/badge.svg" alt="CodeCov"></a>&nbsp;
-  <a href="https://gitter.im/mne-tools/mne-cpp?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge"><img src="https://badges.gitter.im/mne-tools/mne-cpp.svg" alt="Gitter"></a>
-</p>
+<a href="https://gitter.im/mne-tools/mne-cpp?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge"><img src="https://badges.gitter.im/mne-tools/mne-cpp.svg" alt="Gitter"></a>
 
 ### Code signing policy
 
