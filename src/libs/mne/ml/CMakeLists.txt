@@ -19,6 +19,7 @@ set(SOURCES
   universal_brain_encoder.cpp
   decoding/adaptive_lda_p.h
   decoding/csp.cpp
+  decoding/riemannian_mdm.cpp
   decoding/spoc.cpp
   decoding/ssd.cpp
   decoding/ica_label.cpp
@@ -40,6 +41,7 @@ set(HEADERS
   robust_scaler.h
   universal_brain_encoder.h
   decoding/csp.h
+  decoding/riemannian_mdm.h
   decoding/spoc.h
   decoding/ssd.h
   decoding/ica_label.h

@@ -12,7 +12,8 @@
  * Four sources are mixed into four channels by a fixed matrix. Each decoder must
  * recover the source it was built for (CSP: a class-dependent variance, SPoC: a
  * variance that tracks a continuous target, SSD: a 10 Hz rhythm), and the ICA
- * labeller must tell ocular, cardiac, muscle and brain components apart. The
+ * labeller must tell ocular, cardiac, muscle and brain components apart. Frozen and
+ * supervised Riemannian MDM classify the covariances of held-out trials. The
  * CSP and SSD are saved in MNE-Python's HDF5 format and read back. The example
  * exits non-zero otherwise.
  */
@@ -24,6 +25,7 @@
 #include <mne/base/base.h>
 #include <mne/dsp/decoder_io.h>
 #include <mne/io/hdf5/hdf5_file.h>
+#include <mne/ml/decoding/riemannian_mdm.h>
 #include <mne/ml/ml.h>
 #include <mne/viz/viz.h>
 
@@ -39,6 +41,7 @@
 #include <format>
 #include <print>
 #include <random>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -264,6 +267,30 @@ int main()
     const int cspCorrect = std::max(agree, 40 - agree);
     ok &= expect(csp.isFitted() && cspFeatures.rows() == 40 && cspFeatures.cols() == 2 && cspCorrect == 40,
                  std::format("CSP log-power features separate {} of 40 epochs", cspCorrect));
+
+    // Classify the last two trials before using their cue labels for supervised adaptation.
+    //! [riemannian_mdm]
+    std::vector<MatrixXd> covariances(cspEpochs.size());
+    std::vector<MatrixView<const double>> trials;
+    for (std::size_t i = 0; i < cspEpochs.size(); ++i) {
+        const MatrixXd& epoch = cspEpochs[i];
+        const MatrixXd centered = epoch.colwise() - epoch.rowwise().mean();
+        covariances[i] = centered * centered.transpose() / static_cast<double>(epoch.cols() - 1);
+        const auto channels = static_cast<std::size_t>(epoch.rows());
+        trials.emplace_back(covariances[i].data(), channels, channels);
+    }
+    RiemannianMDM baseline;
+    baseline.fit(std::span(trials).first(38), {classes.data(), 38});
+    RiemannianMDM adaptive = baseline;
+    for (int trial = 38; trial < 40; ++trial) {
+        const auto covariance = trials[static_cast<std::size_t>(trial)];
+        const int frozenLabel = baseline.predict(covariance);
+        const int adaptiveLabel = adaptive.predict(covariance);
+        ok &= expect(frozenLabel == classes(trial) && adaptiveLabel == classes(trial),
+                     std::format("Riemannian MDM identifies held-out trial {}", trial));
+        adaptive.updateSupervised(covariance, classes(trial), 0.1);
+    }
+    //! [riemannian_mdm]
 
     // SPoC: the variance of source 2 tracks a continuous target
     std::vector<MatrixXd> spocEpochs;

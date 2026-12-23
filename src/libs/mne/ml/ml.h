@@ -16,7 +16,8 @@
  * the ONNX Runtime backend is the library mne_ml_onnx (<mne/ml/backends/onnx/ml_onnx.h>), so mne_ml links no
  * inference runtime.
  *
- * Opt-in, included directly where they are used: the Universal Brain Model encoder (<mne/ml/universal_brain_encoder.h>)
+ * Opt-in, included directly where they are used: Riemannian covariance classification (<mne/ml/decoding/riemannian_mdm.h>),
+ * the Universal Brain Model encoder (<mne/ml/universal_brain_encoder.h>)
  * and the model bundles and per-user model store (<mne/ml/model_manifest.h>, <mne/ml/model_store.h>).
  */
 

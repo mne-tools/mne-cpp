@@ -2684,6 +2684,28 @@
       "python_url": null
     },
     {
+      "name": "RiemannianMDM",
+      "module": "ml",
+      "header": "ml/decoding/riemannian_mdm.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_ml_riemannian_mdm",
+      "example": "ex_decoding",
+      "example_snippet": [
+        "ex_decoding/main.cpp#riemannian_mdm"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "notes": "Affine-invariant minimum distance to Riemannian class means for SPD covariances, with optional supervised geodesic updates",
+      "documented": true,
+      "sidebar_position": 36,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
       "name": "SPoC",
       "module": "ml",
       "header": "ml/decoding/spoc.h",
