@@ -775,7 +775,7 @@ void ScanSession::register_commands()
     add({.id = "preset.list",
          .label = "Presets",
          .group = "Devices",
-         .description = "The kinds of sources MNE Scan offers (D41): URI template, parameters, panels, default setup and layout.",
+         .description = "List available acquisition presets with their URI templates, parameters, panels, default setups and layouts.",
          .kind = CommandKind::Status,
          .params = noParams,
          .result = result_schema("{\"schema\", \"presets\": [...]} as resources/mne_scan/presets.json."),
