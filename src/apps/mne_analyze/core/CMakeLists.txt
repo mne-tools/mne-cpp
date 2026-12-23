@@ -26,7 +26,7 @@ set(SOURCES
     analyze_ubm_probe.cpp
 )
 
-# In static builds mne_engine already links mne_ml. The shared SDK deliberately does not export the probe.
+# The shared SDK deliberately does not export the private probe.
 if(BUILD_SHARED_LIBS)
     list(APPEND SOURCES ../../../libs/mne/ml/decoding/universal_brain_probe.cpp)
 endif()
@@ -70,6 +70,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_core
     mne_base
     Eigen3::Eigen)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_math mne_ml)
 set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 if(NOT BUILD_SHARED_LIBS)
