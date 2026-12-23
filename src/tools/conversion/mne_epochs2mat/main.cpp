@@ -22,7 +22,6 @@
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/math.h>
 
 //=============================================================================================================
@@ -201,9 +200,10 @@ int main(int argc, char* argv[])
     Log::info("Epoch: {:.3f} to {:.3f} s ({} samples), event ID = {}", tmin, tmax, epochLen, eventId);
 
     // Build time vector
-    MatrixXd timesMat(1, epochLen);
+    mne::Matrix<double> timesMat(1, epochLen);
     for (int i = 0; i < epochLen; ++i)
-        timesMat(0, i) = (sminOffset + i) / sfreq;
+        timesMat[0, i] = (sminOffset + i) / sfreq;
+    const MatrixView<const double> sfreqMat(&sfreq, 1, 1);
 
     // Extract and write epochs
     int epochCount = 0;
@@ -232,9 +232,8 @@ int main(int argc, char* argv[])
 
         // Write MAT file
         const std::string matFile = mne::utf8_from_path(dir / std::format("epoch_{:03}.mat", epochCount));
-        MatrixXd sfreqMat(1, 1);
-        sfreqMat(0, 0) = sfreq;
-        if (auto written = write_mat_file(mne::path_from_utf8(matFile), "mne_epochs2mat", {{"data", interop::from_eigen(data)}, {"sfreq", interop::from_eigen(sfreqMat)}, {"times", interop::from_eigen(timesMat)}});
+        const MatrixView<const double> epoch(data.data(), data.rows(), data.cols());
+        if (auto written = write_mat_file(mne::path_from_utf8(matFile), "mne_epochs2mat", {{"data", epoch}, {"sfreq", sfreqMat}, {"times", timesMat.view()}});
             !written) {
             Log::critical("{}", written.error().what());
             return 1;

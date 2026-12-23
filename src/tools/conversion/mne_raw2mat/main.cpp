@@ -18,7 +18,6 @@
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/math.h>
 
 //=============================================================================================================
@@ -111,9 +110,10 @@ int main(int argc, char* argv[])
     for (int c = 0; c < nChan; ++c)
         chNames.push_back(raw.info.chs[c].ch_name);
 
-    MatrixXd sfreqMat(1, 1);
-    sfreqMat(0, 0) = sfreq;
-    if (auto written = write_mat_file(mne::path_from_utf8(outFile), "mne_raw2mat", {{"data", interop::from_eigen(data)}, {"sfreq", interop::from_eigen(sfreqMat)}, {"times", interop::from_eigen(times)}});
+    const MatrixView<const double> samples(data.data(), data.rows(), data.cols());
+    const MatrixView<const double> sfreqMat(&sfreq, 1, 1);
+    const MatrixView<const double> timePoints(times.data(), times.rows(), times.cols());
+    if (auto written = write_mat_file(mne::path_from_utf8(outFile), "mne_raw2mat", {{"data", samples}, {"sfreq", sfreqMat}, {"times", timePoints}});
         !written) {
         Log::critical("{}", written.error().what());
         return 1;

@@ -19,7 +19,6 @@
 #include <mne/fs/fs.h>
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/math.h>
 
 //=============================================================================================================
@@ -72,6 +71,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    // Materialize contiguous coordinate columns even for row-major BEM vertices.
     MatrixX3f vertices;
 
     // Try reading as FIFF BEM first, then as FreeSurfer surface
@@ -105,7 +105,7 @@ int main(int argc, char* argv[])
 
     // Fit sphere using simplex method
     Log::info("Fitting sphere to {} points...", static_cast<int>(vertices.rows()));
-    const Sphere sphere = Sphere::fit_sphere_simplex(interop::from_eigen(vertices));
+    const Sphere sphere = Sphere::fit_sphere_simplex(MatrixView<const float>(vertices.data(), vertices.rows(), vertices.cols()));
 
     const auto& center = sphere.center();
     const float radius = sphere.radius();
