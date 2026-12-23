@@ -11,6 +11,7 @@ project(mne_scan_core LANGUAGES CXX)
 set(SOURCES
     scan_agent_safety.cpp
     scan_alpha.cpp
+    scan_alpha_replay.cpp
     scan_client.cpp
     scan_event_log.cpp
     scan_frame_correlation.cpp
@@ -24,6 +25,7 @@ set(SOURCES
 set(HEADERS
     scan_agent_safety.h
     scan_alpha.h
+    scan_alpha_replay.h
     scan_client.h
     scan_event_log.h
     scan_exit_code.h

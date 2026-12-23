@@ -56,7 +56,9 @@ public:
         Lost,
         Gap,
         Invalid,
-        Ready
+        Ready,
+        Stale,
+        Stopped
     };
 
     enum class Status : std::uint8_t
