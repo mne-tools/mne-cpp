@@ -30,7 +30,6 @@
 #include <mne/inv/source_estimate.h>
 #include <mne/core/evoked.h>
 #include <mne/core/projection.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -60,6 +59,8 @@
 
 using namespace Eigen;
 using namespace mne;
+
+static_assert(!MatrixXd::IsRowMajor);
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -428,8 +429,8 @@ void MinimumNorm::computeELoreta()
                 GB.middleCols(s * 3, 3).noalias() = G.middleCols(s * 3, 3) * B;
             }
         }
-        auto gram = Linalg::parallel_gram(interop::from_eigen(GB));
-        auto GRGt = interop::to_eigen(gram.view());
+        auto gram = Linalg::parallel_gram(MatrixView<const double>(GB.data(), GB.rows(), GB.cols()));
+        Map<MatrixXd> GRGt(gram.data_handle(), GB.rows(), GB.rows());
         // Normalize so trace(GRGt) / nNonZero = 1
         double trace = GRGt.trace();
         double norm = trace / static_cast<double>(nNonZero);
@@ -448,7 +449,7 @@ void MinimumNorm::computeELoreta()
 
     for (int kk = 0; kk < (reuse ? 0 : m_iELoretaMaxIter); ++kk) {
         // 1. Compute inverse of GRGt (stabilized eigendecomposition)
-        SelfAdjointEigenSolver<MatrixXd> eig(interop::to_eigen(GRGt.view()));
+        SelfAdjointEigenSolver<MatrixXd> eig(Map<const MatrixXd>(GRGt.data_handle(), nChan, nChan));
         VectorXd s = eig.eigenvalues().cwiseAbs();
         MatrixXd u = eig.eigenvectors();
 
@@ -481,8 +482,9 @@ void MinimumNorm::computeELoreta()
             R_old_mat = R_mat;
 
         // 2. Update R
-        const auto product = Linalg::parallel_product(interop::from_eigen(N), interop::from_eigen(G));
-        const auto NG = interop::to_eigen(product.view()); // (nChan, nDipoles)
+        const auto product = Linalg::parallel_product(MatrixView<const double>(N.data(), N.rows(), N.cols()),
+                                                      MatrixView<const double>(G.data(), G.rows(), G.cols()));
+        const Map<const MatrixXd> NG(product.data_handle(), N.rows(), G.cols()); // (nChan, nDipoles)
         if (nOrient == 1) {
             // R_i = 1 / sqrt(sum_j(N * G)_ij * G_ij)
             for (int i = 0; i < nSrc; ++i) {
@@ -623,10 +625,10 @@ void MinimumNorm::computeELoreta()
 
     // SVD of A = G * R^{1/2}, shape (nChan, nSrc*nOrient)
     // A = U * Σ * V^T  →  U: (nChan, ncomp), V: (nSrc*nOrient, ncomp)
-    const auto svd = Linalg::thin_svd(interop::from_eigen(A));
+    const auto svd = Linalg::thin_svd(MatrixView<const double>(A.data(), A.rows(), A.cols()));
     const Map<const VectorXd> newSing(svd.singularValues.data_handle(), static_cast<Index>(svd.singularValues.size()));
-    const auto newU = interop::to_eigen(svd.U.view());
-    const auto newV = interop::to_eigen(svd.V.view());
+    const Map<const MatrixXd> newU(svd.U.data_handle(), static_cast<Index>(svd.U.extent(0)), static_cast<Index>(svd.U.extent(1)));
+    const Map<const MatrixXd> newV(svd.V.data_handle(), static_cast<Index>(svd.V.extent(0)), static_cast<Index>(svd.V.extent(1)));
 
     // Build R^{1/2}-weighted eigen_leads: weightedLeads[i,:] = R_sqrt[i] * V[i,:]
     MatrixXd& weightedLeads = inv.eigen_leads.data;

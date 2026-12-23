@@ -39,7 +39,6 @@
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/math/linalg.h>
 #include <mne/math/kmeans.h>
-#include <mne/math/interop/eigen.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -54,6 +53,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cmath>
+#include <span>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -68,6 +69,8 @@
 
 using namespace mne;
 using namespace Eigen;
+
+static_assert(!MatrixXd::IsRowMajor);
 
 //=============================================================================================================
 
@@ -125,14 +128,15 @@ struct RegionData
         t_kMeans.seed(seed);
 
         const auto& gain = bUseWhitened ? matRoiGWhitened : matRoiG;
-        if (!gain.allFinite() || !t_kMeans.calculate(interop::from_eigen(gain), nClusters, p_RegionDataOut.roiIdx, p_RegionDataOut.ctrs, p_RegionDataOut.sumd, p_RegionDataOut.D)) {
+        const MatrixView<const double> gainView(gain.data(), gain.rows(), gain.cols());
+        if (!gain.allFinite() || !t_kMeans.calculate(gainView, nClusters, p_RegionDataOut.roiIdx, p_RegionDataOut.ctrs, p_RegionDataOut.sumd, p_RegionDataOut.D)) {
             return std::nullopt;
         }
 
         if (bUseWhitened) {
             // Keep the whitened assignments, but average all channels of the original gain.
             p_RegionDataOut.ctrs = mne::Matrix<double>(p_RegionDataOut.ctrs.extent(0), static_cast<std::size_t>(matRoiG.cols()));
-            auto newCtrs = interop::to_eigen(p_RegionDataOut.ctrs.view());
+            Map<MatrixXd> newCtrs(p_RegionDataOut.ctrs.data_handle(), static_cast<Index>(p_RegionDataOut.ctrs.extent(0)), static_cast<Index>(p_RegionDataOut.ctrs.extent(1)));
             for (std::int32_t c = 0; c < nClusters; ++c) {
                 std::int32_t num = 0;
                 for (std::size_t idx = 0; idx < p_RegionDataOut.roiIdx.size(); ++idx) {
@@ -616,14 +620,14 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
         auto itIn = regionDataIn.cbegin();
         for (const auto& out : res) {
             const auto& labelName = t_CurrentColorTable.struct_names[static_cast<std::size_t>(itIn->iLabelIdxIn)];
-            if (!out || !interop::to_eigen(out->ctrs.view()).allFinite()) {
+            if (!out || !std::ranges::all_of(std::span(out->ctrs.data_handle(), out->ctrs.size()), [](double value) { return std::isfinite(value); })) {
                 Log::warning("[Forward::cluster_forward_solution] Clustering failed for '{}' in hemisphere {}.", labelName, h);
                 return *this;
             }
-            const auto centers = interop::to_eigen(out->ctrs.view());
+            const auto centers = out->ctrs.view();
             const auto sourceCount = static_cast<std::int32_t>(out->roiIdx.size());
-            const Index nClusters = centers.rows();
-            const Index nSens = centers.cols() / 3;
+            const Index nClusters = static_cast<Index>(centers.extent(0));
+            const Index nSens = static_cast<Index>(centers.extent(1) / 3);
             t_G_partial = MatrixXd::Zero(nSens, nClusters * 3);
 
             //
@@ -632,7 +636,8 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
             //ToDo change this use indeces found with whitened data
             for (std::int32_t j = 0; j < nSens; ++j)
                 for (std::int32_t k = 0; k < nClusters; ++k)
-                    t_G_partial.block(j, k * 3, 1, 3) = centers.block(k, j * 3, 1, 3);
+                    for (int axis = 0; axis < 3; ++axis)
+                        t_G_partial(j, k * 3 + axis) = centers[k, j * 3 + axis];
 
             //
             // Get cluster indizes and its distances to the centroid
@@ -1394,8 +1399,11 @@ Expected<Forward> Forward::read(const std::filesystem::path& path, const ReadOpt
             Log::info("\tChanging to fixed-orientation forward solution...");
 
             MatrixXd tmp = fwd.source_nn.transpose().cast<double>();
-            const auto fixedRotation = Linalg::make_block_diag(interop::from_eigen(tmp), 1);
-            const auto fix_rot = interop::to_eigen(fixedRotation);
+            const auto fixedRotation = Linalg::make_block_diag(MatrixView<const double>(tmp.data(), tmp.rows(), tmp.cols()), 1);
+            const Map<const Eigen::SparseMatrix<double, ColMajor, int>> fix_rot(static_cast<Index>(fixedRotation.extent(0)),
+                                                                                static_cast<Index>(fixedRotation.extent(1)),
+                                                                                static_cast<Index>(fixedRotation.values().size()),
+                                                                                fixedRotation.outer_starts().data(), fixedRotation.inner_indices().data(), fixedRotation.values().data());
             fwd.sol.data *= fix_rot;
             fwd.sol.ncol = fwd.nsource;
             fwd.source_ori = FIFFV_MNE_FIXED_ORI;
@@ -1615,7 +1623,8 @@ void Forward::convert_to_surf_ori()
             //Sort singular values and singular vectors
             VectorXf t_s = t_svd.singularValues();
             MatrixXf U = t_svd.matrixU();
-            Linalg::sort<float>({t_s.data(), static_cast<std::size_t>(t_s.size())}, interop::from_eigen(U));
+            static_assert(!MatrixXf::IsRowMajor);
+            Linalg::sort<float>({t_s.data(), static_cast<std::size_t>(t_s.size())}, MatrixView<float>(U.data(), U.rows(), U.cols()));
 
             //
             //  Make sure that ez is in the direction of nn
@@ -1628,8 +1637,11 @@ void Forward::convert_to_surf_ori()
         nuse += src[k].nuse;
     }
     MatrixXd tmp = this->source_nn.transpose().cast<double>();
-    const auto surfaceRotation = Linalg::make_block_diag(interop::from_eigen(tmp), 3);
-    const auto surf_rot = interop::to_eigen(surfaceRotation);
+    const auto surfaceRotation = Linalg::make_block_diag(MatrixView<const double>(tmp.data(), tmp.rows(), tmp.cols()), 3);
+    const Map<const Eigen::SparseMatrix<double, ColMajor, int>> surf_rot(static_cast<Index>(surfaceRotation.extent(0)),
+                                                                         static_cast<Index>(surfaceRotation.extent(1)),
+                                                                         static_cast<Index>(surfaceRotation.values().size()),
+                                                                         surfaceRotation.outer_starts().data(), surfaceRotation.inner_indices().data(), surfaceRotation.values().data());
 
     this->sol.data *= surf_rot;
 

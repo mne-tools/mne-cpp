@@ -28,7 +28,6 @@
 #include "inverse_operator.h"
 
 #include <mne/math/kmeans.h>
-#include <mne/math/interop/eigen.h>
 
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
@@ -48,6 +47,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <cmath>
+#include <span>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -60,6 +62,8 @@
 
 using namespace mne;
 using namespace Eigen;
+
+static_assert(!MatrixXd::IsRowMajor);
 
 //=============================================================================================================
 // LOCAL DEFINITIONS
@@ -101,7 +105,8 @@ struct RegionMT
 
         RegionMTOut out;
         mne::KMeans kMeans(distMeasure, "sample", 5);
-        if (!matRoiMT.allFinite() || !kMeans.calculate(interop::from_eigen(matRoiMT), nClusters, out.roiIdx, out.ctrs, out.sumd, out.D)) {
+        const MatrixView<const double> gainView(matRoiMT.data(), matRoiMT.rows(), matRoiMT.cols());
+        if (!matRoiMT.allFinite() || !kMeans.calculate(gainView, nClusters, out.roiIdx, out.ctrs, out.sumd, out.D)) {
             return std::nullopt;
         }
         return out;
@@ -433,14 +438,14 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
         itIn = m_qListRegionMTIn.begin();
         for (const auto& out : res) {
             const auto& labelName = t_CurrentColorTable.struct_names[static_cast<std::size_t>(itIn->iLabelIdxIn)];
-            if (!out || !interop::to_eigen(out->ctrs.view()).allFinite()) {
+            if (!out || !std::ranges::all_of(std::span(out->ctrs.data_handle(), out->ctrs.size()), [](double value) { return std::isfinite(value); })) {
                 Log::critical("[InverseOperator::cluster_kernel] Clustering failed for '{}' in hemisphere {}.", labelName, h);
                 return p_outMT;
             }
-            const auto centers = interop::to_eigen(out->ctrs.view());
+            const auto centers = out->ctrs.view();
             const auto sourceCount = static_cast<std::int32_t>(out->roiIdx.size());
-            const Index nClusters = centers.rows();
-            const Index nSens = centers.cols() / 3;
+            const Index nClusters = static_cast<Index>(centers.extent(0));
+            const Index nSens = static_cast<Index>(centers.extent(1) / 3);
             t_MT_partial = MatrixXd::Zero(nSens, nClusters * 3);
 
             //
@@ -448,7 +453,8 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
             //
             for (std::int32_t j = 0; j < nSens; ++j)
                 for (std::int32_t k = 0; k < nClusters; ++k)
-                    t_MT_partial.block(j, k * 3, 1, 3) = centers.block(k, j * 3, 1, 3);
+                    for (int axis = 0; axis < 3; ++axis)
+                        t_MT_partial(j, k * 3 + axis) = centers[k, j * 3 + axis];
 
             //
             // Get cluster indices and their distances to the centroid
@@ -673,9 +679,10 @@ InverseOperator InverseOperator::make_inverse_operator(const Info& info,
     // 9. Apply whitening to the forward computation matrix
     //
     Log::info("\tWhitening the forward solution.\n");
-    auto whitenedGain = Linalg::parallel_product(interop::from_eigen(whitener), interop::from_eigen(gain));
+    auto whitenedGain = Linalg::parallel_product(MatrixView<const double>(whitener.data(), whitener.rows(), whitener.cols()),
+                                                 MatrixView<const double>(gain.data(), gain.rows(), gain.cols()));
     gain.resize(0, 0);
-    auto weightedGain = interop::to_eigen(whitenedGain.view());
+    Map<MatrixXd> weightedGain(whitenedGain.data_handle(), static_cast<Index>(whitenedGain.extent(0)), static_cast<Index>(whitenedGain.extent(1)));
 
     // 10. Exclude the source space points within the labels (not done)
 
@@ -705,11 +712,11 @@ InverseOperator InverseOperator::make_inverse_operator(const Info& info,
     const auto svd = Linalg::thin_svd(whitenedGain);
     inv.sing = Map<const VectorXd>(svd.singularValues.data_handle(), static_cast<Index>(svd.singularValues.size()));
     inv.nchan = inv.sing.rows();
-    inv.eigen_fields.data = interop::to_eigen(svd.U.view()).transpose();
+    inv.eigen_fields.data = Map<const MatrixXd>(svd.U.data_handle(), static_cast<Index>(svd.U.extent(0)), static_cast<Index>(svd.U.extent(1))).transpose();
     inv.eigen_fields.nrow = inv.eigen_fields.data.rows();
     inv.eigen_fields.ncol = inv.eigen_fields.data.cols();
     inv.eigen_fields.col_names = gain_info.ch_names;
-    inv.eigen_leads.data = interop::to_eigen(svd.V.view());
+    inv.eigen_leads.data = Map<const MatrixXd>(svd.V.data_handle(), static_cast<Index>(svd.V.extent(0)), static_cast<Index>(svd.V.extent(1)));
     inv.eigen_leads.nrow = inv.eigen_leads.data.rows();
     inv.eigen_leads.ncol = inv.eigen_leads.data.cols();
     Log::info("\tlargest singular value = {:f}\n", inv.sing.maxCoeff());
