@@ -29,14 +29,8 @@
 //=============================================================================================================
 
 #include <mne/base/string_utils.h>
-#include <mne/math/interop/eigen_io.h>
+#include <mne/math/matrix_io.h>
 #include <mne/pybridge/python_runner.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -132,7 +126,7 @@ public:
      *
      * @return The values, or nothing if the run failed, printed nothing or printed a non-numeric value.
      */
-    std::optional<Eigen::VectorXd> eval_vector(std::string_view code, std::chrono::milliseconds timeout = std::chrono::seconds(60)) const;
+    std::optional<Vector<double>> eval_vector(std::string_view code, std::chrono::milliseconds timeout = std::chrono::seconds(60)) const;
 
     //=========================================================================================================
     /**
@@ -143,7 +137,7 @@ public:
      *
      * @return The matrix, or nothing if the run failed, printed nothing or printed ragged or non-numeric rows.
      */
-    std::optional<Eigen::MatrixXd> eval_matrix(std::string_view code, std::chrono::milliseconds timeout = std::chrono::seconds(60)) const;
+    std::optional<Matrix<double>> eval_matrix(std::string_view code, std::chrono::milliseconds timeout = std::chrono::seconds(60)) const;
 
     //=========================================================================================================
     /**
@@ -156,9 +150,9 @@ public:
      *
      * @return The matrix, or nothing if the run failed or the file is missing, empty or malformed.
      */
-    std::optional<Eigen::MatrixXd> eval_matrix_via_file(std::string_view code,
-                                                        const std::filesystem::path& file,
-                                                        std::chrono::milliseconds timeout = std::chrono::seconds(120)) const;
+    std::optional<Matrix<double>> eval_matrix_via_file(std::string_view code,
+                                                       const std::filesystem::path& file,
+                                                       std::chrono::milliseconds timeout = std::chrono::seconds(120)) const;
 
     //=========================================================================================================
     /**
@@ -242,7 +236,7 @@ inline std::optional<double> PythonTestHelper::eval_double(std::string_view code
 
 //=============================================================================================================
 
-inline std::optional<Eigen::VectorXd> PythonTestHelper::eval_vector(std::string_view code, std::chrono::milliseconds timeout) const
+inline std::optional<Vector<double>> PythonTestHelper::eval_vector(std::string_view code, std::chrono::milliseconds timeout) const
 {
     const PythonRunnerResult result = eval(code, timeout);
     if (!result.success) {
@@ -252,23 +246,25 @@ inline std::optional<Eigen::VectorXd> PythonTestHelper::eval_vector(std::string_
     std::string flat = result.std_out;
     std::ranges::replace(flat, '\n', ' ');
     std::istringstream stream(flat);
-    Eigen::RowVectorXd values;
+    Matrix<double> values;
     if (!mne::read_matrix(values, stream) || values.size() == 0) {
         return std::nullopt;
     }
-    return values.transpose();
+    Vector<double> vector(values.size());
+    std::copy_n(values.data_handle(), values.size(), vector.data_handle());
+    return vector;
 }
 
 //=============================================================================================================
 
-inline std::optional<Eigen::MatrixXd> PythonTestHelper::eval_matrix(std::string_view code, std::chrono::milliseconds timeout) const
+inline std::optional<Matrix<double>> PythonTestHelper::eval_matrix(std::string_view code, std::chrono::milliseconds timeout) const
 {
     const PythonRunnerResult result = eval(code, timeout);
     if (!result.success) {
         return std::nullopt;
     }
     std::istringstream stream(result.std_out);
-    Eigen::MatrixXd matrix;
+    Matrix<double> matrix;
     if (!mne::read_matrix(matrix, stream) || matrix.size() == 0) {
         return std::nullopt;
     }
@@ -277,14 +273,14 @@ inline std::optional<Eigen::MatrixXd> PythonTestHelper::eval_matrix(std::string_
 
 //=============================================================================================================
 
-inline std::optional<Eigen::MatrixXd> PythonTestHelper::eval_matrix_via_file(std::string_view code,
-                                                                             const std::filesystem::path& file,
-                                                                             std::chrono::milliseconds timeout) const
+inline std::optional<Matrix<double>> PythonTestHelper::eval_matrix_via_file(std::string_view code,
+                                                                            const std::filesystem::path& file,
+                                                                            std::chrono::milliseconds timeout) const
 {
     if (!eval(code, timeout).success) {
         return std::nullopt;
     }
-    Eigen::MatrixXd matrix;
+    Matrix<double> matrix;
     if (!mne::read_matrix(matrix, file) || matrix.size() == 0) {
         return std::nullopt;
     }

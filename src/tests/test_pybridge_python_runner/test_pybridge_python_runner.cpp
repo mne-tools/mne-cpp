@@ -383,15 +383,17 @@ void TestPythonRunner::testHelperEvalVector()
     const PythonTestHelper helper;
     GUARD_PYTHON(helper.is_python_available(), "Python not available");
 
-    const std::optional<Eigen::VectorXd> lines = helper.eval_vector("for x in [1.0, 2.0, 3.0, 4.0, 5.0]: print(x)");
+    const auto lines = helper.eval_vector("for x in [1.0, 2.0, 3.0, 4.0, 5.0]: print(x)");
     MNE_VERIFY(lines);
-    MNE_COMPARE(lines->size(), Eigen::Index(5));
-    MNE_COMPARE((*lines)(0), 1.0);
-    MNE_COMPARE((*lines)(4), 5.0);
+    MNE_COMPARE(lines->size(), std::size_t{5});
+    MNE_COMPARE((*lines)[0], 1.0);
+    MNE_COMPARE((*lines)[4], 5.0);
 
-    const std::optional<Eigen::VectorXd> mixed = helper.eval_vector("print('1 2 3')\nprint('4')");
+    const auto mixed = helper.eval_vector("print('1 2 3')\nprint('4')");
     MNE_VERIFY(mixed);
-    MNE_COMPARE(mixed->size(), Eigen::Index(4));
+    MNE_COMPARE(mixed->size(), std::size_t{4});
+    MNE_COMPARE((*mixed)[2], 3.0);
+    MNE_COMPARE((*mixed)[3], 4.0);
 
     MNE_VERIFY(!helper.eval_vector("print('')"));
 }
@@ -403,13 +405,13 @@ void TestPythonRunner::testHelperEvalMatrix()
     const PythonTestHelper helper;
     GUARD_PYTHON(helper.is_python_available(), "Python not available");
 
-    const std::optional<Eigen::MatrixXd> mat = helper.eval_matrix("print('1.0 2.0 3.0')\n"
-                                                                  "print('4.0 5.0 6.0')");
+    const auto mat = helper.eval_matrix("print('1.0 2.0 3.0')\n"
+                                        "print('4.0 5.0 6.0')");
     MNE_VERIFY(mat);
-    MNE_COMPARE(mat->rows(), Eigen::Index(2));
-    MNE_COMPARE(mat->cols(), Eigen::Index(3));
-    MNE_COMPARE((*mat)(0, 0), 1.0);
-    MNE_COMPARE((*mat)(1, 2), 6.0);
+    MNE_COMPARE(mat->extent(0), std::size_t{2});
+    MNE_COMPARE(mat->extent(1), std::size_t{3});
+    MNE_COMPARE(((*mat)[0, 0]), 1.0);
+    MNE_COMPARE(((*mat)[1, 2]), 6.0);
 
     MNE_VERIFY(!helper.eval_matrix("print('1 2')\nprint('3')"));
 }
