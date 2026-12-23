@@ -64,7 +64,7 @@ struct ApplicationHostHooks
 
 //=============================================================================================================
 /**
- * @brief The window of an MNE-CPP application as the shared frame sees it (D49): a root surface client with a
+ * @brief The window of an MNE-CPP application as the shared frame sees it: a root surface client with a
  * workspace of tiles, menus and commands, a close request, a frame loop and the queries of its control endpoint
  * (inspect, screenshot). run_application_window() hosts it in a viz::WorkbenchHost of any backend; WindowEndpoint serves
  * ui.inspect, ui.screenshot, ui.invoke, ui.commands and the layout commands (ui.tiles.*) on it. MNE Scan's ScanWindow and the generic ApplicationFrame

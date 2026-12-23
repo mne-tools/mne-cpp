@@ -63,7 +63,7 @@ struct ModelLicence
     std::string url{};                /**< The licence text. */
     std::string notice{};             /**< Required notice and attribution, shown before the download and kept with results. */
     bool non_commercial = false;      /**< Whether commercial use is excluded. */
-    bool requires_acceptance = false; /**< Whether a person must accept it before the first download (D53). */
+    bool requires_acceptance = false; /**< Whether a person must accept the licence before the first download. */
 };
 
 //=============================================================================================================

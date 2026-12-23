@@ -66,7 +66,7 @@ struct StepLayout
 
 //=============================================================================================================
 /**
- * @brief The window management of a WorkbenchShell (D57): every workflow step shows only the tiles it needs, and
+ * @brief Window layout in a WorkbenchShell: every workflow step shows only the tiles it needs, and
  * what a person changes - tiles hidden, shown, moved or resized, the side panel collapsed - is remembered per step
  * and kept with the inspector mode in a JSON file of the person's settings, e.g.
  * user_settings_dir()/mne_analyze/layout.json:

@@ -82,7 +82,7 @@ class ApplicationWindow;
  *
  * The endpoint either owns its registry (MNE Scan's window, whose application commands live in the acquisition
  * service) or adds the ui.* entries to the registry of an Application, which serves them with its own commands.
- * Agents are observe-only until the operator grants acting (ControlServer, D40).
+ * Agents can only observe until the operator grants permission to act (ControlServer).
  *
  * @snippet ex_viz_application/main.cpp frame_usage
  *

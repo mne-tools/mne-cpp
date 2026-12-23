@@ -113,8 +113,8 @@ struct ENGINESHARED_EXPORT RecordingStatus
 
 //=============================================================================================================
 /**
- * @brief What a recording writes into its measurement info instead of the input's: the digitization of the head and
- * the head position in the MEG device (D59), e.g. those of MNE Scan's Digitize step and of an HPI fit.
+ * @brief Head digitization and head position in the MEG device that override the input's measurement info
+ * in a recording, for example from MNE Scan's Digitize step and an HPI fit.
  *
  * @since 3.0.0
  */
@@ -126,7 +126,7 @@ struct ENGINESHARED_EXPORT RecordingHeadInfo
 
 //=============================================================================================================
 /**
- * A sink that records its input to FIFF (D39). Recording is controlled on the control path, thread-safe:
+ * A sink that records its input to FIFF. Recording is controlled on the control path, thread-safe:
  * start(), pause(), resume(), stop(), or the live parameter "recording". process() only copies the block into a
  * ring and never waits; it allocates nothing.
  *

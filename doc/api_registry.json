@@ -16116,7 +16116,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Shown by MNE Scan's window while an agent records or a stimulation runs (D67); the mne-scan/agent-journey scenario photographs it and test_scan_window inspects it."
+      "example_exempt_reason": "MNE Scan displays this banner while an agent records or stimulation runs; the mne-scan/agent-journey scenario photographs it and test_scan_window inspects it."
     },
     {
       "name": "WelcomeContent",
@@ -19831,7 +19831,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "The Python objects of h5io (T29.2); exercised by test_io_hdf5 against h5io's own reading and by test_dsp_decoder_io_python, whose decoder files are h5io files."
+      "example_exempt_reason": "Represents Python objects stored by h5io; exercised by test_io_hdf5 against h5io's own reading and by test_dsp_decoder_io_python, whose decoder files are h5io files."
     },
     {
       "name": "H5ioWriteOptions",
@@ -19888,7 +19888,7 @@
       "python_equiv": "mne.time_frequency.EpochsTFR",
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "The power of each epoch as MNE-Python's EpochsTFR (T29.2), which read_tfrs() reads from and write_tfr() writes to -tfr.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
+      "example_exempt_reason": "Time-frequency power per epoch in MNE-Python's EpochsTFR format. read_tfrs() reads and write_tfr() writes -tfr.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
     },
     {
       "name": "EpochsSpectrum",
@@ -19906,7 +19906,7 @@
       "python_equiv": "mne.time_frequency.EpochsSpectrum",
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "The spectrum of each epoch as MNE-Python's EpochsSpectrum (T29.2), which read_spectrum() reads from and write_spectrum() writes to -spectrum.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
+      "example_exempt_reason": "The spectrum of each epoch in MNE-Python's EpochsSpectrum format. read_spectrum() reads and write_spectrum() writes -spectrum.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
     },
     {
       "name": "MixedSourceEstimate",
@@ -19924,7 +19924,7 @@
       "python_equiv": "mne.MixedSourceEstimate",
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "A source estimate of a mixed source space as MNE-Python's MixedSourceEstimate (T29.2), which read_source_estimate_h5() reads from MNE-Python's -stc.h5 files; surface() and volume() are compared with MNE-Python in test_inv_source_estimate_h5_python."
+      "example_exempt_reason": "read_source_estimate_h5() reads a MixedSourceEstimate for a mixed source space from MNE-Python's -stc.h5 files; surface() and volume() are compared with MNE-Python in test_inv_source_estimate_h5_python."
     },
     {
       "name": "EEGLABReader",
@@ -19942,7 +19942,7 @@
       "python_equiv": "mne.io.read_raw_eeglab",
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "The RawReader of EEGLAB .set files (MAT-files of MATLAB v5 to v7.3, T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
+      "example_exempt_reason": "The RawReader used by read_raw() for EEGLAB .set files (MATLAB v5 to v7.3 MAT-files); compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
     },
     {
       "name": "EEGLABEpochs",
@@ -19960,7 +19960,7 @@
       "python_equiv": "mne.read_epochs_eeglab",
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "The epochs read_epochs_eeglab() returns of an epoched EEGLAB file (MATLAB v5 to v7.3, T29.3); compared with MNE-Python's read_epochs_eeglab in test_io_eeglab_python."
+      "example_exempt_reason": "The epochs returned by read_epochs_eeglab() for an epoched EEGLAB file (MATLAB v5 to v7.3); compared with MNE-Python's read_epochs_eeglab in test_io_eeglab_python."
     },
     {
       "name": "EEGLABOptions",
@@ -19996,7 +19996,7 @@
       "python_equiv": "mne.io.read_raw_snirf",
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "The RawReader of SNIRF fNIRS files (T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_snirf in test_io_snirf_python."
+      "example_exempt_reason": "The RawReader used by read_raw() for SNIRF fNIRS files; compared with MNE-Python's read_raw_snirf in test_io_snirf_python."
     },
     {
       "name": "MATLABValue",
@@ -20014,7 +20014,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "A variable of a MATLAB MAT-file (level 5 or v7.3, T29.3), the values read_mat() gives the EEGLAB reader; exercised by test_io_eeglab_python against h5py's and scipy.io.loadmat's reading of the same files."
+      "example_exempt_reason": "A MATLAB MAT-file variable (level 5 or v7.3) returned by read_mat() to the EEGLAB reader; exercised by test_io_eeglab_python against h5py's and scipy.io.loadmat's reading of the same files."
     },
     {
       "name": "SourceMorphSettings",

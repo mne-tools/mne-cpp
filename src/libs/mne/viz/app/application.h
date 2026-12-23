@@ -90,7 +90,7 @@ struct ApplicationArguments
 //=============================================================================================================
 /**
  * @brief An MNE-CPP application in one process whose every action is a command of its CommandRegistry, so menus,
- * the palette, shortcuts, the control channel, scripts and agents (mne_mcp) run the same commands (D50).
+ * the palette, shortcuts, the control channel, scripts and agents (mne_mcp) run the same commands.
  *
  * The application registers its own namespace (e.g. "analyze.*"); the Application adds the commands every
  * application has:
@@ -265,7 +265,7 @@ public:
      *   three parts run there at once.
      *
      * One run of a command at a time: while it is planned, computed or committed, a second invocation of the same
-     * command is refused with "busy" (D36: a second result could otherwise replace the first one unseen); a
+     * command is refused with "busy" because a second result could otherwise replace the first one unseen; a
      * cancelled run (app.cancel) computes to its end but is not committed.
      *
      * @param[in] entry     The entry with its schemas; its handler is ignored.

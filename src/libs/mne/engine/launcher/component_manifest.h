@@ -56,7 +56,7 @@ namespace mne
 
 //=============================================================================================================
 /**
- * The release channels of MNE Launcher (D63).
+ * The release channels of MNE Launcher.
  *
  * @since 3.0.0
  */

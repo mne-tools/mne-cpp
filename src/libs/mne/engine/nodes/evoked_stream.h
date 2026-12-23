@@ -77,7 +77,7 @@ namespace mne
  * process() averages without allocating; onsets of other codes are ignored, and without declared codes
  * they are dropped and counted (dropped()). The evoked responses are computed when evoked() is read.
  *
- * Live (T14, D40): trigger_threshold, averages, baseline and the peak-to-peak limits reject_grad, reject_mag,
+ * Live settings: trigger_threshold, averages, baseline and the peak-to-peak limits reject_grad, reject_mag,
  * reject_eeg and reject_eog change at a block boundary; a new number of averages keeps the newest epochs. The epoch
  * definition (pre_stim, post_stim, trigger_channel, event_codes) needs a restart: a replacement node starts anew. As
  * a node, it publishes the evoked responses ("evoked") into a latest-value slot whenever an epoch is added, so

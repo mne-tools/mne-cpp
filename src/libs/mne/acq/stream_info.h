@@ -308,7 +308,7 @@ enum class StreamGeometryKind : std::uint8_t
 
 //=============================================================================================================
 /**
- * Where the channels of a stream lie in space when a sample is an image, a volume or a k-space readout (D38).
+ * Where the channels of a stream lie in space when a sample is an image, a volume or a k-space readout.
  *
  * For ImageFrame and Volume the channels are voxels in the order x fastest, then y, then z: channel
  * c = x + nx * (y + ny * z), as NIfTI stores them, so one sample is one frame and a block is a series of frames.
@@ -406,7 +406,7 @@ struct StreamInfo
 
 //=============================================================================================================
 /**
- * An output stream that reaches a person underruns to zero unless the application declares otherwise (T14.6, D36):
+ * An output stream that reaches a person outputs zeros on underrun unless the application declares otherwise:
  * StreamWriter::create(), DeviceBackend::addOutputStream() and StreamWriter::updateInfo() reject an implicit
  * UnderrunFill::HoldLast for it, and accept one with StreamInfo::holdLastDeclared.
  *

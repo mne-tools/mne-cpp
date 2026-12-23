@@ -312,10 +312,11 @@ using SafetyHandler = void (*)(void* context, const SafetyIncident& incident, st
 
 //=============================================================================================================
 /**
- * The engine detects and enforces; the application decides (D36). Stimulation driven by a model can be legitimate,
- * so the engine allows it by default and lists every such path; an application that must not stimulate from a model
- * refuses it here. The handler serves the outputs whose OutputSafety reacts with SafetyReaction::Handler; it is
- * code, so it is set by the application (Engine::set_safety_handler() for setups) and is not part of the JSON.
+ * The engine detects model-driven stimulation paths and enforces the application's policy. Such stimulation can
+ * be legitimate, so the engine allows it by default and lists every such path; an application that must not
+ * stimulate from a model refuses it here. The handler serves outputs whose OutputSafety specifies
+ * SafetyReaction::Handler. The application sets this code (Engine::set_safety_handler() for setups);
+ * it is not part of the JSON.
  *
  * @brief The safety policy of an application, applied when a graph is compiled: model-driven stimulation, handler.
  *

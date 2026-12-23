@@ -295,7 +295,7 @@ struct ParameterCommit
  * bypasses or stops a node that overruns repeatedly; check_hangs(), on the control side, reports nodes that hang.
  * Everything is reported as an ExecutionEvent through a lock-free ring (take_events()).
  *
- * Safety (T14.6, D36): the engine provides mechanisms with safe defaults, the application owns its risk controls.
+ * Safety: the engine provides mechanisms with safe defaults; the application owns its risk controls.
  * compile() finds every path from a model node (NodeSpec::model) to a stimulation output (PersonOutput::Stimulation)
  * and lists it (model_stimulation_paths()); it refuses the graph only if the application's SafetyPolicy says so.
  * Outputs to a person are essential: they and the nodes they read from are never degraded, and they are never

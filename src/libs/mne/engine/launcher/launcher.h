@@ -203,7 +203,7 @@ public:
     /** Why nothing may change now, e.g. "MNE Scan (pid 412) has the device meg open"; empty: nothing stops it. */
     using Lockout = std::function<std::string()>;
 
-    /** Runs an operation for everyone with administrator rights (the platform's helper, T28.5). */
+    /** Uses the platform's helper to run a system-wide operation with administrator rights. */
     using Elevation = std::function<LauncherExpected<JSONObject>(std::string_view operation, const std::vector<std::string>& ids)>;
 
     /**
@@ -418,10 +418,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Downloads and checks (size, SHA-256, signature) the archives of the updates of installed components and of the
-     * dependencies they need, without installing them (the background downloads of T28.4): a later update finds
-     * them in the downloads and only unpacks and switches, so nothing changes while a component runs or MNE Scan
-     * acquires.
+     * Downloads update archives for installed components and their dependencies and checks each archive's size,
+     * SHA-256 and signature without installing it. A later update only needs to unpack the archives and switch
+     * versions. Background downloads leave the installation unchanged while a component runs or MNE Scan acquires.
      *
      * @param[in] ids     The installed components; empty: every one with an update.
      * @param[in] task    Progress and cancellation.

@@ -88,7 +88,7 @@ enum class SignalGeometryKind : std::uint8_t
 
 //=============================================================================================================
 /**
- * The geometry of a signal whose samples are images, volumes or k-space readouts (D38), carried by a StreamSource
+ * The geometry of a signal whose samples are images, volumes or k-space readouts, carried by a StreamSource
  * from mne_acq's StreamInfo::geometry. For ImageFrame and Volume the channels are voxels, x fastest, then y, then z
  * (channel c = x + nx * (y + ny * z), as NIfTI), so a block of N samples is a series of N frames; the affine maps
  * voxel indices (x, y, z, 1) to millimetres in @c frame. For KSpace the channels are receive coils and the
@@ -299,7 +299,7 @@ private:
 
 //=============================================================================================================
 /**
- * What a node delivers to a person, for the safety rules of graph validation (T14.6).
+ * What a node delivers to a person, used to check safety when validating the graph.
  *
  * @since 3.0.0
  */
@@ -371,7 +371,7 @@ struct PublishedResultInfo
 //=============================================================================================================
 /**
  * What a node is: its type, its ports, its delay, whether its process() meets the real-time standard and, for
- * the safety rules of graph validation (T14.6), whether it is a model and what it delivers to a person.
+ * graph safety checks, whether it is a model and what it delivers to a person.
  *
  * A model node computes a learned or estimated decision (ML inference, a decoder, a classifier); a compiled graph
  * lists every path from a model node to a stimulation output and refuses it if the application's SafetyPolicy says
@@ -393,10 +393,10 @@ struct NodeSpec
     std::vector<std::string> inputs{};               /**< Names of the input ports; empty for a source. */
     std::vector<std::string> outputs{};              /**< Names of the output ports; empty for a sink. */
     Eigen::Index delay = 0;                          /**< Samples by which the outputs lag the inputs; 0 where it is not constant. */
-    bool allocation_free = true;                     /**< process() allocates nothing (T14.2); false for nodes still to be converted. */
-    bool model = false;                              /**< Its outputs are learned or estimated decisions: ML inference, decoders (T14.6). @since 3.0.0 */
+    bool allocation_free = true;                     /**< True if process() runs without allocating memory. */
+    bool model = false;                              /**< Its outputs are learned or estimated decisions, such as those from ML inference or a decoder. @since 3.0.0 */
     std::string confidence{};                        /**< Model nodes: the output port with its confidence in [0, 1]; empty if it has none. @since 3.0.0 */
-    PersonOutput person_output = PersonOutput::None; /**< What it delivers to a person, e.g. a node that drives an output device (T14.6). @since 3.0.0 */
+    PersonOutput person_output = PersonOutput::None; /**< What the node delivers to a person, for example through an output device. @since 3.0.0 */
 };
 
 //=============================================================================================================

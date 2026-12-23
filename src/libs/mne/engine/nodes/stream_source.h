@@ -46,7 +46,7 @@ namespace mne
 //=============================================================================================================
 /**
  * Reads one input stream of mne_acq losslessly and delivers it in blocks of the graph's block length, decoded from
- * the device's native format into physical units (D1). acquire() waits until a full block is committed (at the end
+ * the device's native format into physical units. acquire() waits until a full block is committed (at the end
  * of a stream: the rest), so the blocks do not depend on how the device commits. A fiff:// replay delivers the
  * values of Raw::read_raw_segment bit for bit, so a graph fed by a replay computes what the same graph fed by a
  * RecordingSource of the file computes, in real time (realtime=1) or as fast as possible (realtime=0, with a gating

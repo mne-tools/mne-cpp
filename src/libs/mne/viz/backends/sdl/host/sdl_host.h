@@ -201,7 +201,7 @@ public:
      *
      * In WebAssembly the browser's event loop runs the turns, one per animation frame (emscripten_set_main_loop),
      * and run() does not return: what the caller keeps on its stack lives on with the page. When the loop ends,
-     * the page is told so (Module.onApplicationEnded); Escape does not end it there (D51).
+     * the page is told so (Module.onApplicationEnded); Escape does not end the loop in the browser.
      *
      * @param[in] client        The view to show; attached for the duration of the call.
      * @param[in] before_frame  Called with the clock before each frame, e.g. to stream new data in.

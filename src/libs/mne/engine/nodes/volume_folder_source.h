@@ -53,8 +53,8 @@ namespace mne
  * volume and, for single-slice DICOM, the times of its slices are kept with it (volume_record(), the published
  * result "volume").
  *
- * The files do not live in acq: a folder of files is data at rest read as it grows (D35), so the node reads them with
- * the readers of io and mri, which acq, standard C++ without the data model, does not have.
+ * The node reads files as the folder grows. It uses the file readers in io and mri because acq handles device
+ * streams and does not depend on the data model.
  *
  * @brief Source node of real-time fMRI: DICOM or NIfTI volumes exported into a folder, one volume per sample.
  *

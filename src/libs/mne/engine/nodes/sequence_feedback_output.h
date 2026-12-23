@@ -42,9 +42,9 @@ namespace mne
 
 //=============================================================================================================
 /**
- * The controller of a closed-loop MR acquisition: writes the sequence feedback of an MR device (blochsim:// of mne_acq,
- * D13) from a live signal. The output stream decides what it controls; its channel 0 is "valid" (1 for every sample the
- * node writes, so the device tells feedback from underrun):
+ * Controls a closed-loop MR acquisition by writing sequence feedback to an MR device (blochsim:// of mne_acq)
+ * from a live signal. The output stream decides what it controls; its channel 0 is "valid" (1 for every sample
+ * the node writes, so the device tells feedback from underrun):
  *
  * - a stream with an MR transmit channel (blochsim's "rf": valid, flip_deg) takes a flip-angle request: a rising edge
  *   of the input row trigger_channel over threshold requests flip_deg, for hold seconds or, with hold 0, until reset();

@@ -56,7 +56,7 @@ namespace mne
  * returns to zero with reset().
  *
  * Tensors: the data input is [1, channels, samples] (channels first, row-major), in the element type the model
- * declares (double or float, D22: the precision of a model is part of the model); the block's samples must equal
+ * declares (double or float; the model determines the precision); the block's samples must equal
  * the bound samples, which are the graph's block length where the model leaves them open. The data output is
  * [1, outputs, samples], written sample by sample, or [1, outputs], one vector per block that the node holds over
  * the block's samples (class probabilities, an embedding). State tensors have fixed shapes.
@@ -109,7 +109,7 @@ public:
 
     /**
      * @return Type "inference_stream", input "in", output "out"; allocation-free if the bound model is; a model
-     *         node (NodeSpec::model, T14.6) without a confidence port.
+     *         node (NodeSpec::model) without a confidence port.
      */
     [[nodiscard]] NodeSpec spec() const override;
 

@@ -72,7 +72,7 @@ namespace mne
 
 //=============================================================================================================
 /**
- * The format EEG is recorded to in a session (D69).
+ * The file format for EEG recordings in a session.
  *
  * @since 3.0.0
  */

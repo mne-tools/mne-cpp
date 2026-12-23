@@ -88,7 +88,7 @@ enum class CommandKind : std::uint8_t
 
 //=============================================================================================================
 /**
- * What invoking an entry may do, as bits of CommandEntry::effects; agents are granted effects (D40).
+ * The effects of invoking an entry, encoded as bits of CommandEntry::effects and used to grant agent permissions.
  *
  * @since 3.0.0
  */
@@ -190,7 +190,7 @@ struct ENGINESHARED_EXPORT CommandEntry
 
 //=============================================================================================================
 /**
- * The one registry of an application (T15.1, D40). Thread-safe: the user interface, the control channel and agents
+ * The shared command registry of an application. Thread-safe: the user interface, the control channel and agents
  * use it at the same time; handlers run on the invoking thread, outside the registry's lock, so a handler may change
  * the registry (e.g. a command that opens a device adds its controls).
  *

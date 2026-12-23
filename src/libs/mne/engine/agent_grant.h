@@ -112,7 +112,7 @@ struct ENGINESHARED_EXPORT AgentGrant
     /**
      * @param[in] effects   The effects of a command (CommandEffect bits).
      *
-     * @return Whether an agent may run it: nothing while refused (not even observing, D67); observing always
+     * @return Whether an agent may run it: nothing while refused (not even observing); observing always
      *         otherwise; consent never; stimulation only with the session grant; everything else with either grant.
      *
      * @since 3.0.0

@@ -45,7 +45,7 @@ namespace mne
  * later and the graph's jitter up to that margin causes no gap: the latency budget of the output. The input and
  * the stream have the same sampling rate.
  *
- * What it delivers to a person (NodeSpec::person_output, for the safety rules of T14.6) follows from the stream's
+ * The safety classification (NodeSpec::person_output) follows from the stream's
  * channel kinds unless the settings say otherwise: electrical or magnetic stimulation and MR transmit or gradient
  * waveforms are Stimulation, sound and light Sensory, anything else (an analog output to a device) None.
  *

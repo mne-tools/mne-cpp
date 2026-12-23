@@ -151,7 +151,7 @@ struct ENGINESHARED_EXPORT UpdateSchedule
  */
 struct ENGINESHARED_EXPORT LauncherBackgroundSettings
 {
-    bool enabled = true;                /**< "background": whether it runs (D63: on by default). */
+    bool enabled = true;                /**< "background": whether the background process runs (on by default). */
     bool managed = false;               /**< Whether the administrator's policy decides "background". */
     std::string downloads{"unmetered"}; /**< "background_downloads": "unmetered" or "always". */
     bool install = false;               /**< "background_install": install downloaded updates when nothing runs. */
