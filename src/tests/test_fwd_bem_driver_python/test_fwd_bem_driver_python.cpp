@@ -24,7 +24,7 @@
 #include "../common/scoped_log_capture.h"
 #include <mne/fwd/bem/conductor_model.h>
 #include <mne/base/log.h>
-#include <mne/interop/eigen_io.h>
+#include <mne/math/interop/eigen_io.h>
 #include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>

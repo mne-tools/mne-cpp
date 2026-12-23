@@ -42,6 +42,12 @@ Includes are grouped under banners in this order; a section without includes has
 
 Keep `//====...` separator lines unchanged; do not wrap or shorten them.
 
+## Library boundaries
+
+Prefer an existing library or a subdirectory owned by it. Before adding or removing a library, review the dependency
+layers, installed SDK, ABI and build cost with the maintainer. Optional header-only math adapters live under
+`mne/math/interop/` and must not be included by core public headers.
+
 ## Which header to include
 
 - Examples, tools and applications include one access header per library they use (`#include <mne/core/core.h>`),

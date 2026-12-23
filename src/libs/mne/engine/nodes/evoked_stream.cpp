@@ -27,7 +27,7 @@
 #include <mne/base/realtime.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/constants.h>
-#include <mne/interop/eigen.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/numerics.h>
 
 //=============================================================================================================

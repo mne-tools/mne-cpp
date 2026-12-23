@@ -31,7 +31,7 @@
 #include "evoked_set.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/interop/eigen.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/numerics.h>
 
 //=============================================================================================================

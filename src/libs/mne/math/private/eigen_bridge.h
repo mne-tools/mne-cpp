@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/interop/eigen.h>
+#include <mne/math/interop/eigen.h>
 
 namespace mne::detail
 {

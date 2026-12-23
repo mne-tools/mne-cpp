@@ -21,7 +21,7 @@
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/interop/eigen_io.h>
+#include <mne/math/interop/eigen_io.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
 

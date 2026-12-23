@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/interop/eigen.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
 

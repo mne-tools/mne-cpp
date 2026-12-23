@@ -31,6 +31,9 @@ set(HEADERS
   warp.h
   simplex_algorithm.h
   matrix_io.h
+  interop/eigen.h
+  interop/eigen_io.h
+  interop/span.h
   kmeans.h
   multitaper.h
   mat_file.h

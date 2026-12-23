@@ -24,7 +24,7 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
-#include <mne/interop/eigen_io.h>
+#include <mne/math/interop/eigen_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/base/temporary_directory.h>
 
