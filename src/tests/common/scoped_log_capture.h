@@ -63,16 +63,16 @@ public:
     explicit ScopedLogCapture(bool echo = false)
     : m_state(std::make_shared<State>())
     {
-        auto previous = std::make_shared<mne::Log::Sink>();
-        m_previous = previous;
-        *previous = mne::Log::set_sink([state = m_state, previous, echo](mne::Log::Level level, std::string_view message) {
+        // A concurrent message must not see the new sink before its predecessor is stored.
+        std::lock_guard install(m_state->mutex);
+        m_state->previous = mne::Log::set_sink([state = m_state, echo](mne::Log::Level level, std::string_view message) {
             {
                 std::lock_guard<std::mutex> lock(state->mutex);
                 state->entries.push_back({level, std::string(message)});
             }
             if (echo) {
-                if (*previous) {
-                    (*previous)(level, message);
+                if (state->previous) {
+                    state->previous(level, message);
                 } else {
                     mne::Log::print(level, message);
                 }
@@ -82,7 +82,7 @@ public:
 
     ~ScopedLogCapture()
     {
-        mne::Log::set_sink(std::move(*m_previous));
+        mne::Log::set_sink(m_state->previous);
     }
 
     ScopedLogCapture(const ScopedLogCapture&) = delete;
@@ -152,6 +152,7 @@ private:
     {
         mutable std::mutex mutex;
         std::vector<Entry> entries;
+        mne::Log::Sink previous;
     };
 
     template<class Predicate>
@@ -164,7 +165,6 @@ private:
     }
 
     std::shared_ptr<State> m_state;
-    std::shared_ptr<mne::Log::Sink> m_previous;
 };
 
 #endif // MNE_TESTFRAMES_SCOPED_LOG_CAPTURE_H
