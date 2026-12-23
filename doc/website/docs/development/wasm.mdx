@@ -60,6 +60,9 @@ the shared application frame of `mne_viz` with its SDL backend, `mne_viz_sdl`, o
 `mne_add_browser_page()` (`cmake/MneBrowserPage.cmake`) makes a program a page: `<program>.html` with a loading screen
 in the MNE-CPP branding, `<program>.webmanifest`, the icon, `coi-serviceworker.js` and the resources the program reads
 (`<program>.data`, preloaded into `/resources`). `mne_add_application()` calls it for every application.
+The shared `scripts/wasm/shell.html.in` centers the application name and loading progress over floating plus signs.
+The splash respects reduced motion and disappears when the first frame is drawn. Errors and exit messages use the same
+card without animation.
 
 ## Guides
 
