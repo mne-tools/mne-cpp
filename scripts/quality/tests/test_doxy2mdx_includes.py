@@ -68,5 +68,40 @@ class TestIncludeLines(unittest.TestCase):
         self.assertEqual("`#include <mne/inv/inv.h>`", doxy2mdx.include_lines(location, self.root)[0])
 
 
+class TestClassIndices(unittest.TestCase):
+    def test_indices_follow_public_pages_and_doxygen_refids(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "index.xml").write_text('''<doxygenindex>
+                <compound kind="struct" refid="structmne_1_1_child"><name>mne::Child</name></compound>
+                <compound kind="class" refid="classmne_1_1_base"><name>mne::Base</name></compound>
+            </doxygenindex>''', encoding="utf-8")
+            (root / "classmne_1_1_base.xml").write_text('''<doxygen>
+                <compounddef id="classmne_1_1_base" kind="class"><compoundname>mne::Base</compoundname>
+                <basecompoundref>std::exception</basecompoundref></compounddef></doxygen>''', encoding="utf-8")
+            (root / "structmne_1_1_child.xml").write_text('''<doxygen>
+                <compounddef id="structmne_1_1_child" kind="struct"><compoundname>mne::Child</compoundname>
+                <basecompoundref refid="classmne_1_1_base">mne::Base</basecompoundref>
+                <sectiondef kind="public-func">
+                  <memberdef kind="function" prot="public"><name>read</name>
+                    <briefdescription><para>Like <ref kindref="compound" refid="classmne_1_1_base">mne.Base(x)</ref>.</para></briefdescription>
+                  </memberdef>
+                  <memberdef kind="function" prot="private"><name>hidden</name></memberdef>
+                </sectiondef></compounddef></doxygen>''', encoding="utf-8")
+            registry = root / "registry.json"
+            registry.write_text('''{"modules":{"core":{"dir_slug":"core"}},"classes":[
+                {"name":"Base","module":"core","documented":true},
+                {"name":"Child","module":"core","documented":true}]}''', encoding="utf-8")
+            from unittest.mock import patch
+            with patch.object(doxy2mdx, "generate_class_mdx", return_value=root / "class.mdx"):
+                doxy2mdx.main(["--xml-dir", tmp, "--out-dir", tmp, "--registry", str(registry)])
+            tree = (root / "hierarchy.mdx").read_text(encoding="utf-8")
+            self.assertIn("- [Base](/docs/api/core/base)\n  - [Child](/docs/api/core/child)", tree)
+            members = (root / "class-members.mdx").read_text(encoding="utf-8")
+            self.assertIn("**read** `[fn]` in [Child](/docs/api/core/child)", members)
+            self.assertIn("`mne.Base(x)`", members)
+            self.assertNotIn("hidden", members)
+
+
 if __name__ == "__main__":
     unittest.main()
