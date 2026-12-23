@@ -10,8 +10,8 @@
  * @brief    decode() native samples into caller-owned matrices and encode() matrices into output rings.
  *
  * One memory pass: format conversion, layout transposition and per-channel scaling are fused and
- * cache-blocked, written as fixed-width loops the compiler vectorises (no intrinsics, no Eigen, so the
- * same code builds for embedded targets). Converters never allocate.
+ * cache-blocked, written as fixed-width loops the compiler vectorises without platform intrinsics.
+ * The same code builds for embedded targets. Converters never allocate.
  *
  * Arithmetic is defined, so results are bit-exact against the scalar reference used in the tests:
  * float targets compute float(raw) * float(scale) + float(offset) without FMA contraction, double
@@ -67,8 +67,8 @@ enum class SampleScaling : std::uint8_t
 
 //=============================================================================================================
 /**
- * Non-owning channels x samples matrix with element strides; describes Eigen (column-major), NumPy,
- * std::vector or device memory alike.
+ * Non-owning channels x samples matrix with element strides; describes column-major, row-major
+ * or strided storage in caller-owned memory.
  *
  * @tparam T   float, double or std::complex<float>, optionally const.
  *
@@ -88,7 +88,7 @@ struct StridedMatrixRef
      * @param[in] rows   Channels.
      * @param[in] cols   Samples.
      *
-     * @return A view of column-major storage (Eigen default, Fortran order).
+     * @return A view of column-major storage (Fortran order, one contiguous column per sample).
      */
     [[nodiscard]] static constexpr StridedMatrixRef columnMajor(T* data, std::size_t rows, std::size_t cols) noexcept
     {

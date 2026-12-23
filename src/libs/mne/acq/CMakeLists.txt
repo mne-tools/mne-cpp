@@ -145,7 +145,6 @@ set(HEADERS
   output_capture.h
   acquisition_device.h
   device_registry.h
-  eigen_adapters.h
   dlpack_export.h
   mr_readout.h
   devices/device_schemes.h
@@ -191,7 +190,7 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})
 find_package(Threads REQUIRED)
 target_link_libraries(${PROJECT_NAME} PUBLIC Threads::Threads mne_base)
 # The device sources and LSL talk TCP and UDP through mne_network; the Polhemus coregistration computes with Eigen
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_network Eigen3::Eigen)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_network $<BUILD_INTERFACE:Eigen3::Eigen>)
 target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_DL_LIBS}) # runtime-loaded device libraries
 if(WIN32)
     target_link_libraries(${PROJECT_NAME} PRIVATE avrt) # MMCSS for realtime threads

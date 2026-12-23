@@ -145,7 +145,7 @@ static_assert(sizeof(ComplexInt16) == 4, "ComplexInt16 must be packed");
 
 //=============================================================================================================
 /// @cond INTERNAL
-// Maps a C++ element type to its sample format, for map<T>() in eigen_adapters.h.
+// Maps a native C++ element type to its sample format.
 template<typename T>
 struct SampleTraits; // undefined for unsupported types
 

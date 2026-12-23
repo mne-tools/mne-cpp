@@ -42,8 +42,8 @@
  *           quaternions w, x, y, z in a std::array<float, 4> (the channel
  *           order of a polhemus:// stream), transforms homogeneous 4x4
  *           matrices in a std::array<float, 16>, column-major (element
- *           (row, col) at index col * 4 + row). eigen_adapters.h maps them
- *           onto Eigen types; the computation uses Eigen privately.
+ *           (row, col) at index col * 4 + row). Positions and transform
+ *           translations are in metres.
  */
 
 #ifndef ACQ_POLHEMUS_COREGISTRATION_H
@@ -366,7 +366,7 @@ public:
 
     /**
      * Returns the "up" direction of the optical path in world coordinates.
-     * This is the tracker's local Y axis rotated into the world frame,
+     * This is the tracker's local Z axis rotated into the world frame,
      * orthogonalised against the optical axis so it can be used directly
      * as an orientation hint for projected overlays.
      *
@@ -490,7 +490,7 @@ public:
 
 private:
     class Impl;
-    std::unique_ptr<Impl> m_impl; /**< The session state and its Eigen computation. */
+    std::unique_ptr<Impl> m_impl; /**< The session state and registration computations. */
 };
 
 ACQ_STD_MEMBERS_END

@@ -32,10 +32,9 @@
   "$optional_comment": "Library -> {public header: reason} for public headers an access header leaves out on purpose.",
   "optional": {
     "mne_acq": {
-      "eigen_adapters.h": "Opt-in Eigen adapter: mne_acq builds with the C++20 standard library only, so the access header must not require Eigen.",
       "dlpack_export.h": "Opt-in DLPack export: needs <dlpack/dlpack.h>, which the access header must not require.",
-      "devices/polhemus/digitized_point_set.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
-      "devices/polhemus/polhemus_coregistration.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
+      "devices/polhemus/digitized_point_set.h": "Opt-in digitized points for Polhemus sessions; only programs that digitize need the point store.",
+      "devices/polhemus/polhemus_coregistration.h": "Opt-in Polhemus coregistration: keep session persistence and its JSON dependency out of the stream access header.",
       "devices/polhemus/polhemus_digitizer.h": "Opt-in Polhemus digitizer of an application (the live digitization of MNE Digitize), next to the Polhemus coregistration it feeds; only programs that digitize include it.",
       "devices/brainflow/brainflow_streamer.h": "Opt-in BrainFlow streamer: samples out in BrainFlow's streaming format over UDP, which only the programs that publish to BrainFlow include (mne_acq --brainflow-multicast); it keeps the access header within its ceiling (27 headers)."
     },
@@ -112,7 +111,6 @@
     "interop": {},
     "eigen": {
       "$comment": "D73: installed headers directly exposing Eigen, per library. Lower on every migration; zero before the 3.0 ABI freeze.",
-      "mne_acq": 1,
       "mne_acq_fiff": 2,
       "mne_channels": 8,
       "mne_connectivity": 20,

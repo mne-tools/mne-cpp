@@ -11,9 +11,8 @@
  *
  *           Plain model object passed by reference between the wizard,
  *           the 3-D view, and the FIFF exporter. Points are stored in
- *           head/sensor frame metres exactly as received from the
- *           Polhemus Fastrak, as x, y, z in a std::array (standard C++
- *           only; eigen_adapters.h converts them). A change callback
+ *           metres as x, y, z in a std::array. The coregistration
+ *           captures the stylus tip in the transmitter frame. A change callback
  *           tells the owner when the points change; a Qt application turns
  *           it into a signal.
  */
@@ -87,7 +86,7 @@ struct ACQSHARED_EXPORT DigitizedPoint
     DigitizedPointKind kind = DigitizedPointKind::HeadShape;
     std::string label;               ///< Human label ("NAS", "Cz", "HSP-42", …).
     int ident_number = 0;            ///< 1-based id used by FIFF on export.
-    std::array<float, 3> position{}; ///< Position x, y, z in metres, sensor frame.
+    std::array<float, 3> position{}; ///< Position x, y, z in metres, transmitter frame for captured stylus points.
 };
 
 //=============================================================================================================

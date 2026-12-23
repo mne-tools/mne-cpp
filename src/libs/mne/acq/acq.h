@@ -9,10 +9,12 @@
  * @date     November 2026
  * @brief    Umbrella header of mne_acq, the headless acquisition and stimulation library (standard C++, mne_base and mne_network).
  *
- * Quick start (the complete program; Eigen via the optional eigen_adapters.h):
+ * Quick start (the complete program):
  * @code
- * #include <mne/acq/eigen_adapters.h>
+ * #include <mne/acq/acq.h>
+ * #include <chrono>
  * #include <cstdio>
+ * #include <vector>
  *
  * using namespace mne;
  * using namespace std::chrono_literals;
@@ -25,14 +27,18 @@
  *         return 1;
  *     }
  *     auto reader = source->stream().reader(StreamReader::ReadMode::Lossless);
- *     source->start();
- *     Eigen::MatrixXf data;                                // channels x samples, physical units
+ *     if (!reader || !source->start().ok()) return 1;
+ *     const auto channels = reader->channelCount();
+ *     std::vector<float> data(channels * 250);
+ *     const auto samples = StridedMatrixRef<float>::columnMajor(data.data(), channels, 250);
  *     for (int i = 0; i < 10; ++i) {
- *         auto block = read(*reader, 250, data, 1s);
+ *         auto block = reader->read(samples, 1s);           // channels x samples, physical units
  *         if (!block) { std::fprintf(stderr, "%s\n", block.error().text().c_str()); return 1; }
+ *         double sum = 0.0;
+ *         for (std::size_t s = 0; s < block->samples; ++s) sum += data[s * channels];
  *         std::printf("first sample %llu, lost %llu, ch0 mean %g\n",
  *                     static_cast<unsigned long long>(block->firstSample),
- *                     static_cast<unsigned long long>(block->lost), data.row(0).mean());
+ *                     static_cast<unsigned long long>(block->lost), sum / block->samples);
  *     }
  *     return 0;                                            // ~AcquisitionDevice stops and closes
  * }
@@ -43,9 +49,8 @@
  * both directions. Backend authors implement DeviceBackend. The device sources and their simulators are in
  * devices/ (register_device_schemes()), with the SerialPort they use. The Lab Streaming Layer is in lsl/: outlets,
  * inlets and discovery of LSL streams in both directions (LSLStreamOutlet, LSLStreamInlet, resolve_streams()), and
- * the lsl:// source, which a program registers with register_lsl_scheme(). The library builds without Qt and
- * keeps Eigen out of its public headers apart from the optional eigen_adapters.h (D9): the Polhemus
- * coregistration (devices/polhemus) takes and returns std::array positions, quaternions and transforms;
+ * the lsl:// source, which a program registers with register_lsl_scheme(). The library builds without Qt.
+ * The Polhemus coregistration (devices/polhemus) takes and returns std::array positions, quaternions and transforms;
  * FIFF users include fiff/stream_info_conversion.h and link mne_acq_fiff.
  */
 
