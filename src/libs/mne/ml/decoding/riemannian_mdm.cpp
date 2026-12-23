@@ -15,13 +15,14 @@
 //=============================================================================================================
 
 #include "riemannian_mdm.h"
+#include <mne/math/mne_math.h>
+#include <mne/math/private/eigen_bridge.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
-#include <Eigen/Cholesky>
-#include <Eigen/Eigenvalues>
+#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -31,110 +32,120 @@
 #include <cmath>
 #include <limits>
 #include <numeric>
-#include <stdexcept>
+#include <utility>
+#include <vector>
 
 namespace
 {
 
 using Eigen::MatrixXd;
-using RowMatrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
-
-MatrixXd unpack(std::span<const double> values, std::size_t channels)
-{
-    const auto n = static_cast<Eigen::Index>(channels);
-    return Eigen::Map<const RowMatrix>(values.data(), n, n);
-}
-
-std::vector<double> pack(const MatrixXd& matrix)
-{
-    const RowMatrix rows = matrix;
-    return {rows.data(), rows.data() + rows.size()};
-}
+using mne::detail::as_eigen;
+using mne::interop::from_eigen;
+using Dense = mne::Matrix<double>;
+using View = mne::MatrixView<const double>;
 
 // Reject numerically zero pivots relative to each channel's variance, not to an absolute power threshold.
-MatrixXd factor(const MatrixXd& matrix)
+Dense factor(View matrix)
 {
-    const Eigen::LLT<MatrixXd> decomposition(matrix);
-    if (decomposition.info() != Eigen::Success) {
+    Dense lower(matrix.extent(0), matrix.extent(1));
+    if (!mne::linalg::cholesky(matrix, lower.view())) {
         throw std::invalid_argument("RiemannianMDM: covariance is not positive definite");
     }
-    const MatrixXd lower = decomposition.matrixL();
-    if (!lower.allFinite() || (lower.diagonal().array().square() <= std::numeric_limits<double>::epsilon() * matrix.diagonal().array()).any()) {
-        throw std::invalid_argument("RiemannianMDM: numerically singular covariance");
+    for (std::size_t i = 0; i < matrix.extent(0); ++i) {
+        if (lower[i, i] * lower[i, i] <= std::numeric_limits<double>::epsilon() * matrix[i, i]) {
+            throw std::invalid_argument("RiemannianMDM: numerically singular covariance");
+        }
     }
     return lower;
 }
 
-MatrixXd checked_trial(std::span<const double> values, std::size_t channels)
+Dense checked_trial(View trial, std::size_t channels)
 {
-    if (values.size() != channels * channels) {
-        throw std::invalid_argument("RiemannianMDM: wrong trial size");
+    if (!channels || trial.extent(0) != channels || trial.extent(1) != channels || !trial.data_handle()) {
+        throw std::invalid_argument("RiemannianMDM: expected a square covariance in the calibration channel space");
     }
-    MatrixXd matrix = unpack(values, channels);
-    if (!matrix.allFinite() || (matrix.diagonal().array() <= 0.0).any()) {
+    const auto input = as_eigen(trial);
+    if (!input.allFinite() || (input.diagonal().array() <= 0.0).any()) {
         throw std::invalid_argument("RiemannianMDM: expected finite covariance with positive variances");
     }
-    for (Eigen::Index i = 0; i < matrix.rows(); ++i) {
-        for (Eigen::Index j = 0; j < i; ++j) {
-            const double tolerance = 1e-12 * std::sqrt(matrix(i, i)) * std::sqrt(matrix(j, j));
-            if (std::abs(matrix(i, j) - matrix(j, i)) > tolerance) {
+    Dense matrix(channels, channels);
+    for (std::size_t i = 0; i < channels; ++i) {
+        matrix[i, i] = trial[i, i];
+        for (std::size_t j = 0; j < i; ++j) {
+            const double tolerance = 1e-12 * std::sqrt(trial[i, i]) * std::sqrt(trial[j, j]);
+            if (std::abs(trial[i, j] - trial[j, i]) > tolerance) {
                 throw std::invalid_argument("RiemannianMDM: asymmetric covariance");
             }
-            matrix(i, j) = matrix(j, i) = std::midpoint(matrix(i, j), matrix(j, i));
+            matrix[i, j] = matrix[j, i] = std::midpoint(trial[i, j], trial[j, i]);
         }
     }
-    factor(matrix);
+    factor(matrix.view());
     return matrix;
 }
 
-// With G = L L^T, L^-1 is a whitening transform. It differs from G^-1/2 only by an orthogonal factor.
-MatrixXd relative_log(const MatrixXd& lower, const MatrixXd& trial)
+// Round-off from two triangular solves or a spectral product need not be exactly symmetric.
+std::pair<Eigen::VectorXd, MatrixXd> symmetric_spectrum(const MatrixXd& matrix)
 {
-    const auto triangular = lower.triangularView<Eigen::Lower>();
-    const MatrixXd left = triangular.solve(trial);
-    const MatrixXd whitened = triangular.solve(left.transpose());
-    if (!whitened.allFinite()) {
-        throw std::runtime_error("RiemannianMDM: whitening overflow");
+    const MatrixXd symmetric = 0.5 * matrix + 0.5 * matrix.transpose();
+    Eigen::VectorXd values(matrix.rows());
+    MatrixXd vectors(matrix.rows(), matrix.cols());
+    if (!mne::linalg::eigh(from_eigen(symmetric), {values.data(), static_cast<std::size_t>(values.size())}, from_eigen(vectors))) {
+        throw std::runtime_error("RiemannianMDM: symmetric eigensolver failed");
     }
-    const Eigen::SelfAdjointEigenSolver<MatrixXd> solver(whitened);
-    if (solver.info() != Eigen::Success || !solver.eigenvalues().allFinite() || solver.eigenvalues().minCoeff() <= 0.0) {
-        throw std::runtime_error("RiemannianMDM: cannot resolve positive relative eigenvalues");
-    }
-    return solver.eigenvectors() * solver.eigenvalues().array().log().matrix().asDiagonal() * solver.eigenvectors().transpose();
+    return {std::move(values), std::move(vectors)};
 }
 
-MatrixXd advance_mean(const MatrixXd& lower, const MatrixXd& tangent, double step)
+// With G = L L^T, L^-1 is a whitening transform. It differs from G^-1/2 only by an orthogonal factor.
+MatrixXd relative_log(View lower, View trial)
 {
-    const Eigen::SelfAdjointEigenSolver<MatrixXd> solver(tangent);
-    if (solver.info() != Eigen::Success) {
-        throw std::runtime_error("RiemannianMDM: tangent eigensolver failed");
+    using namespace mne::linalg;
+    const auto n = static_cast<Eigen::Index>(lower.extent(0));
+    MatrixXd left(n, n), whitened(n, n);
+    if (!triangular_matrix_matrix_left_solve(lower, lower_triangle, explicit_diagonal, trial, from_eigen(left))) {
+        throw std::runtime_error("RiemannianMDM: left whitening solve failed");
     }
-    const MatrixXd basis = lower * solver.eigenvectors();
-    const MatrixXd moved = basis * (step * solver.eigenvalues().array()).exp().matrix().asDiagonal() * basis.transpose();
-    const MatrixXd result = 0.5 * moved + 0.5 * moved.transpose();
-    if (!result.allFinite()) {
+    left.transposeInPlace();
+    if (!triangular_matrix_matrix_left_solve(lower, lower_triangle, explicit_diagonal, from_eigen(left), from_eigen(whitened)) || !whitened.allFinite()) {
+        throw std::runtime_error("RiemannianMDM: right whitening solve failed");
+    }
+    const auto [values, vectors] = symmetric_spectrum(whitened);
+    if (values.minCoeff() <= 0.0) {
+        throw std::runtime_error("RiemannianMDM: cannot resolve positive relative eigenvalues");
+    }
+    return vectors * values.array().log().matrix().asDiagonal() * vectors.transpose();
+}
+
+Dense advance_mean(View lower, const MatrixXd& tangent, double step)
+{
+    const auto [values, vectors] = symmetric_spectrum(tangent);
+    const MatrixXd basis = as_eigen(lower) * vectors;
+    const MatrixXd moved = basis * (step * values.array()).exp().matrix().asDiagonal() * basis.transpose();
+    Dense result(lower.extent(0), lower.extent(1));
+    as_eigen(result.view()) = 0.5 * moved + 0.5 * moved.transpose();
+    if (!as_eigen(result.view()).allFinite()) {
         throw std::runtime_error("RiemannianMDM: exponential map overflow");
     }
     return result;
 }
 
-MatrixXd class_mean(const std::vector<MatrixXd>& trials)
+Dense class_mean(const std::vector<Dense>& trials)
 {
     if (trials.size() == 1) {
         return trials.front();
     }
     // The Karcher equation is zero average whitened log. Backtrack if a full step overshoots
     // for widely dispersed covariances; never publish an unconverged iterate.
-    MatrixXd candidate = trials.front();
-    MatrixXd acceptedFactor;
+    Dense candidate = trials.front();
+    Dense acceptedFactor;
     MatrixXd direction;
     double residual = std::numeric_limits<double>::infinity();
     double step = 1.0;
     for (int iteration = 0; iteration < 128; ++iteration) {
-        const MatrixXd lower = factor(candidate);
-        MatrixXd tangent = MatrixXd::Zero(candidate.rows(), candidate.cols());
-        for (const MatrixXd& trial : trials) {
-            tangent += relative_log(lower, trial);
+        Dense lower = factor(candidate.view());
+        const auto n = static_cast<Eigen::Index>(candidate.extent(0));
+        MatrixXd tangent = MatrixXd::Zero(n, n);
+        for (const Dense& trial : trials) {
+            tangent += relative_log(lower.view(), trial.view());
         }
         tangent /= static_cast<double>(trials.size());
         const double norm = tangent.norm();
@@ -145,13 +156,13 @@ MatrixXd class_mean(const std::vector<MatrixXd>& trials)
             return candidate;
         }
         if (norm < residual) {
-            acceptedFactor = lower;
-            direction = tangent;
+            acceptedFactor = std::move(lower);
+            direction = std::move(tangent);
             residual = norm;
         } else {
             step *= 0.5;
         }
-        candidate = advance_mean(acceptedFactor, direction, step);
+        candidate = advance_mean(acceptedFactor.view(), direction, step);
     }
     throw std::runtime_error("RiemannianMDM: class mean did not converge");
 }
@@ -161,51 +172,47 @@ MatrixXd class_mean(const std::vector<MatrixXd>& trials)
 namespace mne
 {
 
-void RiemannianMDM::fit(std::span<const double> covariances, std::size_t channels, std::span<const int> labels)
+void RiemannianMDM::fit(std::span<const MatrixView<const double>> covariances, VectorView<const int> labels)
 {
-    if (channels == 0 || channels > covariances.size() / channels || labels.empty()) {
-        throw std::invalid_argument("RiemannianMDM: invalid calibration dimensions");
-    }
-    const std::size_t entries = channels * channels;
-    if (covariances.size() % entries != 0 || covariances.size() / entries != labels.size()) {
+    if (labels.empty() || covariances.size() != labels.size()) {
         throw std::invalid_argument("RiemannianMDM: expected one covariance per label");
     }
-    std::map<int, std::vector<MatrixXd>> groups;
+    const auto channels = covariances.front().extent(0);
+    std::map<int, std::vector<Dense>> groups;
     for (std::size_t i = 0; i < labels.size(); ++i) {
-        groups[labels[i]].push_back(checked_trial(covariances.subspan(i * entries, entries), channels));
+        groups[labels[i]].push_back(checked_trial(covariances[i], channels));
     }
     if (groups.size() < 2) {
         throw std::invalid_argument("RiemannianMDM: at least two classes required");
     }
-    std::map<int, std::vector<double>> means;
+    std::map<int, Dense> means;
     for (const auto& [label, trials] : groups) {
-        means.emplace(label, pack(class_mean(trials)));
+        means.emplace(label, class_mean(trials));
     }
     m_mapMeans.swap(means);
-    m_nChannels = channels;
 }
 
-std::map<int, double> RiemannianMDM::distances(std::span<const double> covariance) const
+std::map<int, double> RiemannianMDM::distances(MatrixView<const double> covariance) const
 {
     if (m_mapMeans.empty()) {
         throw std::logic_error("RiemannianMDM: fit before predicting");
     }
-    const MatrixXd trial = checked_trial(covariance, m_nChannels);
+    const Dense trial = checked_trial(covariance, m_mapMeans.begin()->second.extent(0));
     std::map<int, double> result;
     for (const auto& [label, mean] : m_mapMeans) {
-        const MatrixXd lower = factor(unpack(mean, m_nChannels));
-        result.emplace(label, relative_log(lower, trial).norm());
+        const Dense lower = factor(mean.view());
+        result.emplace(label, relative_log(lower.view(), trial.view()).norm());
     }
     return result;
 }
 
-int RiemannianMDM::predict(std::span<const double> covariance) const
+int RiemannianMDM::predict(MatrixView<const double> covariance) const
 {
     const auto scores = distances(covariance);
     return std::min_element(scores.begin(), scores.end(), [](const auto& a, const auto& b) { return a.second < b.second; })->first;
 }
 
-std::span<const double> RiemannianMDM::classMean(int label) const
+MatrixView<const double> RiemannianMDM::classMean(int label) const&
 {
     if (m_mapMeans.empty()) {
         throw std::logic_error("RiemannianMDM: fit before accessing a class mean");
@@ -214,25 +221,25 @@ std::span<const double> RiemannianMDM::classMean(int label) const
     if (it == m_mapMeans.end()) {
         throw std::invalid_argument("RiemannianMDM: unknown class label");
     }
-    return it->second;
+    return it->second.view();
 }
 
-void RiemannianMDM::updateSupervised(std::span<const double> covariance, int trueLabel, double step)
+void RiemannianMDM::updateSupervised(MatrixView<const double> covariance, int trueLabel, double step)
 {
     const auto prototype = classMean(trueLabel);
     if (!std::isfinite(step) || step < 0.0 || step > 1.0) {
         throw std::invalid_argument("RiemannianMDM: step must be in [0, 1]");
     }
-    MatrixXd trial = checked_trial(covariance, m_nChannels);
+    Dense trial = checked_trial(covariance, prototype.extent(0));
     if (step == 0.0) {
         return;
     }
     if (step < 1.0) {
-        const MatrixXd lower = factor(unpack(prototype, m_nChannels));
-        trial = advance_mean(lower, relative_log(lower, trial), step);
-        factor(trial);
+        const Dense lower = factor(prototype);
+        trial = advance_mean(lower.view(), relative_log(lower.view(), trial.view()), step);
+        factor(trial.view());
     }
-    m_mapMeans.at(trueLabel) = pack(trial);
+    m_mapMeans.at(trueLabel) = std::move(trial);
 }
 
 } // namespace mne

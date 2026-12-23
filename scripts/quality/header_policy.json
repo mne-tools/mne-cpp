@@ -84,7 +84,7 @@
       "xdf/xdf_writer.h": "Opt-in raw-data writers (T3.16, D69): RawWriter, write_raw() and the writers of FIFF, BrainVision, EDF+/BDF+, XDF and SNIRF, which only the programs that write recordings include; it keeps the access header within its ceiling."
     },
     "mne_ml": {
-      "decoding/riemannian_mdm.h": "Opt-in covariance classification (T32.5): the span-based decoder can be used without the linear algebra headers of the spatial decoders and keeps the access header within its ceiling.",
+      "decoding/riemannian_mdm.h": "Opt-in covariance classification (T32.5): the MatrixView decoder can be used without the backend headers of the spatial decoders and keeps the access header within its ceiling.",
       "model_manifest.h": "Opt-in model bundles: the manifest of the model store, which only the programs that install or list models need; it keeps the access header within its ceiling (T20.4).",
       "model_store.h": "Opt-in per-user model store (download, SHA-256 check, licence acceptance), which only the programs that install or list models need; it keeps the access header within its ceiling (T20.4).",
       "universal_brain_encoder.h": "Opt-in Universal Brain Model encoder, which only the programs that run the model need; it keeps the access header within its ceiling (T20.6)."

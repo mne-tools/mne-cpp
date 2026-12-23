@@ -270,20 +270,20 @@ int main()
 
     // Classify the last two trials before using their cue labels for supervised adaptation.
     //! [riemannian_mdm]
-    std::vector<double> covariances;
-    for (const MatrixXd& epoch : cspEpochs) {
+    std::vector<MatrixXd> covariances(cspEpochs.size());
+    std::vector<MatrixView<const double>> trials;
+    for (std::size_t i = 0; i < cspEpochs.size(); ++i) {
+        const MatrixXd& epoch = cspEpochs[i];
         const MatrixXd centered = epoch.colwise() - epoch.rowwise().mean();
-        const Matrix<double, Dynamic, Dynamic, RowMajor> matrix = centered * centered.transpose() / static_cast<double>(epoch.cols() - 1);
-        covariances.insert(covariances.end(), matrix.data(), matrix.data() + matrix.size());
+        covariances[i] = centered * centered.transpose() / static_cast<double>(epoch.cols() - 1);
+        const auto channels = static_cast<std::size_t>(epoch.rows());
+        trials.emplace_back(covariances[i].data(), channels, channels);
     }
-    constexpr std::size_t channels = 4;
-    constexpr std::size_t entries = channels * channels;
-    const std::span<const double> trials(covariances);
     RiemannianMDM baseline;
-    baseline.fit(trials.first(38 * entries), channels, {classes.data(), 38});
+    baseline.fit(std::span(trials).first(38), {classes.data(), 38});
     RiemannianMDM adaptive = baseline;
     for (int trial = 38; trial < 40; ++trial) {
-        const auto covariance = trials.subspan(static_cast<std::size_t>(trial) * entries, entries);
+        const auto covariance = trials[static_cast<std::size_t>(trial)];
         const int frozenLabel = baseline.predict(covariance);
         const int adaptiveLabel = adaptive.predict(covariance);
         ok &= expect(frozenLabel == classes(trial) && adaptiveLabel == classes(trial),

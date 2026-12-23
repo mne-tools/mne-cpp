@@ -34,10 +34,26 @@ namespace
 {
 
 using Matrix = std::array<double, 4>;
+using View = mne::MatrixView<const double>;
 
-bool close_to(std::span<const double> actual, const Matrix& expected)
+View view(const Matrix& values)
 {
-    return std::ranges::equal(actual, expected, [](double a, double b) { return std::abs(a - b) < 1e-9; });
+    return View(values.data(), 2, 2);
+}
+
+View scalar(const double& value)
+{
+    return View(&value, 1, 1);
+}
+
+std::span<const double> entries(View matrix)
+{
+    return {matrix.data_handle(), matrix.size()};
+}
+
+bool close_to(View actual, const Matrix& expected)
+{
+    return actual.extent(0) == 2 && actual.extent(1) == 2 && std::ranges::equal(entries(actual), expected, [](double a, double b) { return std::abs(a - b) < 1e-9; });
 }
 
 } // namespace
@@ -48,16 +64,16 @@ public:
     void geometricMeansAndLabels()
     {
         RiemannianMDM model;
-        model.fit(std::array{1., 0., 0., 4., 9., 0., 0., 9., 16., 0., 0., 1., 64., 0., 0., 64.}, 2, std::array{7, -3, 7, 42});
+        model.fit(std::array{view({1., 0., 0., 4.}), view({9., 0., 0., 9.}), view({16., 0., 0., 1.}), view({64., 0., 0., 64.})}, std::array{7, -3, 7, 42});
         MNE_VERIFY(close_to(model.classMean(7), {4., 0., 0., 2.}));
         const Matrix query{2., 0., 0., 8.};
-        const auto distances = model.distances(query);
+        const auto distances = model.distances(view(query));
         MNE_VERIFY(std::abs(distances.at(7) - std::hypot(std::log(0.5), std::log(4.0))) < 1e-10);
-        MNE_COMPARE(model.predict(query), -3);
-        MNE_COMPARE(model.predict(Matrix{50., 0., 0., 50.}), 42);
-        MNE_COMPARE(model.predict(Matrix{5., 0., 0., 2.}), 7);
-        model.fit(std::array{1e-24, 1e-24}, 1, std::array{7, -3});
-        MNE_COMPARE(model.predict(std::array{1e-24}), -3);
+        MNE_COMPARE(model.predict(view(query)), -3);
+        MNE_COMPARE(model.predict(view({50., 0., 0., 50.})), 42);
+        MNE_COMPARE(model.predict(view({5., 0., 0., 2.})), 7);
+        model.fit(std::array{scalar(1e-24), scalar(1e-24)}, std::array{7, -3});
+        MNE_COMPARE(model.predict(scalar(1e-24)), -3);
     }
 
     void noncommutingGeodesic()
@@ -69,17 +85,17 @@ public:
         const Matrix midpoint{5., 2., 2., 2.};
         const double length = std::hypot(std::log(9.), std::log(4.));
         RiemannianMDM model;
-        model.fit(std::array{5., 4., 4., 4., 10., 1., 1., 1., 5., 4., 4., 4.}, 2, std::array{2, 2, 5});
+        model.fit(std::array{view(a), view(b), view(a)}, std::array{2, 2, 5});
         MNE_VERIFY(close_to(model.classMean(2), midpoint));
-        MNE_COMPARE(model.predict(midpoint), 2);
-        MNE_COMPARE(model.predict(a), 5);
-        MNE_VERIFY(std::abs(model.distances(b).at(5) - length) < 1e-10);
-        MNE_VERIFY(std::abs(model.distances(a).at(2) - 0.5 * length) < 1e-10);
-        model.updateSupervised(b, 5, 0.25);
-        MNE_VERIFY(std::abs(model.distances(b).at(5) - 0.75 * length) < 1e-10);
+        MNE_COMPARE(model.predict(view(midpoint)), 2);
+        MNE_COMPARE(model.predict(view(a)), 5);
+        MNE_VERIFY(std::abs(model.distances(view(b)).at(5) - length) < 1e-10);
+        MNE_VERIFY(std::abs(model.distances(view(a)).at(2) - 0.5 * length) < 1e-10);
+        model.updateSupervised(view(b), 5, 0.25);
+        MNE_VERIFY(std::abs(model.distances(view(b)).at(5) - 0.75 * length) < 1e-10);
         MNE_VERIFY(close_to(model.classMean(2), midpoint));
-        model.updateSupervised(b, 5, 1.0);
-        MNE_VERIFY(std::ranges::equal(model.classMean(5), b));
+        model.updateSupervised(view(b), 5, 1.0);
+        MNE_VERIFY(std::ranges::equal(entries(model.classMean(5)), b));
     }
 
     void threeWayMean()
@@ -88,16 +104,16 @@ public:
         // unlike the arithmetic mean (17/8 I) or a sequence of pairwise running means.
         const double off = 15.0 * std::sqrt(3.0) / 16.0;
         RiemannianMDM model;
-        model.fit(std::array{4., 0., 0., 0.25, 1.1875, off, off, 3.0625, 1.1875, -off, -off, 3.0625, 2., 0., 0., 2.}, 2, std::array{9, 9, 9, 1});
+        model.fit(std::array{view({4., 0., 0., 0.25}), view({1.1875, off, off, 3.0625}), view({1.1875, -off, -off, 3.0625}), view({2., 0., 0., 2.})}, std::array{9, 9, 9, 1});
         const Matrix identity{1., 0., 0., 1.};
         MNE_VERIFY(close_to(model.classMean(9), identity));
-        MNE_COMPARE(model.predict(identity), 9);
+        MNE_COMPARE(model.predict(view(identity)), 9);
     }
 
     void supervisedDriftAndReplay()
     {
         RiemannianMDM calibration;
-        calibration.fit(std::array{1., 16.}, 1, std::array{3, 8});
+        calibration.fit(std::array{scalar(1.), scalar(16.)}, std::array{3, 8});
         const RiemannianMDM frozen = calibration;
         RiemannianMDM adaptive = frozen;
         RiemannianMDM replay = frozen;
@@ -107,31 +123,46 @@ public:
         int adaptiveCorrect = 0;
         std::array<int, stream.size()> predictions{};
         for (std::size_t i = 0; i < stream.size(); ++i) {
-            const std::array trial{stream[i]};
+            const auto trial = scalar(stream[i]);
             frozenCorrect += frozen.predict(trial) == labels[i];
             predictions[i] = adaptive.predict(trial);
             adaptiveCorrect += predictions[i] == labels[i];
             adaptive.updateSupervised(trial, labels[i], 0.5);
             if (i == 0) {
                 MNE_COMPARE(predictions[i], 8);
-                MNE_COMPARE(adaptive.classMean(3).front(), std::sqrt(8.));
-                MNE_COMPARE(adaptive.classMean(8).front(), 16.);
+                MNE_COMPARE((adaptive.classMean(3)[0, 0]), std::sqrt(8.));
+                MNE_COMPARE((adaptive.classMean(8)[0, 0]), 16.);
             }
         }
         MNE_COMPARE(frozenCorrect, 4);
         MNE_COMPARE(adaptiveCorrect, 7);
-        MNE_COMPARE(frozen.classMean(3).front(), 1.);
-        MNE_COMPARE(frozen.classMean(8).front(), 16.);
+        MNE_COMPARE((frozen.classMean(3)[0, 0]), 1.);
+        MNE_COMPARE((frozen.classMean(8)[0, 0]), 16.);
         for (std::size_t i = 0; i < stream.size(); ++i) {
-            const std::array trial{stream[i]};
+            const auto trial = scalar(stream[i]);
             MNE_COMPARE(replay.predict(trial), predictions[i]);
             replay.updateSupervised(trial, labels[i], 0.5);
         }
-        const double before = replay.classMean(3).front();
-        replay.updateSupervised(std::array{200.}, 3, 0.0);
-        MNE_VERIFY(replay.classMean(3).front() == before);
-        MNE_VERIFY(std::ranges::equal(replay.classMean(3), adaptive.classMean(3)));
-        MNE_VERIFY(std::ranges::equal(replay.classMean(8), adaptive.classMean(8)));
+        const double before = replay.classMean(3)[0, 0];
+        replay.updateSupervised(scalar(200.), 3, 0.0);
+        MNE_VERIFY((replay.classMean(3)[0, 0] == before));
+        MNE_VERIFY((replay.classMean(3)[0, 0] == adaptive.classMean(3)[0, 0]));
+        MNE_VERIFY((replay.classMean(8)[0, 0] == adaptive.classMean(8)[0, 0]));
+    }
+
+    void borrowedCovariances()
+    {
+        RiemannianMDM model;
+        Matrix trial{5., 4., 4., 4.};
+        const Matrix other{10., 1., 1., 1.};
+        model.fit(std::array{view(trial), view(other)}, std::array{1, 2});
+        const auto prototype = model.classMean(1);
+        MNE_VERIFY(close_to(prototype, trial));
+        trial = other;
+        MNE_COMPARE(model.predict(view(trial)), 2);
+        MNE_COMPARE(model.predict(prototype), 1);
+        model.updateSupervised(prototype, 2, 1.0);
+        MNE_VERIFY(close_to(model.classMean(2), {5., 4., 4., 4.}));
     }
 
     void transactionalRejection()
@@ -139,34 +170,38 @@ public:
         RiemannianMDM model;
         const Matrix a{1., 0., 0., 1.};
         const Matrix b{4., 0., 0., 4.};
-        MNE_VERIFY_THROWS_EXCEPTION(std::logic_error, static_cast<void>(model.predict(a)));
-        MNE_VERIFY_THROWS_EXCEPTION(std::logic_error, model.updateSupervised(a, 1, 0.5));
+        MNE_VERIFY_THROWS_EXCEPTION(std::logic_error, static_cast<void>(model.predict(view(a))));
+        MNE_VERIFY_THROWS_EXCEPTION(std::logic_error, model.updateSupervised(view(a), 1, 0.5));
         const std::array labels{1, 2};
-        model.fit(std::array{1., 0., 0., 1., 4., 0., 0., 4.}, 2, labels);
+        model.fit(std::array{view(a), view(b)}, labels);
         const double nan = std::numeric_limits<double>::quiet_NaN();
         const double inf = std::numeric_limits<double>::infinity();
         for (const Matrix& bad : {Matrix{1., 1., 1., 1.}, Matrix{1., 2., 2., 1.}, Matrix{1., 1., 0., 1.}, Matrix{nan, 0., 0., 1.}, Matrix{1., inf, inf, 1.}}) {
-            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(model.predict(bad)));
-            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.updateSupervised(bad, 1, 0.5));
-            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit(std::array{3., 0., 0., 3., bad[0], bad[1], bad[2], bad[3]}, 2, labels));
+            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(model.predict(view(bad))));
+            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.updateSupervised(view(bad), 1, 0.5));
+            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit(std::array{view({3., 0., 0., 3.}), view(bad)}, labels));
         }
-        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit({}, 0, {}));
-        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit(a, std::numeric_limits<std::size_t>::max(), labels));
-        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit(a, 2, labels));
-        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit(std::array{2., 3.}, 1, std::array{4, 4}));
-        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.updateSupervised(a, 99, 0.5));
-        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.updateSupervised(std::array{3.}, 1, 0.5));
-        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(model.predict({})));
+        // A different shape is invalid even when the buffer holds exactly four entries.
+        for (const auto wrong : {View{}, View(a.data(), 1, 4), View(a.data(), 4, 1), View(a.data(), 1, 1)}) {
+            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit(std::array{view(a), wrong}, labels));
+            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(model.predict(wrong)));
+            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.updateSupervised(wrong, 1, 0.5));
+        }
+        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit({}, {}));
+        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit(std::array{View{}, View{}}, labels));
+        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit(std::array{view(a)}, labels));
+        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.fit(std::array{scalar(2.), scalar(3.)}, std::array{4, 4}));
+        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.updateSupervised(view(a), 99, 0.5));
         for (double step : {-0.1, 1.1, inf, nan}) {
-            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.updateSupervised(b, 1, step));
+            MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, model.updateSupervised(view(b), 1, step));
         }
         // Both values are SPD, but their relative spectrum exceeds the representable range.
-        MNE_VERIFY_THROWS_EXCEPTION(std::runtime_error, model.fit(std::array{3., 1e-200, 1e200}, 1, std::array{1, 2, 2}));
-        MNE_VERIFY(std::ranges::equal(model.classMean(1), a));
-        MNE_VERIFY(std::ranges::equal(model.classMean(2), b));
-        MNE_COMPARE(model.predict(a), 1);
-        MNE_COMPARE(model.predict(b), 2);
+        MNE_VERIFY_THROWS_EXCEPTION(std::runtime_error, model.fit(std::array{scalar(3.), scalar(1e-200), scalar(1e200)}, std::array{1, 2, 2}));
+        MNE_VERIFY(std::ranges::equal(entries(model.classMean(1)), a));
+        MNE_VERIFY(std::ranges::equal(entries(model.classMean(2)), b));
+        MNE_COMPARE(model.predict(view(a)), 1);
+        MNE_COMPARE(model.predict(view(b)), 2);
     }
 };
 
-MNE_TEST_MAIN(TestRiemannianMDM, MNE_TEST(geometricMeansAndLabels), MNE_TEST(noncommutingGeodesic), MNE_TEST(threeWayMean), MNE_TEST(supervisedDriftAndReplay), MNE_TEST(transactionalRejection))
+MNE_TEST_MAIN(TestRiemannianMDM, MNE_TEST(geometricMeansAndLabels), MNE_TEST(noncommutingGeodesic), MNE_TEST(threeWayMean), MNE_TEST(supervisedDriftAndReplay), MNE_TEST(borrowedCovariances), MNE_TEST(transactionalRejection))
