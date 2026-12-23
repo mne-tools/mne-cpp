@@ -194,6 +194,13 @@ void test_transfer_errors()
     CHECK(refused.code == ErrorCode::Io && std::string_view(refused.what()).find("HTTP 503") != std::string::npos);
     const Error offline = transfer_error("https://example.org/a.json?x=1", 6, "curl: (6) Could not resolve host: example.org");
     CHECK(offline.code == ErrorCode::Io && std::string_view(offline.what()).find("cannot reach example.org") != std::string::npos);
+    const Error proxy = transfer_error("https://example.org/a", 5, "proxy unavailable");
+    CHECK(proxy.code == ErrorCode::Io && std::string_view(proxy.what()).contains("proxy for example.org"));
+    const Error connection = transfer_error("https://example.org/a", 7, "refused");
+    CHECK(connection.code == ErrorCode::Io && std::string_view(connection.what()).contains("cannot connect to example.org"));
+    const Error certificate = transfer_error("https://example.org/a", 60, "certificate expired\n");
+    CHECK(certificate.code == ErrorCode::Io && std::string_view(certificate.what()).contains("secure connection to example.org"));
+    CHECK(std::string_view(certificate.what()).contains("certificate expired"));
     CHECK(std::string_view(transfer_error("https://example.org/a", 28, "").what()).find("did not answer in time") != std::string::npos);
     CHECK(std::string_view(transfer_error("https://example.org/a", 99, "curl: (99) odd").what()).find("curl exit code 99") != std::string::npos);
 }
@@ -311,6 +318,7 @@ void test_checks(const std::filesystem::path& dir)
     CHECK(!checker.to_json()["show_notice"].to_bool());
     status = checker.check();
     CHECK(status.state == UpdateState::LockedOut && status.message.find("a recording runs") != std::string::npos);
+    CHECK(status.to_json()["state"].to_string() == "locked_out");
     CHECK(feeds.requests() == before);
     checker.set_lockout({});
 
@@ -352,6 +360,22 @@ void test_checks(const std::filesystem::path& dir)
     status = portableChecker.check();
     CHECK(status.state == UpdateState::Available && status.available_version == "3.0.1" && status.source_url == kStableCatalog);
     CHECK(status.how_to_update.find("MNE Launcher") != std::string::npos);
+
+    // The same catalog entry must direct each installation to its own update mechanism.
+    for (const auto& [kind, instruction] : {std::pair{InstallationKind::Package, "package manager"},
+                                            std::pair{InstallationKind::AppImage, "AppImageUpdate"},
+                                            std::pair{InstallationKind::Launcher, "mne_launcher update --all"}}) {
+        UpdateInstallation installation = portable;
+        installation.kind = kind;
+        UpdateChecker client(installation, sources_in(dir / "settings"));
+        client.set_timeout(std::chrono::milliseconds(750));
+        client.set_fetcher([](const std::string&, std::chrono::milliseconds timeout, const std::function<bool()>&) -> Expected<std::string> {
+            CHECK(timeout == std::chrono::milliseconds(750));
+            return catalog("stable", "3.0.1");
+        });
+        const UpdateStatus result = client.check();
+        CHECK(result.state == UpdateState::Available && result.how_to_update.contains(instruction));
+    }
 
     // A pre-release is not offered on the stable channel, but on the beta channel
     UpdateChecker prerelease(portable, sources_in(dir / "settings"));
@@ -466,6 +490,7 @@ void test_startup_and_opt_out(const std::filesystem::path& dir)
     auto managed = make(dir);
     CHECK(!managed->start_startup_check());
     CHECK(managed->check().state == UpdateState::Disabled && fetched == 5);
+    CHECK(managed->status().to_json()["state"].to_string() == "disabled");
     const auto refused = managed->set_check_at_startup(true);
     CHECK(!refused.has_value() && refused.error().code == ErrorCode::InvalidArgument);
     std::filesystem::remove(dir / "policy.json", ec);

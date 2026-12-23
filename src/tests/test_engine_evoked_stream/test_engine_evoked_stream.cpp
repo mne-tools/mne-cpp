@@ -294,6 +294,21 @@ public:
         const double expected = (amplitudes[497] + amplitudes[498] + amplitudes[499]) / 3.0;
         MNE_COMPARE(averaging.evoked().evoked.front().nave, 3);
         MNE_VERIFY(std::fabs(averaging.evoked().evoked.front().data(0, 0) - expected) < 1e-12 * std::fabs(expected) + 1e-15);
+
+        // Shrink across the wrap, then grow again: discarded epochs must not return.
+        auto settings = averaging.settings();
+        settings.averages = 1;
+        averaging.set_settings(settings);
+        MNE_COMPARE(averaging.evoked().evoked.front().nave, 1);
+        MNE_COMPARE(averaging.evoked().evoked.front().data(0, 0), amplitudes.back());
+        settings.averages = 3;
+        averaging.set_settings(settings);
+        MatrixXd next = MatrixXd::Zero(2, 20);
+        next.row(0).setConstant(4.0);
+        next(1, 5) = 1.0;
+        MNE_COMPARE(averaging.update(next), std::vector<int>{1});
+        MNE_COMPARE(averaging.evoked().evoked.front().nave, 2);
+        MNE_COMPARE(averaging.evoked().evoked.front().data(0, 0), (amplitudes.back() + 4.0) / 2.0);
     }
 
     //=========================================================================

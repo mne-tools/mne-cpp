@@ -370,6 +370,14 @@ void TestEngineApi::registryCreatesTheBuiltInNodes()
     MNE_VERIFY(!code("recording_source", JSONObject{{"path", m_raw}}));
     MNE_VERIFY(!code("stream_source", JSONObject{{"uri", "fiff://" + m_raw + "?realtime=0"}, {"gating", true}}));
     MNE_COMPARE(code("filter_stream", JSONObject{{"type", "comb"}}), EngineErrorCode::InvalidParameter);
+    MNE_COMPARE(code("filter_stream", JSONObject{{"type", "lowpass"}, {"family", "unknown"}}), EngineErrorCode::InvalidParameter);
+    const auto elliptic = registry.create("filter_stream", JSONObject{{"type", "bandpass"}, {"family", "ellip"}, {"rp", 0.25}, {"rs", 60.0}});
+    MNE_VERIFY(elliptic);
+    const auto bandpass = std::dynamic_pointer_cast<FilterStream>(*elliptic);
+    MNE_VERIFY(bandpass);
+    MNE_COMPARE(bandpass->settings().family, IirFamily::Elliptic);
+    MNE_COMPARE(bandpass->settings().rp, 0.25);
+    MNE_COMPARE(bandpass->settings().rs, 60.0);
     MNE_COMPARE(code("filter_bandpass", {}), EngineErrorCode::InvalidParameter);
     MNE_COMPARE(code("noise_psd_stream", JSONObject{{"fft_length", 0}}), EngineErrorCode::InvalidParameter);
     MNE_VERIFY(!code("noise_psd_stream", JSONObject{{"fft_length", 128}, {"blocks", 4}}));
