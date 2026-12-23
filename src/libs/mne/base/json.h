@@ -176,14 +176,14 @@ public:
     void push_back(JSONValue value);
 
     /** @param[in] value   Element added at the front. */
-    void prepend(JSONValue value);
+    BASESHARED_EXPORT void prepend(JSONValue value);
 
     //=========================================================================================================
     /**
      * @param[in] i       Index the new element gets; clamped to size().
      * @param[in] value   The new element.
      */
-    void insert(std::size_t i, JSONValue value);
+    BASESHARED_EXPORT void insert(std::size_t i, JSONValue value);
 
     //=========================================================================================================
     /**
@@ -987,16 +987,6 @@ requires(std::integral<T> || std::floating_point<T>) inline void JSONArray::appe
 inline void JSONArray::push_back(JSONValue value)
 {
     m_values.push_back(std::move(value));
-}
-
-inline void JSONArray::prepend(JSONValue value)
-{
-    m_values.insert(m_values.begin(), std::move(value));
-}
-
-inline void JSONArray::insert(std::size_t i, JSONValue value)
-{
-    m_values.insert(m_values.begin() + static_cast<std::ptrdiff_t>(i < m_values.size() ? i : m_values.size()), std::move(value));
 }
 
 inline void JSONArray::replace(std::size_t i, JSONValue value)

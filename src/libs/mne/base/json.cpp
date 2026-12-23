@@ -467,6 +467,20 @@ JSONValue& JSONArray::operator[](std::size_t i) noexcept
 
 //=============================================================================================================
 
+void JSONArray::prepend(JSONValue value)
+{
+    insert(0, std::move(value));
+}
+
+//=============================================================================================================
+
+void JSONArray::insert(std::size_t i, JSONValue value)
+{
+    m_values.insert(m_values.begin() + static_cast<std::ptrdiff_t>(std::min(i, m_values.size())), std::move(value));
+}
+
+//=============================================================================================================
+
 JSONValue JSONArray::take_at(std::size_t i)
 {
     if (i >= m_values.size()) {
