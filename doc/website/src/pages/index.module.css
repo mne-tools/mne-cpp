@@ -221,7 +221,15 @@
 
 /* ── Applications ── */
 .apps {
-    padding: 5rem 0;
+    padding: clamp(2.5rem, 5vw, 4rem) 0;
+}
+
+.appGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1rem, 2.5vw, 2rem);
+    max-width: 1080px;
+    margin: 2rem auto 1.5rem;
 }
 
 .appCard {
@@ -229,7 +237,7 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 2.5rem 1.5rem;
+    padding: 1.75rem 1.5rem;
     border-radius: 16px;
     background: var(--ifm-background-surface-color);
     border: 1px solid var(--ifm-color-emphasis-200);
@@ -295,30 +303,13 @@
     margin-bottom: 1.5rem;
 }
 
-/* ── What MNE-CPP is ── */
-.statement {
-    padding: 4rem 0;
-    border-top: 1px solid var(--ifm-color-emphasis-200);
-}
-
 .statementBody {
     font-size: 1.05rem;
     line-height: 1.6;
     color: var(--ifm-color-emphasis-700);
-    max-width: 760px;
-    margin: 0 auto 1rem;
-}
-
-ul.statementBody {
-    padding-left: 1.25rem;
-}
-
-ul.statementBody li {
-    margin-bottom: 0.4rem;
-}
-
-.statementBody:last-of-type {
-    margin-bottom: 2rem;
+    max-width: 68ch;
+    margin-inline: auto;
+    text-wrap: balance;
 }
 
 /* ── Contributors ── */
@@ -426,6 +417,31 @@ ul.statementBody li {
 
 /* ── Responsive ── */
 @media (max-width: 768px) {
+    .appGrid {
+        grid-template-columns: 1fr;
+        max-width: 28rem;
+    }
+
+    .appCard {
+        display: grid;
+        grid-template-columns: 3rem 1fr;
+        column-gap: 1rem;
+        padding: 1.25rem;
+        text-align: left;
+    }
+
+    .appIcon {
+        grid-row: 1 / 4;
+        align-self: start;
+        width: 3rem;
+        height: 3rem;
+        margin: 0;
+    }
+
+    .appDesc {
+        margin: 0;
+    }
+
     .heroLogo {
         width: 180px;
     }

@@ -18,21 +18,18 @@ MNE-CPP is an open-source, cross-platform C++ framework for real-time and offlin
 
 ## Applications
 
-| | |
-|---|---|
-| ![MNE Scan](/img/icon_mne_scan_256x256.png) | [**MNE Scan**](manual/scan.mdx) — Real-time acquisition and processing of MEG, EEG, fNIRS and imaging streams. Devices by URI (MEGIN, BabyMEG, BrainAmp, eego, g.USBamp, TMSi, Natus, BrainFlow, LSL, FieldTrip buffer), processing as engine nodes, an acquisition service with a window, headless or driven by agents. |
-| ![MNE Analyze](/img/icon_mne-analyze_256x256.png) | [**MNE Analyze**](manual/analyze.mdx) — Source analysis along the MNE cookbook, from the subject's anatomy and the coregistration to source estimates on the cortex, labels, morphing and fitted dipoles, each step equal to MNE-Python, and an inspector of every file MNE reads: FIFF of every kind, MNA projects, FreeSurfer surfaces and volumes, estimates, dipoles and sEEG/ECoG electrodes. |
-| ![MNE Inspect](/img/icon_mne_inspect_256x256.png) | [**MNE Inspect**](manual/inspect.mdx) — The quick viewer beside MNE Analyze: every file MNE reads at once in the view that suits it, side by side, read-only, handed over to MNE Analyze or MNE Browse; the default viewer of MEG, EEG and MRI files on a double click. |
-| ![MNE Browse](/img/icon_mne-browse_256x256.png) | [**MNE Browse**](manual/browse-raw.mdx) — MNE-C's `mne_browse_raw` for raw MEG/EEG: bad channels, filtering, events, SSP, averaging and the noise covariance, each equal to MNE-Python. |
+| | Application | What you can do |
+|---|---|---|
+| <img src="/img/icon_mne_launcher_256x256.png" width="40" alt="" /> | [**MNE Launcher**](manual/launcher.mdx) | Install, update and launch applications, tools and models. |
+| <img src="/img/icon_mne_digitize_256x256.png" width="40" alt="" /> | [**MNE Digitize**](manual/digitize.mdx) | Capture electrode positions, head shape and anatomical landmarks. |
+| <img src="/img/icon_mne_scan_256x256.png" width="40" alt="" /> | [**MNE Scan**](manual/scan.mdx) | Record or replay data and follow evoked responses in real time. |
+| <img src="/img/icon_mne-browse_256x256.png" width="40" alt="" /> | [**MNE Browse**](manual/browse-raw.mdx) | Review traces, mark artifacts and average trials by condition. |
+| <img src="/img/icon_mne-analyze_256x256.png" width="40" alt="" /> | [**MNE Analyze**](manual/analyze.mdx) | Align sensors with MRI, estimate cortical sources and fit dipoles. |
+| <img src="/img/icon_mne_inspect_256x256.png" width="40" alt="" /> | [**MNE Inspect**](manual/inspect.mdx) | Preview recordings, anatomy and results side by side without editing them. |
+| <img src="/img/icon_mne_anonymize_256x256.png" width="40" alt="" /> | [**MNE Anonymize**](manual/anonymize.mdx) | Remove personal information from FIFF files. |
 
-### Specialist Applications
-
-| Application | Description |
-|---|---|
-| [**MNE Analyze Studio**](manual/analyze-studio.mdx) | *Retired in 3.0:* its agent workflows move to the command registry, MNA pipelines and the MCP gateway of the [engine](development/automation-architecture.mdx). |
-| [**MNE Dipole Fit**](manual/dipole-fit.mdx) | *Retired in 3.0:* its window is the Dipoles step of [MNE Analyze](manual/analyze.mdx#dipoles); the command-line tool `mne_dipole_fit` stays. |
-| [**MNE Anonymize**](manual/anonymize.mdx) | Removing personal information from FIFF files, in a window (`mne_anonymize_gui`), on the command line (`mne_anonymize`) and by agents - with the same commands. |
-| [**MNE Digitize**](manual/digitize.mdx) | Digitizing a head before a measurement with a Polhemus Fastrak or a simulated stylus: fiducials, HPI coils, EEG electrodes and head shape, checked, saved as `-dig.fif` and BIDS. |
+In 3.0, [MNE Analyze Studio](manual/analyze-studio.mdx) workflows move to the [automation engine](development/automation-architecture.mdx).
+The [MNE Dipole Fit](manual/dipole-fit.mdx) window moves to [Dipoles in Analyze](manual/analyze.mdx#dipoles); the `mne_dipole_fit` command remains available.
 
 In addition, MNE-CPP ships a set of [command-line tools](manual/tools-overview.mdx) for BEM model creation, forward/inverse computation, data conversion, anonymization, acquisition and streaming — most of them C++ ports of the original MNE-C utilities.
 

@@ -1,153 +1,89 @@
 <p align="center">
-  <a href="/resources/design/logos/MNE-CPP_Logo.svg"><img src="/resources/design/logos/MNE-CPP_Logo.svg" width="400" height="200" alt="MNE-CPP"></a>
+  <a href="https://mne-cpp.github.io/"><img src="resources/design/logos/MNE-CPP_Logo.svg" width="290" alt="MNE-CPP"></a>
 </p>
 
+<p align="center"><strong>Real-time brain imaging in C++</strong></p>
+
 <p align="center">
-  <a href="https://github.com/mne-tools/mne-cpp/releases/latest"><img src="https://img.shields.io/badge/version-2.4.0-blue.svg" alt="Version 2.4.0"></a>&nbsp;
+  <a href="https://mne-cpp.github.io/download/">Download</a> ·
+  <a href="https://mne-cpp.github.io/dev/docs/get-started/">Get started</a> ·
+  <a href="https://mne-cpp.github.io/dev/docs/examples/">Examples</a> ·
+  <a href="https://mne-cpp.github.io/dev/docs/api/">C++ API</a>
+</p>
+
+**What happens in the first 100 milliseconds after a sound?** MNE-CPP lets you follow MEG and EEG signals as they arrive, isolate a response across trials and estimate where it arises in the brain.
+
+[![MNE Analyze showing an auditory response on the left cortex alongside MRI slices and MEG traces](doc/readme/analyze.png)](https://mne-cpp.github.io/dev/docs/manual/analyze/)
+
+*In this sample recording, the estimated auditory response peaks in the left superior temporal gyrus at 99.9 ms. [Follow the analysis →](https://mne-cpp.github.io/dev/docs/manual/analyze/)*
+
+## Try it now
+
+Open a recording in [**MNE Browse**](https://mne-cpp.github.io/wasm/mne_browse.html), explore sources in [**MNE Analyze**](https://mne-cpp.github.io/wasm/mne_analyze.html) or remove personal details from FIFF files with [**MNE Anonymize**](https://mne-cpp.github.io/wasm/mne_anonymize_gui.html). These experimental browser apps process your files locally, without uploading them.
+
+For live experiments, [**MNE Scan**](https://mne-cpp.github.io/dev/docs/manual/scan/) streams MEG, EEG and fNIRS. Replay a sample recording to try it without an amplifier.
+
+[All applications](https://mne-cpp.github.io/dev/docs/overview/#applications) · [Browser builds and nightlies](https://mne-cpp.github.io/dev/docs/manual/online/) · [Moving from 2.x](https://mne-cpp.github.io/dev/docs/manual/mne-analyze-migration/)
+
+## Explore the examples
+
+| [Detect a P300](src/examples/ex_acq_oddball/main.cpp) | [Locate a response](src/examples/ex_plot_source_estimate/main.cpp) | [Map connectivity](src/examples/ex_connectivity/main.cpp) |
+|:---:|:---:|:---:|
+| [![EEG responses to rare and frequent tones](doc/readme/oddball.png)](src/examples/ex_acq_oddball/main.cpp) | [![Estimated activity on both cortical hemispheres](doc/readme/sources.png)](src/examples/ex_plot_source_estimate/main.cpp) | [![Connectivity network and its matrix](doc/readme/connectivity.png)](src/examples/ex_connectivity/main.cpp) |
+| Compare rare and frequent tones in simulated EEG. | Plot a cortical source estimate at its peak. | Visualize imaginary coherence from 7 to 13 Hz. |
+
+## Build with MNE-CPP
+
+Use the [C++ libraries](https://mne-cpp.github.io/dev/docs/development/library-architecture/) in your own application, automate a pipeline with [command-line tools](https://mne-cpp.github.io/dev/docs/manual/tools-overview/), or explore brain foundation models with the [Universal Brain Model encoder](src/examples/ex_ubm_encoder/main.cpp).
+
+```cmake
+find_package(MNE-CPP REQUIRED COMPONENTS io dsp)
+target_link_libraries(my_app PRIVATE MNE-CPP::io MNE-CPP::dsp)
+```
+
+<details>
+<summary><strong>Build the development branch from source</strong></summary>
+
+Use CMake 3.21+ and C++23 with native `std::mdspan`: GCC 16.1+, Clang 18+ with libc++, Apple Clang 16+ or MSVC 19.39+. See the [build guide](doc/website/docs/development/buildguide-cmake.mdx) for platform setup and optional backends.
+
+**Linux and macOS**
+
+```bash
+git clone --recursive https://github.com/mne-tools/mne-cpp.git
+cd mne-cpp
+./init.sh
+cmake --build build/developer-dynamic --parallel 2
+```
+
+**Windows**
+
+```powershell
+git clone --recursive https://github.com/mne-tools/mne-cpp.git
+cd mne-cpp
+.\init.bat
+cmake --build build\developer-dynamic --parallel 2
+```
+
+</details>
+
+## Contribute
+
+Bring a recording format, device driver or research question. Start with the [contribution guide](CONTRIBUTING.md), [compare methods with MNE-Python](https://mne-cpp.github.io/dev/docs/development/parity-matrix/) or [contact the team](https://mne-cpp.github.io/docs/overview#contact).
+
+<p align="center">
+  <a href="https://github.com/mne-tools/mne-cpp/releases/latest"><img src="https://img.shields.io/badge/version-2.4.0-blue.svg" alt="Latest release: 2.4.0"></a>&nbsp;
   <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml/badge.svg" alt="Release"></a>&nbsp;
   <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml/badge.svg?branch=staging" alt="Staging"></a>
-  <br>
   <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml/badge.svg" alt="Static Analysis"></a>&nbsp;
   <a href="https://codecov.io/gh/mne-tools/mne-cpp/tree/staging"><img src="https://codecov.io/gh/mne-tools/mne-cpp/branch/staging/graph/badge.svg" alt="CodeCov"></a>&nbsp;
   <a href="https://gitter.im/mne-tools/mne-cpp?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge"><img src="https://badges.gitter.im/mne-tools/mne-cpp.svg" alt="Gitter"></a>
 </p>
-
------------------
-
-MNE-CPP is an open-source C++ framework for MEG and EEG, including sEEG and ECoG, from the sensors to the cortex, offline
-and in real time. It runs as a desktop application, headless on a server, embedded in other software and devices, and in
-the web browser. Documentation: [mne-cpp.github.io](https://mne-cpp.github.io/).
-
-- **Real-time acquisition** from MEGIN, BabyMEG, BrainAmp, eego, g.USBamp, TMSi, Natus, FieldTrip buffer, LSL and
-  BrainFlow. Averages, noise covariance, head position and source estimates update while the recording runs.
-- **Preprocessing**: filtering, Maxwell filtering, SSP, ICA, bad-channel detection.
-- **Source imaging** from the subject's MRI to the cortex: source spaces and BEM, head-to-MRI coregistration, forward
-  model, MNE, dSPM, sLORETA and eLORETA, beamformers, dipole fitting, morphing to a template brain.
-- **Applications and tools**: six applications and a launcher on one application frame, 80+ command-line tools and 23
-  libraries. Every action of an application is a command that scripts and AI agents can call (MCP).
-
-**Validated.** Methods are checked on public data against a closed-form solution or against MNE-Python, in their
-values and in where their results land: the dSPM estimate of the auditory response peaks on the same vertex of the left
-superior temporal gyrus. The [parity matrix](https://mne-cpp.github.io/docs/development/parity-matrix) shows the
-coverage.
-
-**Next: brain foundation models.** MNE-CPP runs them natively through ONNX Runtime, next to the biophysical source
-models and inside the acquisition loop, so that an experiment can respond to the activity it measures and decoding and
-established methods meet on the same data.
-
-Contributions of data formats, devices, methods and validation data are welcome: see [CONTRIBUTING](CONTRIBUTING.md).
-
-Try it now
-----------
-
-No install required — runs entirely in your browser via WebAssembly. **Your data stays on your machine.**
-
-| | Application | Description | Release | Nightly |
-|---|---|---|---|---|
-| <a href="https://mne-cpp.github.io/wasm/mne_browse.html"><img src="src/apps/mne_browse/Resources/Images/ApplicationIcons/icon_browse_64x64.png" width="32" height="32" alt="MNE Browse"></a> | **MNE Browse** | Raw data: bad channels, filtering, events, SSP, averaging, covariance | [**Open**](https://mne-cpp.github.io/wasm/mne_browse.html) | [**Open**](https://mne-cpp.github.io/wasm/dev/mne_browse.html) |
-| <a href="https://mne-cpp.github.io/wasm/mne_analyze.html"><img src="src/apps/mne_analyze/app/resources/images/appIcons/icon_mne-analyze_64x64.png" width="32" height="32" alt="MNE Analyze"></a> | **MNE Analyze** | Source analysis along the MNE cookbook, from the MRI to dSPM on the cortex | [**Open**](https://mne-cpp.github.io/wasm/mne_analyze.html) | [**Open**](https://mne-cpp.github.io/wasm/dev/mne_analyze.html) |
-| <a href="https://mne-cpp.github.io/wasm/mne_anonymize_gui.html"><img src="src/apps/mne_anonymize/app/resources/images/appIcons/icon_mne_anonymize_64x64.png" width="32" height="32" alt="MNE Anonymize"></a> | **MNE Anonymize** | Removing personal information from FIFF files | [**Open**](https://mne-cpp.github.io/wasm/mne_anonymize_gui.html) | [**Open**](https://mne-cpp.github.io/wasm/dev/mne_anonymize_gui.html) |
-
-Applications
-------------
-
-| Application | Description |
-|---|---|
-| **MNE Browse** | Raw data browsing: bad channels, filtering, events and annotations, SSP, averaging and the noise covariance, each equal to MNE-Python |
-| **MNE Scan** | Real-time acquisition and processing of MEG, EEG, fNIRS and imaging streams, as a service with a window, headless or driven by agents — MEGIN, BabyMEG, BrainAmp, eego, g.USBamp, TMSi, Natus, BrainFlow, LSL, FieldTrip buffer |
-| **MNE Analyze** | Source analysis along the MNE cookbook (the anatomy, the coregistration of head and MRI, forward solution, covariance, inverse, source estimates on the cortex and the MRI, labels, morphing, movies, dipole fitting) and an inspector of every file MNE reads, each step equal to MNE-Python; replaces MNE Analyze 2.x, MNE Align and the window of `mne_dipole_fit` |
-| **MNE Inspect** | The quick viewer beside MNE Analyze: every file MNE reads at once in the view that suits it, read-only, handed over to MNE Analyze or MNE Browse |
-| **MNE Anonymize** | Removing personal information from FIFF files, in a window, on the command line and by agents |
-| **MNE Digitize** | Digitizing a head before a measurement with a Polhemus Fastrak: fiducials, HPI coils, EEG electrodes and head shape, saved as `-dig.fif` and BIDS |
-
-MNE Analyze Studio is retired in 3.0: its agent workflows move to the command registry, MNA pipelines and the MCP gateway of the [engine](https://mne-cpp.github.io/docs/development/automation-architecture). The [migration notes](https://mne-cpp.github.io/docs/manual/mne-analyze-migration) say where every feature of MNE Analyze 2.x, MNE Inspect 2.x, MNE Align and the window of `mne_dipole_fit` went; dipole fitting in scripts stays with the command-line tool `mne_dipole_fit`.
-
-80+ [command-line tools](https://mne-cpp.github.io/docs/manual/tools-overview) for BEM models, forward/inverse computation, data conversion, anonymization, acquisition and streaming — most of them C++ ports of the original [MNE-C](http://www.nmr.mgh.harvard.edu/martinos/userInfo/data/MNE_register/index.php) utilities.
-
-Libraries
----------
-
-MNE-CPP consists of 23 libraries in layers, described on the [Library Architecture](https://mne-cpp.github.io/docs/development/library-architecture) page. A library's name is its CMake component, its target and its include path: `find_package(MNE-CPP COMPONENTS io dsp)`, `MNE-CPP::io`, `#include <mne/io/io.h>`.
-
-| Area | Library | Contents, in MNE-Python terms |
-|---|---|---|
-| Foundation | `base` | Errors, logging, JSON, CBOR and XML, threads, paths, command line (`mne.utils`) |
-| | `math` | Linear algebra, numerics, geometry |
-| | `network` | TCP and UDP; the engine's control channel |
-| | `pybridge` | Running Python and exchanging arrays with it |
-| Data model and formats | `core` | The data model: `Raw`, `Epochs`, `Evoked`, `Info`, `Covariance`, `Annotations`, `Transform`, projections |
-| | `io` | The data model at rest: FIFF, EDF, BrainVision, BIDS (`mne.io`, MNE-BIDS) |
-| | `channels` | Layouts, montages (`DigMontage`), channel selections and derivations; sEEG and ECoG implantations (`mne.channels`) |
-| | `fs` | FreeSurfer surfaces, labels and annotations |
-| | `mri` | MRI volumes and voxel geometry |
-| Acquisition | `acq` | The data model in motion: devices and live streams in both directions, incl. LSL (MNE-LSL) |
-| | `acq_fiff` | Recording to FIFF and BIDS, FIFF replay |
-| Analysis | `dsp` | Filtering, artefacts, ICA, xDAWN, SSS/tSSS, spectra and time–frequency (`mne.filter`, `mne.preprocessing`, `mne.time_frequency`) |
-| | `fwd` | `Forward`, `SourceSpaces`, BEM (`mne.forward`, `mne.bem`) |
-| | `inv` | `InverseOperator` (MNE, dSPM, sLORETA, eLORETA), LCMV/DICS beamformers, MxNE, RAP-MUSIC, dipole fit, HPI, source estimates (`mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse`) |
-| | `connectivity` | Coherence, PLV, PLI, wPLI, Granger causality, DTF, PDC (MNE-Connectivity) |
-| | `stats` | t-tests, F-tests, cluster permutation tests, covariance estimators (`mne.stats`) |
-| | `ml` | Model interface, tensors, training; CSP, SPoC, SSD (`mne.decoding`) |
-| | `ml_onnx` | ONNX Runtime backend of `ml` |
-| Engine and projects | `mna` | MNA projects: subjects, sessions, recordings, pipeline graphs |
-| | `engine` | Runs pipelines and live streams: executor, operation registry, stream nodes (`EvokedStream`, `CovarianceStream`), control channel |
-| Visualization | `viz` | Figures, views and GPU frames without a GUI toolkit; HTML reports (`mne.viz`, `mne.Report`) |
-| | `viz_qt` | Qt backend of `viz`: windows, plots and the 3D brain view (Metal, Vulkan, D3D, OpenGL through QRhi) |
-| | `viz_sdl` | SDL3 backend of `viz` |
-
-The libraries need only [Eigen](http://eigen.tuxfamily.org/), zlib (the system's, or built by the build) and the C++ standard library; the interface of `acq` is standard C++ only. [Qt](https://www.qt.io/) is needed only by `viz_qt` and the windows of the applications; the command-line tools build without it. The optional backends bring their own dependency: ONNX Runtime for `ml_onnx`, SDL3 for `viz_sdl`. See the [API documentation](https://mne-cpp.github.io/docs/api/) and the [examples](https://mne-cpp.github.io/docs/examples/).
-
-Development
------------
-
-### Build from source
-
-```bash
-# Linux / macOS
-git clone --recursive https://github.com/mne-tools/mne-cpp.git && cd mne-cpp
-./init.sh && cmake --build build/developer-dynamic --parallel
-```
-
-```bash
-# Windows
-git clone --recursive https://github.com/mne-tools/mne-cpp.git && cd mne-cpp
-.\init.bat
-cmake --build build\developer-dynamic --parallel
-```
-
-`init` downloads Qt and Eigen into `src/3rdparty/`, then configures CMake. Run `./init.sh --help` for all options (linkage, build type, custom Qt path, etc.).
-
-### Requirements
-
-[CMake](https://cmake.org/download/) ≥ 3.21 and a C++23 compiler:
-
-| Platform | Compiler |
-|----------|----------|
-| Windows  | [MSVC](https://visualstudio.microsoft.com/vs/) 2022+ |
-| Linux    | [GCC](https://gcc.gnu.org/releases.html) ≥ 13 |
-| macOS    | [Xcode](https://developer.apple.com/xcode/) ≥ 16 |
-
-For the full build guide see the [documentation](https://mne-cpp.github.io/docs/development/buildguide-cmake).
-
-### Contributing
-
-If you want to contribute to MNE-CPP you can find all the information you need [here](https://mne-cpp.github.io/docs/development/contribute).
-
-Releases
---------
-
-Pre-built binaries for Windows, macOS, and Linux are available on the [download page](https://mne-cpp.github.io/download).
 
 ### Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
 Windows release binaries are built by GitHub Actions from this repository and submitted to SignPath for Authenticode signing; no request is signed without the manual approval of the signing approver. Team roles, the privacy statement and the current signing status are in the [Code signing policy](https://mne-cpp.github.io/code-signing-policy/).
-
-Contact
--------
-
-A list of contact persons can be found [here](https://mne-cpp.github.io/docs/overview#contact).
 
 License
 -------

@@ -16,50 +16,23 @@ import styles from './index.module.css';
 const applications = [
     {
         title: 'MNE Scan',
-        description: 'Acquisition and online processing of MEG, EEG and fNIRS: averaging, covariance, head position and source estimates during the recording.',
+        description: 'Record MEG, EEG or fNIRS and watch responses emerge as trials accumulate.',
         link: '/docs/manual/scan',
+        action: 'Start recording',
         icon: 'img/icon_mne_scan_256x256.png',
     },
     {
         title: 'MNE Analyze',
-        description: 'Source analysis along the MNE cookbook, from the MRI to dSPM, sLORETA and eLORETA on the cortex, each step equal to MNE-Python.',
+        description: 'Align recordings with an individual MRI and map estimated activity onto the cortex.',
         link: '/docs/manual/analyze',
+        action: 'Explore source imaging',
         icon: 'img/icon_mne-analyze_256x256.png',
     },
     {
-        title: 'MNE Browse',
-        description: 'Raw data: bad channels, filtering, events and annotations, SSP, averaging and the noise covariance.',
-        link: '/docs/manual/browse-raw',
-        icon: 'img/icon_mne-browse_256x256.png',
-    },
-    {
-        title: 'MNE Inspect',
-        description: 'A quick read-only viewer for every file MNE reads, each in the view that suits it.',
-        link: '/docs/manual/inspect',
-        icon: 'img/icon_mne_inspect_256x256.png',
-    },
-    {
-        title: 'MNE Anonymize',
-        description: 'Removing personal information from FIFF files, in a window, on the command line and by agents.',
-        link: '/docs/manual/anonymize',
-        icon: 'img/icon_mne_anonymize_256x256.png',
-    },
-    {
-        title: 'MNE Digitize',
-        description: 'Digitizing fiducials, HPI coils, EEG electrodes and the head shape before a measurement.',
-        link: '/docs/manual/digitize',
-        icon: 'img/icon_mne_digitize_256x256.png',
-    },
-    {
-        title: 'MNE-CPP',
-        description: 'The launcher: installs, updates and starts the applications, tools and runtimes from the menu bar.',
-        link: '/docs/manual/launcher',
-        icon: 'img/icon_mne_launcher_256x256.png',
-    },
-    {
         title: 'C++ Library',
-        description: '23 cross-platform libraries on Eigen and standard C++; Qt only in the Qt backend of the visualization.',
+        description: 'Build a real-time decoder or bring brain imaging into your own application.',
         link: '/docs/api',
+        action: 'Explore the API',
         icon: 'img/icon_mne-lib_256x256.png',
     },
 ];
@@ -132,7 +105,6 @@ function HeroLogo() {
 
 export default function Home(): React.JSX.Element {
     const { siteConfig } = useDocusaurusContext();
-    const version = siteConfig.customFields?.version as string;
 
     return (
         <Layout
@@ -156,67 +128,26 @@ export default function Home(): React.JSX.Element {
             </header>
 
             <main>
-                {/* Applications */}
-                <section className={styles.apps}>
-                    <div className="container">
-                        <div className="row">
-                            {applications.map((app, idx) => (
-                                <div key={idx} className="col col--3">
-                                    <Link to={app.link} className={styles.appCard}>
-                                        <img src={app.icon} alt="" className={styles.appIcon} width={72} height={72} />
-                                        <Heading as="h3" className={styles.appTitle}>{app.title}</Heading>
-                                        <p className={styles.appDesc}>{app.description}</p>
-                                        <span className={styles.appLink}>Learn more →</span>
-                                    </Link>
-                                </div>
+                <section className={styles.apps} aria-labelledby="what-mne-cpp-is">
+                    <div className="container text--center">
+                        <Heading as="h2" id="what-mne-cpp-is">From sensors to cortex</Heading>
+                        <p className={styles.statementBody}>
+                            What happens in the brain in the first 100 milliseconds after a sound?
+                            With MNE-CPP, you can follow MEG and EEG responses in real time and estimate
+                            where they arise. The open-source C++ framework also supports brain foundation
+                            models through the <Link to="/docs/examples/ml/ex_ubm_encoder">Universal Brain Model encoder</Link>.
+                        </p>
+                        <div className={styles.appGrid}>
+                            {applications.map((app) => (
+                                <Link key={app.link} to={app.link} className={styles.appCard}>
+                                    <img src={app.icon} alt="" className={styles.appIcon} width={72} height={72} />
+                                    <Heading as="h3" className={styles.appTitle}>{app.title}</Heading>
+                                    <p className={styles.appDesc}>{app.description}</p>
+                                    <span className={styles.appLink}>{app.action} →</span>
+                                </Link>
                             ))}
                         </div>
-                    </div>
-                </section>
-
-                {/* What MNE-CPP is */}
-                <section className={styles.statement} aria-labelledby="what-mne-cpp-is">
-                    <div className="container">
-                        <Heading as="h2" id="what-mne-cpp-is" className={clsx(styles.sectionTitle, 'text--center')}>What MNE-CPP is</Heading>
-                        <p className={styles.statementBody}>
-                            MNE-CPP is an open-source C++ framework for MEG and EEG, including sEEG and ECoG, from the
-                            sensors to the cortex, offline and in real time. It runs as a desktop application, headless on a server, embedded in other
-                            software and devices, and in the web browser.
-                        </p>
-                        <ul className={styles.statementBody}>
-                            <li><strong>Real-time acquisition</strong> from MEGIN, BabyMEG, BrainAmp, eego, g.USBamp,
-                                TMSi, Natus, FieldTrip buffer, LSL and BrainFlow. Averages, noise covariance, head
-                                position and source estimates update while the recording runs.</li>
-                            <li><strong>Preprocessing</strong>: filtering, Maxwell filtering, SSP, ICA, bad-channel
-                                detection.</li>
-                            <li><strong>Source imaging</strong> from the subject's MRI to the cortex: source spaces and
-                                BEM, head-to-MRI coregistration, forward model, MNE, dSPM, sLORETA and eLORETA,
-                                beamformers, dipole fitting, morphing to a template brain.</li>
-                            <li><strong>Applications and tools</strong>: six applications and a launcher on one
-                                application frame, 80+ command-line tools and 23 libraries. Every action of an
-                                application is a command that scripts and AI agents can call (MCP).</li>
-                        </ul>
-                        <p className={styles.statementBody}>
-                            <strong>Validated.</strong> Methods are checked on public data against a closed-form
-                            solution or against MNE-Python, in their values and in where their results land: the dSPM
-                            estimate of the auditory response peaks on the same vertex of the left superior temporal
-                            gyrus. The <Link to="/docs/development/parity-matrix">parity matrix</Link> shows the
-                            coverage.
-                        </p>
-                        <p className={styles.statementBody}>
-                            <strong>Next: brain foundation models.</strong> MNE-CPP runs them natively through ONNX
-                            Runtime, next to the biophysical source models and inside the acquisition loop, so that an
-                            experiment can respond to the activity it measures and decoding and established methods meet
-                            on the same data.
-                        </p>
-                        <p className={clsx(styles.statementBody, 'text--center')}>
-                            Contributions of data formats, devices, methods and validation data are welcome.
-                        </p>
-                        <div className="text--center">
-                            <Link className="button button--primary button--lg" to="/docs/development/contribute">
-                                Contribute
-                            </Link>
-                        </div>
+                        <Link to="/docs/overview#applications">View all applications →</Link>
                     </div>
                 </section>
 
@@ -225,7 +156,7 @@ export default function Home(): React.JSX.Element {
                     <div className="container text--center">
                         <Heading as="h2" className={styles.sectionTitle}>Contributors</Heading>
                         <p className={styles.contributorsSubtitle}>
-                            MNE-CPP is built by an open-source community. Thank you to all our contributors!
+                            MNE-CPP is built by an open-source community. <Link to="/docs/development/contribute">Join the project →</Link>
                         </p>
                         <div className={styles.contributorsGrid}>
                             {contributors.map((c) => {
