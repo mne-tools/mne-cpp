@@ -19,6 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/interop/eigen.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
@@ -363,7 +364,7 @@ int main()
     const std::filesystem::path matPath = std::filesystem::temp_directory_path() / "ex_math.mat";
     MatrixXd sfreq(1, 1);
     sfreq(0, 0) = 600.0;
-    const auto written = mne::write_mat_file(matPath, "ex_math", {{"data", matrix}, {"sfreq", sfreq}});
+    const auto written = mne::write_mat_file(matPath, "ex_math", {{"data", interop::from_eigen(matrix)}, {"sfreq", interop::from_eigen(sfreq)}});
     //! [mat_file_usage]
     ok &= expect(written.has_value() && std::filesystem::file_size(matPath) == 128 + 104 + 72, "MAT-file holds both variables");
     std::filesystem::remove(matPath);

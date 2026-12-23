@@ -154,7 +154,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 21,
+      "files": 27,
       "modules": []
     },
     "ml": {
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 397,
+      "units": 398,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -4355,6 +4355,14 @@
         "modules": []
       },
       "test_math_numerics": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_math_sdk": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

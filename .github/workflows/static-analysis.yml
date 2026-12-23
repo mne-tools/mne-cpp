@@ -48,11 +48,8 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v7
 
-    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14 (Linux)
-      run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
+    - name: Use GCC 16.1 with native mdspan (Linux)
+      run: bash scripts/ci/gcc16.sh
 
     - name: Install Python 3.10
       uses: actions/setup-python@v7
@@ -138,12 +135,9 @@ jobs:
         ref: ${{ env.COVERITY_SCAN_REF }}
         fetch-depth: 0
 
-    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14 (Linux)
+    - name: Use GCC 16.1 with native mdspan (Linux)
       if: steps.token.outputs.available == 'true'
-      run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
+      run: bash scripts/ci/gcc16.sh
 
     - name: Install Python 3.10
       if: steps.token.outputs.available == 'true'

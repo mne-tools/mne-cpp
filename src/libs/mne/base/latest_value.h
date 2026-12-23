@@ -20,15 +20,15 @@
  * reader's value and are serialised among themselves by a mutex that the writer never touches, so reading is not
  * real-time safe, writing is.
  *
- * Every value the writer fills must keep the size of the initial value (e.g. an Eigen matrix of the same shape), so
- * the writer never allocates; the initial value is copied into all three slots.
+ * Every value the writer fills must keep the size of the initial value, so the writer never allocates;
+ * the initial value is copied into all three slots.
  *
  * @code
- * mne::LatestValue<Eigen::MatrixXd> slot(Eigen::MatrixXd::Zero(channels, samples)); // control path
- * slot.back() = average;                                                             // real-time thread
+ * mne::LatestValue<std::array<double, 3>> slot(std::array<double, 3>{}); // control path
+ * slot.back() = {x, y, z};                                               // real-time thread
  * slot.publish();
- * Eigen::MatrixXd newest;                                                             // any other thread
- * const std::uint64_t version = slot.read(newest);                                   // 0 until the first publish()
+ * std::array<double, 3> newest{};                                         // any other thread
+ * const std::uint64_t version = slot.read(newest);                        // 0 until the first publish()
  * @endcode
  */
 

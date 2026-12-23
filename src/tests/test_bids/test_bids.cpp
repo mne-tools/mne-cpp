@@ -563,8 +563,25 @@ void TestBids::testReadBrainVision()
     // Line frequency from sidecar
     MNE_VERIFY(std::abs(data.raw.info.linefreq - 50.0f) < 0.1f);
 
-    // Reader should be alive
+    // A session can change owners while the raw samples are still lazy.
     MNE_VERIFY(data.reader != nullptr);
+    const auto samples = data.reader->read_raw_segment(0, 10).eval();
+    MNE_COMPARE(samples.rows(), Eigen::Index{32});
+    MNE_COMPARE(samples.cols(), Eigen::Index{10});
+    BIDSRawData moved(std::move(data));
+    MNE_VERIFY(!data.is_valid() && moved.is_valid());
+    BIDSRawData target;
+    target = std::move(moved);
+    MNE_VERIFY(!moved.is_valid() && target.is_valid() && target.reader);
+    MNE_VERIFY(target.reader->read_raw_segment(0, 10) == samples);
+    MNE_COMPARE(target.events.size(), std::size_t{4});
+    MNE_COMPARE(target.ieegReference, std::string("Cz"));
+    MNE_COMPARE(target.coordinateSystem.system, std::string("ACPC"));
+    MNE_VERIFY(std::ranges::contains(target.raw.info.bads, "P4"));
+    target.clear();
+    MNE_VERIFY(!target.is_valid() && !target.reader);
+    MNE_VERIFY(target.events.empty() && target.eventIdMap.empty() && target.electrodes.empty());
+    MNE_VERIFY(target.ieegReference.empty() && target.manufacturer.empty() && target.coordinateSystem.system.empty());
 }
 
 //=============================================================================================================

@@ -111,6 +111,10 @@ component_management:
       name: libs/mne/inv
       paths:
         - src/libs/mne/inv/**
+    - component_id: libs_interop
+      name: libs/mne/interop
+      paths:
+        - src/libs/mne/interop/**
     - component_id: libs_math
       name: libs/mne/math
       paths:

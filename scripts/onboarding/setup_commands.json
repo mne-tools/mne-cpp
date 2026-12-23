@@ -1,8 +1,8 @@
 {
   "linux": [
     "sudo apt-get update",
-    "sudo apt-get install -y build-essential g++-14 cmake git libgl1-mesa-dev libxkbcommon-dev",
-    "export CC=gcc-14 CXX=g++-14"
+    "sudo apt-get install -y build-essential cmake git libgl1-mesa-dev libxkbcommon-dev",
+    "source scripts/ci/gcc16.sh"
   ],
   "unix": [
     "./init.sh",

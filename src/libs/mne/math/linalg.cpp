@@ -30,6 +30,8 @@
 //=============================================================================================================
 
 #include "linalg.h"
+#include "mne_math.h"
+#include "private/eigen_bridge.h"
 
 #include <mne/base/thread_pool.h>
 
@@ -45,6 +47,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -66,9 +69,9 @@ VectorXd Linalg::combine_xyz(const VectorXd& vec)
     }
 
     MatrixXd tmp = MatrixXd(vec.transpose());
-    SparseMatrix<double> s = make_block_diag(tmp, 3);
+    Eigen::SparseMatrix<double> s = make_block_diag(tmp, 3);
 
-    SparseMatrix<double> sC = s * s.transpose();
+    Eigen::SparseMatrix<double> sC = s * s.transpose();
     VectorXd comb(sC.rows());
 
     for (std::int32_t i = 0; i < sC.rows(); ++i)
@@ -85,6 +88,20 @@ namespace
 // Blocks the parallel routines split their work into; independent of the core count, so that results are reproducible
 constexpr Index kBlocks = 8;
 
+Linalg::ThinSvd direct_svd(const MatrixXd& a)
+{
+    Linalg::ThinSvd result;
+    const Index k = std::min(a.rows(), a.cols());
+    result.U.resize(a.rows(), k);
+    result.V.resize(k, a.cols());
+    result.singularValues.resize(k);
+    if (k && !linalg::svd(interop::from_eigen(a), interop::from_eigen(result.U), {result.singularValues.data(), static_cast<std::size_t>(k)}, interop::from_eigen(result.V))) {
+        throw std::runtime_error("Thin singular value decomposition failed");
+    }
+    result.V.transposeInPlace();
+    return result;
+}
+
 // Thin SVD of a matrix with at least as many rows as columns
 Linalg::ThinSvd thin_svd_tall(const MatrixXd& A)
 {
@@ -95,13 +112,8 @@ Linalg::ThinSvd thin_svd_tall(const MatrixXd& A)
     // A fixed number of blocks, not one per core, so every machine computes the same result
     const Index blocks = std::min<Index>(kBlocks, n > 0 ? m / (2 * n) : 1);
 
-    Linalg::ThinSvd result;
     if (blocks < 2 || m * n < 1000000) {
-        BDCSVD<MatrixXd, ComputeThinU | ComputeThinV> svd(A);
-        result.singularValues = svd.singularValues();
-        result.U = svd.matrixU();
-        result.V = svd.matrixV();
-        return result;
+        return direct_svd(A);
     }
 
     std::vector<Index> starts(static_cast<std::size_t>(blocks) + 1);
@@ -119,11 +131,11 @@ Linalg::ThinSvd thin_svd_tall(const MatrixXd& A)
 
     const HouseholderQR<MatrixXd> top(stacked);
     const MatrixXd R = top.matrixQR().topRows(n).triangularView<Upper>();
-    BDCSVD<MatrixXd, ComputeFullU | ComputeFullV> small(R);
+    Linalg::ThinSvd result = direct_svd(R);
 
     // The columns of W are independent, so the reduction's orthogonal factor is applied block by block in parallel
     MatrixXd W = MatrixXd::Zero(blocks * n, n);
-    W.topRows(n) = small.matrixU();
+    W.topRows(n) = result.U;
     pool.parallel_for(0, static_cast<std::size_t>(blocks), [&](std::size_t b) {
         const Index first = static_cast<Index>(b) * n / blocks;
         const Index last = (static_cast<Index>(b) + 1) * n / blocks;
@@ -131,8 +143,6 @@ Linalg::ThinSvd thin_svd_tall(const MatrixXd& A)
         columns.applyOnTheLeft(top.householderQ());
     });
 
-    result.singularValues = small.singularValues();
-    result.V = small.matrixV();
     result.U.resize(m, n);
     pool.parallel_for(0, static_cast<std::size_t>(blocks), [&](std::size_t b) {
         const Index rows = starts[b + 1] - starts[b];
@@ -237,9 +247,12 @@ void Linalg::get_whitener(MatrixXd& A,
                           MatrixXd& eigvec)
 {
     // Eigenvalues come in ascending order; for a symmetric matrix they are the singular values up to sign
-    SelfAdjointEigenSolver<MatrixXd> t_eigenSolver(A);
-    eig = t_eigenSolver.eigenvalues();
-    eigvec = t_eigenSolver.eigenvectors().transpose();
+    eig.resize(A.rows());
+    eigvec.resize(A.rows(), A.rows());
+    if (!linalg::eigh(interop::from_eigen(A), {eig.data(), static_cast<std::size_t>(eig.size())}, interop::from_eigen(eigvec))) {
+        throw std::runtime_error("Covariance eigendecomposition failed");
+    }
+    eigvec.transposeInPlace();
 
     const double threshold = 1e-8 * eig.cwiseAbs().maxCoeff();
     const auto rnk = static_cast<std::int32_t>((eig.array().abs() > threshold).count());
@@ -285,15 +298,15 @@ VectorXi Linalg::intersect(const VectorXi& v1,
 
 //=============================================================================================================
 
-SparseMatrix<double> Linalg::make_block_diag(const MatrixXd& A,
-                                             std::int32_t n)
+Eigen::SparseMatrix<double> Linalg::make_block_diag(const MatrixXd& A,
+                                                    std::int32_t n)
 {
     const auto ma = static_cast<std::int32_t>(A.rows());
     const auto na = static_cast<std::int32_t>(A.cols());
     float bdn = static_cast<float>(na) / n;
 
     if (bdn != std::floor(bdn)) {
-        return SparseMatrix<double>();
+        return Eigen::SparseMatrix<double>();
     }
 
     typedef Eigen::Triplet<double> T;
@@ -309,7 +322,7 @@ SparseMatrix<double> Linalg::make_block_diag(const MatrixXd& A,
                 tripletList.push_back(T(r + current_row, c + current_col, A(r, c + current_col)));
     }
 
-    SparseMatrix<double> bd(static_cast<int>(std::floor(ma * bdn + 0.5f)), na);
+    Eigen::SparseMatrix<double> bd(static_cast<int>(std::floor(ma * bdn + 0.5f)), na);
     bd.setFromTriplets(tripletList.begin(), tripletList.end());
 
     return bd;

@@ -60,12 +60,9 @@ jobs:
         # The clang-tidy ratchet checks the units changed since the merge base with staging.
         fetch-depth: 0
 
-    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14 (Linux)
+    - name: Use GCC 16.1 with native mdspan (Linux)
       if: runner.os == 'Linux'
-      run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
+      run: bash scripts/ci/gcc16.sh
 
     - name: Install system dependencies (Linux)
       if: matrix.os == 'ubuntu-24.04'
@@ -517,7 +514,7 @@ jobs:
       run: |
         echo "gcno files: $(find build -name '*.gcno' | wc -l)"
         echo "gcda files: $(find build -name '*.gcda' | wc -l)"
-        fastcov --gcov gcov-14 --process-gcno --branch-coverage -d build -o coverage.json
+        fastcov --gcov gcov-16 --process-gcno --branch-coverage -d build -o coverage.json
         fastcov -C coverage.json --lcov -o coverage_raw.info \
              --include src/libs/ src/apps/ src/tools/ \
              --exclude /usr Qt eigen

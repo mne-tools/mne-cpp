@@ -289,6 +289,8 @@ EngineExpected<void> ScanSimulatedExport::write(std::uint64_t volume) const
     std::error_code error;
     std::filesystem::rename(partial, file, error);
     if (error) {
+        std::error_code cleanupError;
+        std::filesystem::remove(partial, cleanupError);
         return engine_error(EngineErrorCode::Source, std::format("cannot rename {}: {}", partial.string(), error.message()));
     }
     return {};
