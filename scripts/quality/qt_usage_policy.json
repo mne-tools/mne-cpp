@@ -1322,6 +1322,9 @@
       "test_ml_inference_backends": {
         "qt_free": true
       },
+      "test_ml_lda": {
+        "qt_free": true
+      },
       "test_ml_model_store": {
         "qt_free": true
       },
