@@ -124,8 +124,21 @@ jobs:
         python3 scripts/wasm/smoke_test.py out/wasm/bin --screenshots screenshots/bin \
           --open resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif \
           --command mne_browse=browse.open --command mne_analyze=analyze.file.open \
-          --command mne_anonymize_gui=anonymize.open
+          --command mne_inspect=analyze.file.open --command mne_anonymize_gui=anonymize.open
         python3 scripts/wasm/smoke_test.py out/wasm/examples --screenshots screenshots/examples --query arg=--browser
+
+    - name: Preview a local BIDS folder in MNE Inspect
+      run: |
+        for suffix in html js wasm data webmanifest png; do
+          test -s "out/wasm/bin/mne_inspect.$suffix"
+        done
+        mkdir -p build/inspect-bids/sub-01/meg
+        echo '{"Name":"Inspect sample","BIDSVersion":"1.9.0"}' > build/inspect-bids/dataset_description.json
+        stem=build/inspect-bids/sub-01/meg/sub-01_task-audvis_meg
+        cp resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif "$stem.fif"
+        echo '{"TaskName":"audvis","PowerLineFrequency":60}' > "$stem.json"
+        python3 scripts/wasm/smoke_test.py out/wasm/bin --screenshots screenshots/library \
+          --page mne_inspect --command mne_inspect=inspect.library.open --open build/inspect-bids
 
     - name: Upload the screenshots
       if: ${{ !cancelled() }}

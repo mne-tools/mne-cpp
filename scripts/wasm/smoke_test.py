@@ -16,7 +16,8 @@ opens each page in headless Chromium (Playwright), waits until the program has d
 (the page sets ``window.mneFirstFrame``), takes a screenshot and fails on any console error, uncaught exception or
 abort. ``--open <file>`` also opens a file through the program's file picker in every page given a command with
 ``--command <page>=<command>`` (run from the command palette, Ctrl+K) and takes a second screenshot after
-``--settle`` seconds.
+``--settle`` seconds. For ``inspect.library.open`` pass a small BIDS folder with a recording and a power line
+frequency sidecar; the test also waits for metadata and a preview in the page's cache.
 
 Usage
 -----
@@ -75,6 +76,8 @@ def check_page(browser, url: str, name: str, screenshots: Path, timeout: float, 
     errors: list[str] = []
     page.on("console", lambda message: errors.append(f"console {message.type}: {message.text}") if message.type == "error" else None)
     page.on("pageerror", lambda error: errors.append(f"uncaught: {error}"))
+    if name == "mne_inspect":
+        page.on("download", lambda download: errors.append(f"unexpected download: {download.suggested_filename}"))
     started = time.monotonic()
     page.goto(url)
     try:
@@ -96,12 +99,29 @@ def check_page(browser, url: str, name: str, screenshots: Path, timeout: float, 
                 page.wait_for_timeout(500)
                 page.keyboard.press("Enter")
             chooser.value.set_files(str(open_file))
+            if command == "inspect.library.open":
+                # The picker must preserve the folder tree. A flat file list cannot supply the BIDS sidecar.
+                page.wait_for_function("""() => {
+                    const fs = Module.FS;
+                    const root = '/home/web_user/.cache/mne-cpp/mne_inspect';
+                    const entries = path => {
+                        try { return fs.readdir(path).filter(name => !name.startsWith('.')); }
+                        catch { return []; } // The scan and preview workers create these folders asynchronously.
+                    };
+                    return entries(root + '/headers').some(file => {
+                        if (!file.endsWith('.json')) return false;
+                        const data = JSON.parse(fs.readFile(root + '/headers/' + file, {encoding: 'utf8'}));
+                        return Object.values(data.items).some(item => !item.error && item.info.channels > 0 &&
+                            item.info.source.line_freq === 'sidecar');
+                    }) && entries(root + '/previews').some(dir =>
+                        entries(root + '/previews/' + dir).some(file => file.endsWith('.png')));
+                }""", timeout=timeout * 1000)
             page.wait_for_timeout(settle * 1000)
             shot = screenshots / f"{name}-opened.png"
             page.screenshot(path=str(shot))
             print(f"{name}: opened {open_file.name}, {shot}")
         except Exception as error:  # noqa: BLE001 - Playwright's timeout
-            failures.append(f"{name}: the file picker did not open ({error})")
+            failures.append(f"{name}: {command} failed for {open_file.name} ({error})")
     failures += [f"{name}: {error}" for error in errors]
     page.close()
     return failures
@@ -114,7 +134,7 @@ def main() -> int:
     parser.add_argument("--query", default="", help="the query of every page's address, e.g. arg=--browser")
     parser.add_argument("--screenshots", type=Path, default=None, help="folder of the screenshots (default: <folder>/screenshots)")
     parser.add_argument("--timeout", type=float, default=120.0, help="seconds until the first frame")
-    parser.add_argument("--open", type=Path, default=None, help="a file to open through the file picker of each page")
+    parser.add_argument("--open", type=Path, default=None, help="a file or BIDS folder to open through the page's picker")
     parser.add_argument("--command", action="append", default=[], help="<page>=<command> that opens the file picker of a page")
     parser.add_argument("--settle", type=float, default=10.0, help="seconds to wait after opening the file")
     parser.add_argument("--scale", type=float, default=1.0, help="the devicePixelRatio of the pages, e.g. 2 for HiDPI")
