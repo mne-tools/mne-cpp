@@ -105,7 +105,7 @@ Removes the directory and its contents, unless set_auto_remove(false) was called
 
 ## Example
 
-- Start here: [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx) — Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk.
+- Start here: [ex_fiff_io](../../examples/io/ex_fiff_io.mdx) — Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk.
 - Full source: [`src/examples/ex_fiff_io/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_io/main.cpp)
 - Build target: `ex_fiff_io` (runs under CTest)
 - Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
@@ -123,7 +123,7 @@ std::filesystem::create_directories(directory);
 const char* uri = "synthetic://?eeg=8&meg=2&sfreq=1000&duration=10&realtime=0&seed=7";
 ````
 
-### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
+### [ex_bem_source_spaces](../../examples/fwd/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
@@ -135,7 +135,7 @@ const TemporaryDirectory tmp("ex_bem_source_spaces");
 bool ok = tmp.is_valid();
 ````
 
-### [ex_bids](../../examples/viz/ex_bids.mdx)
+### [ex_bids](../../examples/io/ex_bids.mdx)
 
 BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
@@ -155,7 +155,7 @@ for (const BIDSElectrode& before : data.electrodes) {
 ok &= expect(out.is_valid() && written.exists() && readBack.is_valid() && readBack.raw.info.bads == data.raw.info.bads && readBack.events.size() == 4 && samePositions == 10,
 ````
 
-Also used in [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_read_raw](../../examples/io/ex_read_raw.mdx).
+Also used in [ex_core_api](../../examples/core/ex_core_api.mdx), [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx), [ex_dsp_maxwell](../../examples/dsp/ex_dsp_maxwell.mdx), [ex_dsp_preprocessing](../../examples/dsp/ex_dsp_preprocessing.mdx), [ex_fiff_io](../../examples/io/ex_fiff_io.mdx), [ex_fiff_structure](../../examples/io/ex_fiff_structure.mdx), [ex_fs](../../examples/fs/ex_fs.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_mri](../../examples/mri/ex_mri.mdx), [ex_read_raw](../../examples/io/ex_read_raw.mdx).
 
 ## Authors of this file
 

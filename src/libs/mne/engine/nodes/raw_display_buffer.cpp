@@ -20,7 +20,7 @@
 #include <mne/base/thread_pool.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
-#include <mne/interop/eigen_io.h>
+#include <mne/math/interop/eigen_io.h>
 
 //=============================================================================================================
 // STL INCLUDES

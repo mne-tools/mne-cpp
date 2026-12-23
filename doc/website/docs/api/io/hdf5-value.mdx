@@ -380,7 +380,7 @@ if (filters) {
 
 ## Example
 
-- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 - Full source: [`src/examples/ex_decoding/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_decoding/main.cpp)
 - Build target: `ex_decoding` (runs under CTest)
 
@@ -388,9 +388,9 @@ if (filters) {
 
 ### [ex_decoding](../../examples/ml/ex_decoding.mdx)
 
-Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 344"
+````cpp title="src/examples/ex_decoding/main.cpp, line 367"
 const Expected<HDF5File> file = HDF5File::open(cspFile);
 const Expected<HDF5Dataset> stored = file ? file->root().dataset("mnepython/key_filters_") : Expected<HDF5Dataset>(std::unexpected(file.error()));
 const Expected<HDF5Value> filters = stored ? stored->read() : Expected<HDF5Value>(std::unexpected(stored.error()));

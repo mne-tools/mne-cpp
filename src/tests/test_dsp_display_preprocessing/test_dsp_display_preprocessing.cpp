@@ -28,7 +28,7 @@
 #include <mne/core/compensation.h>
 #include <mne/core/info.h>
 #include <mne/core/projection.h>
-#include <mne/interop/eigen_io.h>
+#include <mne/math/interop/eigen_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

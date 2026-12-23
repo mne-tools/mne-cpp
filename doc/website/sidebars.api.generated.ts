@@ -214,7 +214,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/inv/inv-convenience',
         'api/inv/source-morph',
         'api/inv/beamformer',
-        'api/inv/music-dipole',
+        'api/inv/music-dipole-template',
         'api/inv/dipole-fit-data',
         'api/inv/dipole-fit-settings',
         'api/inv/dipole-forward',

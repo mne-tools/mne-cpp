@@ -103,7 +103,7 @@ if (filters) {
 
 ## Example
 
-- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 - Full source: [`src/examples/ex_decoding/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_decoding/main.cpp)
 - Build target: `ex_decoding` (runs under CTest)
 
@@ -111,9 +111,9 @@ if (filters) {
 
 ### [ex_decoding](../../examples/ml/ex_decoding.mdx)
 
-Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 342"
+````cpp title="src/examples/ex_decoding/main.cpp, line 365"
 // The file is plain HDF5: h5io stores the CSP's attributes as members "key_<name>" of the group "mnepython"
 const Expected<HDF5File> file = HDF5File::open(cspFile);
 const Expected<HDF5Dataset> stored = file ? file->root().dataset("mnepython/key_filters_") : Expected<HDF5Dataset>(std::unexpected(file.error()));

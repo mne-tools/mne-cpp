@@ -234,14 +234,14 @@ Set the current compensation value in the channel info structures
 
 ## Example
 
-- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_core_api](../../examples/core/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
 - Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+### [ex_dsp_maxwell](../../examples/dsp/ex_dsp_maxwell.mdx)
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
@@ -274,7 +274,7 @@ std::shared_ptr<Info> makeInfo(double sfreq)
         info->ch_names.push_back(name);
 ````
 
-### [ex_core_api](../../examples/viz/ex_core_api.mdx)
+### [ex_core_api](../../examples/core/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
@@ -295,7 +295,7 @@ void write_sensor_figure(const Info& info)
     const Color extraColor{60, 130, 220};
 ````
 
-Also used in [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx), [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx).
+Also used in [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx), [ex_dsp_artifacts](../../examples/dsp/ex_dsp_artifacts.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx), [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx).
 
 ## Authors of this file
 

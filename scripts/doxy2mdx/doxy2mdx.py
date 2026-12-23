@@ -95,21 +95,8 @@ def _load_registry(registry_path: Path) -> None:
         _CLASS_INDEX.setdefault(entry["name"], []).append(entry)
 
 
-def _build_xref_map(xml_dir: Optional[Path] = None) -> None:
-    """Populate ``_XREF_MAP`` and ``_XREF_RE`` from the loaded registry
-    **and** the Doxygen XML output directory.
-
-    Phase 1 — registry: every documented class gets its short name
-    (``Info``) and its qualified name (``mne::Info``) mapped
-    to the Docusaurus page path.
-
-    Phase 2 — Doxygen XML: scan all ``class_*.xml`` / ``struct_*.xml``
-    files.  For compounds already in the registry the ``refid`` is cached
-    so that ``text_of()`` can resolve ``<ref refid=...>`` tags directly.
-    Unregistered compounds get no link (no page exists), but their refid
-    is still recorded so the hierarchy / member indices can reference
-    them.
-    """
+def _build_xref_map(index_root: ET.Element) -> None:
+    """Resolve names and opaque Doxygen refids to registered API pages."""
     global _XREF_MAP, _XREF_RE, _REFID_MAP
     _XREF_MAP.clear()
     _REFID_MAP.clear()
@@ -128,29 +115,14 @@ def _build_xref_map(xml_dir: Optional[Path] = None) -> None:
         if qname and qname != name:
             _XREF_MAP[qname] = link
 
-    # Phase 2: scan Doxygen XML for refid → short-name mapping.
-    if xml_dir and xml_dir.exists():
-        import os
-        for fn in os.listdir(xml_dir):
-            if not (fn.startswith(("class_", "struct_")) and fn.endswith(".xml")):
-                continue
-            try:
-                tree = ET.parse(xml_dir / fn)
-            except ET.ParseError:
-                continue
-            cd = tree.find(".//compounddef")
-            if cd is None:
-                continue
-            refid = cd.get("id", "")
-            qname = cd.findtext("compoundname", "").strip()
-            short = qname.split("::")[-1]
-            # Cache refid → short name (for text_of <ref> resolution)
-            _REFID_MAP[refid] = short
-            # If the short name is already in _XREF_MAP (from registry),
-            # also register the qualified variant and refid-based lookup.
-            if short in _XREF_MAP:
-                if qname and qname != short and qname not in _XREF_MAP:
-                    _XREF_MAP[qname] = _XREF_MAP[short]
+    for compound in index_root.findall("compound"):
+        if compound.get("kind") not in ("class", "struct"):
+            continue
+        qname = compound.findtext("name", "").strip()
+        short = qname.split("::")[-1]
+        if short in _XREF_MAP and not _is_excluded_namespace(qname):
+            _REFID_MAP[compound.attrib["refid"]] = short
+            _XREF_MAP.setdefault(qname, _XREF_MAP[short])
 
     if _XREF_MAP:
         # Sort by length descending so longer names match first
@@ -230,13 +202,16 @@ def class_slug(qualified: str) -> str:
 def page_slug(qualified: str, dir_slug: str) -> str:
     """Return the on-disk/URL slug for a class or module page.
 
-    Identical to :func:`class_slug` except that a facade class whose slug
+    Disambiguate collisions in :func:`class_slug`. A facade class whose slug
     would equal the library folder name (e.g. ``mne::Fiff`` under the
     ``fiff`` library) is disambiguated with a ``-class`` suffix.  Without
     this, Docusaurus treats the file as the folder's index page and it
     collides with the generated ``index.mdx`` overview, producing a
     duplicate route and dropping the sidebar on that library's pages.
     """
+    # MusicDipole is the fitted result; the distinct MUSICDipole<T> must not overwrite it.
+    if dir_slug == "inv" and qualified.rsplit("::", 1)[-1] == "MUSICDipole":
+        return "music-dipole-template"
     slug = class_slug(qualified)
     if slug == dir_slug:
         slug = f"{slug}-class"
@@ -330,7 +305,8 @@ def _inline(child, parent_tag: str) -> str:
         kindref = child.get("kindref", "")
         # Try refid-based resolution first (most precise).
         resolved = False
-        if kindref == "compound" and refid:
+        # Doxygen also assigns C++ refids to Python examples such as mne.Epochs(...).
+        if kindref == "compound" and refid and not ref_text.startswith("mne."):
             short = _REFID_MAP.get(refid, "")
             if short and short in _XREF_MAP:
                 parts.append(f"[`{short}`]({_XREF_MAP[short]})")
@@ -1669,64 +1645,27 @@ def generate_file_list(xml_dir: Path, out_dir: Path) -> Path:
     return out_file
 
 
-def generate_class_hierarchy(xml_dir: Path, out_dir: Path) -> Path:
-    """Generate ``docs/api/hierarchy.mdx`` — a global inheritance tree
-    rendered as nested Markdown lists, mirroring the Doxygen Class
-    Hierarchy page."""
-    import os
-
-    # Build parent → [children] adjacency and collect root classes
-    # (those with no base class within the documented set).
+def generate_class_hierarchy(classes: Dict[str, ET.Element], out_dir: Path) -> Path:
+    """Render inheritance between classes that received a public API page."""
     children_of: Dict[str, List[str]] = defaultdict(list)
-    all_classes: Dict[str, str] = {}  # short_name → qualified_name
-    has_parent: set = set()
-
-    for fn in sorted(os.listdir(xml_dir)):
-        if not (fn.startswith(("class_", "struct_")) and fn.endswith(".xml")):
-            continue
-        try:
-            tree = ET.parse(xml_dir / fn)
-        except ET.ParseError:
-            continue
-        cd = tree.find(".//compounddef")
-        if cd is None:
-            continue
-        qname = cd.findtext("compoundname", "").strip()
-        short = qname.split("::")[-1]
-        if not short or short in _EXCLUDED_NAMESPACES:
-            continue
-        ns = qname.split("::")[0] if "::" in qname else ""
-        if ns in _EXCLUDED_NAMESPACES:
-            continue
-        all_classes[short] = qname
-
+    roots = set(classes)
+    for refid, cd in classes.items():
         for base in cd.findall("basecompoundref"):
-            parent_name = (base.text or "").strip()
-            parent_short = parent_name.split("::")[-1]
-            if parent_short and parent_short not in _EXCLUDED_NAMESPACES:
-                children_of[parent_short].append(short)
-                has_parent.add(short)
-
-    roots = sorted(set(all_classes.keys()) - has_parent)
-
-    def _render_tree(name: str, depth: int, visited: set) -> List[str]:
-        if name in visited:
-            return []
-        visited.add(name)
-        indent = "  " * depth
-        if name in _XREF_MAP:
-            entry = f"{indent}- [{name}]({_XREF_MAP[name]})"
-        else:
-            entry = f"{indent}- {name}"
-        result = [entry]
-        for child in sorted(children_of.get(name, [])):
-            result.extend(_render_tree(child, depth + 1, visited))
-        return result
+            parent = base.get("refid", "")
+            if parent in classes:
+                children_of[parent].append(refid)
+                roots.discard(refid)
 
     tree_lines: List[str] = []
-    visited: set = set()
-    for root in roots:
-        tree_lines.extend(_render_tree(root, 0, visited))
+
+    def _render_tree(refid: str, depth: int) -> None:
+        name = _REFID_MAP[refid]
+        tree_lines.append(f"{'  ' * depth}- [{name}]({_XREF_MAP[name]})")
+        for child in sorted(children_of.get(refid, []), key=_REFID_MAP.__getitem__):
+            _render_tree(child, depth + 1)
+
+    for root in sorted(roots, key=_REFID_MAP.__getitem__):
+        _render_tree(root, 0)
 
     lines: List[str] = [
         "---",
@@ -1751,30 +1690,13 @@ def generate_class_hierarchy(xml_dir: Path, out_dir: Path) -> Path:
     return out_file
 
 
-def generate_class_members_index(xml_dir: Path, out_dir: Path) -> Path:
-    """Generate ``docs/api/class_members.mdx`` — an alphabetical index of
-    all public class members (functions, variables, typedefs, enums) across
-    every documented class, mirroring the Doxygen 'Class Members' page."""
-    import os
-
+def generate_class_members_index(classes: Dict[str, ET.Element], out_dir: Path) -> Path:
+    """Index public members of the same classes as the hierarchy."""
     # member_name → [(class_short, member_kind, brief)]
     members: Dict[str, List[Tuple[str, str, str]]] = defaultdict(list)
 
-    for fn in sorted(os.listdir(xml_dir)):
-        if not (fn.startswith(("class_", "struct_")) and fn.endswith(".xml")):
-            continue
-        try:
-            tree = ET.parse(xml_dir / fn)
-        except ET.ParseError:
-            continue
-        cd = tree.find(".//compounddef")
-        if cd is None:
-            continue
-        qname = cd.findtext("compoundname", "").strip()
-        short = qname.split("::")[-1]
-        ns = qname.split("::")[0] if "::" in qname else ""
-        if ns in _EXCLUDED_NAMESPACES or short in _EXCLUDED_NAMESPACES:
-            continue
+    for refid, cd in classes.items():
+        short = _REFID_MAP[refid]
 
         for sec in cd.findall("sectiondef"):
             sec_kind = sec.get("kind", "")
@@ -1831,12 +1753,10 @@ def generate_class_members_index(xml_dir: Path, out_dir: Path) -> Path:
                 kind_badge = {"function": "fn", "variable": "var",
                               "typedef": "type", "enum": "enum",
                               "signal": "signal", "slot": "slot"}.get(mkind, mkind)
-                if cls_short in _XREF_MAP:
-                    cls_link = f"[{cls_short}]({_XREF_MAP[cls_short]})"
-                else:
-                    cls_link = f"`{cls_short}`"
-                # Escape bare <>{} so MDX doesn't parse them as JSX
-                safe_name = mname.replace("<", "&lt;").replace(">", "&gt;").replace("{", "\\{").replace("}", "\\}")
+                cls_link = f"[{cls_short}]({_XREF_MAP[cls_short]})"
+                # Escape MDX syntax and keep operator* inside the bold label.
+                safe_name = (mname.replace("<", "&lt;").replace(">", "&gt;")
+                             .replace("{", "\\{").replace("}", "\\}").replace("*", "\\*"))
                 safe_brief = brief.replace("<", "&lt;").replace(">", "&gt;").replace("{", "\\{").replace("}", "\\}")
                 brief_str = f" — {safe_brief}" if safe_brief else ""
                 lines.append(
@@ -2065,7 +1985,6 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     global _EXAMPLES_DIR
     _load_registry(args.registry)
-    _build_xref_map(args.xml_dir)
     repo_root = (args.repo_root or args.registry.resolve().parent.parent).resolve()
     _EXAMPLES_DIR = repo_root / "src" / "examples"
     _SNIPPET_ERRORS.clear()
@@ -2085,11 +2004,13 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     index_tree = ET.parse(index_path)
     index_root = index_tree.getroot()
+    _build_xref_map(index_root)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from audit_registry import EXCLUSIONS, exclusion_for, load_exclusions
     exclusions = load_exclusions(EXCLUSIONS)
 
     found_qualified: set = set()
+    documented_classes: Dict[str, ET.Element] = {}
     generated: List[Path] = []
     warnings = 0
     type_names = {c.findtext("name", "").strip() for c in index_root.findall("compound")
@@ -2139,6 +2060,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             continue
 
         path = generate_class_mdx(compounddef, name, args.out_dir, reg_entry, repo_root)
+        documented_classes[refid] = compounddef
         generated.append(path)
 
     # --- Module entries (header full of free functions) -------------------
@@ -2203,8 +2125,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         generate_namespace_list(args.xml_dir, args.out_dir)
         generate_class_list(args.out_dir)
         generate_file_list(args.xml_dir, args.out_dir)
-        generate_class_hierarchy(args.xml_dir, args.out_dir)
-        generate_class_members_index(args.xml_dir, args.out_dir)
+        generate_class_hierarchy(documented_classes, args.out_dir)
+        generate_class_members_index(documented_classes, args.out_dir)
         generate_namespace_members_index(args.xml_dir, args.out_dir)
 
     # --- Example coverage report (warnings only, never fatal) -----------

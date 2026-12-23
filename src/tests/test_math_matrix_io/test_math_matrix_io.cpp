@@ -15,9 +15,9 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
-#include <mne/interop/eigen.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/mat_file.h>
-#include <mne/interop/eigen_io.h>
+#include <mne/math/interop/eigen_io.h>
 #include <mne/math/matrix_io.h>
 #include <mne/base/log.h>
 #include <mne/base/temporary_directory.h>

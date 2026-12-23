@@ -124,7 +124,7 @@ Move only the labelled mean along its affine-invariant geodesic towards the tria
 
 ## Example
 
-- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 - Full source: [`src/examples/ex_decoding/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_decoding/main.cpp)
 - Build target: `ex_decoding` (runs under CTest)
 
@@ -132,9 +132,9 @@ Move only the labelled mean along its affine-invariant geodesic towards the tria
 
 ### [ex_decoding](../../examples/ml/ex_decoding.mdx)
 
-Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 282"
+````cpp title="src/examples/ex_decoding/main.cpp, line 305"
 RiemannianMDM baseline;
 baseline.fit(std::span(trials).first(38), {classes.data(), 38});
 RiemannianMDM adaptive = baseline;

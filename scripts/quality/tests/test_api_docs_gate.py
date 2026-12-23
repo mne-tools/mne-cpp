@@ -185,6 +185,18 @@ class TestEntryPoint(unittest.TestCase):
 
 
 class TestCommittedPages(unittest.TestCase):
+    def test_each_class_has_its_own_hierarchy_target(self) -> None:
+        import re
+
+        docs = _REPO_ROOT / "doc" / "website" / "docs" / "api"
+        registry = json.loads((_REPO_ROOT / "doc" / "api_registry.json").read_text(encoding="utf-8"))
+        classes = {entry["name"] for entry in registry["classes"]
+                   if entry.get("documented") and entry.get("kind", "class") == "class"}
+        hierarchy = (docs / "hierarchy.mdx").read_text(encoding="utf-8")
+        links = dict(re.findall(r"- \[([^\]]+)\]\((/docs/api/[^)]+)\)", hierarchy))
+        self.assertEqual(classes, set(links))
+        self.assertEqual(len(classes), len(set(links.values())))
+
     def test_every_api_link_resolves(self) -> None:
         """A link to a module whose classes are all excluded must not survive in the index pages."""
         import re

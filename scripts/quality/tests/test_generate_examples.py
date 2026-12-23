@@ -240,6 +240,24 @@ class GenerateExamplesTest(unittest.TestCase):
             self.assertIn("**Libraries:** none, the C++ standard library only", page)
             self.assertFalse((root / "redirects").exists())
 
+    def test_moved_example_redirects_include_and_former_registry_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ex = root / gen.EXAMPLES / "ex_filter"
+            ex.mkdir(parents=True)
+            (ex / "main.cpp").write_text('/** @brief Filter. */\n#include <mne/fwd/fwd.h>\n#include <mne/dsp/dsp.h>\n')
+            registry = root / gen.kn.REGISTRY
+            registry.parent.mkdir(parents=True)
+            facets = {"tasks": {"filter": "Filter"}, "modalities": {"meg": "MEG"}, "levels": {"start": "Start"}}
+            entry = {"title": "Filter", "tasks": ["filter"], "modalities": ["meg"], "level": "start",
+                     "library": "dsp", "previous_libraries": ["viz"]}
+            registry.write_text(json.dumps({"examples": {"facets": facets, "entries": {"ex_filter": entry}}}))
+            gen.generate(root, root / "out", redirects=root / "redirects")
+            for previous in ("fwd", "viz"):
+                redirect = (root / "redirects" / previous / "ex_filter" / "index.html").read_text()
+                self.assertIn('url=../../dsp/ex_filter/', redirect)
+            self.assertFalse((root / "redirects/dsp").exists())
+
     def test_example_in_an_unknown_library_fails_and_keeps_the_gallery(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

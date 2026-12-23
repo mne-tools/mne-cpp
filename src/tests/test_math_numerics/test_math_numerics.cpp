@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
-#include <mne/interop/eigen.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 #include <mne/math/numerics.h>
 #include <mne/base/log.h>

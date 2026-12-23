@@ -19,7 +19,7 @@
 
 #include "../common/mne_test.h"
 #include <mne/base/log.h>
-#include <mne/interop/eigen_io.h>
+#include <mne/math/interop/eigen_io.h>
 #include <mne/connectivity/metrics/coherency.h>
 #include <mne/connectivity/metrics/coherence.h>
 #include <mne/connectivity/metrics/imag_coherence.h>

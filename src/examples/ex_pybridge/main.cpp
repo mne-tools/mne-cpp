@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/interop/eigen_io.h>
+#include <mne/math/interop/eigen_io.h>
 #include <mne/math/math.h>
 #include <mne/pybridge/pybridge.h>
 #include <mne/viz/viz.h>

@@ -21,7 +21,7 @@
 #include "../common/scoped_log_capture.h"
 #include <mne/inv/minimum_norm/cmne.h>
 #include <mne/base/log.h>
-#include <mne/interop/eigen_io.h>
+#include <mne/math/interop/eigen_io.h>
 #include <mne/inv/minimum_norm/cmne_settings.h>
 #ifdef MNE_USE_ONNXRUNTIME
 #include <mne/ml/backends/onnx/onnx_backend.h>

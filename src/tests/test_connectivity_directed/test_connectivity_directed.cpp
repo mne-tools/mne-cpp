@@ -35,7 +35,7 @@
 #include <mne/connectivity/metrics/partial_directed_coherence.h>
 #include <mne/connectivity/network/connectivity_network.h>
 #include <mne/connectivity/network/network_edge.h>
-#include <mne/interop/eigen.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/random_state.h>
 
 //=============================================================================================================

@@ -2974,9 +2974,9 @@
       "mne_python": null,
       "sklearn": "sklearn.cluster.KMeans",
       "test": "test_math_kmeans",
-      "example": "ex_math",
+      "example": "ex_decoding",
       "example_snippet": [
-        "ex_math/main.cpp#kmeans_calculate"
+        "ex_decoding/main.cpp#cluster_trials"
       ],
       "example_mode": "run",
       "status": "done",
@@ -23980,6 +23980,7 @@
       },
       "ex_bids": {
         "title": "Read and write BIDS datasets",
+        "library": "io",
         "tasks": [
           "io"
         ],
@@ -24113,7 +24114,7 @@
         "level": "intermediate"
       },
       "ex_decoding": {
-        "title": "Spatial decoding and ICA component labelling",
+        "title": "K-means clustering, spatial decoding and ICA labelling",
         "tasks": [
           "statistics-ml"
         ],
@@ -24182,6 +24183,7 @@
       },
       "ex_dsp_artifacts": {
         "title": "Detect and repair artifacts",
+        "library": "dsp",
         "tasks": [
           "preprocessing"
         ],
@@ -24204,7 +24206,8 @@
       },
       "ex_dsp_maxwell": {
         "title": "Maxwell filtering (SSS) and movement compensation",
-        "library": "viz",
+        "library": "dsp",
+        "previous_libraries": ["viz"],
         "tasks": [
           "preprocessing"
         ],
@@ -24215,6 +24218,7 @@
       },
       "ex_dsp_preprocessing": {
         "title": "Preprocessing tools on simulated data",
+        "library": "dsp",
         "tasks": [
           "preprocessing"
         ],
@@ -24259,6 +24263,7 @@
       },
       "ex_core_api": {
         "title": "Tour of the FIFF data structures",
+        "library": "core",
         "tasks": [
           "io"
         ],
@@ -24270,6 +24275,7 @@
       },
       "ex_fiff_io": {
         "title": "Read any FIFF file with FIFFFile",
+        "library": "io",
         "tasks": [
           "io"
         ],
@@ -24293,6 +24299,7 @@
       },
       "ex_fiff_structure": {
         "title": "Epochs, compensation and the FIFF file directory",
+        "library": "io",
         "tasks": [
           "io"
         ],
@@ -24304,6 +24311,7 @@
       },
       "ex_filtering": {
         "title": "Band-pass filter a raw recording",
+        "library": "dsp",
         "tasks": [
           "signal-analysis",
           "io"
@@ -24315,6 +24323,7 @@
       },
       "ex_find_evoked": {
         "title": "List the conditions of an evoked file",
+        "library": "io",
         "tasks": [
           "io"
         ],
@@ -24326,6 +24335,7 @@
       },
       "ex_fs": {
         "title": "Read FreeSurfer surfaces, labels and atlases",
+        "library": "fs",
         "tasks": [
           "anatomy",
           "io"
@@ -24381,6 +24391,7 @@
       },
       "ex_ieeg": {
         "title": "sEEG leads, bipolar montages and surface painting",
+        "library": "channels",
         "tasks": [
           "visualization"
         ],
@@ -24520,6 +24531,7 @@
       },
       "ex_make_layout": {
         "title": "Make a 2D channel layout from sensor positions",
+        "library": "channels",
         "tasks": [
           "visualization"
         ],
@@ -24529,8 +24541,10 @@
         "level": "start"
       },
       "ex_math": {
-        "title": "Linear algebra and numerics helpers",
+        "title": "Linear algebra, K-means and numerical methods",
+        "library": "math",
         "tasks": [
+          "statistics-ml",
           "infrastructure"
         ],
         "modalities": [
@@ -24550,6 +24564,7 @@
       },
       "ex_mna": {
         "title": "Build and run an MNA processing graph",
+        "library": "mna",
         "tasks": [
           "infrastructure"
         ],
@@ -24560,6 +24575,7 @@
       },
       "ex_bem_source_spaces": {
         "title": "BEM surfaces, source spaces and epochs",
+        "library": "fwd",
         "tasks": [
           "anatomy",
           "forward-modeling"
@@ -24572,6 +24588,7 @@
       },
       "ex_mri": {
         "title": "Read MGH, MGZ and NIfTI volumes",
+        "library": "mri",
         "tasks": [
           "anatomy",
           "io"
@@ -24668,6 +24685,7 @@
       },
       "ex_read_write_raw": {
         "title": "Copy a raw recording to a new FIFF file",
+        "library": "io",
         "tasks": [
           "io"
         ],
@@ -24690,6 +24708,7 @@
       },
       "ex_spectral": {
         "title": "Multitaper spectra and cross-spectral density",
+        "library": "math",
         "tasks": [
           "signal-analysis"
         ],
@@ -24743,6 +24762,7 @@
       },
       "ex_warp": {
         "title": "Thin-plate-spline warping",
+        "library": "math",
         "tasks": [
           "infrastructure"
         ],

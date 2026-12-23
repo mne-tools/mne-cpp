@@ -22,7 +22,7 @@
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/interop/eigen.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/math.h>
 
 //=============================================================================================================

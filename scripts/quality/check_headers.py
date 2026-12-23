@@ -668,6 +668,9 @@ def scan_math_boundary(libraries_dir: Path, libraries: dict[str, Library]) -> li
             includes = [m.group(2) for m in _INCLUDE_RE.finditer(code)]
             if any("interop" in PurePosixPath(target).parts for target in includes):
                 findings.append(Finding("interop", library.name, location, "keep downstream adapters opt-in"))
+            # These two opt-in adapters are the boundary itself. Core headers may not include them.
+            if library.name == "mne_math" and header in {"interop/eigen.h", "interop/eigen_io.h"}:
+                continue
             if name.search(code) or any("Eigen" in PurePosixPath(target).parts for target in includes):
                 findings.append(Finding("eigen", library.name, location, "move Eigen types and includes behind the SDK boundary"))
     return findings

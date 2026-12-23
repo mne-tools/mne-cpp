@@ -471,14 +471,14 @@ Convenience method to get a list of data matrices from epoch structures, suitabl
 
 ## Example
 
-- Start here: [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+- Start here: [ex_bem_source_spaces](../../examples/fwd/ex_bem_source_spaces.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 - Full source: [`src/examples/ex_bem_source_spaces/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bem_source_spaces/main.cpp)
 - Build target: `ex_bem_source_spaces` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
+### [ex_bem_source_spaces](../../examples/fwd/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
@@ -497,7 +497,7 @@ ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 1.9923334
              "Epochs::average matches mne Epochs.average");
 ````
 
-### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
+### [ex_dsp_preprocessing](../../examples/dsp/ex_dsp_preprocessing.mdx)
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
@@ -516,7 +516,7 @@ ok &= expect(epochs.size() == 40 && evoked.cols() == 126 && std::fabs(evoked(0, 
              std::format("40 epochs of 126 samples; evoked peak {:g} on channel 0 (2.0), {:g} on channel 3 (0)", evoked(0, 75), evoked(3, 75)));
 ````
 
-### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
+### [ex_fiff_structure](../../examples/io/ex_fiff_structure.mdx)
 
 FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 

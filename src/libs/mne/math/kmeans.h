@@ -105,7 +105,9 @@ enum class KMeansEmptyAction
  *
  * @brief Lloyd-style K-means clustering with configurable metric, seeding and replicates.
  *
- * @snippet ex_math/main.cpp kmeans_calculate
+ * Cluster unlabelled trials by the log power of each channel:
+ *
+ * @snippet ex_decoding/main.cpp cluster_trials
  */
 class MATHSHARED_EXPORT KMeans
 {

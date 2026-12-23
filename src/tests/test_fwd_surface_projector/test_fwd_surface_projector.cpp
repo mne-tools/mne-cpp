@@ -21,7 +21,7 @@
 #include <mne/fwd/surface/surface_projector.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
-#include <mne/interop/eigen_io.h>
+#include <mne/math/interop/eigen_io.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================

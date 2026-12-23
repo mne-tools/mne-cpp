@@ -29,7 +29,8 @@ function matches(example: Example, selection: Selection, terms: string[]): boole
     const haystack = [example.title, example.name, example.brief, ...example.libraries.map((l) => libraries[l]), ...topicTitles]
         .join(' ')
         .toLowerCase();
-    return terms.every((term) => haystack.includes(term));
+    const compact = haystack.replace(/-/g, '');
+    return terms.every((term) => haystack.includes(term) || compact.includes(term));
 }
 
 function count(filter: Filter, value: string, selection: Selection, terms: string[]): number {

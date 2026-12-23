@@ -212,7 +212,7 @@ by MNE-Python (mne.decoding.SPoC, read by `read_spoc()`): its transform is then 
 
 ## Example
 
-- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 - Full source: [`src/examples/ex_decoding/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_decoding/main.cpp)
 - Build target: `ex_decoding` (runs under CTest)
 
@@ -220,9 +220,9 @@ by MNE-Python (mne.decoding.SPoC, read by `read_spoc()`): its transform is then 
 
 ### [ex_decoding](../../examples/ml/ex_decoding.mdx)
 
-Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 306"
+````cpp title="src/examples/ex_decoding/main.cpp, line 329"
 SPoC spoc(1);
 spoc.fit(spocEpochs, target);
 const MatrixXd spocFeatures = spoc.transform(spocEpochs); // epochs x 1, log band power

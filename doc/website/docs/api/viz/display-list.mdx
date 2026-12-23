@@ -60,9 +60,9 @@ const Expected<void> png = to_raster(chart).save_png(dir / "plot.png");
 
 ### [ex_decoding](../../examples/ml/ex_decoding.mdx)
 
-Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 108"
+````cpp title="src/examples/ex_decoding/main.cpp, line 111"
 //=============================================================================================================
 /** Draws @p panel into @p figure with its top-left corner at (@p x, @p y); the figure grows to hold it. */
 void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
@@ -79,7 +79,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, do
         }
 ````
 
-### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+### [ex_dsp_artifacts](../../examples/dsp/ex_dsp_artifacts.mdx)
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
@@ -100,7 +100,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, do
 }
 ````
 
-### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+### [ex_dsp_maxwell](../../examples/dsp/ex_dsp_maxwell.mdx)
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
@@ -121,7 +121,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, do
 }
 ````
 
-Also used in [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_stats](../../examples/stats/ex_stats.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_network](../../examples/network/ex_network.mdx), [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx), [ex_report](../../examples/viz/ex_report.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx).
+Also used in [ex_fiff_io](../../examples/io/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/dsp/ex_filtering.mdx), [ex_read_write_raw](../../examples/io/ex_read_write_raw.mdx), [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_bids](../../examples/io/ex_bids.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_dsp_preprocessing](../../examples/dsp/ex_dsp_preprocessing.mdx), [ex_math](../../examples/math/ex_math.mdx), [ex_stats](../../examples/stats/ex_stats.mdx), [ex_bem_source_spaces](../../examples/fwd/ex_bem_source_spaces.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_find_evoked](../../examples/io/ex_find_evoked.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_ieeg](../../examples/channels/ex_ieeg.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_network](../../examples/network/ex_network.mdx), [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx), [ex_report](../../examples/viz/ex_report.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx).
 
 ## Authors of this file
 
