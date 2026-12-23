@@ -138,11 +138,14 @@ public:
         const Features query{4.0, -1.0};
         Scores initial{}, current{};
         MNE_COMPARE(model.predict({10, query}, initial), 2);
+        const auto frozen = model.discriminant();
+        MNE_VERIFY(calibrate(model, calibration, 1.0));
         mne_test::install_malloc_hook();
         mne_test::AllocationScope counter;
         bool stable = true;
         for (int i = 0; i < 100; ++i) {
-            stable &= model.predict({11 + i, query}, current) == 2 && current == initial;
+            stable &= frozen.predict({11 + i, query}, current) == 2 && current == initial;
+            stable &= model.predict({11 + i, query}, current) >= 0 && current != initial;
         }
         const auto allocations = counter.stop();
         MNE_VERIFY(stable);
