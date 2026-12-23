@@ -17,6 +17,7 @@
 #include "../common/mne_test.h"
 #include <mne/interop/eigen.h>
 #include <mne/math/mat_file.h>
+#include <mne/interop/eigen_io.h>
 #include <mne/math/matrix_io.h>
 #include <mne/base/log.h>
 #include <mne/base/temporary_directory.h>
@@ -113,6 +114,18 @@ void TestMatrixIo::roundTripIsExact()
     MatrixXf g;
     MNE_VERIFY(read_matrix(g, file("f.txt")));
     MNE_VERIFY(g == f);
+
+    mne::Matrix<int> native(2, 3);
+    native[1, 0] = 3;
+    native[0, 2] = -8;
+    MNE_VERIFY(write_matrix(native.view(), file("native.txt")));
+    mne::Matrix<int> restored;
+    MNE_VERIFY(read_matrix(restored, file("native.txt")));
+    MNE_VERIFY(restored.extent(0) == 2 && restored.extent(1) == 3);
+    MNE_VERIFY((restored[1, 0] == 3 && restored[0, 2] == -8));
+    std::istringstream broken("1 2\n3\n");
+    MNE_VERIFY(!read_matrix(restored, broken));
+    MNE_VERIFY((restored[1, 0] == 3 && restored[0, 2] == -8));
 }
 
 //=============================================================================================================
@@ -134,7 +147,7 @@ void TestMatrixIo::vectorsAndExpressions()
     MNE_VERIFY(read_matrix(firstCol, file("m.txt")));
     MNE_VERIFY(firstCol == m.col(0));
 
-    Matrix<double, 2, 3> fixed;
+    Eigen::Matrix<double, 2, 3> fixed;
     MNE_VERIFY(read_matrix(fixed, file("m.txt")));
     MNE_VERIFY(fixed == m);
     Matrix3d wrongSize = Matrix3d::Zero();

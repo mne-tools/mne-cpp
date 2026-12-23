@@ -29,7 +29,6 @@
 //=============================================================================================================
 
 using namespace mne;
-using Eigen::Index;
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -75,23 +74,23 @@ double RandomState::standard_normal()
 
 //=============================================================================================================
 
-Eigen::VectorXd RandomState::uniform(double low, double high, Index size)
+Vector<double> RandomState::uniform(double low, double high, std::size_t size)
 {
-    Eigen::VectorXd values(size);
-    for (Index i = 0; i < size; ++i) {
-        values(i) = low + (high - low) * random_sample();
+    Vector<double> values(size);
+    for (auto& value : values.view()) {
+        value = low + (high - low) * random_sample();
     }
     return values;
 }
 
 //=============================================================================================================
 
-Eigen::MatrixXd RandomState::normal(Index rows, Index cols)
+Matrix<double> RandomState::normal(std::size_t rows, std::size_t cols)
 {
-    Eigen::MatrixXd values(rows, cols);
-    for (Index r = 0; r < rows; ++r) {
-        for (Index c = 0; c < cols; ++c) {
-            values(r, c) = standard_normal();
+    Matrix<double> values(rows, cols);
+    for (std::size_t r = 0; r < rows; ++r) {
+        for (std::size_t c = 0; c < cols; ++c) {
+            values[r, c] = standard_normal();
         }
     }
     return values;
@@ -99,11 +98,11 @@ Eigen::MatrixXd RandomState::normal(Index rows, Index cols)
 
 //=============================================================================================================
 
-std::vector<Index> RandomState::random_permutation(Index n)
+std::vector<std::ptrdiff_t> RandomState::random_permutation(std::size_t n)
 {
-    const Eigen::VectorXd keys = uniform(0.0, 1.0, n);
-    std::vector<Index> order(static_cast<std::size_t>(n));
-    std::iota(order.begin(), order.end(), Index(0));
-    std::ranges::sort(order, [&keys](Index a, Index b) { return keys(a) < keys(b); });
+    const auto keys = uniform(0.0, 1.0, n);
+    std::vector<std::ptrdiff_t> order(n);
+    std::iota(order.begin(), order.end(), std::ptrdiff_t{0});
+    std::ranges::sort(order, [&keys](std::size_t a, std::size_t b) { return keys[a] < keys[b]; });
     return order;
 }

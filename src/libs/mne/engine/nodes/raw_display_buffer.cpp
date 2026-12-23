@@ -20,7 +20,7 @@
 #include <mne/base/thread_pool.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
-#include <mne/math/matrix_io.h>
+#include <mne/interop/eigen_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -83,7 +83,7 @@ void RawDisplayBuffer::set_info(std::shared_ptr<const Info> info)
     const int channels = m_info ? static_cast<int>(m_info->chs.size()) : 0;
 
     m_correction.reset(channels);
-    m_sphara = SparseMatrix<double>(channels, channels);
+    m_sphara = Eigen::SparseMatrix<double>(channels, channels);
     m_sphara.setIdentity();
     m_overlap = MatrixXd::Zero(channels, m_maxFilterLength);
 
@@ -158,8 +158,8 @@ void RawDisplayBuffer::update_sphara_options(const std::string& system, int firs
         multFirst = make_sphara_projector(m_spharaEEG, m_indicesEEG, m_info->nchan, first, 0);
     }
 
-    const SparseMatrix<double> sparseFirst = multFirst.sparseView();
-    const SparseMatrix<double> sparseSecond = multSecond.sparseView();
+    const Eigen::SparseMatrix<double> sparseFirst = multFirst.sparseView();
+    const Eigen::SparseMatrix<double> sparseSecond = multSecond.sparseView();
     m_sphara = sparseFirst * sparseSecond;
 }
 

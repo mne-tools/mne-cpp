@@ -26,13 +26,11 @@
 #include "math_global.h"
 #include "matrix.h"
 #include "matrix_io.h"
-#include "matrix_view.h"
 #include "mne_math.h"
 #include "multitaper.h"
 #include "numerics.h"
 #include "random_state.h"
 #include "simplex_algorithm.h"
-#include "sparse_matrix.h"
 #include "sphere.h"
 #include "warp.h"
 

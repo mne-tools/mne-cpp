@@ -35,22 +35,16 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "math_global.h"
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include "matrix.h"
+#include <mne/base/realtime.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <string>
+#include <cmath>
+#include <string_view>
 #include <utility>
-#include <vector>
-#include <cstdint>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -98,7 +92,7 @@ public:
      *
      * @return true if sparse, false otherwise.
      */
-    static bool issparse(Eigen::VectorXd& v);
+    static bool issparse(VectorView<const double> v);
 
     //=========================================================================================================
     /**
@@ -125,201 +119,43 @@ public:
     /**
      * Rescale (baseline correct) data.
      *
-     * @param[in] data           Data Matrix (m x n_time).
+     * @param[in,out] data       Data matrix (m x n_time).
      * @param[in] times          Time instants in seconds.
      * @param[in] baseline       If baseline is (a, b) the interval is between "a (s)" and "b (s)".
      *                           If a and b are equal, use interval between the beginning of the data and time 0.
      * @param[in] mode           Baseline correction mode:
      *                           "logratio" | "ratio" | "zscore" | "mean" | "percent".
      *
-     * @return Rescaled data matrix.
+     * @return True on success; false without modifying data for invalid mode, shape or an empty baseline.
+     * @since 3.0.0
      */
-    static Eigen::MatrixXd rescale(const Eigen::MatrixXd& data,
-                                   const Eigen::RowVectorXf& times,
-                                   const std::pair<float, float>& baseline,
-                                   const std::string& mode);
+    static bool rescale(MatrixView<double> data, VectorView<const float> times, std::pair<float, float> baseline,
+                        std::string_view mode) noexcept MNE_NONBLOCKING;
 
-    //=========================================================================================================
+    /** @return The base-two logarithm of d. */
+    template<typename T>
+    static double log2(T d)
+    {
+        return std::log(d) / std::log(2);
+    }
+
     /**
-     * Compute log base 2 of a given number.
-     *
-     * @param[in] d  Input value.
-     *
-     * @return log2 of d.
+     * Count nonzero samples in equal-width bins, including the right edge in the last bin. A pair of zero
+     * limits derives the range from the samples, optionally symmetric about zero. The output holds one more
+     * edge than count. Empty input or a nonpositive bin count leaves both outputs unchanged.
+     * @since 3.0.0
      */
     template<typename T>
-    static inline double log2(const T d);
-
-    //=========================================================================================================
-    /**
-     * Creates a class and frequency distribution from data matrix.
-     *
-     * @param[in] matRawData             Raw data matrix that needs to be analyzed.
-     * @param[in] bMakeSymmetrical       User input to turn the x-axis symmetric.
-     * @param[in] iClassAmount           User input to determine the amount of classes in the histogram.
-     * @param[out] vecResultClassLimits  The upper limit of each individual class.
-     * @param[out] vecResultFrequency    The amount of data that fits in the appropriate class ranges.
-     * @param[in] dGlobalMin             User input to determine the minimum value allowed in the histogram.
-     * @param[in] dGlobalMax             User input to determine the maximum value allowed in the histogram.
-     */
-    template<typename T>
-    static void histcounts(const Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>& matRawData,
-                           bool bMakeSymmetrical,
-                           int iClassAmount,
-                           Eigen::VectorXd& vecResultClassLimits,
-                           Eigen::VectorXi& vecResultFrequency,
-                           double dGlobalMin = 0.0,
-                           double dGlobalMax = 0.0);
+    static void histcounts(VectorView<const T> samples, bool symmetric, int bins, Vector<double>& edges, Vector<int>& counts,
+                           double lower = 0.0, double upper = 0.0);
 
     template<typename T>
-    static void histcounts(const Eigen::Matrix<T, Eigen::Dynamic, 1>& matRawData,
-                           bool bMakeSymmetrical,
-                           int iClassAmount,
-                           Eigen::VectorXd& vecResultClassLimits,
-                           Eigen::VectorXi& vecResultFrequency,
-                           double dGlobalMin = 0.0,
-                           double dGlobalMax = 0.0);
-
-    template<typename T>
-    static void histcounts(const Eigen::Matrix<T, 1, Eigen::Dynamic>& matRawData,
-                           bool bMakeSymmetrical,
-                           int iClassAmount,
-                           Eigen::VectorXd& vecResultClassLimits,
-                           Eigen::VectorXi& vecResultFrequency,
-                           double dGlobalMin = 0.0,
-                           double dGlobalMax = 0.0);
+    static void histcounts(MatrixView<const T> samples, bool symmetric, int bins, Vector<double>& edges, Vector<int>& counts,
+                           double lower = 0.0, double upper = 0.0)
+    {
+        histcounts<T>(VectorView<const T>(samples.data_handle(), samples.size()), symmetric, bins, edges, counts, lower, upper);
+    }
 };
-
-//=============================================================================================================
-// INLINE & TEMPLATE DEFINITIONS
-//=============================================================================================================
-
-template<typename T>
-inline double Numerics::log2(const T d)
-{
-    return log(d) / log(2);
-}
-
-//=============================================================================================================
-
-template<typename T>
-void Numerics::histcounts(const Eigen::Matrix<T, Eigen::Dynamic, 1>& matRawData,
-                          bool bMakeSymmetrical,
-                          int iClassAmount,
-                          Eigen::VectorXd& vecResultClassLimits,
-                          Eigen::VectorXi& vecResultFrequency,
-                          double dGlobalMin,
-                          double dGlobalMax)
-{
-    Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> matrixName(matRawData.rows(), 1);
-    matrixName.col(0) = matRawData;
-    Numerics::histcounts(matrixName, bMakeSymmetrical, iClassAmount, vecResultClassLimits, vecResultFrequency, dGlobalMin, dGlobalMax);
-}
-
-//=============================================================================================================
-
-template<typename T>
-void Numerics::histcounts(const Eigen::Matrix<T, 1, Eigen::Dynamic>& matRawData,
-                          bool bMakeSymmetrical,
-                          int iClassAmount,
-                          Eigen::VectorXd& vecResultClassLimits,
-                          Eigen::VectorXi& vecResultFrequency,
-                          double dGlobalMin,
-                          double dGlobalMax)
-{
-    Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> matrixName(1, matRawData.cols());
-    matrixName.row(0) = matRawData;
-    Numerics::histcounts(matrixName, bMakeSymmetrical, iClassAmount, vecResultClassLimits, vecResultFrequency, dGlobalMin, dGlobalMax);
-}
-
-//=============================================================================================================
-
-template<typename T>
-void Numerics::histcounts(const Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>& matRawData,
-                          bool bMakeSymmetrical,
-                          int iClassAmount,
-                          Eigen::VectorXd& vecResultClassLimits,
-                          Eigen::VectorXi& vecResultFrequency,
-                          double dGlobalMin,
-                          double dGlobalMax)
-{
-    if (matRawData.rows() == 0 || matRawData.cols() == 0) {
-        return;
-    }
-
-    vecResultClassLimits.resize(iClassAmount + 1);
-    vecResultFrequency.resize(iClassAmount);
-
-    for (int count = 0; count < iClassAmount; ++count) {
-        vecResultFrequency(count) = 0;
-    }
-
-    double desiredMin,
-        desiredMax;
-    double rawMin(0.0),
-        rawMax(0.0),
-        localMin(0.0),
-        localMax(0.0);
-
-    rawMin = matRawData.minCoeff();
-    rawMax = matRawData.maxCoeff();
-
-    if (bMakeSymmetrical == true) {
-        if (std::fabs(rawMin) > rawMax) {
-            localMax = std::fabs(rawMin);
-            localMin = rawMin;
-        } else if (rawMax > std::fabs(rawMin)) {
-            localMin = -(rawMax);
-            localMax = rawMax;
-        } else {
-            localMin = rawMin;
-            localMax = rawMax;
-        }
-    } else {
-        localMin = rawMin;
-        localMax = rawMax;
-    }
-
-    if (dGlobalMin == 0.0 && dGlobalMax == 0.0) {
-        desiredMin = localMin;
-        desiredMax = localMax;
-        vecResultClassLimits[0] = desiredMin;
-        vecResultClassLimits[iClassAmount] = desiredMax;
-    } else {
-        desiredMin = dGlobalMin;
-        desiredMax = dGlobalMax;
-        vecResultClassLimits(0) = desiredMin;
-        vecResultClassLimits(iClassAmount) = desiredMax;
-    }
-
-    double range = (vecResultClassLimits(iClassAmount) - vecResultClassLimits(0)),
-           dynamicUpperClassLimit;
-
-    for (int kr = 0; kr < iClassAmount; ++kr) {
-        dynamicUpperClassLimit = (vecResultClassLimits(0) + (kr * (range / iClassAmount)));
-        vecResultClassLimits(kr) = dynamicUpperClassLimit;
-    }
-
-    for (int ir = 0; ir < matRawData.rows(); ++ir) {
-        for (int jr = 0; jr < matRawData.cols(); ++jr) {
-            if (matRawData(ir, jr) != 0.0) {
-                for (int kr = 0; kr < iClassAmount; ++kr) {
-                    if (kr == iClassAmount - 1) {
-                        if (matRawData(ir, jr) >= vecResultClassLimits(kr) && matRawData(ir, jr) <= vecResultClassLimits(kr + 1)) {
-                            vecResultFrequency(kr) = vecResultFrequency(kr) + 1;
-                        }
-                    } else {
-                        if (matRawData(ir, jr) >= vecResultClassLimits(kr) && matRawData(ir, jr) < vecResultClassLimits(kr + 1)) {
-                            vecResultFrequency(kr) = vecResultFrequency(kr) + 1;
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-//=============================================================================================================
-} // NAMESPACE
+} // namespace mne
 
 #endif // NUMERICS_H

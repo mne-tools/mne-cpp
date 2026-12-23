@@ -268,7 +268,8 @@ int main()
     data << 1, 2, 3, 4, 6, 8, 2, 2, 2, 4, 4, 4;
     RowVectorXf times(6);
     times << -0.2f, -0.1f, 0.0f, 0.1f, 0.2f, 0.3f;
-    const MatrixXd percent = Numerics::rescale(data, times, std::make_pair(-0.2f, 0.0f), std::string("percent")); // (x - mean) / mean over baseline
+    MatrixXd percent = data;
+    ok &= Numerics::rescale(interop::from_eigen(percent), {times.data(), 6}, {-0.2f, 0.0f}, "percent");
     //! [numerics_rescale]
     ok &= expectValues(percent, {-0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0}, 1e-12, "percent baseline = mne.baseline.rescale");
     ok &= expect(Numerics::gcd(84, 36) == 12 && Numerics::nchoose2(10) == 45, "gcd(84, 36) = 12, 10 choose 2 = 45");
@@ -352,12 +353,12 @@ int main()
     const std::filesystem::path matrixPath = std::filesystem::temp_directory_path() / "ex_math_matrix.txt";
     MatrixXd matrix(2, 3);
     matrix << 0.1, -2.0 / 3.0, 3.25, 0.0, 1e-6, 42.0;
-    mne::write_matrix(matrix, matrixPath, "example matrix");
-    MatrixXd readBack;
+    mne::write_matrix(interop::from_eigen(matrix), matrixPath, "example matrix");
+    mne::Matrix<double> readBack;
     mne::read_matrix(readBack, matrixPath);
     //! [matrix_io_usage]
     std::filesystem::remove(matrixPath);
-    ok &= expect(readBack == matrix, "text matrix round trip is bit-identical");
+    ok &= expect(interop::to_eigen(readBack.view()) == matrix, "text matrix round trip is bit-identical");
 
     //! [mat_file_usage]
     // MATLAB Level 5 MAT-file: load('ex_math.mat') in MATLAB or scipy.io.loadmat in Python

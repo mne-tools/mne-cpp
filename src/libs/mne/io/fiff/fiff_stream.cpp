@@ -831,7 +831,7 @@ bool FIFFStream::read_cov(const std::shared_ptr<FIFFDirNode>& p_Node, fiff_int_t
                     return false;
                 }
 
-                if (!Numerics::issparse(vals)) {
+                if (!Numerics::issparse({vals.data(), static_cast<std::size_t>(vals.size())})) {
                     //
                     //   Lower diagonal is stored
                     //
@@ -2516,7 +2516,7 @@ fiff_long_t FIFFStream::write_float_matrix(fiff_int_t kind, const MatrixXf& mat)
 
 //=============================================================================================================
 
-fiff_long_t FIFFStream::write_float_sparse_ccs(fiff_int_t kind, const SparseMatrix<float>& mat)
+fiff_long_t FIFFStream::write_float_sparse_ccs(fiff_int_t kind, const Eigen::SparseMatrix<float>& mat)
 {
     fiff_long_t pos = tell();
 
@@ -2538,7 +2538,7 @@ fiff_long_t FIFFStream::write_float_sparse_ccs(fiff_int_t kind, const SparseMatr
     std::vector<T> s;
     s.reserve(mat.nonZeros());
     for (int k = 0; k < mat.outerSize(); ++k)
-        for (SparseMatrix<float>::InnerIterator it(mat, k); it; ++it)
+        for (Eigen::SparseMatrix<float>::InnerIterator it(mat, k); it; ++it)
             s.push_back(T(it.row(), it.col(), it.value()));
 
     s = Linalg::sortrows<float>(s, 1);
@@ -2607,7 +2607,7 @@ fiff_long_t FIFFStream::write_float_sparse_ccs(fiff_int_t kind, const SparseMatr
 
 //=============================================================================================================
 
-fiff_long_t FIFFStream::write_float_sparse_rcs(fiff_int_t kind, const SparseMatrix<float>& mat)
+fiff_long_t FIFFStream::write_float_sparse_rcs(fiff_int_t kind, const Eigen::SparseMatrix<float>& mat)
 {
     fiff_long_t pos = tell();
 
@@ -2629,7 +2629,7 @@ fiff_long_t FIFFStream::write_float_sparse_rcs(fiff_int_t kind, const SparseMatr
     std::vector<T> s;
     s.reserve(mat.nonZeros());
     for (int k = 0; k < mat.outerSize(); ++k)
-        for (SparseMatrix<float>::InnerIterator it(mat, k); it; ++it)
+        for (Eigen::SparseMatrix<float>::InnerIterator it(mat, k); it; ++it)
             s.push_back(T(it.row(), it.col(), it.value()));
 
     s = Linalg::sortrows<float>(s);
@@ -2997,7 +2997,7 @@ bool FIFFStream::write_raw_buffer(const MatrixXd& buf,
     for (std::int32_t i = 0; i < cals.cols(); ++i)
         tripletList.push_back(T(i, i, 1.0 / cals[i]));
 
-    SparseMatrix<double> inv_calsMat(cals.cols(), cals.cols());
+    Eigen::SparseMatrix<double> inv_calsMat(cals.cols(), cals.cols());
     inv_calsMat.setFromTriplets(tripletList.begin(), tripletList.end());
 
     MatrixXf tmp = (inv_calsMat * buf).cast<float>();
@@ -3008,16 +3008,16 @@ bool FIFFStream::write_raw_buffer(const MatrixXd& buf,
 //=============================================================================================================
 
 bool FIFFStream::write_raw_buffer(const MatrixXd& buf,
-                                  const SparseMatrix<double>& mult)
+                                  const Eigen::SparseMatrix<double>& mult)
 {
     if (buf.rows() != mult.cols()) {
         Log::warning("buffer and mult sizes do not match\n");
         return false;
     }
 
-    SparseMatrix<double> inv_mult(mult.rows(), mult.cols());
+    Eigen::SparseMatrix<double> inv_mult(mult.rows(), mult.cols());
     for (int k = 0; k < inv_mult.outerSize(); ++k)
-        for (SparseMatrix<double>::InnerIterator it(mult, k); it; ++it)
+        for (Eigen::SparseMatrix<double>::InnerIterator it(mult, k); it; ++it)
             inv_mult.coeffRef(it.row(), it.col()) = 1 / it.value();
 
     MatrixXf tmp = (inv_mult * buf).cast<float>();

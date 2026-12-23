@@ -7,7 +7,7 @@
  * @author   MNE-CPP Authors <info@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Aligned, owning column-major matrices and contiguous vectors.
+ * @brief    Native numeric storage, column-major views, fixed geometry and sparse columns.
  */
 
 #ifndef MATH_MATRIX_H
@@ -18,24 +18,51 @@
 //=============================================================================================================
 
 #include "math_global.h"
-#include "matrix_view.h"
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <complex>
 #include <concepts>
 #include <cstddef>
 #include <limits>
+#include <mdspan>
 #include <memory_resource>
 #include <new>
+#include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>
 
 namespace mne
 {
+
+/** Borrowed contiguous columns. Element [r,c] lives at r + c * extent(0). The owner must outlive the view. @since 3.0.0 */
+template<typename T>
+using MatrixView = std::mdspan<T, std::dextents<std::size_t, 2>, std::layout_left>;
+
+/** Borrowed unit-stride vector. @since 3.0.0 */
+template<typename T>
+using VectorView = std::span<T>;
+
+/** Three Cartesian coordinates in x, y, z order. @since 3.0.0 */
+template<typename T>
+using Vec3 = std::array<T, 3>;
+
+/** Column-major 3 by 3 linear map. @since 3.0.0 */
+template<typename T>
+using Mat3 = std::array<T, 9>;
+
+/** Column-major 4 by 4 matrix. @since 3.0.0 */
+template<typename T>
+using Mat4 = std::array<T, 16>;
+
+/** Homogeneous transform of column vectors, translation at indices 12, 13 and 14. @since 3.0.0 */
+template<typename T>
+using Transform3D = Mat4<T>;
+
 namespace detail
 {
 
@@ -208,6 +235,66 @@ public:
 
 private:
     std::vector<T, detail::NumericAllocator<T>> m_values;
+};
+
+/** Zero-based CSC. Each column has strictly increasing row indices. Only values may be edited. @since 3.0.0 */
+template<typename T>
+class SparseMatrix
+{
+public:
+    /** The number of columns is outer_starts.size() - 1. Throws std::invalid_argument for invalid CSC. @since 3.0.0 */
+    SparseMatrix(std::size_t rows, std::vector<T> values, std::vector<int> inner_indices, std::vector<int> outer_starts)
+    : m_rows(rows)
+    , m_values(std::move(values))
+    , m_indices(std::move(inner_indices))
+    , m_starts(std::move(outer_starts))
+    {
+        constexpr std::size_t limit = std::numeric_limits<int>::max();
+        if (rows > limit || m_values.size() > limit || m_indices.size() != m_values.size() || m_starts.empty() ||
+            m_starts.size() - 1 > limit || m_starts.front() != 0 || m_starts.back() != static_cast<int>(m_values.size())) {
+            throw std::invalid_argument("Invalid CSC dimensions or buffer lengths");
+        }
+        std::size_t pos = 0;
+        for (const int end : m_starts) {
+            if (end < 0 || static_cast<std::size_t>(end) < pos || static_cast<std::size_t>(end) > m_values.size()) {
+                throw std::invalid_argument("Invalid CSC column offset");
+            }
+            int previous = -1;
+            while (pos < static_cast<std::size_t>(end)) {
+                const int row = m_indices[pos++];
+                if (row <= previous || static_cast<std::size_t>(row) >= rows) {
+                    throw std::invalid_argument("Invalid or unordered CSC row index");
+                }
+                previous = row;
+            }
+        }
+    }
+    [[nodiscard]] std::size_t extent(std::size_t axis) const noexcept
+    {
+        return axis == 0 ? m_rows : (m_starts.empty() ? 0 : m_starts.size() - 1);
+    }
+    [[nodiscard]] std::span<T> values() noexcept
+    {
+        return m_values;
+    }
+    [[nodiscard]] std::span<const T> values() const noexcept
+    {
+        return m_values;
+    }
+    [[nodiscard]] std::span<const int> inner_indices() const noexcept
+    {
+        return m_indices;
+    }
+    [[nodiscard]] std::span<const int> outer_starts() const noexcept
+    {
+        return m_starts;
+    }
+
+private:
+    std::size_t m_rows;
+    std::vector<T> m_values;
+    std::vector<int> m_indices;
+    std::vector<int> m_starts;
 };
 } // namespace mne
 

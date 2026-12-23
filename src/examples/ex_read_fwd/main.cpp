@@ -19,6 +19,7 @@
 #include <mne/base/base.h>
 #include <mne/fs/fs.h>
 #include <mne/fwd/fwd.h>
+#include <mne/interop/eigen_io.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
 

@@ -23,6 +23,7 @@
 #include <mne/core/projection.h>
 #include <mne/dsp/artifacts/artifact_detector.h>
 #include <mne/dsp/filter/fir_filter.h>
+#include <mne/math/private/eigen_bridge.h>
 #include <mne/math/random_state.h>
 
 //=============================================================================================================
@@ -93,7 +94,7 @@ MatrixXd pseudo_inverse(const MatrixXd& m)
 
 //=============================================================================================================
 /** W (W^T W)^(-1/2) from the left, as scikit-learn's _sym_decorrelation. */
-MatrixXd sym_decorrelation(const MatrixXd& w)
+MatrixXd sym_decorrelation(const Eigen::Ref<const MatrixXd>& w)
 {
     const SelfAdjointEigenSolver<MatrixXd> eig(w * w.transpose());
     VectorXd s = eig.eigenvalues().cwiseMax(std::numeric_limits<double>::min());
@@ -103,7 +104,7 @@ MatrixXd sym_decorrelation(const MatrixXd& w)
 
 //=============================================================================================================
 /** Parallel FastICA with logcosh (alpha 1) on whitened data (components x samples), as scikit-learn's _ica_par. */
-MatrixXd fastica_parallel(const MatrixXd& x, const MatrixXd& wInit, double tol, int maxIter, int& iterations)
+MatrixXd fastica_parallel(const MatrixXd& x, const Eigen::Ref<const MatrixXd>& wInit, double tol, int maxIter, int& iterations)
 {
     MatrixXd w = sym_decorrelation(wInit);
     const double p = static_cast<double>(x.cols());
@@ -644,8 +645,8 @@ Expected<ICA> ICA::fit(const Info& raw_info, const MatrixXd& data, const ICAPara
     if (parameters.method == "fastica") {
         const int maxIter = parameters.max_iter > 0 ? parameters.max_iter : 1000;
         RandomState rng(seed);
-        const MatrixXd wInit = rng.normal(n, n);
-        unmixing = fastica_parallel(pcaData, wInit, parameters.tol, maxIter, ica.n_iter);
+        const auto wInit = rng.normal(static_cast<std::size_t>(n), static_cast<std::size_t>(n));
+        unmixing = fastica_parallel(pcaData, mne::detail::as_eigen(wInit.view()), parameters.tol, maxIter, ica.n_iter);
         ica.bConverged = ica.n_iter < maxIter;
     } else {
         InfomaxParameters infomaxParameters;

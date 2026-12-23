@@ -124,7 +124,7 @@
       "mne_fwd": 28,
       "mne_inv": 39,
       "mne_io": 20,
-      "mne_math": 9,
+      "mne_math": 6,
       "mne_ml": 6,
       "mne_mri": 4,
       "mne_stats": 7,

@@ -23,17 +23,13 @@
 //=============================================================================================================
 
 #include "math_global.h"
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include "matrix.h"
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
 #include <cstdint>
 #include <random>
 #include <vector>
@@ -76,7 +72,7 @@ public:
      *
      * @return size doubles uniform in [low, high), as RandomState.uniform(low, high, size).
      */
-    Eigen::VectorXd uniform(double low, double high, Eigen::Index size);
+    Vector<double> uniform(double low, double high, std::size_t size);
 
     //=========================================================================================================
     /**
@@ -86,7 +82,7 @@ public:
      * @return A rows x cols matrix of standard normal deviates filled row by row, as RandomState.normal(size=(rows,
      *         cols)).
      */
-    Eigen::MatrixXd normal(Eigen::Index rows, Eigen::Index cols);
+    Matrix<double> normal(std::size_t rows, std::size_t cols);
 
     //=========================================================================================================
     /**
@@ -94,7 +90,7 @@ public:
      *
      * @return The permutation of 0..n-1 of mne.utils.random_permutation: the indices that sort n uniform draws.
      */
-    std::vector<Eigen::Index> random_permutation(Eigen::Index n);
+    std::vector<std::ptrdiff_t> random_permutation(std::size_t n);
 
 private:
     std::mt19937 m_engine;   /**< MT19937 seeded by init_genrand, as numpy's legacy seeding. */
