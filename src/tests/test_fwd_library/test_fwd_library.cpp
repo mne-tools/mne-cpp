@@ -34,7 +34,7 @@
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
-#include <mne/math/interop/eigen.h>
+#include <mne/math/matrix.h>
 
 #include "../common/fiff_edit.h"
 #include "../common/scoped_log_capture.h"
@@ -1003,7 +1003,8 @@ void TestFwdLibrary::bem_warpAffine()
     const MatrixXf dLm = (sLm * A.transpose()).rowwise() + t;
     const MatrixXf expected = (tetrahedronSurface().rr * A.transpose()).rowwise() + t;
 
-    bem.warp(interop::from_eigen(sLm), interop::from_eigen(dLm));
+    static_assert(!MatrixXf::IsRowMajor);
+    bem.warp(mne::MatrixView<const float>(sLm.data(), sLm.rows(), sLm.cols()), mne::MatrixView<const float>(dLm.data(), dLm.rows(), dLm.cols()));
     MNE_COMPARE(bem[0].coord_frame, FIFFV_COORD_MRI);
     MNE_VERIFY2((MatrixXf(bem[0].rr) - expected).cwiseAbs().maxCoeff() < 1e-6f, "the warp is not the affine map in MRI metres");
 }

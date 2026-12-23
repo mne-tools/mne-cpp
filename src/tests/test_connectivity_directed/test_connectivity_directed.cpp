@@ -35,7 +35,7 @@
 #include <mne/connectivity/metrics/partial_directed_coherence.h>
 #include <mne/connectivity/network/connectivity_network.h>
 #include <mne/connectivity/network/network_edge.h>
-#include <mne/math/interop/eigen.h>
+#include <mne/math/matrix.h>
 #include <mne/math/random_state.h>
 
 //=============================================================================================================
@@ -114,7 +114,8 @@ Process simulate(const JSONObject& o, int nTrials, int nTimes, int burnIn)
     const Index nCh = p.a.rows();
     for (int t = 0; t < nTrials; ++t) {
         const auto noise = rs.normal(static_cast<std::size_t>(nCh), static_cast<std::size_t>(nTimes + burnIn));
-        const MatrixXd e = p.lower * mne::interop::to_eigen(noise.view());
+        const Eigen::Map<const MatrixXd> innovations(noise.data_handle(), noise.extent(0), noise.extent(1));
+        const MatrixXd e = p.lower * innovations;
         MatrixXd x = MatrixXd::Zero(nCh, nTimes + burnIn);
         for (Index s = 1; s < x.cols(); ++s) {
             x.col(s) = p.a * x.col(s - 1) + e.col(s);

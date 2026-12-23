@@ -3,6 +3,8 @@
 //   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 #include "../common/mne_test.h"
+#include <algorithm>
+#include <array>
 #include <charconv>
 #include <format>
 #include <memory>
@@ -12,7 +14,7 @@
 
 #include <mne/base/base_global.h>
 #include <mne/base/log.h>
-#include <mne/math/interop/eigen.h>
+#include <mne/math/matrix.h>
 #include <mne/math/linalg.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>
@@ -944,24 +946,14 @@ public:
     void mne_makeBlockDiag()
     {
         // make_block_diag splits columns into blocks of n columns each
-        MatrixXd A(2, 4);
-        A << 1, 2, 5, 6,
-            3, 4, 7, 8;
-        const auto blocks = mne::Linalg::make_block_diag(mne::interop::from_eigen(A), 2);
-        const auto S = mne::interop::to_eigen(blocks);
-        // A has 4 cols with block size 2 → 2 blocks, each 2x2
-        // Result should be 4x4 sparse block diagonal
-        MNE_COMPARE(S.rows(), static_cast<Eigen::Index>(4));
-        MNE_COMPARE(S.cols(), static_cast<Eigen::Index>(4));
-        // Top-left block should be [1,2; 3,4]
-        MNE_VERIFY(std::abs(S.coeff(0, 0) - 1.0) < 1e-10);
-        MNE_VERIFY(std::abs(S.coeff(1, 1) - 4.0) < 1e-10);
-        // Bottom-right block [5,6; 7,8]
-        MNE_VERIFY(std::abs(S.coeff(2, 2) - 5.0) < 1e-10);
-        MNE_VERIFY(std::abs(S.coeff(3, 3) - 8.0) < 1e-10);
-        // Off-diagonal blocks should be zero
-        MNE_COMPARE(S.coeff(0, 2), 0.0);
-        MNE_COMPARE(S.coeff(2, 0), 0.0);
+        const double values[]{1, 3, 2, 4, 5, 7, 6, 8};
+        const auto blocks = mne::Linalg::make_block_diag(mne::MatrixView<const double>(values, 2, 4), 2);
+        MNE_COMPARE(blocks.extent(0), std::size_t{4});
+        MNE_COMPARE(blocks.extent(1), std::size_t{4});
+        // Exactly two entries per column, all in the diagonal 2x2 blocks.
+        MNE_VERIFY(std::ranges::equal(blocks.outer_starts(), std::array{0, 2, 4, 6, 8}));
+        MNE_VERIFY(std::ranges::equal(blocks.inner_indices(), std::array{0, 1, 0, 1, 2, 3, 2, 3}));
+        MNE_VERIFY(std::ranges::equal(blocks.values(), values));
     }
 
     //=========================================================================
