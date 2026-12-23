@@ -26,7 +26,6 @@
 #include "channel_name.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/numerics.h>
 
 //=============================================================================================================
@@ -298,6 +297,7 @@ void Evoked::applyBaselineCorrection(std::pair<float, float>& p_baseline)
 
     // Run baseline correction
     Log::info("Applying baseline correction ... (mode: mean)\n");
-    Numerics::rescale(interop::from_eigen(this->data), {this->times.data(), static_cast<std::size_t>(this->times.size())}, p_baseline, "mean");
+    static_assert(!decltype(data)::IsRowMajor);
+    Numerics::rescale(MatrixView<double>(data.data(), data.rows(), data.cols()), {this->times.data(), static_cast<std::size_t>(this->times.size())}, p_baseline, "mean");
     this->baseline = p_baseline;
 }

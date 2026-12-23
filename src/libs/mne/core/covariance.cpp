@@ -31,7 +31,6 @@
 #include "raw.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -333,7 +332,8 @@ Covariance Covariance::regularize(const Info& p_info, double p_fRegMag, double p
                 //Sort singular values and singular vectors
                 VectorXd t_s = svd.singularValues();
                 MatrixXd t_U = svd.matrixU();
-                Linalg::sort<double>({t_s.data(), static_cast<std::size_t>(t_s.size())}, interop::from_eigen(t_U));
+                static_assert(!decltype(t_U)::IsRowMajor);
+                Linalg::sort<double>({t_s.data(), static_cast<std::size_t>(t_s.size())}, MatrixView<double>(t_U.data(), t_U.rows(), t_U.cols()));
 
                 U = t_U.block(0, 0, t_U.rows(), t_U.cols() - ncomp);
 

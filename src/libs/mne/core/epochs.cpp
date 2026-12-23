@@ -31,7 +31,6 @@
 #include "evoked_set.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/numerics.h>
 
 //=============================================================================================================
@@ -252,7 +251,8 @@ void EpochData::applyBaselineCorrection(const std::pair<float, float>& baseline)
     RowVectorXf times(n);
     for (Eigen::Index i = 0; i < n; ++i)
         times(i) = static_cast<float>((first + static_cast<double>(i)) * step);
-    Numerics::rescale(interop::from_eigen(this->data), {times.data(), static_cast<std::size_t>(times.size())}, baseline, "mean");
+    static_assert(!decltype(data)::IsRowMajor);
+    Numerics::rescale(MatrixView<double>(data.data(), data.rows(), data.cols()), {times.data(), static_cast<std::size_t>(times.size())}, baseline, "mean");
 }
 
 //=============================================================================================================

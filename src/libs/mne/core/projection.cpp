@@ -32,7 +32,6 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <stdio.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -301,7 +300,8 @@ std::int32_t Projection::make_projector(const std::vector<Projection>& projs, co
     //Sort singular values and singular vectors
     VectorXd S = svd.singularValues();
     MatrixXd t_U = svd.matrixU().leftCols(S.size());
-    Linalg::sort<double>({S.data(), static_cast<std::size_t>(S.size())}, interop::from_eigen(t_U));
+    static_assert(!decltype(t_U)::IsRowMajor);
+    Linalg::sort<double>({S.data(), static_cast<std::size_t>(S.size())}, MatrixView<double>(t_U.data(), t_U.rows(), t_U.cols()));
 
     //
     //   Throw away the linearly dependent guys
