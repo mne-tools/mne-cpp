@@ -43,9 +43,11 @@
 #include <algorithm>
 #include <cerrno>
 #include <charconv>
+#include <condition_variable>
 #include <cstring>
 #include <fstream>
-#include <future>
+#include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 
@@ -308,20 +310,29 @@ StreamExpected<std::vector<unsigned>> mne::numa_node_cpus(int node)
 
 StreamExpected<std::thread> mne::start_thread(const ThreadPolicy& policy, std::function<void()> body)
 {
-    // The promise's shared state outlives both ends, unlike a flag the thread could still notify after we return
-    std::promise<StreamError> applied;
-    std::future<StreamError> result = applied.get_future();
-    std::thread thread([policy, body = std::move(body), applied = std::move(applied)]() mutable {
+    std::mutex mutex;
+    std::condition_variable applied;
+    std::optional<StreamError> result;
+    std::thread thread([policy, body = std::move(body), &mutex, &applied, &result] {
         StreamError error = apply_thread_policy(policy);
         const bool ok = error.ok();
-        applied.set_value(std::move(error));
+        {
+            std::lock_guard lock(mutex);
+            result.emplace(std::move(error));
+            // Notify under the lock so the caller cannot destroy the condition variable during notification.
+            applied.notify_one();
+        }
         if (ok) {
             body();
         }
     });
-    if (StreamError error = result.get(); !error.ok()) {
+    {
+        std::unique_lock lock(mutex);
+        applied.wait(lock, [&result] { return result.has_value(); });
+    }
+    if (!result->ok()) {
         thread.join();
-        return error;
+        return std::move(*result);
     }
     return thread;
 }
