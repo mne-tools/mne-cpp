@@ -90,7 +90,7 @@ Set the interpolation matrix for the left hemisphere.
 
 **Parameters:**
 
-- **mat** : *std::shared_ptr&lt; Eigen::SparseMatrix&lt; float &gt; &gt;*
+- **mat** : *std::shared_ptr&lt; Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &gt;*
   Sparse interpolation matrix (nVerticesLH x nSourcesLH).
 
 ---
@@ -101,7 +101,7 @@ Set the interpolation matrix for the right hemisphere.
 
 **Parameters:**
 
-- **mat** : *std::shared_ptr&lt; Eigen::SparseMatrix&lt; float &gt; &gt;*
+- **mat** : *std::shared_ptr&lt; Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &gt;*
   Sparse interpolation matrix (nVerticesRH x nSourcesRH).
 
 ---
@@ -381,7 +381,7 @@ Called when a new left hemisphere interpolation matrix has been computed. It run
 
 **Parameters:**
 
-- **callback** : *std::function&lt; void(std::shared_ptr&lt; Eigen::SparseMatrix&lt; float &gt; &gt;)&gt;*
+- **callback** : *std::function&lt; void(std::shared_ptr&lt; Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &gt;)&gt;*
   Receives (interpMat); empty to drop the results.
 
 ---
@@ -394,7 +394,7 @@ Called when a new right hemisphere interpolation matrix has been computed. It ru
 
 **Parameters:**
 
-- **callback** : *std::function&lt; void(std::shared_ptr&lt; Eigen::SparseMatrix&lt; float &gt; &gt;)&gt;*
+- **callback** : *std::function&lt; void(std::shared_ptr&lt; Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &gt;)&gt;*
   Receives (interpMat); empty to drop the results.
 
 ---

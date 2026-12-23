@@ -31,7 +31,15 @@
 
 namespace mne
 {
-/** Write a dense expression. Contiguous columns are borrowed; other expressions are evaluated for serialization. @since 3.0.0 */
+/**
+ * Write a dense expression. Contiguous columns are borrowed; other expressions are evaluated for serialization.
+ *
+ * @param[in] matrix Values to serialize.
+ * @param[in] path Destination file, overwritten if present.
+ * @param[in] description Optional description for the comment header.
+ * @return True if the file was written successfully.
+ * @since 3.0.0
+ */
 template<typename Derived>
 bool write_matrix(const Eigen::DenseBase<Derived>& matrix, const std::filesystem::path& path, std::string_view description = {})
 {
@@ -45,7 +53,14 @@ bool write_matrix(const Eigen::DenseBase<Derived>& matrix, const std::filesystem
     return write_matrix(interop::from_eigen(evaluated), path, description);
 }
 
-/** Read into a fixed or dynamic matrix. Vector targets keep the first row or column, respectively. @since 3.0.0 */
+/**
+ * Read into a fixed or dynamic matrix. Vector targets keep the first row or column, respectively.
+ *
+ * @param[out] out Destination, unchanged on failure.
+ * @param[in] source Text file path or input stream.
+ * @return True if the data could be read and fit the destination.
+ * @since 3.0.0
+ */
 template<typename T, int Rows, int Cols, int Options, int MaxRows, int MaxCols, typename Source>
 bool read_matrix(Eigen::Matrix<T, Rows, Cols, Options, MaxRows, MaxCols>& out, Source&& source)
 {

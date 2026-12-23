@@ -26,7 +26,8 @@ MatrixXd data(2, 6);
 data << 1, 2, 3, 4, 6, 8, 2, 2, 2, 4, 4, 4;
 RowVectorXf times(6);
 times << -0.2f, -0.1f, 0.0f, 0.1f, 0.2f, 0.3f;
-const MatrixXd percent = Numerics::rescale(data, times, std::make_pair(-0.2f, 0.0f), std::string("percent")); // (x - mean) / mean over baseline
+MatrixXd percent = data;
+ok &= Numerics::rescale(interop::from_eigen(percent), {times.data(), 6}, {-0.2f, 0.0f}, "percent");
 ```
 
 ---
@@ -65,7 +66,7 @@ Determines if a given data (stored as vector v) are representing a sparse matrix
 
 **Parameters:**
 
-- **v** : *Eigen::VectorXd &*
+- **v** : *VectorView&lt; const double &gt;*
   Data to be tested.
 
 **Returns:**
@@ -113,73 +114,69 @@ Rescale (baseline correct) data.
 
 **Parameters:**
 
-- **data** : *const Eigen::MatrixXd &*
-  Data Matrix (m x n_time).
+- **data** : *MatrixView&lt; double &gt;*
+  Data matrix (m x n_time).
 
-- **times** : *const Eigen::RowVectorXf &*
+- **times** : *VectorView&lt; const float &gt;*
   Time instants in seconds.
 
-- **baseline** : *const std::pair&lt; float, float &gt; &*
+- **baseline** : *std::pair&lt; float, float &gt;*
   If baseline is (a, b) the interval is between "a (s)" and "b (s)". If a and b are equal, use interval between the beginning of the data and time 0.
 
-- **mode** : *const std::string &*
+- **mode** : *std::string_view*
   Baseline correction mode: "logratio" | "ratio" | "zscore" | "mean" | "percent".
 
 **Returns:**
 
-- *Eigen::MatrixXd* — Rescaled data matrix.
+- *bool* — True on success; false without modifying data for invalid mode, shape or an empty baseline.
 
 ---
 
 ### log2(d)
 
-Compute log base 2 of a given number.
-
 **Parameters:**
 
-- **d** : *const T*
+- **d** : *T*
   Input value.
 
 **Returns:**
 
-- *double* — log2 of d.
+- *double* — The base-two logarithm of d.
 
 ---
 
-### histcounts(matRawData, bMakeSymmetrical, iClassAmount, vecResultClassLimits, vecResultFrequency, dGlobalMin, dGlobalMax)
+### histcounts(samples, symmetric, bins, edges, counts, lower, upper)
 
-Creates a class and frequency distribution from data matrix.
+Count nonzero samples in equal-width bins, including the right edge in the last bin.
+
+A pair of zero limits derives the range from the samples, optionally symmetric about zero. The output holds one more edge than count. Empty input or a nonpositive bin count leaves both outputs unchanged.
 
 **Parameters:**
 
-- **matRawData** : *const Eigen::Matrix&lt; T, Eigen::Dynamic, Eigen::Dynamic &gt; &*
-  [`Raw`](/docs/api/core/raw) data matrix that needs to be analyzed.
+- **samples** : *VectorView&lt; const T &gt;*
+  Values to bin.
 
-- **bMakeSymmetrical** : *bool*
-  User input to turn the x-axis symmetric.
+- **symmetric** : *bool*
+  Centre an automatically derived range at zero.
 
-- **iClassAmount** : *int*
-  User input to determine the amount of classes in the histogram.
+- **bins** : *int*
+  Number of equal-width bins.
 
-- **vecResultClassLimits** : *Eigen::VectorXd &*
-  The upper limit of each individual class.
+- **edges** : *[Vector](/docs/api/math/vector)&lt; double &gt; &*
+  Bin boundaries in ascending order.
 
-- **vecResultFrequency** : *Eigen::VectorXi &*
-  The amount of data that fits in the appropriate class ranges.
+- **counts** : *[Vector](/docs/api/math/vector)&lt; int &gt; &*
+  Sample count in each interval.
 
-- **dGlobalMin** : *double*
-  User input to determine the minimum value allowed in the histogram.
+- **lower** : *double*
+  Lower bound of a supplied range.
 
-- **dGlobalMax** : *double*
-  User input to determine the maximum value allowed in the histogram.
-
----
-
-### histcounts(matRawData, bMakeSymmetrical, iClassAmount, vecResultClassLimits, vecResultFrequency, dGlobalMin, dGlobalMax)
+- **upper** : *double*
+  Upper bound of a supplied range.
 
 ---
 
-### histcounts(matRawData, bMakeSymmetrical, iClassAmount, vecResultClassLimits, vecResultFrequency, dGlobalMin, dGlobalMax)
+### histcounts(samples, symmetric, bins, edges, counts, lower, upper)
 
 ---
 
@@ -195,11 +192,11 @@ Creates a class and frequency distribution from data matrix.
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 267"
-data << 1, 2, 3, 4, 6, 8, 2, 2, 2, 4, 4, 4;
+````cpp title="src/examples/ex_math/main.cpp, line 291"
 RowVectorXf times(6);
 times << -0.2f, -0.1f, 0.0f, 0.1f, 0.2f, 0.3f;
-const MatrixXd percent = Numerics::rescale(data, times, std::make_pair(-0.2f, 0.0f), std::string("percent")); // (x - mean) / mean over baseline
+MatrixXd percent = data;
+ok &= Numerics::rescale(interop::from_eigen(percent), {times.data(), 6}, {-0.2f, 0.0f}, "percent");
 ok &= expectValues(percent, {-0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0}, 1e-12, "percent baseline = mne.baseline.rescale");
 ok &= expect(Numerics::gcd(84, 36) == 12 && Numerics::nchoose2(10) == 45, "gcd(84, 36) = 12, 10 choose 2 = 45");
 ````
@@ -212,9 +209,9 @@ Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate 
 dataSine = sineWaveGenerator(1.0e-6, (1.0 / 1.0e6), 0.0, 1.0); //creates synthetic data using sineWaveGenerator function
 Log::debug("sourceEstimateData.rows = {}", sourceEstimateData.rows());
 Log::debug("sourceEstaimateData.cols = {}", sourceEstimateData.cols());
-Numerics::histcounts(sourceEstimateData, bMakeSymmetrical, classAmount, resultClassLimit, resultFrequency, inputGlobalMin, inputGlobalMax); //user input to normalize and sort the data matrix
-std::cout << "resultClassLimits = " << resultClassLimit << std::endl;
-std::cout << "resultFrequency = " << resultFrequency << std::endl;
+Numerics::histcounts<double>(VectorView<const double>(sourceEstimateData.data(), static_cast<std::size_t>(sourceEstimateData.size())), bMakeSymmetrical, classAmount, resultClassLimit, resultFrequency, inputGlobalMin, inputGlobalMax); //user input to normalize and sort the data matrix
+std::cout << "resultClassLimits = " << Eigen::Map<const VectorXd>(resultClassLimit.data_handle(), static_cast<Eigen::Index>(resultClassLimit.size())) << std::endl;
+std::cout << "resultFrequency = " << Eigen::Map<const VectorXi>(resultFrequency.data_handle(), static_cast<Eigen::Index>(resultFrequency.size())) << std::endl;
 Log::debug("HistCounts timer: {}", msSince(myTimerHistCounts));
 ````
 

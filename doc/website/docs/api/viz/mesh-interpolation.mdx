@@ -59,7 +59,7 @@ createInterpolationMat Calculates the weight matrix for interpolation.
 
 **Returns:**
 
-- *std::shared_ptr&lt; Eigen::SparseMatrix&lt; float &gt; &gt;* — Row-normalised sparse weight matrix (nVertices x nSensors), or an empty matrix if the table is empty.
+- *std::shared_ptr&lt; Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &gt;* — Row-normalised sparse weight matrix (nVertices x nSensors), or an empty matrix if the table is empty.
 
 ---
 
@@ -69,7 +69,7 @@ interpolateSignal Interpolates sensor data using the weight matrix (shared point
 
 **Parameters:**
 
-- **matInterpolationMatrix** : *const std::shared_ptr&lt; Eigen::SparseMatrix&lt; float &gt; &gt; &*
+- **matInterpolationMatrix** : *const std::shared_ptr&lt; Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &gt; &*
   Weight matrix (nVertices x nSensors).
 
 - **vecMeasurementData** : *const std::shared_ptr&lt; Eigen::VectorXf &gt; &*
@@ -87,7 +87,7 @@ interpolateSignal Interpolates sensor data using the weight matrix (reference ve
 
 **Parameters:**
 
-- **matInterpolationMatrix** : *const Eigen::SparseMatrix&lt; float &gt; &*
+- **matInterpolationMatrix** : *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &*
   Weight matrix (nVertices x nSensors).
 
 - **vecMeasurementData** : *const Eigen::VectorXf &*

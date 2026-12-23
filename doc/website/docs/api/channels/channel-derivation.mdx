@@ -46,7 +46,7 @@ Channels are grouped by shaft prefix (all leading alphabetic characters and apos
 
 **Returns:**
 
-- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — Vector of [`DerivationRule`](/docs/api/channels/derivation-rule), e.g. LH1-LH2 (+1·LH1, −1·LH2), LH2-LH3, RA1-RA2.
+- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — [`Vector`](/docs/api/math/vector) of [`DerivationRule`](/docs/api/channels/derivation-rule), e.g. LH1-LH2 (+1·LH1, −1·LH2), LH2-LH3, RA1-RA2.
 
 ---
 
@@ -63,7 +63,7 @@ Each contact is paired with its next neighbour on the same lead: along a depth l
 
 **Returns:**
 
-- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — Vector of [`DerivationRule`](/docs/api/channels/derivation-rule) named "anode-cathode", lead by lead.
+- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — [`Vector`](/docs/api/math/vector) of [`DerivationRule`](/docs/api/channels/derivation-rule) named "anode-cathode", lead by lead.
 
 ---
 
@@ -80,7 +80,7 @@ Each output channel equals the original channel minus the mean of all channels: 
 
 **Returns:**
 
-- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — Vector of [`DerivationRule`](/docs/api/channels/derivation-rule), one per input channel.
+- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — [`Vector`](/docs/api/math/vector) of [`DerivationRule`](/docs/api/channels/derivation-rule), one per input channel.
 
 ---
 
@@ -122,7 +122,7 @@ Read derivation rules from an MNE-C derivation text file (the input of mne_make_
 
 **Returns:**
 
-- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — Vector of parsed [`DerivationRule`](/docs/api/channels/derivation-rule). Empty on error.
+- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — [`Vector`](/docs/api/math/vector) of parsed [`DerivationRule`](/docs/api/channels/derivation-rule). Empty on error.
 
 ---
 

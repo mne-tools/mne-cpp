@@ -113,7 +113,7 @@ inline get functions for private member variables.
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 285"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 286"
 HPIDataUpdater updater(info); // good MEG channels, their sensors and the digitised coil positions
 updater.prepareDataAndProjectors(segment, MatrixXd::Identity(info->nchan, info->nchan));
 // The coil frequencies are known but not their order; the first fit with bOrderFrequencies finds it.
@@ -133,7 +133,7 @@ ok &= expect(hpi.hpiFreqs == std::vector<int>({166, 154, 161, 158}) && hpi.GoF.m
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 280"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 281"
 HPIDataUpdater hpiDataUpdater = HPIDataUpdater(pInfo);
 HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
 ````

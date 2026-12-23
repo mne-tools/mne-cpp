@@ -25,15 +25,15 @@ Minimal include: `#include <mne/math/matrix_io.h>`
 
 SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2013-2026 MNE-CPP Authors.
 
-`mne::write_matrix` and `mne::read_matrix` round-trip any dense Eigen expression through plain text, one row per line, so intermediate results can be compared with NumPy (`numpy.loadtxt` and `numpy.savetxt` read and write the same layout) and reference data can be checked into a test-data repository. Values are written with enough digits to read back bit-identical; lines containing `#` are comments.
+`mne::write_matrix` and `mne::read_matrix` round-trip any dense real matrix through plain text, one row per line, so intermediate results can be compared with NumPy (`numpy.loadtxt` and `numpy.savetxt` read and write the same layout) and reference data can be checked into a test-data repository. Values are written with enough digits to read back bit-identical; lines containing `#` are comments.
 
 ```cpp title="src/examples/ex_math/main.cpp"
 // Plain text, one row per line: numpy.loadtxt reads it, and values read back bit-identical
 const std::filesystem::path matrixPath = std::filesystem::temp_directory_path() / "ex_math_matrix.txt";
 MatrixXd matrix(2, 3);
 matrix << 0.1, -2.0 / 3.0, 3.25, 0.0, 1e-6, 42.0;
-mne::write_matrix(matrix, matrixPath, "example matrix");
-MatrixXd readBack;
+mne::write_matrix(interop::from_eigen(matrix), matrixPath, "example matrix");
+mne::Matrix<double> readBack;
 mne::read_matrix(readBack, matrixPath);
 ```
 
@@ -44,81 +44,81 @@ mne::read_matrix(readBack, matrixPath);
 ### write_matrix(matrix, path, description)
 
 ```cpp
-bool write_matrix(const Eigen::DenseBase< Derived > & matrix, const std::filesystem::path & path, std::string_view description);
+bool write_matrix(MatrixView< const T > matrix, const std::filesystem::path & path, std::string_view description);
 ```
 
-Writes a dense matrix as whitespace-separated text, one row per line.
+Write one row per line with optional comment header, preserving round-trip precision.
 
 **Parameters:**
 
-- **matrix** : *const Eigen::DenseBase&lt; Derived &gt; &*
-  Matrix, vector or any dense Eigen expression to write.
+- **matrix** : *MatrixView&lt; const T &gt;*
+  Values to serialize.
 
 - **path** : *const std::filesystem::path &*
-  Output file; an existing file is overwritten.
+  Destination file, overwritten if present.
 
 - **description** : *std::string_view*
-  If not empty, a comment header with the dimensions and this description is written first.
+  Optional description for the comment header.
 
 **Returns:**
 
-- *bool* — True on success, false if the file could not be written.
+- *bool* — True if the file was written successfully.
+
+---
+
+### write_matrix(matrix, path, description)
+
+```cpp
+bool write_matrix(MatrixView< T > matrix, const std::filesystem::path & path, std::string_view description);
+```
 
 ---
 
 ### read_matrix(out, path)
 
 ```cpp
-bool read_matrix(Eigen::Matrix< Scalar, Rows, Cols, Options, MaxRows, MaxCols > & out, const std::filesystem::path & path);
+bool read_matrix([Matrix](/docs/api/math/matrix)< T > & out, const std::filesystem::path & path);
 ```
 
-Reads a matrix written by `write_matrix` (or `numpy.savetxt`).
+Read a rectangular numeric table, skipping blank and comment lines.
 
-Lines containing `#` and blank lines are skipped. A row-vector target receives the first row of the file, a column-vector target the first column.
+Failure leaves out unchanged.
 
 **Parameters:**
 
-- **out** : *Eigen::Matrix&lt; Scalar, Rows, Cols, Options, MaxRows, MaxCols &gt; &*
-  Resized and filled with the values read; left unchanged on failure.
+- **out** : *[Matrix](/docs/api/math/matrix)&lt; T &gt; &*
+  Resized destination.
 
 - **path** : *const std::filesystem::path &*
-  Whitespace-separated text file.
+  Input file.
 
 **Returns:**
 
-- *bool* — True on success, false if the file cannot be opened, holds a non-numeric value, has rows of unequal length or does not fit a fixed-size `out`.
+- *bool* — True if the file was read and parsed.
 
 ---
 
 ### read_matrix(out, stream)
 
 ```cpp
-bool read_matrix(Eigen::Matrix< Scalar, Rows, Cols, Options, MaxRows, MaxCols > & out, std::istream & stream);
+bool read_matrix([Matrix](/docs/api/math/matrix)< T > & out, std::istream & stream);
 ```
 
-Reads a matrix in the same text layout from a stream, e.g.
+Read the same layout from a stream.
 
-the captured output of a Python script.
+Failure leaves out unchanged.
 
 **Parameters:**
 
-- **out** : *Eigen::Matrix&lt; Scalar, Rows, Cols, Options, MaxRows, MaxCols &gt; &*
-  Resized and filled with the values read; left unchanged on failure.
+- **out** : *[Matrix](/docs/api/math/matrix)&lt; T &gt; &*
+  Resized destination.
 
 - **stream** : *std::istream &*
-  Whitespace-separated text, one row per line.
+  Input stream.
 
 **Returns:**
 
-- *bool* — True on success, false if the text holds a non-numeric value, has rows of unequal length or does not fit a fixed-size `out`.
-
----
-
-### parse_matrix(out, file, source)
-
-```cpp
-bool parse_matrix(Eigen::Matrix< Scalar, Rows, Cols, Options, MaxRows, MaxCols > & out, std::istream & file, std::string_view source);
-```
+- *bool* — True if the stream was read and parsed.
 
 ---
 

@@ -53,7 +53,7 @@ Uses a distance threshold of 3x the median nearest-neighbor distance.
 
 **Returns:**
 
-- *Eigen::SparseMatrix&lt; int &gt;* — Sparse adjacency matrix (symmetric, nChannels x nChannels).
+- *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; int &gt;* — Sparse adjacency matrix (symmetric, nChannels x nChannels).
 
 ---
 
@@ -71,7 +71,7 @@ Build a spatial adjacency matrix from a triangulated source space.
 
 **Returns:**
 
-- *Eigen::SparseMatrix&lt; int &gt;* — Sparse adjacency matrix (symmetric, nVertices x nVertices).
+- *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; int &gt;* — Sparse adjacency matrix (symmetric, nVertices x nVertices).
 
 ---
 
@@ -94,7 +94,7 @@ Constructs a (nVertices*nTimes) x (nVertices*nTimes) adjacency matrix where spat
 
 **Returns:**
 
-- *Eigen::SparseMatrix&lt; int &gt;* — Sparse adjacency matrix (symmetric, nVertices*nTimes x nVertices*nTimes).
+- *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; int &gt;* — Sparse adjacency matrix (symmetric, nVertices*nTimes x nVertices*nTimes).
 
 ---
 
@@ -109,7 +109,7 @@ Constructs a (nVertices*nTimes) x (nVertices*nTimes) adjacency matrix where spat
 
 **Returns:**
 
-- *Eigen::SparseMatrix&lt; int &gt;* — Sparse adjacency matrix (n x n), no diagonal.
+- *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; int &gt;* — Sparse adjacency matrix (n x n), no diagonal.
 
 ---
 
@@ -119,12 +119,12 @@ Combine the adjacency of several dimensions, as mne.stats.combine_adjacency: poi
 
 **Parameters:**
 
-- **dims** : *const std::vector&lt; Eigen::SparseMatrix&lt; int &gt; &gt; &*
+- **dims** : *const std::vector&lt; Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; int &gt; &gt; &*
   Square 0/1 adjacency per dimension (diagonals are ignored).
 
 **Returns:**
 
-- *Eigen::SparseMatrix&lt; int &gt;* — Sparse adjacency matrix over the product of the dimensions.
+- *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; int &gt;* — Sparse adjacency matrix over the product of the dimensions.
 
 ---
 

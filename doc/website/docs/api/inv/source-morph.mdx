@@ -59,7 +59,7 @@ Builds a sparse interpolation matrix that maps source estimate data from one ver
 - **verticesTo** : *const std::vector&lt; [VertexIndex](/docs/api/base/vertex-index) &gt; &*
   Target vertices in the "to" subject's source space.
 
-- **morphMap** : *const Eigen::SparseMatrix&lt; double &gt; &*
+- **morphMap** : *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt; &*
   Sparse interpolation matrix (nTo x nFrom), e.g. `MorphMap::toEigen()`.
 
 ---
@@ -127,7 +127,7 @@ Get the number of target vertices.
 
 **Returns:**
 
-- *const Eigen::SparseMatrix&lt; double &gt; &* — The morph matrix (target vertices x source vertices).
+- *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt; &* — The morph matrix (target vertices x source vertices).
 
 ---
 
@@ -210,7 +210,7 @@ A computed morph of the vertices of each source space, as `read_source_morph()` 
 - **verticesTo** : *const std::vector&lt; std::vector&lt; [VertexIndex](/docs/api/base/vertex-index) &gt; &gt; &*
   The vertices of each source space morphed to.
 
-- **matrix** : *Eigen::SparseMatrix&lt; double &gt;*
+- **matrix** : *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt;*
   The morph matrix (all destination vertices x all source vertices).
 
 **Returns:**

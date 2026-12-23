@@ -76,7 +76,7 @@ for (const DigPoint& point : info.dig) {
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 171"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 172"
     const DigPoint& point = hpi.fittedCoils[static_cast<std::size_t>(c)];
     device.row(c) << point.r[0], point.r[1], point.r[2];
 }

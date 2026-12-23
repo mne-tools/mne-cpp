@@ -1,0 +1,203 @@
+---
+id: matrix
+title: "mne::Matrix"
+sidebar_label: Matrix
+sidebar_position: 48
+---
+
+# Matrix
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Math Library &nbsp;·&nbsp; **Source:** [`math/matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/matrix.h)
+
+`#include <mne/math/math.h>`
+
+Minimal include: `#include <mne/math/matrix.h>`
+
+```cpp
+template <typename T>
+class mne::Matrix
+```
+
+Owning, value-initialized matrix.
+
+Borrow views only from lvalues; reassignment invalidates them.
+
+```cpp title="src/examples/ex_math/main.cpp"
+// Two bipolar EEG channels from three electrode potentials, in microvolts.
+mne::Matrix<double> montage(2, 3);
+montage[0, 0] = montage[1, 1] = 1.0;
+montage[0, 1] = montage[1, 2] = -1.0;
+mne::Vector<double> potentials(3), bipolar(2);
+potentials[0] = 6.0;
+potentials[1] = 2.0;
+potentials[2] = -1.0;
+const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
+```
+
+---
+
+## Public Methods
+
+### Matrix()
+
+---
+
+### Matrix(rows, columns)
+
+---
+
+### Matrix()
+
+---
+
+### Matrix(other)
+
+---
+
+### operator=(other)
+
+---
+
+### view()
+
+---
+
+### view()
+
+---
+
+### view()
+
+---
+
+### operator MatrixView&lt; T &gt;()
+
+---
+
+### operator MatrixView&lt; const T &gt;()
+
+---
+
+### operator MatrixView&lt; const T &gt;()
+
+---
+
+### extent(axis)
+
+---
+
+### size()
+
+---
+
+### data_handle()
+
+---
+
+### data_handle()
+
+---
+
+### operator\[\](row, column)
+
+---
+
+### operator\[\](row, column)
+
+---
+
+### transpose()
+
+Allocating, non-conjugating transpose for offline use.
+
+**Returns:**
+
+- *Matrix* — A new matrix with rows and columns exchanged.
+
+---
+
+### operator+(rhs)
+
+Allocating offline arithmetic.
+
+Incompatible dimensions throw std::invalid_argument.
+
+**Parameters:**
+
+- **rhs** : *const Matrix &*
+  [`Matrix`](/docs/api/math/matrix) of the same shape.
+
+**Returns:**
+
+- *Matrix* — Element-wise sum in independent storage.
+
+---
+
+### operator-(rhs)
+
+**Parameters:**
+
+- **rhs** : *const Matrix &*
+  [`Matrix`](/docs/api/math/matrix) of the same dimensions.
+
+**Returns:**
+
+- *Matrix* — Element-wise difference.
+
+---
+
+### operator*(rhs)
+
+**Parameters:**
+
+- **rhs** : *const Matrix &*
+  Right factor with one row per column of the left factor.
+
+**Returns:**
+
+- *Matrix* — [`Matrix`](/docs/api/math/matrix) product.
+
+---
+
+## Example
+
+- Start here: [ex_math](../../examples/viz/ex_math.mdx) — Math library on inputs with known answers.
+- Full source: [`src/examples/ex_math/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_math/main.cpp)
+- Build target: `ex_math` (runs under CTest)
+
+## Used in examples
+
+### [ex_math](../../examples/viz/ex_math.mdx)
+
+Math library on inputs with known answers.
+
+````cpp title="src/examples/ex_math/main.cpp, line 254"
+// Two bipolar EEG channels from three electrode potentials, in microvolts.
+mne::Matrix<double> montage(2, 3);
+montage[0, 0] = montage[1, 1] = 1.0;
+montage[0, 1] = montage[1, 2] = -1.0;
+mne::Vector<double> potentials(3), bipolar(2);
+potentials[0] = 6.0;
+potentials[1] = 2.0;
+potentials[2] = -1.0;
+const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
+ok &= expect(applied && bipolar[0] == 4.0 && bipolar[1] == 3.0, "bipolar EEG differences are 4 and 3 microvolts");
+````
+
+### [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx)
+
+Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
+
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 232"
+    std::cout << "\nfirst 10 rows and columns of the Gain Matrix:\n"
+              << t_Fwd.sol.data.block(0, 0, 10, 10) << std::endl;
+    std::cout << "\nfirst 10 dipole coordinates:\n"
+              << t_Fwd.source_rr.block(0, 0, 10, 3) << std::endl;
+    std::cout << "\nfirst 10 dipole normales:\n"
+              << t_Fwd.source_nn.block(0, 0, 10, 3) << std::endl;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

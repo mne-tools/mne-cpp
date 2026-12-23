@@ -1,0 +1,153 @@
+---
+id: riemannian-mdm
+title: "mne::RiemannianMDM"
+sidebar_label: RiemannianMDM
+sidebar_position: 36
+---
+
+# RiemannianMDM
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/decoding/riemannian_mdm.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/decoding/riemannian_mdm.h)
+
+`#include <mne/ml/decoding/riemannian_mdm.h>`
+
+```cpp
+class mne::RiemannianMDM
+```
+
+Minimum distance to Riemannian mean (MDM) classifier under the affine-invariant metric.
+
+Each trial is a finite symmetric positive-definite covariance matrix in the same channel order and units. Each view borrows contiguous column-major channels × channels data for the duration of the call. The model owns its class means. Fitting, prediction and updates allocate and are not real-time callbacks. Rank-deficient data must be projected to a common full-rank subspace or regularised before use. No diagonal loading is applied. The distance is the Euclidean norm of the logarithms of the generalised eigenvalues of the trial and class mean (Barachant et al., 2012, doi:10.1109/TBME.2011.2172210).
+
+Prediction never learns. To compare against a frozen calibration, copy the fitted classifier and call `updateSupervised()` only on the copy, after scoring each trial and receiving its independent ground truth. Invalid inputs throw std::invalid_argument, use before fit throws std::logic_error and numerical failure throws std::runtime_error. A rejected fit or update leaves the previous model intact.
+
+```cpp title="src/examples/ex_decoding/main.cpp"
+std::vector<MatrixXd> covariances(cspEpochs.size());
+std::vector<MatrixView<const double>> trials;
+for (std::size_t i = 0; i < cspEpochs.size(); ++i) {
+    const MatrixXd& epoch = cspEpochs[i];
+    const MatrixXd centered = epoch.colwise() - epoch.rowwise().mean();
+    covariances[i] = centered * centered.transpose() / static_cast<double>(epoch.cols() - 1);
+    const auto channels = static_cast<std::size_t>(epoch.rows());
+    trials.emplace_back(covariances[i].data(), channels, channels);
+}
+RiemannianMDM baseline;
+baseline.fit(std::span(trials).first(38), {classes.data(), 38});
+RiemannianMDM adaptive = baseline;
+for (int trial = 38; trial < 40; ++trial) {
+    const auto covariance = trials[static_cast<std::size_t>(trial)];
+    const int frozenLabel = baseline.predict(covariance);
+    const int adaptiveLabel = adaptive.predict(covariance);
+    ok &= expect(frozenLabel == classes(trial) && adaptiveLabel == classes(trial),
+                 std::format("Riemannian MDM identifies held-out trial {}", trial));
+    adaptive.updateSupervised(covariance, classes(trial), 0.1);
+}
+```
+
+---
+
+## Public Methods
+
+### fit(covariances, labels)
+
+Replace the model with each class's equally weighted Fréchet mean (minimum sum of squared distances).
+
+**Parameters:**
+
+- **covariances** : *std::span&lt; const MatrixView&lt; const double &gt; &gt;*
+  One nonempty square SPD view per calibration trial, all of the same shape.
+
+- **labels** : *VectorView&lt; const int &gt;*
+  One integer per trial, with at least two distinct labels.
+
+---
+
+### distances(covariance)
+
+**Parameters:**
+
+- **covariance** : *MatrixView&lt; const double &gt;*
+  Trial covariance in the calibration channel space.
+
+**Returns:**
+
+- *std::map&lt; int, double &gt;* — Distance to each fitted mean, keyed by the original class label.
+
+---
+
+### predict(covariance)
+
+**Parameters:**
+
+- **covariance** : *MatrixView&lt; const double &gt;*
+  Trial covariance in the calibration channel space.
+
+**Returns:**
+
+- *int* — Nearest class label; exact ties favour the smallest label.
+
+---
+
+### updateSupervised(covariance, trueLabel, step)
+
+Move only the labelled mean along its affine-invariant geodesic towards the trial.
+
+**Parameters:**
+
+- **covariance** : *MatrixView&lt; const double &gt;*
+  Trial covariance in the calibration channel space.
+
+- **trueLabel** : *int*
+  Independently observed label, already present during calibration.
+
+- **step** : *double*
+  Fraction of geodesic distance in [0, 1]; zero freezes, one replaces the mean.
+
+---
+
+### classMean(label)
+
+**Parameters:**
+
+- **label** : *int*
+  A fitted class label.
+
+**Returns:**
+
+- *MatrixView&lt; const double &gt;* — Borrowed column-major prototype, valid until the next fit or update of that label.
+
+---
+
+### classMean(label)
+
+---
+
+## Example
+
+- Start here: [ex_decoding](../../examples/ml/ex_decoding.mdx) — Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+- Full source: [`src/examples/ex_decoding/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_decoding/main.cpp)
+- Build target: `ex_decoding` (runs under CTest)
+
+## Used in examples
+
+### [ex_decoding](../../examples/ml/ex_decoding.mdx)
+
+Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+
+````cpp title="src/examples/ex_decoding/main.cpp, line 282"
+RiemannianMDM baseline;
+baseline.fit(std::span(trials).first(38), {classes.data(), 38});
+RiemannianMDM adaptive = baseline;
+for (int trial = 38; trial < 40; ++trial) {
+    const auto covariance = trials[static_cast<std::size_t>(trial)];
+    const int frozenLabel = baseline.predict(covariance);
+    const int adaptiveLabel = adaptive.predict(covariance);
+    ok &= expect(frozenLabel == classes(trial) && adaptiveLabel == classes(trial),
+                 std::format("Riemannian MDM identifies held-out trial {}", trial));
+    adaptive.updateSupervised(covariance, classes(trial), 0.1);
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

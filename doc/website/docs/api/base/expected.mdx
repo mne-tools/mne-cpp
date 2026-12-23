@@ -79,7 +79,7 @@ classDiagram
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 303"
+````cpp title="src/examples/ex_decoding/main.cpp, line 330"
 const TemporaryDirectory dir("ex_decoding");
 const std::filesystem::path cspFile = dir.file_path("csp.h5");
 const Expected<void> cspSaved = write_csp(cspFile, csp); // mne.decoding.read_csp() loads it

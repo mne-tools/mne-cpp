@@ -40,7 +40,7 @@ Bonferroni correction as mne.stats.bonferroni_correction: corrected_p = min(p * 
 **Parameters:**
 
 - **pValues** : *const Eigen::MatrixXd &*
-  Matrix of p-values.
+  [`Matrix`](/docs/api/math/matrix) of p-values.
 
 - **alpha** : *double*
   Significance level for `reject`.
@@ -61,7 +61,7 @@ Holm-Bonferroni step-down correction.
 **Parameters:**
 
 - **pValues** : *const Eigen::MatrixXd &*
-  Matrix of p-values.
+  [`Matrix`](/docs/api/math/matrix) of p-values.
 
 **Returns:**
 
@@ -76,7 +76,7 @@ False Discovery Rate correction as mne.stats.fdr_correction.
 **Parameters:**
 
 - **pValues** : *const Eigen::MatrixXd &*
-  Matrix of p-values.
+  [`Matrix`](/docs/api/math/matrix) of p-values.
 
 - **alpha** : *double*
   False discovery rate for `reject`.

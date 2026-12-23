@@ -112,7 +112,7 @@ Inline functions to get acces to parameters.
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 285"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 286"
 HPIDataUpdater updater(info); // good MEG channels, their sensors and the digitised coil positions
 updater.prepareDataAndProjectors(segment, MatrixXd::Identity(info->nchan, info->nchan));
 // The coil frequencies are known but not their order; the first fit with bOrderFrequencies finds it.
@@ -132,7 +132,7 @@ ok &= expect(hpi.hpiFreqs == std::vector<int>({166, 154, 161, 158}) && hpi.GoF.m
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 297"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 298"
 const auto& matProjectedData = hpiDataUpdater.getProjectedData();
 const auto& matPreparedProjectors = hpiDataUpdater.getProjectors();
 const auto& matCoilsHead = hpiDataUpdater.getHpiDigitizer();

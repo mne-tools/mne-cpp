@@ -27,7 +27,7 @@ filter: a causal FIR filter designed with [`FilterKernel`](/docs/api/dsp/filter-
 
 sphara: the SPHARA operator of sphara_system with sphara_first and sphara_second basis functions, after the rows of bad channels were zeroed.
 
-Every change is staged on the control side (new operators, a new filter starting at rest) and swapped in at a block boundary. The node has no published result; its output is the corrected stream. Unlike 2.x, filter_channels selects channels by their kind, not by a part of their name, and SPHARA defaults to VectorView (2.x defaulted to BabyMEG).
+Every change is staged on the control side (new operators, a new filter starting at rest) and swapped in at a block boundary. The node has no published result; its output is the corrected stream. Unlike 2.x, filter_channels selects channels by their kind, not by a part of their name, and SPHARA defaults to `VectorView` (2.x defaulted to BabyMEG).
 
 SSP, compensation, a causal FIR filter and SPHARA on a stream, each switchable at a block boundary.
 

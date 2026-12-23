@@ -52,19 +52,51 @@ inline constexpr Triangle upper_triangle = Triangle::Upper;
 inline constexpr Diagonal explicit_diagonal = Diagonal::Explicit;
 inline constexpr Diagonal implicit_unit_diagonal = Diagonal::Unit;
 
-/** Overwrite C with A times B. @since 3.0.0 */
+/**
+ * Overwrite C with A times B.
+ *
+ * @param[in] a Left factor, m by k.
+ * @param[in] b Right factor, k by n.
+ * @param[out] c Product, m by n.
+ * @return False for incompatible dimensions, true on success.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar T>
 [[nodiscard]] MATHSHARED_EXPORT bool matrix_product(std::type_identity_t<MatrixView<const T>> a, std::type_identity_t<MatrixView<const T>> b, MatrixView<T> c) noexcept MNE_NONBLOCKING;
 
-/** Overwrite y with A times x. @since 3.0.0 */
+/**
+ * Overwrite y with A times x.
+ *
+ * @param[in] a Linear map, m by n.
+ * @param[in] x Input vector of length n.
+ * @param[out] y Product of length m.
+ * @return False for incompatible dimensions, true on success.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar T>
 [[nodiscard]] MATHSHARED_EXPORT bool matrix_vector_product(std::type_identity_t<MatrixView<const T>> a, std::type_identity_t<VectorView<const T>> x, VectorView<T> y) noexcept MNE_NONBLOCKING;
 
-/** Add alpha A A-transpose to just the selected triangle of C. No complex conjugation. @since 3.0.0 */
+/**
+ * Add alpha A A-transpose to just the selected triangle of C. No complex conjugation.
+ *
+ * @param[in] alpha Scale applied to the update.
+ * @param[in] a Factor, n by k.
+ * @param[in,out] c Square accumulator of order n.
+ * @param[in] triangle The only half of c to update, including the diagonal.
+ * @return False for incompatible dimensions, true on success.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar T>
 [[nodiscard]] MATHSHARED_EXPORT bool symmetric_matrix_rank_k_update(std::type_identity_t<T> alpha, std::type_identity_t<MatrixView<const T>> a, MatrixView<T> c, Triangle triangle) noexcept MNE_NONBLOCKING;
 
-/** Non-conjugated inner product. Requires vectors of equal length. @since 3.0.0 */
+/**
+ * Non-conjugated inner product. Requires vectors of equal length.
+ *
+ * @param[in] x First factor.
+ * @param[in] y Second factor of the same length.
+ * @return Sum of pairwise products, zero for empty vectors.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar T>
 [[nodiscard]] MATHSHARED_EXPORT T dot(VectorView<const T> x, VectorView<const T> y) noexcept MNE_NONBLOCKING;
 
@@ -76,25 +108,68 @@ requires(std::same_as<std::remove_const_t<X>, std::remove_const_t<Y>> && (!std::
     return dot(VectorView<const T>(x), VectorView<const T>(y));
 }
 
-/** Solve A X = B; reject singular explicit diagonals before writing X. @since 3.0.0 */
+/**
+ * Solve A X = B; reject singular explicit diagonals before writing X.
+ *
+ * @param[in] a Triangular coefficient matrix.
+ * @param[in] triangle Stored half of a.
+ * @param[in] diagonal Whether diagonal entries are stored or implicitly one.
+ * @param[in] b Right-hand sides, one per column.
+ * @param[out] x Solutions, the same shape as b.
+ * @return False for incompatible shapes or a zero pivot, true on success.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar T>
 [[nodiscard]] MATHSHARED_EXPORT bool triangular_matrix_matrix_left_solve(std::type_identity_t<MatrixView<const T>> a, Triangle triangle, Diagonal diagonal,
                                                                          std::type_identity_t<MatrixView<const T>> b, MatrixView<T> x) noexcept MNE_NONBLOCKING;
 
-/** Thin SVD of m by n A: U(m,k), descending S(k), Vt(k,n), k=min(m,n). Vt is the adjoint for complex data. @since 3.0.0 */
+/**
+ * Thin SVD of m by n A: U(m,k), descending S(k), Vt(k,n), k=min(m,n). Vt is the adjoint for complex data.
+ *
+ * @param[in] a Finite, nonempty input matrix.
+ * @param[out] u Left singular vectors in columns.
+ * @param[out] s Nonnegative singular values in descending order.
+ * @param[out] vt Adjoint of the right singular vectors.
+ * @return False on invalid input, mismatched storage or solver failure; true on success.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar T>
 [[nodiscard]] MATHSHARED_EXPORT bool svd(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> u, VectorView<Real<T>> s, MatrixView<T> vt);
 
-/** Ascending eigenvalues of Hermitian A, orthonormal eigenvectors in columns. @since 3.0.0 */
+/**
+ * Ascending eigenvalues of Hermitian A, orthonormal eigenvectors in columns.
+ *
+ * @param[in] a Finite, nonempty Hermitian matrix.
+ * @param[out] eigenvalues Ascending eigenvalues, one per row.
+ * @param[out] eigenvectors Square matrix of corresponding column vectors.
+ * @return False on invalid input, mismatched storage or solver failure; true on success.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar T>
 [[nodiscard]] MATHSHARED_EXPORT bool eigh(std::type_identity_t<MatrixView<const T>> a, VectorView<Real<T>> eigenvalues, MatrixView<T> eigenvectors);
 
-/** A v = lambda B v for Hermitian A and positive definite Hermitian B. Columns are B-orthonormal. @since 3.0.0 */
+/**
+ * A v = lambda B v for Hermitian A and positive definite Hermitian B. Columns are B-orthonormal.
+ *
+ * @param[in] a Finite, nonempty Hermitian matrix.
+ * @param[in] b Positive definite metric of the same dimensions.
+ * @param[out] eigenvalues Ascending eigenvalues, one per row.
+ * @param[out] eigenvectors Square matrix of corresponding column vectors.
+ * @return False on invalid input, mismatched storage or solver failure; true on success.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar T>
 [[nodiscard]] MATHSHARED_EXPORT bool generalized_eigh(std::type_identity_t<MatrixView<const T>> a, std::type_identity_t<MatrixView<const T>> b,
                                                       VectorView<Real<T>> eigenvalues, MatrixView<T> eigenvectors);
 
-/** A = L L-adjoint, with zero upper triangle. Fails for non-positive-definite input. @since 3.0.0 */
+/**
+ * A = L L-adjoint, with zero upper triangle. Fails for non-positive-definite input.
+ *
+ * @param[in] a Hermitian positive definite matrix.
+ * @param[out] l Lower triangular factor, the same shape as a.
+ * @return False on invalid input, mismatched storage or solver failure; true on success.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar T>
 [[nodiscard]] MATHSHARED_EXPORT bool cholesky(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> l);
 } // namespace mne::linalg

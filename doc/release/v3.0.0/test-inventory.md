@@ -6,8 +6,8 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50949515030 (commit 
 
 ## Registration
 
-- Test directories: 398
-- Registered unconditionally: 393
+- Test directories: 400
+- Registered unconditionally: 395
 - Registered behind a CMake condition or early `return()`: 4
 - Not registered: 1
 - Registered without `LABELS`: 0
@@ -18,9 +18,9 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/50949515030 (commit 
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 505 | 0 | 17 | `test_acq_driver_protocols`, `test_acq_recording_session`, `test_acq_stream_recorder`, `test_io_raw_writer`, `test_io_raw_writer_python`, `test_math_sdk`, `test_viz_sdl_browser`, `test_viz_sdl_services` |
-| ubuntu-24.04 | 505 | 0 | 18 | `test_acq_driver_protocols`, `test_acq_recording_session`, `test_acq_stream_recorder`, `test_io_raw_writer`, `test_io_raw_writer_python`, `test_math_sdk`, `test_viz_sdl_browser`, `test_viz_sdl_services` |
-| windows-2025-vs2026 | 505 | 0 | 18 | `test_acq_driver_protocols`, `test_acq_recording_session`, `test_acq_stream_recorder`, `test_io_raw_writer`, `test_io_raw_writer_python`, `test_math_sdk`, `test_viz_sdl_browser`, `test_viz_sdl_services` |
+| macos-26 | 505 | 0 | 17 | `test_acq_driver_protocols`, `test_acq_recording_session`, `test_acq_stream_recorder`, `test_io_raw_writer`, `test_io_raw_writer_python`, `test_math_sdk`, `test_ml_lda`, `test_ml_riemannian_mdm`, `test_viz_sdl_browser`, `test_viz_sdl_services` |
+| ubuntu-24.04 | 505 | 0 | 18 | `test_acq_driver_protocols`, `test_acq_recording_session`, `test_acq_stream_recorder`, `test_io_raw_writer`, `test_io_raw_writer_python`, `test_math_sdk`, `test_ml_lda`, `test_ml_riemannian_mdm`, `test_viz_sdl_browser`, `test_viz_sdl_services` |
+| windows-2025-vs2026 | 505 | 0 | 18 | `test_acq_driver_protocols`, `test_acq_recording_session`, `test_acq_stream_recorder`, `test_io_raw_writer`, `test_io_raw_writer_python`, `test_math_sdk`, `test_ml_lda`, `test_ml_riemannian_mdm`, `test_viz_sdl_browser`, `test_viz_sdl_services` |
 
 ## Run-time requirements (lexical signals)
 

@@ -250,6 +250,28 @@ int main()
 {
     bool ok = true;
 
+    //! [native_dense]
+    // Two bipolar EEG channels from three electrode potentials, in microvolts.
+    mne::Matrix<double> montage(2, 3);
+    montage[0, 0] = montage[1, 1] = 1.0;
+    montage[0, 1] = montage[1, 2] = -1.0;
+    mne::Vector<double> potentials(3), bipolar(2);
+    potentials[0] = 6.0;
+    potentials[1] = 2.0;
+    potentials[2] = -1.0;
+    const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
+    //! [native_dense]
+    ok &= expect(applied && bipolar[0] == 4.0 && bipolar[1] == 3.0, "bipolar EEG differences are 4 and 3 microvolts");
+
+    //! [native_sparse]
+    // The same montage in compressed sparse columns. The map borrows the original buffers.
+    const mne::SparseMatrix<double> sparseMontage(2, {1.0, -1.0, 1.0, -1.0}, {0, 0, 1, 1}, {0, 1, 3, 4});
+    const auto mapped = interop::to_eigen(sparseMontage);
+    const Eigen::Map<const VectorXd> sample(potentials.data_handle(), 3);
+    const VectorXd differences = mapped * sample;
+    //! [native_sparse]
+    ok &= expect(differences[0] == bipolar[0] && differences[1] == bipolar[1], "sparse and dense montages agree");
+
     //! [linalg_usage]
     MatrixXd tall(3, 2);
     tall << 1, 2, 3, 4, 5, 6;

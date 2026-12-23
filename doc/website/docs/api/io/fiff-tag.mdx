@@ -104,7 +104,7 @@ Provides information about matrix coding.
 
 **Returns:**
 
-- *fiff_int_t* — Matrix coding.
+- *fiff_int_t* — [`Matrix`](/docs/api/math/matrix) coding.
 
 ---
 
@@ -338,7 +338,7 @@ parses a sparse fiff float matrix and returns a double sparse matrix to make sur
 
 **Returns:**
 
-- *Eigen::SparseMatrix&lt; double &gt;* — a sparse double matrix which is newly created from the parsed float; empty if the tag is no valid sparse float matrix (see `FIFFSparseMatrix::fiff_get_float_sparse_matrix`).
+- *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt;* — a sparse double matrix which is newly created from the parsed float; empty if the tag is no valid sparse float matrix (see `FIFFSparseMatrix::fiff_get_float_sparse_matrix`).
 
 ---
 
@@ -417,7 +417,7 @@ Either of these may be specified as FIFFV_LITTLE_ENDIAN, FIFFV_BIG_ENDIAN, or FI
 **Parameters:**
 
 - **tag** : *[FIFFTag](/docs/api/io/fiff-tag) &*
-  Matrix tag whose dimensions, indices and data are byte-swapped in place; non-matrix tags are left untouched.
+  [`Matrix`](/docs/api/math/matrix) tag whose dimensions, indices and data are byte-swapped in place; non-matrix tags are left untouched.
 
 ---
 

@@ -33,6 +33,11 @@ namespace mne::interop
  * Borrow the logical matrix from a CPU buffer. Strides are in elements, not bytes. The caller checks dtype and
  * device and keeps the allocation alive. No implicit transposition, device transfer, packing or copying.
  *
+ * @param[in] storage Borrowed span of elements.
+ * @param[in] rows Logical row count.
+ * @param[in] columns Logical column count.
+ * @param[in] row_stride Distance between consecutive rows in elements.
+ * @param[in] column_stride Distance between consecutive columns in elements.
  * @return A view or nullopt for incompatible strides or insufficient storage.
  * @since 3.0.0
  */

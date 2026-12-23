@@ -65,7 +65,7 @@ Cluster-based permutation test.
 - **dataB** : *const std::vector&lt; Eigen::MatrixXd &gt; &*
   Per-subject data for condition B. Each matrix is nChannels x nTimes.
 
-- **adjacency** : *const Eigen::SparseMatrix&lt; int &gt; &*
+- **adjacency** : *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; int &gt; &*
   Spatial adjacency matrix (nChannels x nChannels).
 
 - **nPermutations** : *int*
@@ -97,7 +97,7 @@ Tests whether the mean across subjects differs from zero at each vertex x time p
 - **data** : *const std::vector&lt; Eigen::MatrixXd &gt; &*
   Per-subject data. Each matrix is nVertices x nTimes.
 
-- **adjacency** : *const Eigen::SparseMatrix&lt; int &gt; &*
+- **adjacency** : *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; int &gt; &*
   Spatio-temporal adjacency matrix (nVertices*nTimes x nVertices*nTimes).
 
 - **threshold** : *double*
@@ -124,9 +124,9 @@ Tests for differences across conditions by randomly reassigning condition labels
 **Parameters:**
 
 - **conditions** : *const std::vector&lt; std::vector&lt; Eigen::MatrixXd &gt; &gt; &*
-  Vector of conditions, each containing per-subject matrices (nVertices x nTimes).
+  [`Vector`](/docs/api/math/vector) of conditions, each containing per-subject matrices (nVertices x nTimes).
 
-- **adjacency** : *const Eigen::SparseMatrix&lt; int &gt; &*
+- **adjacency** : *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; int &gt; &*
   Spatio-temporal adjacency matrix (nVertices*nTimes x nVertices*nTimes).
 
 - **threshold** : *double*
@@ -152,7 +152,7 @@ Enhances a statistic map by integrating cluster extent and height over a range o
 - **statMap** : *const Eigen::MatrixXd &*
   Statistic map (nVertices x nTimes).
 
-- **adjacency** : *const Eigen::SparseMatrix&lt; int &gt; &*
+- **adjacency** : *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; int &gt; &*
   Spatio-temporal adjacency matrix (nVertices*nTimes x nVertices*nTimes).
 
 - **E** : *double*

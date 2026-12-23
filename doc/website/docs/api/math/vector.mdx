@@ -1,0 +1,129 @@
+---
+id: vector
+title: "mne::Vector"
+sidebar_label: Vector
+sidebar_position: 49
+---
+
+# Vector
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Math Library &nbsp;·&nbsp; **Source:** [`math/matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/matrix.h)
+
+`#include <mne/math/math.h>`
+
+Minimal include: `#include <mne/math/matrix.h>`
+
+```cpp
+template <typename T>
+class mne::Vector
+```
+
+Owning, value-initialized vector with the same alignment as [`Matrix`](/docs/api/math/matrix).
+
+```cpp title="src/examples/ex_math/main.cpp"
+// Two bipolar EEG channels from three electrode potentials, in microvolts.
+mne::Matrix<double> montage(2, 3);
+montage[0, 0] = montage[1, 1] = 1.0;
+montage[0, 1] = montage[1, 2] = -1.0;
+mne::Vector<double> potentials(3), bipolar(2);
+potentials[0] = 6.0;
+potentials[1] = 2.0;
+potentials[2] = -1.0;
+const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
+```
+
+---
+
+## Public Methods
+
+### Vector()
+
+---
+
+### Vector(size)
+
+---
+
+### view()
+
+---
+
+### view()
+
+---
+
+### view()
+
+---
+
+### operator VectorView&lt; T &gt;()
+
+---
+
+### operator VectorView&lt; const T &gt;()
+
+---
+
+### operator VectorView&lt; const T &gt;()
+
+---
+
+### size()
+
+---
+
+### data_handle()
+
+---
+
+### data_handle()
+
+---
+
+### operator\[\](i)
+
+---
+
+### operator\[\](i)
+
+---
+
+## Example
+
+- Start here: [ex_math](../../examples/viz/ex_math.mdx) — Math library on inputs with known answers.
+- Full source: [`src/examples/ex_math/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_math/main.cpp)
+- Build target: `ex_math` (runs under CTest)
+
+## Used in examples
+
+### [ex_histogram](../../examples/inv/ex_histogram.mdx)
+
+Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate of the sample evoked response.
+
+````cpp title="src/examples/ex_histogram/main.cpp, line 166"
+int classAmount = 10;     //initialize the amount of classes and class frequencies
+double inputGlobalMin = 0.0,
+       inputGlobalMax = 0.0;
+mne::Vector<double> resultClassLimit;
+mne::Vector<int> resultFrequency;
+````
+
+### [ex_math](../../examples/viz/ex_math.mdx)
+
+Math library on inputs with known answers.
+
+````cpp title="src/examples/ex_math/main.cpp, line 255"
+mne::Matrix<double> montage(2, 3);
+montage[0, 0] = montage[1, 1] = 1.0;
+montage[0, 1] = montage[1, 2] = -1.0;
+mne::Vector<double> potentials(3), bipolar(2);
+potentials[0] = 6.0;
+potentials[1] = 2.0;
+potentials[2] = -1.0;
+const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
+ok &= expect(applied && bipolar[0] == 4.0 && bipolar[1] == 3.0, "bipolar EEG differences are 4 and 3 microvolts");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

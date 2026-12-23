@@ -50,7 +50,7 @@ Constructs a SPHARA operator.
   The SPHARA basis functions.
 
 - **vecIndices** : *const Eigen::VectorXi &*
-  The indices of the positions in the final oeprator which are to be filled with the basis functions weights (i.e. these indices could respond to the indices of gradioemteres in a VectorView system).
+  The indices of the positions in the final oeprator which are to be filled with the basis functions weights (i.e. these indices could respond to the indices of gradioemteres in a `VectorView` system).
 
 - **iOperatorDim** : *int*
   The dimensions of the final SPHARA operator. Make sure that these correspond to the dimensions of the data matrix you want tol multiply with the SPHARA operator.
@@ -59,7 +59,7 @@ Constructs a SPHARA operator.
   The number of SPHARA basis functions to take.
 
 - **iSkip** : *int*
-  The value to skip when reading the vecIndices variabel. I.e. use this when dealing with VectorView triplets, which include two gradiometers.
+  The value to skip when reading the vecIndices variabel. I.e. use this when dealing with `VectorView` triplets, which include two gradiometers.
 
 **Returns:**
 

@@ -327,7 +327,7 @@ ok &= expect((mixed - cleaned - ica.matMixing.col(0) * ica.matSources.row(0)).cw
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 347"
+````cpp title="src/examples/ex_decoding/main.cpp, line 374"
 ok &= expect(labels.size() == 4 && labels.labels()[0] == ICAComponentLabel::Eog && labels.labels()[1] == ICAComponentLabel::Ecg && labels.labels()[2] == ICAComponentLabel::Muscle && labels.labels()[3] == ICAComponentLabel::Brain,
              "ICA labels: EOG, ECG, muscle, brain");
 ok &= expect(reject == std::vector<int>({0, 1, 2}), "components 0-2 are rejected");

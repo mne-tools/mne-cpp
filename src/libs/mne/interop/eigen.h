@@ -37,7 +37,13 @@
 
 namespace mne::interop
 {
-/** Borrow contiguous column-major storage without assuming alignment. The owner must outlive the map. @since 3.0.0 */
+/**
+ * Borrow contiguous column-major storage without assuming alignment. The owner must outlive the map.
+ *
+ * @param[in] view Typed CPU buffer in column-major order.
+ * @return An unaligned map with the same mutability as the view.
+ * @since 3.0.0
+ */
 template<typename T>
 [[nodiscard]] auto to_eigen(MatrixView<T> view)
 {
@@ -49,7 +55,13 @@ template<typename T>
     return Map(view.data_handle(), static_cast<Eigen::Index>(view.extent(0)), static_cast<Eigen::Index>(view.extent(1)));
 }
 
-/** Borrow a dense lvalue. Refuse strided or row-major layouts rather than silently copying or transposing. @since 3.0.0 */
+/**
+ * Borrow a dense lvalue. Refuse strided or row-major layouts rather than silently copying or transposing.
+ *
+ * @param[in] matrix A contiguous column-major matrix or map.
+ * @return A view valid while the original storage remains valid.
+ * @since 3.0.0
+ */
 template<typename Dense>
 requires requires(Dense& matrix)
 {
@@ -66,7 +78,13 @@ requires requires(Dense& matrix)
     return MatrixView<T>(matrix.data(), static_cast<std::size_t>(matrix.rows()), static_cast<std::size_t>(matrix.cols()));
 }
 
-/** Borrow validated CSC arrays without granting write access to structural indices. @since 3.0.0 */
+/**
+ * Borrow validated CSC arrays without granting write access to structural indices.
+ *
+ * @param[in] matrix Owning sparse matrix.
+ * @return A read-only sparse map sharing all three buffers.
+ * @since 3.0.0
+ */
 template<typename T>
 [[nodiscard]] auto to_eigen(const SparseMatrix<T>& matrix)
 {

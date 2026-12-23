@@ -161,14 +161,14 @@
       "missing_tests": []
     },
     "math": {
-      "classes": 11,
-      "tested": 11,
+      "classes": 14,
+      "tested": 14,
       "untested": [],
       "missing_tests": []
     },
     "ml": {
-      "classes": 34,
-      "tested": 34,
+      "classes": 35,
+      "tested": 35,
       "untested": [],
       "missing_tests": []
     },

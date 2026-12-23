@@ -21,7 +21,7 @@ Minimal include: `#include <mne/inv/vector_source_estimate.h>`
 class mne::VectorSourceEstimate
 ```
 
-Vector source estimate: each vertex carries a 3D orientation vector across time.
+[`Vector`](/docs/api/math/vector) source estimate: each vertex carries a 3D orientation vector across time.
 
 data has shape (n_vertices*3 x n_times). Rows are interleaved: [x0,y0,z0, x1,y1,z1, ...]. Use `magnitude()` to collapse to scalar (n_vertices x n_times) for visualisation.
 
@@ -99,7 +99,7 @@ Extract the (x, y, z) data for a specific vertex.
 
 **Returns:**
 
-- *Eigen::MatrixXd* — Matrix (3 x n_times) for the requested vertex.
+- *Eigen::MatrixXd* — [`Matrix`](/docs/api/math/matrix) (3 x n_times) for the requested vertex.
 
 ---
 

@@ -43,7 +43,7 @@ Each column of data is tested against mu.
 **Parameters:**
 
 - **data** : *const Eigen::MatrixXd &*
-  Matrix of observations (rows = observations, cols = variables).
+  [`Matrix`](/docs/api/math/matrix) of observations (rows = observations, cols = variables).
 
 - **mu** : *double*
   Hypothesized mean (default 0.0).
@@ -66,10 +66,10 @@ Tests dataA - dataB against 0.
 **Parameters:**
 
 - **dataA** : *const Eigen::MatrixXd &*
-  Matrix of observations for condition A.
+  [`Matrix`](/docs/api/math/matrix) of observations for condition A.
 
 - **dataB** : *const Eigen::MatrixXd &*
-  Matrix of observations for condition B (same dimensions as dataA).
+  [`Matrix`](/docs/api/math/matrix) of observations for condition B (same dimensions as dataA).
 
 - **tail** : *TestTail*
   Tail type for the test.
@@ -87,10 +87,10 @@ Independent two-sample t-test.
 **Parameters:**
 
 - **dataA** : *const Eigen::MatrixXd &*
-  Matrix of observations for group A (rows = observations, cols = variables).
+  [`Matrix`](/docs/api/math/matrix) of observations for group A (rows = observations, cols = variables).
 
 - **dataB** : *const Eigen::MatrixXd &*
-  Matrix of observations for group B (same number of columns as dataA).
+  [`Matrix`](/docs/api/math/matrix) of observations for group B (same number of columns as dataA).
 
 - **tail** : *TestTail*
   Tail type for the test.

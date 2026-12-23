@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 397,
+      "registered": 399,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -37,6 +37,8 @@
           "test_io_raw_writer",
           "test_io_raw_writer_python",
           "test_math_sdk",
+          "test_ml_lda",
+          "test_ml_riemannian_mdm",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -47,6 +49,8 @@
           "test_io_raw_writer",
           "test_io_raw_writer_python",
           "test_math_sdk",
+          "test_ml_lda",
+          "test_ml_riemannian_mdm",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -57,6 +61,8 @@
           "test_io_raw_writer",
           "test_io_raw_writer_python",
           "test_math_sdk",
+          "test_ml_lda",
+          "test_ml_riemannian_mdm",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ]
@@ -82,12 +88,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 950,
+      "public_api_units": 954,
       "exported_not_registered": 0,
-      "example_eligible": 678,
+      "example_eligible": 682,
       "eligible_backed_percent": 100.0,
-      "snippets": 737,
-      "registered_test_percent": 90.74
+      "snippets": 741,
+      "registered_test_percent": 90.78
     },
     "G4_screenshots": {
       "referenced_images": 134,

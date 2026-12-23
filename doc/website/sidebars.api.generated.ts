@@ -413,7 +413,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/ml/install-progress',
         'api/ml/install-options',
         'api/ml/installed-file',
-        'api/ml/installed-model'
+        'api/ml/installed-model',
+        'api/ml/riemannian-mdm'
       ],
     },
     {
@@ -486,7 +487,10 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/math/mat-variable',
         'api/math/numerics',
         'api/math/multitaper',
-        'api/math/random-state'
+        'api/math/random-state',
+        'api/math/matrix',
+        'api/math/vector',
+        'api/math/sparse-matrix'
       ],
     },
     {

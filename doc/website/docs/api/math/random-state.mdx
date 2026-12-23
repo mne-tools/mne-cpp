@@ -60,12 +60,12 @@ Seeds the generator as numpy.random.RandomState(seed).
 - **high** : *double*
   Upper bound.
 
-- **size** : *Eigen::Index*
+- **size** : *std::size_t*
   How many.
 
 **Returns:**
 
-- *Eigen::VectorXd* — size doubles uniform in [low, high), as RandomState.uniform(low, high, size).
+- *[Vector](/docs/api/math/vector)&lt; double &gt;* — size doubles uniform in [low, high), as RandomState.uniform(low, high, size).
 
 ---
 
@@ -73,15 +73,15 @@ Seeds the generator as numpy.random.RandomState(seed).
 
 **Parameters:**
 
-- **rows** : *Eigen::Index*
+- **rows** : *std::size_t*
   Rows.
 
-- **cols** : *Eigen::Index*
+- **cols** : *std::size_t*
   Columns.
 
 **Returns:**
 
-- *Eigen::MatrixXd* — A rows x cols matrix of standard normal deviates filled row by row, as `RandomState.normal`(size=(rows, cols)).
+- *[Matrix](/docs/api/math/matrix)&lt; double &gt;* — A rows x cols matrix of standard normal deviates filled row by row, as `RandomState.normal`(size=(rows, cols)).
 
 ---
 
@@ -89,12 +89,12 @@ Seeds the generator as numpy.random.RandomState(seed).
 
 **Parameters:**
 
-- **n** : *Eigen::Index*
+- **n** : *std::size_t*
   The number of indices.
 
 **Returns:**
 
-- *std::vector&lt; Eigen::Index &gt;* — The permutation of 0..n-1 of mne.utils.random_permutation: the indices that sort n uniform draws.
+- *std::vector&lt; std::ptrdiff_t &gt;* — The permutation of 0..n-1 of mne.utils.random_permutation: the indices that sort n uniform draws.
 
 ---
 

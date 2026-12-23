@@ -48,7 +48,15 @@ namespace mne
 template<typename T>
 concept TextScalar = std::same_as<T, double> || std::same_as<T, float> || std::same_as<T, int>;
 
-/** Write one row per line with optional comment header, preserving round-trip precision. @since 3.0.0 */
+/**
+ * Write one row per line with optional comment header, preserving round-trip precision.
+ *
+ * @param[in] matrix Values to serialize.
+ * @param[in] path Destination file, overwritten if present.
+ * @param[in] description Optional description for the comment header.
+ * @return True if the file was written successfully.
+ * @since 3.0.0
+ */
 template<TextScalar T>
 bool MATHSHARED_EXPORT write_matrix(MatrixView<const T> matrix, const std::filesystem::path& path, std::string_view description = {});
 
@@ -58,11 +66,25 @@ bool write_matrix(MatrixView<T> matrix, const std::filesystem::path& path, std::
     return write_matrix(MatrixView<const T>(matrix), path, description);
 }
 
-/** Read a rectangular numeric table, skipping blank and comment lines. Failure leaves out unchanged. @since 3.0.0 */
+/**
+ * Read a rectangular numeric table, skipping blank and comment lines. Failure leaves out unchanged.
+ *
+ * @param[out] out Resized destination.
+ * @param[in] path Input file.
+ * @return True if the file was read and parsed.
+ * @since 3.0.0
+ */
 template<TextScalar T>
 bool MATHSHARED_EXPORT read_matrix(Matrix<T>& out, const std::filesystem::path& path);
 
-/** Read the same layout from a stream. Failure leaves out unchanged. @since 3.0.0 */
+/**
+ * Read the same layout from a stream. Failure leaves out unchanged.
+ *
+ * @param[out] out Resized destination.
+ * @param[in] stream Input stream.
+ * @return True if the stream was read and parsed.
+ * @since 3.0.0
+ */
 template<TextScalar T>
 bool MATHSHARED_EXPORT read_matrix(Matrix<T>& out, std::istream& stream);
 } // namespace mne

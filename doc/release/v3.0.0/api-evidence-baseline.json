@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 636,
+    "exported_classes": 637,
     "exported_free_functions": 591,
-    "registered_classes": 950,
+    "registered_classes": 954,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
-    "registered_header_only": 301,
+    "registered_header_only": 304,
     "registered_stale": 0,
-    "registered_with_test": 862,
+    "registered_with_test": 866,
     "registered_test_unresolved": 0,
-    "registered_with_example": 681,
+    "registered_with_example": 685,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 163,
     "registered_without_api_page": 10,
-    "with_snippet": 737,
-    "public_api_units": 950,
-    "example_eligible": 678,
+    "with_snippet": 741,
+    "public_api_units": 954,
+    "example_eligible": 682,
     "example_exempt": 272,
-    "eligible_backed_by_registry_example": 678,
-    "eligible_used_by_some_example": 45,
+    "eligible_backed_by_registry_example": 682,
+    "eligible_used_by_some_example": 46,
     "examples_on_disk": 95,
     "examples_built": 95
   },
@@ -126,22 +126,22 @@
       "with_snippet": 52
     },
     "math": {
-      "public": 11,
-      "registered": 11,
-      "with_test": 11,
-      "eligible": 9,
-      "eligible_with_registry_example": 9,
+      "public": 14,
+      "registered": 14,
+      "with_test": 14,
+      "eligible": 12,
+      "eligible_with_registry_example": 12,
       "eligible_used_by_example": 0,
-      "with_snippet": 10
+      "with_snippet": 13
     },
     "ml": {
-      "public": 35,
-      "registered": 35,
-      "with_test": 35,
-      "eligible": 35,
-      "eligible_with_registry_example": 35,
-      "eligible_used_by_example": 9,
-      "with_snippet": 35
+      "public": 36,
+      "registered": 36,
+      "with_test": 36,
+      "eligible": 36,
+      "eligible_with_registry_example": 36,
+      "eligible_used_by_example": 10,
+      "with_snippet": 36
     },
     "mna": {
       "public": 20,
@@ -15836,6 +15836,75 @@
       "exempt_reason": null
     },
     {
+      "name": "Matrix",
+      "header": "math/matrix.h",
+      "library": "math",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_math_sdk",
+      "test_resolves": true,
+      "example": "ex_math",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_math/main.cpp#native_dense",
+        "ex_math/main.cpp#native_dense",
+        "ex_math/main.cpp#native_sparse"
+      ],
+      "api_page": "doc/website/docs/api/math/matrix.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SparseMatrix",
+      "header": "math/matrix.h",
+      "library": "math",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_math_sdk",
+      "test_resolves": true,
+      "example": "ex_math",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_math/main.cpp#native_dense",
+        "ex_math/main.cpp#native_dense",
+        "ex_math/main.cpp#native_sparse"
+      ],
+      "api_page": "doc/website/docs/api/math/sparse-matrix.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "Vector",
+      "header": "math/matrix.h",
+      "library": "math",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_math_sdk",
+      "test_resolves": true,
+      "example": "ex_math",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_math/main.cpp#native_dense",
+        "ex_math/main.cpp#native_dense",
+        "ex_math/main.cpp#native_sparse"
+      ],
+      "api_page": "doc/website/docs/api/math/vector.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "MatrixIo",
       "header": "math/matrix_io.h",
       "library": "math",
@@ -16180,6 +16249,29 @@
       ],
       "api_page": "doc/website/docs/api/ml/ica-label.mdx",
       "python_equiv": "mne_icalabel",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RiemannianMDM",
+      "header": "ml/decoding/riemannian_mdm.h",
+      "library": "ml",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_ml_riemannian_mdm",
+      "test_resolves": true,
+      "example": "ex_decoding",
+      "example_state": "built",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#riemannian_mdm"
+      ],
+      "api_page": "doc/website/docs/api/ml/riemannian-mdm.mdx",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },

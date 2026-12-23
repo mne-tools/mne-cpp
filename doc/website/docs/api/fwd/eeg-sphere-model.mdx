@@ -245,7 +245,7 @@ Based on the formulas in Zhang (1995) and Mosher et al. (1996).
 - **Q** : *const Eigen::Vector3f &*
   [`Dipole`](/docs/api/inv/dipole) moment.
 
-- **el** : *const Eigen::Matrix&lt; float, Eigen::Dynamic, 3, Eigen::RowMajor &gt; &*
+- **el** : *const Eigen::[Matrix](/docs/api/math/matrix)&lt; float, Eigen::Dynamic, 3, Eigen::RowMajor &gt; &*
   Electrode positions (neeg x 3).
 
 - **neeg** : *int*
@@ -298,7 +298,7 @@ This routine calculates the fields for all dipole directions.
 
 The code is based on the formulas presented in
 
-J.C. Moscher, R.M. Leahy, and P.S. Lewis, Matrix Kernels for Modeling of EEG and MEG Data, Los Alamos Technical [Report](/docs/api/viz/report), LA-UR-96-1993, 1996.
+J.C. Moscher, R.M. Leahy, and P.S. Lewis, [`Matrix`](/docs/api/math/matrix) Kernels for Modeling of EEG and MEG Data, Los Alamos Technical [Report](/docs/api/viz/report), LA-UR-96-1993, 1996.
 
 This routine uses the acceleration with help of equivalent sources in the homogeneous sphere.
 
@@ -307,7 +307,7 @@ This routine uses the acceleration with help of equivalent sources in the homoge
 - **rd** : *const Eigen::Vector3f &*
   [`Dipole`](/docs/api/inv/dipole) position.
 
-- **el** : *const Eigen::Matrix&lt; float, Eigen::Dynamic, 3, Eigen::RowMajor &gt; &*
+- **el** : *const Eigen::[Matrix](/docs/api/math/matrix)&lt; float, Eigen::Dynamic, 3, Eigen::RowMajor &gt; &*
   Electrode positions.
 
 - **neeg** : *int*
@@ -405,7 +405,7 @@ This routine uses the acceleration with help of equivalent sources in the homoge
 - **Q** : *const Eigen::Vector3f &*
   [`Dipole`](/docs/api/inv/dipole) moment.
 
-- **el** : *const Eigen::Matrix&lt; float, Eigen::Dynamic, 3, Eigen::RowMajor &gt; &*
+- **el** : *const Eigen::[Matrix](/docs/api/math/matrix)&lt; float, Eigen::Dynamic, 3, Eigen::RowMajor &gt; &*
   Electrode positions.
 
 - **neeg** : *int*

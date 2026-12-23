@@ -106,7 +106,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 108,
+      "files": 111,
       "modules": []
     },
     "engine": {
@@ -154,7 +154,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 27,
+      "files": 26,
       "modules": []
     },
     "ml": {
@@ -162,7 +162,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 33,
+      "files": 36,
       "modules": []
     },
     "ml/backends/onnx": {
@@ -2235,7 +2235,7 @@
       "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "summary": {
-      "units": 398,
+      "units": 400,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -4418,6 +4418,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_ml_lda": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_ml_model_store": {
         "tokens": 0,
         "by_category": {},
@@ -4435,6 +4443,14 @@
         "modules": []
       },
       "test_ml_models": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_ml_riemannian_mdm": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

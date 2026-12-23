@@ -70,7 +70,7 @@ Returns the condition number of a given matrix.
 **Parameters:**
 
 - **A** : *const Eigen::MatrixXd &*
-  Matrix to compute the condition number from.
+  [`Matrix`](/docs/api/math/matrix) to compute the condition number from.
 
 - **s** : *Eigen::VectorXd &*
   Singular values of A.
@@ -88,7 +88,7 @@ Returns the condition slope of a given matrix.
 **Parameters:**
 
 - **A** : *const Eigen::MatrixXd &*
-  Matrix to compute the condition number from.
+  [`Matrix`](/docs/api/math/matrix) to compute the condition number from.
 
 - **s** : *Eigen::VectorXd &*
   Singular values of A.
@@ -106,7 +106,7 @@ Returns the whitener of a given matrix.
 **Parameters:**
 
 - **A** : *Eigen::MatrixXd &*
-  Matrix to compute the whitener from.
+  [`Matrix`](/docs/api/math/matrix) to compute the whitener from.
 
 - **pca** : *bool*
   Perform a PCA.
@@ -152,14 +152,14 @@ Returns a sparse block diagonal, diagonalized from the elements in "A". "A" is m
 **Parameters:**
 
 - **A** : *const Eigen::MatrixXd &*
-  Matrix which should be diagonalized.
+  [`Matrix`](/docs/api/math/matrix) which should be diagonalized.
 
 - **n** : *std::int32_t*
   Columns of the submatrices.
 
 **Returns:**
 
-- *Eigen::SparseMatrix&lt; double &gt;* — A sparse block diagonal, diagonalized from the elements in "A".
+- *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt;* — A sparse block diagonal, diagonalized from the elements in "A".
 
 ---
 
@@ -169,12 +169,12 @@ Creates the pseudo inverse of a matrix.
 
 **Parameters:**
 
-- **a** : *const Eigen::Matrix&lt; T, Eigen::Dynamic, Eigen::Dynamic &gt; &*
-  Matrix to compute the pseudo inverse of.
+- **a** : *const Eigen::[Matrix](/docs/api/math/matrix)&lt; T, Eigen::Dynamic, Eigen::Dynamic &gt; &*
+  [`Matrix`](/docs/api/math/matrix) to compute the pseudo inverse of.
 
 **Returns:**
 
-- *Eigen::Matrix&lt; T, Eigen::Dynamic, Eigen::Dynamic &gt;* — the pseudo inverse of a.
+- *Eigen::[Matrix](/docs/api/math/matrix)&lt; T, Eigen::Dynamic, Eigen::Dynamic &gt;* — the pseudo inverse of a.
 
 ---
 
@@ -185,7 +185,7 @@ Returns the rank of a matrix A.
 **Parameters:**
 
 - **A** : *const Eigen::MatrixXd &*
-  Matrix to get the rank from.
+  [`Matrix`](/docs/api/math/matrix) to get the rank from.
 
 - **tol** : *double*
   Relative threshold: biggest singular value multiplied with tol is smallest singular value considered non-zero.
@@ -205,7 +205,7 @@ The long dimension is split into blocks that are QR-factorised in parallel (tall
 **Parameters:**
 
 - **A** : *const Eigen::MatrixXd &*
-  Matrix to decompose.
+  [`Matrix`](/docs/api/math/matrix) to decompose.
 
 **Returns:**
 
@@ -215,7 +215,7 @@ The long dimension is split into blocks that are QR-factorised in parallel (tall
 
 ### parallel_product(A, B)
 
-Matrix product A * B computed on all cores, by splitting B into a fixed number of column blocks, so the result does not depend on the number of cores.
+[`Matrix`](/docs/api/math/matrix) product A * B computed on all cores, by splitting B into a fixed number of column blocks, so the result does not depend on the number of cores.
 
 **Parameters:**
 
@@ -252,15 +252,15 @@ Sorts a vector (ascending order) in place and returns the track of the original 
 
 **Parameters:**
 
-- **v** : *Eigen::Matrix&lt; T, Eigen::Dynamic, 1 &gt; &*
-  Vector to sort; it's sorted in place.
+- **v** : *Eigen::[Matrix](/docs/api/math/matrix)&lt; T, Eigen::Dynamic, 1 &gt; &*
+  [`Vector`](/docs/api/math/vector) to sort; it's sorted in place.
 
 - **desc** : *bool*
   If true its sorted in a descending order, otherwise ascending (default = true).
 
 **Returns:**
 
-- *Eigen::VectorXi* — Vector of the original indices in the new order.
+- *Eigen::VectorXi* — [`Vector`](/docs/api/math/vector) of the original indices in the new order.
 
 ---
 
@@ -272,18 +272,18 @@ The matrix is sorted along the columns using the vector values for comparison.
 
 **Parameters:**
 
-- **v_prime** : *Eigen::Matrix&lt; T, Eigen::Dynamic, 1 &gt; &*
-  Vector to sort (sorted in place).
+- **v_prime** : *Eigen::[Matrix](/docs/api/math/matrix)&lt; T, Eigen::Dynamic, 1 &gt; &*
+  [`Vector`](/docs/api/math/vector) to sort (sorted in place).
 
-- **mat** : *Eigen::Matrix&lt; T, Eigen::Dynamic, Eigen::Dynamic &gt; &*
-  Matrix to sort (sorted in place).
+- **mat** : *Eigen::[Matrix](/docs/api/math/matrix)&lt; T, Eigen::Dynamic, Eigen::Dynamic &gt; &*
+  [`Matrix`](/docs/api/math/matrix) to sort (sorted in place).
 
 - **desc** : *bool*
   If true its sorted in a descending order, otherwise ascending (default = true).
 
 **Returns:**
 
-- *Eigen::VectorXi* — Vector of the original indices in the new order.
+- *Eigen::VectorXi* — [`Vector`](/docs/api/math/vector) of the original indices in the new order.
 
 ---
 
@@ -407,7 +407,7 @@ double t_dConditionNumberClustered = Linalg::getConditionNumber(t_clusteredFwd.s
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 253"
+````cpp title="src/examples/ex_math/main.cpp, line 276"
 MatrixXd tall(3, 2);
 tall << 1, 2, 3, 4, 5, 6;
 const MatrixXd tallPinv = Linalg::pinv(tall); // Moore-Penrose, 2 x 3

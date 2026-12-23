@@ -50,10 +50,13 @@ The documented classes this example uses most:
 - [Linalg](../../api/math/linalg.mdx)
 - [MatFile](../../api/math/mat-file.mdx)
 - [MatrixIo](../../api/math/matrix-io.mdx)
+- [Matrix](../../api/math/matrix.mdx)
 - [Multitaper](../../api/math/multitaper.mdx)
 - [Numerics](../../api/math/numerics.mdx)
 - [SimplexAlgorithm](../../api/math/simplex-algorithm.mdx)
+- [SparseMatrix](../../api/math/sparse-matrix.mdx)
 - [Sphere](../../api/math/sphere.mdx)
+- [Vector](../../api/math/vector.mdx)
 - [Warp](../../api/math/warp.mdx)
 
 ## Source
@@ -82,6 +85,7 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/interop/eigen.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
@@ -312,6 +316,28 @@ int main()
 {
     bool ok = true;
 
+    //! [native_dense]
+    // Two bipolar EEG channels from three electrode potentials, in microvolts.
+    mne::Matrix<double> montage(2, 3);
+    montage[0, 0] = montage[1, 1] = 1.0;
+    montage[0, 1] = montage[1, 2] = -1.0;
+    mne::Vector<double> potentials(3), bipolar(2);
+    potentials[0] = 6.0;
+    potentials[1] = 2.0;
+    potentials[2] = -1.0;
+    const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
+    //! [native_dense]
+    ok &= expect(applied && bipolar[0] == 4.0 && bipolar[1] == 3.0, "bipolar EEG differences are 4 and 3 microvolts");
+
+    //! [native_sparse]
+    // The same montage in compressed sparse columns. The map borrows the original buffers.
+    const mne::SparseMatrix<double> sparseMontage(2, {1.0, -1.0, 1.0, -1.0}, {0, 0, 1, 1}, {0, 1, 3, 4});
+    const auto mapped = interop::to_eigen(sparseMontage);
+    const Eigen::Map<const VectorXd> sample(potentials.data_handle(), 3);
+    const VectorXd differences = mapped * sample;
+    //! [native_sparse]
+    ok &= expect(differences[0] == bipolar[0] && differences[1] == bipolar[1], "sparse and dense montages agree");
+
     //! [linalg_usage]
     MatrixXd tall(3, 2);
     tall << 1, 2, 3, 4, 5, 6;
@@ -330,7 +356,8 @@ int main()
     data << 1, 2, 3, 4, 6, 8, 2, 2, 2, 4, 4, 4;
     RowVectorXf times(6);
     times << -0.2f, -0.1f, 0.0f, 0.1f, 0.2f, 0.3f;
-    const MatrixXd percent = Numerics::rescale(data, times, std::make_pair(-0.2f, 0.0f), std::string("percent")); // (x - mean) / mean over baseline
+    MatrixXd percent = data;
+    ok &= Numerics::rescale(interop::from_eigen(percent), {times.data(), 6}, {-0.2f, 0.0f}, "percent");
     //! [numerics_rescale]
     ok &= expectValues(percent, {-0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0}, 1e-12, "percent baseline = mne.baseline.rescale");
     ok &= expect(Numerics::gcd(84, 36) == 12 && Numerics::nchoose2(10) == 45, "gcd(84, 36) = 12, 10 choose 2 = 45");
@@ -414,19 +441,19 @@ int main()
     const std::filesystem::path matrixPath = std::filesystem::temp_directory_path() / "ex_math_matrix.txt";
     MatrixXd matrix(2, 3);
     matrix << 0.1, -2.0 / 3.0, 3.25, 0.0, 1e-6, 42.0;
-    mne::write_matrix(matrix, matrixPath, "example matrix");
-    MatrixXd readBack;
+    mne::write_matrix(interop::from_eigen(matrix), matrixPath, "example matrix");
+    mne::Matrix<double> readBack;
     mne::read_matrix(readBack, matrixPath);
     //! [matrix_io_usage]
     std::filesystem::remove(matrixPath);
-    ok &= expect(readBack == matrix, "text matrix round trip is bit-identical");
+    ok &= expect(interop::to_eigen(readBack.view()) == matrix, "text matrix round trip is bit-identical");
 
     //! [mat_file_usage]
     // MATLAB Level 5 MAT-file: load('ex_math.mat') in MATLAB or scipy.io.loadmat in Python
     const std::filesystem::path matPath = std::filesystem::temp_directory_path() / "ex_math.mat";
     MatrixXd sfreq(1, 1);
     sfreq(0, 0) = 600.0;
-    const auto written = mne::write_mat_file(matPath, "ex_math", {{"data", matrix}, {"sfreq", sfreq}});
+    const auto written = mne::write_mat_file(matPath, "ex_math", {{"data", interop::from_eigen(matrix)}, {"sfreq", interop::from_eigen(sfreq)}});
     //! [mat_file_usage]
     ok &= expect(written.has_value() && std::filesystem::file_size(matPath) == 128 + 104 + 72, "MAT-file holds both variables");
     std::filesystem::remove(matPath);

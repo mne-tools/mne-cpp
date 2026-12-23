@@ -62,7 +62,7 @@ Fit [`CSP`](/docs/api/ml/csp) from labelled epoch data (binary classification).
 **Parameters:**
 
 - **epochs** : *const std::vector&lt; Eigen::MatrixXd &gt; &*
-  Vector of epoch matrices, each (n_channels × n_times).
+  [`Vector`](/docs/api/math/vector) of epoch matrices, each (n_channels × n_times).
 
 - **y** : *const Eigen::VectorXi &*
   Class label for each epoch (must contain exactly 2 unique values).
@@ -80,7 +80,7 @@ When transformInto == CspSpace, returns a matrix where each n_components rows co
 **Parameters:**
 
 - **epochs** : *const std::vector&lt; Eigen::MatrixXd &gt; &*
-  Vector of epoch matrices, each (n_channels × n_times).
+  [`Vector`](/docs/api/math/vector) of epoch matrices, each (n_channels × n_times).
 
 **Returns:**
 
@@ -244,7 +244,7 @@ by MNE-Python (mne.decoding.CSP, read by `read_csp()`): its transform is then MN
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 255"
+````cpp title="src/examples/ex_decoding/main.cpp, line 258"
 CSP csp(2); // one filter per class
 csp.fit(cspEpochs, classes);
 const MatrixXd cspFeatures = csp.transform(cspEpochs); // epochs x components, log band power

@@ -63,7 +63,7 @@ Rebuilds the compensator for the compensation grade `to`; 0 deactivates it.
 
 ### load_sphara_bases(directory)
 
-Loads the SPHARA basis functions of VectorView, BabyMEG and EEG from `directory`.
+Loads the SPHARA basis functions of `VectorView`, BabyMEG and EEG from `directory`.
 
 Missing files leave the respective basis empty, so SPHARA stays the identity for that system.
 
@@ -87,7 +87,7 @@ Rebuilds the SPHARA operator for `system` ("VectorView", "BabyMEG" or "EEG").
   Number of basis functions of the first sensor group.
 
 - **second** : *int*
-  Number of basis functions of the second sensor group (VectorView magnetometers).
+  Number of basis functions of the second sensor group (`VectorView` magnetometers).
 
 ---
 
@@ -119,7 +119,7 @@ Turns SPHARA on or off.
 
 **Returns:**
 
-- *const Eigen::SparseMatrix&lt; double &gt; &* — The SPHARA operator, channels by channels.
+- *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt; &* — The SPHARA operator, channels by channels.
 
 ---
 

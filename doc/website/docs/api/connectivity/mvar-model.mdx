@@ -112,11 +112,11 @@ H(f) = (I - sum_\{k=1\}^\{p\} A_k * exp(-2*pi*i*f*k))^\{-1\}
 **Parameters:**
 
 - **freqs** : *const Eigen::VectorXd &*
-  Vector of normalized frequencies in [0, 0.5].
+  [`Vector`](/docs/api/math/vector) of normalized frequencies in [0, 0.5].
 
 **Returns:**
 
-- *std::vector&lt; Eigen::MatrixXcd &gt;* — Vector of nChannels x nChannels complex matrices, one per frequency.
+- *std::vector&lt; Eigen::MatrixXcd &gt;* — [`Vector`](/docs/api/math/vector) of nChannels x nChannels complex matrices, one per frequency.
 
 ---
 
@@ -127,11 +127,11 @@ Computes the spectral matrix S(f) = H(f) * Sigma * H(f)^H.
 **Parameters:**
 
 - **freqs** : *const Eigen::VectorXd &*
-  Vector of normalized frequencies in [0, 0.5].
+  [`Vector`](/docs/api/math/vector) of normalized frequencies in [0, 0.5].
 
 **Returns:**
 
-- *std::vector&lt; Eigen::MatrixXcd &gt;* — Vector of nChannels x nChannels complex matrices, one per frequency.
+- *std::vector&lt; Eigen::MatrixXcd &gt;* — [`Vector`](/docs/api/math/vector) of nChannels x nChannels complex matrices, one per frequency.
 
 ---
 

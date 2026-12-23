@@ -159,7 +159,7 @@ Compares two 4x4 transformation matrices by evaluating their rotation and transl
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 280"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 281"
 HPIDataUpdater hpiDataUpdater = HPIDataUpdater(pInfo);
 HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
 ````
@@ -168,7 +168,7 @@ HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 160"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 161"
  * @param[in] seed        Seed of the single-coil fit of coil 1, device coordinates.
  * @param[in] single      Result of the single-coil fit of coil 1, device coordinates.
  */

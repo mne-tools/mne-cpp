@@ -749,7 +749,7 @@ Assemble the full linear-collocation potential coefficient matrix.
 **Parameters:**
 
 - **surfs** : *const std::vector&lt; [MeshSurface](/docs/api/fwd/mesh-surface) * &gt; &*
-  Vector of BEM surfaces.
+  [`Vector`](/docs/api/math/vector) of BEM surfaces.
 
 - **progress** : *const std::function&lt; bool(double, std::string_view)&gt; &*
   Told the fraction of the rows done between blocks of rows; false stops (since 3.0.0).
@@ -860,7 +860,7 @@ Compute the solid-angle matrix for all BEM surfaces.
 **Parameters:**
 
 - **surfs** : *const std::vector&lt; [MeshSurface](/docs/api/fwd/mesh-surface) * &gt; &*
-  Vector of BEM surfaces.
+  [`Vector`](/docs/api/math/vector) of BEM surfaces.
 
 **Returns:**
 

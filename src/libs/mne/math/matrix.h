@@ -98,7 +98,14 @@ struct NumericAllocator
 template<typename T>
 concept ArithmeticScalar = std::same_as<T, float> || std::same_as<T, double> || std::same_as<T, std::complex<double>>;
 
-/** Owning, value-initialized matrix. Borrow views only from lvalues; reassignment invalidates them. @since 3.0.0 */
+/**
+ * @brief Owning, value-initialized matrix.
+ *
+ * Borrow views only from lvalues; reassignment invalidates them.
+ *
+ * @snippet ex_math/main.cpp native_dense
+ * @since 3.0.0
+ */
 template<typename T>
 requires(ArithmeticScalar<T> || std::same_as<T, int>) class Matrix
 {
@@ -171,11 +178,32 @@ public:
         return view()[row, column];
     }
 
-    /** Allocating, non-conjugating transpose for offline use. @since 3.0.0 */
+    /**
+     * Allocating, non-conjugating transpose for offline use.
+     *
+     * @return A new matrix with rows and columns exchanged.
+     * @since 3.0.0
+     */
     [[nodiscard]] MATHSHARED_EXPORT Matrix transpose() const requires ArithmeticScalar<T>;
-    /** Allocating offline arithmetic. Incompatible dimensions throw std::invalid_argument. @since 3.0.0 */
+    /**
+     * Allocating offline arithmetic. Incompatible dimensions throw std::invalid_argument.
+     *
+     * @param[in] rhs Matrix of the same shape.
+     * @return Element-wise sum in independent storage.
+     * @since 3.0.0
+     */
     [[nodiscard]] MATHSHARED_EXPORT Matrix operator+(const Matrix& rhs) const requires ArithmeticScalar<T>;
+    /**
+     * @param[in] rhs Matrix of the same dimensions.
+     * @return Element-wise difference.
+     * @since 3.0.0
+     */
     [[nodiscard]] MATHSHARED_EXPORT Matrix operator-(const Matrix& rhs) const requires ArithmeticScalar<T>;
+    /**
+     * @param[in] rhs Right factor with one row per column of the left factor.
+     * @return Matrix product.
+     * @since 3.0.0
+     */
     [[nodiscard]] MATHSHARED_EXPORT Matrix operator*(const Matrix& rhs) const requires ArithmeticScalar<T>;
 
 private:
@@ -184,7 +212,11 @@ private:
     std::size_t m_columns = 0;
 };
 
-/** Owning, value-initialized vector with the same alignment as Matrix. @since 3.0.0 */
+/**
+ * @brief Owning, value-initialized vector with the same alignment as Matrix.
+ * @snippet ex_math/main.cpp native_dense
+ * @since 3.0.0
+ */
 template<typename T>
 requires(ArithmeticScalar<T> || std::same_as<T, int>) class Vector
 {
@@ -237,12 +269,27 @@ private:
     std::vector<T, detail::NumericAllocator<T>> m_values;
 };
 
-/** Zero-based CSC. Each column has strictly increasing row indices. Only values may be edited. @since 3.0.0 */
+/**
+ * @brief Zero-based compressed sparse columns.
+ *
+ * Each column has strictly increasing row indices. Only values may be edited.
+ *
+ * @snippet ex_math/main.cpp native_sparse
+ * @since 3.0.0
+ */
 template<typename T>
 class SparseMatrix
 {
 public:
-    /** The number of columns is outer_starts.size() - 1. Throws std::invalid_argument for invalid CSC. @since 3.0.0 */
+    /**
+     * The number of columns is outer_starts.size() - 1. Throws std::invalid_argument for invalid CSC.
+     *
+     * @param[in] rows Row count.
+     * @param[in] values Nonzero coefficients grouped by column.
+     * @param[in] inner_indices Strictly increasing row numbers within each column.
+     * @param[in] outer_starts Column offsets starting at zero and ending at the number of values.
+     * @since 3.0.0
+     */
     SparseMatrix(std::size_t rows, std::vector<T> values, std::vector<int> inner_indices, std::vector<int> outer_starts)
     : m_rows(rows)
     , m_values(std::move(values))

@@ -191,7 +191,7 @@ Reconstructs M/EEG signals from which the dynamics described by the excluded com
 
 **Returns:**
 
-- *const Eigen::Vector&lt; double, 5 &gt; &* — Sampling frequency, signal band, noise band (Hz).
+- *const Eigen::[Vector](/docs/api/math/vector)&lt; double, 5 &gt; &* — Sampling frequency, signal band, noise band (Hz).
 
 ---
 
@@ -217,7 +217,7 @@ by MNE-Python (mne.decoding.SSD, read by `read_ssd()`): its transform and apply 
 - **nComponents** : *int*
   The components that transform (n_components).
 
-- **bands** : *const Eigen::Vector&lt; double, 5 &gt; &*
+- **bands** : *const Eigen::[Vector](/docs/api/math/vector)&lt; double, 5 &gt; &*
   The sampling frequency, the signal band and the noise band (Hz), as `fit()` took them.
 
 **Returns:**
@@ -238,7 +238,7 @@ by MNE-Python (mne.decoding.SSD, read by `read_ssd()`): its transform and apply 
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 294"
+````cpp title="src/examples/ex_decoding/main.cpp, line 321"
 SSD ssd(2);
 ssd.fit(continuous, kSFreq, 8.0, 12.0, 3.0, 20.0); // signal band, flanking noise band
 const MatrixXd rhythm = ssd.transform(continuous); // components x samples, strongest SNR first

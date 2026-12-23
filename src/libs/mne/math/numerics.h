@@ -132,7 +132,10 @@ public:
     static bool rescale(MatrixView<double> data, VectorView<const float> times, std::pair<float, float> baseline,
                         std::string_view mode) noexcept MNE_NONBLOCKING;
 
-    /** @return The base-two logarithm of d. */
+    /**
+     * @param[in] d Input value.
+     * @return The base-two logarithm of d.
+     */
     template<typename T>
     static double log2(T d)
     {
@@ -143,6 +146,13 @@ public:
      * Count nonzero samples in equal-width bins, including the right edge in the last bin. A pair of zero
      * limits derives the range from the samples, optionally symmetric about zero. The output holds one more
      * edge than count. Empty input or a nonpositive bin count leaves both outputs unchanged.
+     * @param[in] samples Values to bin.
+     * @param[in] symmetric Centre an automatically derived range at zero.
+     * @param[in] bins Number of equal-width bins.
+     * @param[out] edges Bin boundaries in ascending order.
+     * @param[out] counts Sample count in each interval.
+     * @param[in] lower Lower bound of a supplied range.
+     * @param[in] upper Upper bound of a supplied range.
      * @since 3.0.0
      */
     template<typename T>

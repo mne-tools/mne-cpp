@@ -346,13 +346,13 @@ Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate 
 const Clock::time_point myTimerHistogram = Clock::now();
 SplinePlot histogram;
 histogram.set_title(std::format("{} of {} clustered sources at 100 ms", method, sourceEstimateData.size()));
-const int classes = std::min(static_cast<int>(resultFrequency.size()), static_cast<int>(resultClassLimit.size()) - 1);
+const std::size_t classes = resultFrequency.size();
 std::vector<viz::Point> classMarks;
 classMarks.reserve(classes);
-for (int c = 0; c < classes; ++c) {
-    classMarks.push_back({(resultClassLimit(c) + resultClassLimit(c + 1)) / 2.0, static_cast<double>(resultFrequency(c))});
+for (std::size_t c = 0; c < classes; ++c) {
+    classMarks.push_back({(resultClassLimit[c] + resultClassLimit[c + 1]) / 2.0, static_cast<double>(resultFrequency[c])});
 }
-histogram.set_classes(std::move(classMarks), resultClassLimit(0), resultClassLimit(classes));
+histogram.set_classes(std::move(classMarks), resultClassLimit[0], resultClassLimit[classes]);
 histogram.set_x_label(method);
 histogram.set_y_label("Sources");
 // Markers at the 50th, 90th and 99th percentile, e.g. as the limits of a colour map

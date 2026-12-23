@@ -1,0 +1,102 @@
+---
+id: sparse-matrix
+title: "mne::SparseMatrix"
+sidebar_label: SparseMatrix
+sidebar_position: 50
+---
+
+# SparseMatrix
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Math Library &nbsp;·&nbsp; **Source:** [`math/matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/matrix.h)
+
+`#include <mne/math/math.h>`
+
+Minimal include: `#include <mne/math/matrix.h>`
+
+```cpp
+template <typename T>
+class mne::SparseMatrix
+```
+
+Zero-based compressed sparse columns.
+
+Each column has strictly increasing row indices. Only values may be edited.
+
+```cpp title="src/examples/ex_math/main.cpp"
+// The same montage in compressed sparse columns. The map borrows the original buffers.
+const mne::SparseMatrix<double> sparseMontage(2, {1.0, -1.0, 1.0, -1.0}, {0, 0, 1, 1}, {0, 1, 3, 4});
+const auto mapped = interop::to_eigen(sparseMontage);
+const Eigen::Map<const VectorXd> sample(potentials.data_handle(), 3);
+const VectorXd differences = mapped * sample;
+```
+
+---
+
+## Public Methods
+
+### SparseMatrix(rows, values, inner_indices, outer_starts)
+
+The number of columns is outer_starts.size() - 1.
+
+Throws std::invalid_argument for invalid CSC.
+
+**Parameters:**
+
+- **rows** : *std::size_t*
+  Row count.
+
+- **values** : *std::vector&lt; T &gt;*
+  Nonzero coefficients grouped by column.
+
+- **inner_indices** : *std::vector&lt; int &gt;*
+  Strictly increasing row numbers within each column.
+
+- **outer_starts** : *std::vector&lt; int &gt;*
+  Column offsets starting at zero and ending at the number of values.
+
+---
+
+### extent(axis)
+
+---
+
+### values()
+
+---
+
+### values()
+
+---
+
+### inner_indices()
+
+---
+
+### outer_starts()
+
+---
+
+## Example
+
+- Start here: [ex_math](../../examples/viz/ex_math.mdx) — Math library on inputs with known answers.
+- Full source: [`src/examples/ex_math/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_math/main.cpp)
+- Build target: `ex_math` (runs under CTest)
+
+## Used in examples
+
+### [ex_math](../../examples/viz/ex_math.mdx)
+
+Math library on inputs with known answers.
+
+````cpp title="src/examples/ex_math/main.cpp, line 267"
+// The same montage in compressed sparse columns. The map borrows the original buffers.
+const mne::SparseMatrix<double> sparseMontage(2, {1.0, -1.0, 1.0, -1.0}, {0, 0, 1, 1}, {0, 1, 3, 4});
+const auto mapped = interop::to_eigen(sparseMontage);
+const Eigen::Map<const VectorXd> sample(potentials.data_handle(), 3);
+const VectorXd differences = mapped * sample;
+ok &= expect(differences[0] == bipolar[0] && differences[1] == bipolar[1], "sparse and dense montages agree");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

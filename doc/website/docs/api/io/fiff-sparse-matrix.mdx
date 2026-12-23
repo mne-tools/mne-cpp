@@ -46,7 +46,7 @@ Constructs a [`FIFFSparseMatrix`](/docs/api/io/fiff-sparse-matrix) wrapping an e
 
 **Parameters:**
 
-- **mat** : *Eigen::SparseMatrix&lt; float &gt; &&*
+- **mat** : *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &&*
   Eigen sparse matrix to wrap (moved in).
 
 - **storage** : *mne::fiff_int_t*
@@ -108,7 +108,7 @@ Mutable access to the underlying Eigen sparse matrix.
 
 **Returns:**
 
-- *Eigen::SparseMatrix&lt; float &gt; &* — Reference to the internal Eigen::SparseMatrix&lt;float&gt;.
+- *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &* — Reference to the internal Eigen::SparseMatrix&lt;float&gt;.
 
 ---
 
@@ -118,13 +118,13 @@ Const access to the underlying Eigen sparse matrix.
 
 **Returns:**
 
-- *const Eigen::SparseMatrix&lt; float &gt; &* — Const reference to the internal Eigen::SparseMatrix&lt;float&gt;.
+- *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &* — Const reference to the internal Eigen::SparseMatrix&lt;float&gt;.
 
 ---
 
 ### operator const Eigen::SparseMatrix&lt; float &gt; &()
 
-Implicit conversion to const Eigen::SparseMatrix&lt;float&gt;&.
+Implicit conversion to const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt;float&gt;&.
 
 ---
 
@@ -190,11 +190,11 @@ Check whether this sparse matrix is empty (no non-zero elements).
 
 ### toEigenSparse()
 
-Convert to Eigen::SparseMatrix&lt;double&gt; (cast from float).
+Convert to Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt;double&gt; (cast from float).
 
 **Returns:**
 
-- *Eigen::SparseMatrix&lt; double &gt;* — A double-precision copy of the internal sparse matrix.
+- *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt;* — A double-precision copy of the internal sparse matrix.
 
 ---
 
@@ -259,13 +259,13 @@ Create a sparse RCS matrix from row-based data.
 
 ### fromEigenSparse(mat)
 
-Create a [`FIFFSparseMatrix`](/docs/api/io/fiff-sparse-matrix) from an Eigen::SparseMatrix&lt;double&gt;.
+Create a [`FIFFSparseMatrix`](/docs/api/io/fiff-sparse-matrix) from an Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt;double&gt;.
 
 The data is cast to float for internal storage.
 
 **Parameters:**
 
-- **mat** : *const Eigen::SparseMatrix&lt; double &gt; &*
+- **mat** : *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt; &*
   The Eigen sparse matrix to convert.
 
 **Returns:**
@@ -276,11 +276,11 @@ The data is cast to float for internal storage.
 
 ### fromEigenSparse(mat)
 
-Create a [`FIFFSparseMatrix`](/docs/api/io/fiff-sparse-matrix) from an Eigen::SparseMatrix&lt;float&gt;.
+Create a [`FIFFSparseMatrix`](/docs/api/io/fiff-sparse-matrix) from an Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt;float&gt;.
 
 **Parameters:**
 
-- **mat** : *const Eigen::SparseMatrix&lt; float &gt; &*
+- **mat** : *const Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; float &gt; &*
   The Eigen sparse matrix to wrap.
 
 **Returns:**

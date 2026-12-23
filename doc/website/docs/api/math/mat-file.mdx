@@ -32,7 +32,7 @@ SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2026 MNE-CPP Authors.
 const std::filesystem::path matPath = std::filesystem::temp_directory_path() / "ex_math.mat";
 MatrixXd sfreq(1, 1);
 sfreq(0, 0) = 600.0;
-const auto written = mne::write_mat_file(matPath, "ex_math", {{"data", matrix}, {"sfreq", sfreq}});
+const auto written = mne::write_mat_file(matPath, "ex_math", {{"data", interop::from_eigen(matrix)}, {"sfreq", interop::from_eigen(sfreq)}});
 ```
 
 ---

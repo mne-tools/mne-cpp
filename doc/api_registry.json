@@ -6423,6 +6423,69 @@
       "python_url": null
     },
     {
+      "name": "Matrix",
+      "module": "math",
+      "header": "math/matrix.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_math_sdk",
+      "example": "ex_math",
+      "example_snippet": [
+        "ex_math/main.cpp#native_dense"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 48,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "Vector",
+      "module": "math",
+      "header": "math/matrix.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_math_sdk",
+      "example": "ex_math",
+      "example_snippet": [
+        "ex_math/main.cpp#native_dense"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 49,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "SparseMatrix",
+      "module": "math",
+      "header": "math/matrix.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_math_sdk",
+      "example": "ex_math",
+      "example_snippet": [
+        "ex_math/main.cpp#native_sparse"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 50,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
       "name": "MatrixIo",
       "module": "math",
       "header": "math/matrix_io.h",

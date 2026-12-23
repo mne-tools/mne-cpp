@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 853 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 862 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -379,7 +379,7 @@ h_freq): the QRS detector of find_ecg_events on the source band-passed `l_freq` 
 - **is_complex** `[fn]` in [mne](/docs/api/core/)
 - **is_iir** `[fn]` in [mne](/docs/api/core/)
 - **is_mat_v73** `[fn]` in [mne](/docs/api/core/) — Whether `path` is a MATLAB v7.3 MAT-file: an HDF5 file after MATLAB's 512-byte header that names the version.
-- **IS_MATRIX** `[var]` in [mne](/docs/api/core/) — Is Matrix encoding.
+- **IS_MATRIX** `[var]` in [mne](/docs/api/core/) — Is [`Matrix`](/docs/api/math/matrix) encoding.
 - **is_meg_coil** `[fn]` in [mne](/docs/api/core/)
 - **is_prerelease** `[fn]` in [mne](/docs/api/core/)
 - **IS_TRANSPOSED** `[var]` in [mne](/docs/api/core/) — Defines IS_TRANSPOSED.
@@ -424,12 +424,15 @@ h_freq): the QRS detector of find_ecg_events on the source band-passed `l_freq` 
 - **map_range_exact** `[fn]` in [mne](/docs/api/core/) — The samples of `to` whose instants lie in the time span of samples [`first`, `end`) of `from`, e.g.
 - **map_sample** `[fn]` in [mne](/docs/api/core/) — Maps a sample of one stream to the sample of another stream at the same physical time through host time, so the result carries both clocks' uncertainty.
 - **map_sample_exact** `[fn]` in [mne](/docs/api/core/) — Maps `sample` of stream `from`, shifted by `offsetTicks`, to the stream `to` of the same domain.
+- **Mat3** `[type]` in [mne](/docs/api/core/) — Column-major 3 by 3 linear map.
+- **Mat4** `[type]` in [mne](/docs/api/core/) — Column-major 4 by 4 matrix.
 - **MATLABClass** `[enum]` in [mne](/docs/api/core/) — The MATLAB class of a variable, as its MATLAB_class attribute names it.
 - **MATRIX_CODING_CCS** `[var]` in [mne](/docs/api/core/) — MATRIX_CODING_CCS encoding.
 - **MATRIX_CODING_DENSE** `[var]` in [mne](/docs/api/core/) — MATRIX_CODING_DENSE encoding.
 - **MATRIX_CODING_RCS** `[var]` in [mne](/docs/api/core/) — MATRIX_CODING_RCS encoding.
 - **MatrixDau16** `[type]` in [mne](/docs/api/core/)
 - **MatrixShort** `[type]` in [mne](/docs/api/core/)
+- **MatrixView** `[type]` in [mne](/docs/api/core/) — Borrowed contiguous columns.
 - **maxwell_filter** `[fn]` in [mne](/docs/api/core/) — Maxwell-filters a recording as mne.preprocessing.maxwell_filter(raw, origin, int_order, ext_order, calibration,
 cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at the head position of the info.
 - **may_open_externally** `[fn]` in [mne](/docs/api/core/) — Whether this process may open something outside itself on the person's desktop: a web browser, the file manager, a dialog of the operating system or another application's window.
@@ -615,8 +618,9 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_mat** `[fn]` in [mne](/docs/api/core/) — Reads the variables of a MAT-file of any version MATLAB writes since v5, as pymatreader.read_mat: `read_mat_v73()` for v7.3 files (HDF5), `read_mat_v5()` for the others.
 - **read_mat_v5** `[fn]` in [mne](/docs/api/core/) — Reads the variables of a MAT-file of level 5, as MATLAB v5 to v7 save them (save -v6, -v7; the default before v7.3) and scipy.io.loadmat reads them: data elements in either byte order, compressed variables (zlib, v7), numeric arrays of every class, logical, char (UTF-16, UTF-8, UTF-32), sparse (read dense), struct (and struct arrays), cell arrays; function handles and objects are `MATLABClass::Unsupported` values with their class name.
 - **read_mat_v73** `[fn]` in [mne](/docs/api/core/) — Reads the variables of a MATLAB v7.3 MAT-file (MATLAB's save -v7.3), as pymatreader and h5py see them.
-- **read_matrix** `[fn]` in [mne](/docs/api/core/) — Reads a matrix written by `write_matrix` (or `numpy.savetxt`).
-- **read_matrix** `[fn]` in [mne](/docs/api/core/) — Reads a matrix in the same text layout from a stream, e.g.
+- **read_matrix** `[fn]` in [mne](/docs/api/core/) — Read into a fixed or dynamic matrix.
+- **read_matrix** `[fn]` in [mne](/docs/api/core/) — Read a rectangular numeric table, skipping blank and comment lines.
+- **read_matrix** `[fn]` in [mne](/docs/api/core/) — Read the same layout from a stream.
 - **read_meg_canonical_info** `[fn]` in [mne](/docs/api/core/) — The canonical MEG sensors of a system as mne.channels.read_meg_canonical_info(system): one MEG channel per sensor with its coil type, position and orientation (ex, ey, ez) in device coordinates, unit T/m for the Neuromag planar gradiometers and T for the magnetometers and the CTF axial gradiometers, a sampling frequency of 1000 Hz and the identity as device to head transform.
 - **read_meg_eeg_channels** `[fn]` in [mne](/docs/api/core/) — Read MEG and EEG channel information from a FIFF file, excluding bad channels.
 - **read_mni_transform** `[fn]` in [mne](/docs/api/core/) — Reads the scanner RAS -&gt; MNI Talairach transform of a FreeSurfer/MNI .xfm file (MNE-C read_mni_coord_transform_file).
@@ -804,6 +808,7 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **token_values** `[fn]` in [mne](/docs/api/core/) — Extract just the continuous values from a token sequence (discarding IDs).
 - **tokenize** `[fn]` in [mne](/docs/api/core/) — Serialise an [`SourceEstimate`](/docs/api/inv/source-estimate) into a flat token sequence.
 - **transfer_error** `[fn]` in [mne](/docs/api/core/) — Says why curl could not read or download a URL, in words for people: a file the server does not have (HTTP 404 or 410), another answer of the server, no network or an unknown name, no connection, no answer in time, a failed secure connection; curl's own words only for anything else.
+- **Transform3D** `[type]` in [mne](/docs/api/core/) — Homogeneous transform of column vectors, translation at indices 12, 13 and 14.
 - **TriggerEdgeDirection** `[enum]` in [mne](/docs/api/core/) — Which flanks the gradient detector finds.
 - **trimmed** `[fn]` in [mne](/docs/api/core/)
 - **trusted_key_from_hex** `[fn]` in [mne](/docs/api/core/)
@@ -818,6 +823,8 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **user_settings_file** `[fn]` in [mne](/docs/api/core/)
 - **UtcTime** `[type]` in [mne](/docs/api/core/) — A UTC time point with millisecond resolution, e.g.
 - **utf8_from_path** `[fn]` in [mne](/docs/api/core/)
+- **Vec3** `[type]` in [mne](/docs/api/core/) — Three Cartesian coordinates in x, y, z order.
+- **VectorView** `[type]` in [mne](/docs/api/core/) — Borrowed unit-stride vector.
 - **verify** `[fn]` in [mne](/docs/api/core/) — Determines the origin of `target` from loop-back markers against `reference` and verifies the declared clock relation: every marker must imply the same origin within `toleranceTicks`, so drift (a missing or wrong clock connection) is detected instead of producing wrong samples.
 - **verify_archive_signature** `[fn]` in [mne](/docs/api/core/)
 - **verify_manifest_signature** `[fn]` in [mne](/docs/api/core/) — Checks the detached signature of a manifest.
@@ -848,7 +855,9 @@ aseg, labels): every source of the volume source space belongs to the label of t
 - **write_instance_file** `[fn]` in [mne](/docs/api/core/) — Writes the instance file instances/&lt;application&gt;-&lt;pid&gt;.json (atomically: a temporary file renamed), readable and writable by the owner only; creates the folder.
 - **write_json_object_file** `[fn]` in [mne](/docs/api/core/) — Writes a JSON object to a file atomically: into &lt;file&gt;.tmp, which then replaces the file.
 - **write_mat_file** `[fn]` in [mne](/docs/api/core/) — Writes matrices as double arrays to an uncompressed MATLAB Level 5 MAT-file.
-- **write_matrix** `[fn]` in [mne](/docs/api/core/) — Writes a dense matrix as whitespace-separated text, one row per line.
+- **write_matrix** `[fn]` in [mne](/docs/api/core/) — Write a dense expression.
+- **write_matrix** `[fn]` in [mne](/docs/api/core/) — Write one row per line with optional comment header, preserving round-trip precision.
+- **write_matrix** `[fn]` in [mne](/docs/api/core/)
 - **write_meas_info** `[fn]` in [mne](/docs/api/core/) — Writes the measurement info to a FIFF stream: the FIFFB_MEAS block with its FIFFB_MEAS_INFO, as mne._fiff.meas_info.write_meas_info.
 - **write_mri_fiducials** `[fn]` in [mne](/docs/api/core/) — Writes MRI fiducials, as mne.io.write_fiducials with coord_frame "mri".
 - **write_raw** `[fn]` in [mne](/docs/api/core/) — Writes raw data in any format of `make_raw_writer()`, like mne.export.export_raw(path, raw): the samples in physical units, read from `raw` in blocks, and its annotations.
