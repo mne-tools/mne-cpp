@@ -184,6 +184,22 @@ const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentia
 ok &= expect(applied && bipolar[0] == 4.0 && bipolar[1] == 3.0, "bipolar EEG differences are 4 and 3 microvolts");
 ````
 
+### [ex_warp](../../examples/math/ex_warp.mdx)
+
+Example demonstrating thin-plate-spline (TPS) warping with mne::Warp.
+
+````cpp title="src/examples/ex_warp/main.cpp, line 268"
+//
+// Source landmarks: the eight corners of a unit cube.
+//
+Matrix<float> sourceLm(8, 3);
+for (std::size_t row = 0; row < sourceLm.extent(0); ++row) {
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        sourceLm[row, axis] = static_cast<float>((row >> axis) & 1U);
+    }
+}
+````
+
 ### [ex_decoding](../../examples/ml/ex_decoding.mdx)
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
@@ -205,19 +221,7 @@ mne::Vector<double> sums;
 const bool clustered = clustering.calculate(logPower, 2, groups, centroids, sums, distances);
 ````
 
-### [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx)
-
-Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
-
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 232"
-    std::cout << "\nfirst 10 rows and columns of the Gain Matrix:\n"
-              << t_Fwd.sol.data.block(0, 0, 10, 10) << std::endl;
-    std::cout << "\nfirst 10 dipole coordinates:\n"
-              << t_Fwd.source_rr.block(0, 0, 10, 3) << std::endl;
-    std::cout << "\nfirst 10 dipole normales:\n"
-              << t_Fwd.source_nn.block(0, 0, 10, 3) << std::endl;
-}
-````
+Also used in [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx).
 
 ## Authors of this file
 

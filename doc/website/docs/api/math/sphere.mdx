@@ -28,10 +28,12 @@ Used to build spherical head models, fit HPI coils and digitiser scalps.
 3-D sphere value type with algebraic and Nelder–Mead best-fit factories.
 
 ```cpp title="src/examples/ex_math/main.cpp"
-MatrixX3f points(6, 3); // six points on a sphere of radius 0.09 around (0, 0, 0.04)
-points << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f,
-    0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.0f, 0.0f, -0.05f;
-Sphere sphere = Sphere::fit_sphere(points);
+// Six points on a sphere of radius 0.09 around (0, 0, 0.04), by coordinate column.
+const float xyz[] = {0.09f, -0.09f, 0, 0, 0, 0,
+                     0, 0, 0.09f, -0.09f, 0, 0,
+                     0.04f, 0.04f, 0.04f, 0.04f, 0.13f, -0.05f};
+const MatrixView<const float> points(xyz, 6, 3);
+const Sphere sphere = Sphere::fit_sphere(points);
 ```
 
 ---
@@ -40,11 +42,11 @@ Sphere sphere = Sphere::fit_sphere(points);
 
 ### Sphere(center, radius)
 
-Constructs the [`Sphere`](/docs/api/math/sphere).
+Constructs a sphere.
 
 **Parameters:**
 
-- **center** : *const Eigen::Vector3f &*
+- **center** : *const Vec3&lt; float &gt; &*
   The sphere's center.
 
 - **radius** : *float*
@@ -58,7 +60,7 @@ The center of the sphere.
 
 **Returns:**
 
-- *Eigen::Vector3f &* — reference to the sphere's center.
+- *Vec3&lt; float &gt; &* — reference to the sphere's center.
 
 ---
 
@@ -68,7 +70,7 @@ The center of the sphere.
 
 **Returns:**
 
-- *const Eigen::Vector3f &* — the sphere's center.
+- *const Vec3&lt; float &gt; &* — the sphere's center.
 
 ---
 
@@ -96,64 +98,89 @@ The radius of the sphere.
 
 ### fit_sphere(points)
 
-Fits a sphere to a point cloud.
+Algebraic fit by Alan Jennings, University of Dayton.
 
-Algorithm by Alan Jennings, University of Dayton
+Rank-deficient clouds need not determine a unique sphere; the solver still returns its solution.
 
 **Parameters:**
 
-- **points** : *const Eigen::MatrixX3f &*
-  n x 3 matrix of cartesian data to fit the sphere to.
+- **points** : *MatrixView&lt; const float &gt;*
+  Borrowed n × 3 matrix with contiguous x, y, z columns.
 
 **Returns:**
 
-- *[Sphere](/docs/api/math/sphere)* — the fitted sphere.
+- *[Sphere](/docs/api/math/sphere)* — The fitted sphere, or a zero sphere for empty input or a column count other than three.
 
 ---
 
 ### fit_sphere_simplex(points, simplex_size)
 
-Fits a sphere to a point cloud.
+Fits a sphere by Nelder–Mead minimization.
 
 **Parameters:**
 
-- **points** : *const Eigen::MatrixX3f &*
-  n x 3 matrix of cartesian data to fit the sphere to.
+- **points** : *MatrixView&lt; const float &gt;*
+  Borrowed n × 3 matrix with contiguous x, y, z columns.
 
 - **simplex_size** : *double*
   The simplex size.
 
 **Returns:**
 
-- *[Sphere](/docs/api/math/sphere)* — the fitted sphere.
+- *[Sphere](/docs/api/math/sphere)* — The fitted sphere, or a zero sphere if `fit_sphere_to_points()` fails.
 
 ---
 
 ### fit_sphere_to_points(rr, simplex_size, r0, R)
 
-Fits a sphere to a point cloud.
+Fits a sphere by Nelder–Mead minimization starting at the centroid.
+
+On failure both outputs are unchanged.
 
 **Parameters:**
 
-- **rr** : *const Eigen::MatrixXf &*
-  n x 3 matrix of cartesian data to fit the sphere to.
+- **rr** : *MatrixView&lt; const float &gt;*
+  Borrowed n × 3 matrix with contiguous x, y, z columns.
 
 - **simplex_size** : *float*
-  The simplex size.
+  Initial simplex step in the units of the coordinates.
 
-- **r0** : *Eigen::VectorXf &*
-  center (1 x 3 matrix) of the sphere.
+- **r0** : *Vec3&lt; float &gt; &*
+  Center in x, y, z order.
 
 - **R** : *float &*
   Radius.
 
 **Returns:**
 
-- *bool* — true if successful.
+- *bool* — False for empty input, a column count other than three or failure to converge.
 
 ---
 
 ### fit_sphere_to_points(rr, np, simplex_size, r0, R)
+
+Fits a sphere to separately stored rows using the same simplex fit.
+
+**Parameters:**
+
+- **rr** : *float ***
+  Pointers to rows of three coordinates each.
+
+- **np** : *int*
+  Number of rows.
+
+- **simplex_size** : *float*
+  Initial simplex step in the units of the coordinates.
+
+- **r0** : *float **
+  Three center coordinates in x, y, z order.
+
+- **R** : *float **
+  Radius.
+
+**Returns:**
+
+- *bool* — False for null pointers, a nonpositive row count or failure to converge. Outputs are unchanged on failure.
 
 ---
 
@@ -169,12 +196,13 @@ Fits a sphere to a point cloud.
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 319"
-MatrixX3f points(6, 3); // six points on a sphere of radius 0.09 around (0, 0, 0.04)
-points << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f,
-    0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.0f, 0.0f, -0.05f;
-Sphere sphere = Sphere::fit_sphere(points);
-ok &= expect((sphere.center() - Vector3f(0.0f, 0.0f, 0.04f)).norm() < 1e-5f && std::fabs(sphere.radius() - 0.09f) < 1e-5f,
+````cpp title="src/examples/ex_math/main.cpp, line 321"
+                     0, 0, 0.09f, -0.09f, 0, 0,
+                     0.04f, 0.04f, 0.04f, 0.04f, 0.13f, -0.05f};
+const MatrixView<const float> points(xyz, 6, 3);
+const Sphere sphere = Sphere::fit_sphere(points);
+const auto& center = sphere.center();
+ok &= expect(std::hypot(center[0], center[1], center[2] - 0.04f) < 1e-5f && std::fabs(sphere.radius() - 0.09f) < 1e-5f,
              std::format("sphere centre (0, 0, 0.04), radius {:g}", sphere.radius()));
 ````
 

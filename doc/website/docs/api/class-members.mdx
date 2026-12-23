@@ -816,8 +816,8 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **calculate** `[fn]` in [PhaseLagIndex](/docs/api/connectivity/phase-lag-index) — Calculates the PLI between the rows of the data matrix.
 - **calculate** `[fn]` in [PhaseLockingValue](/docs/api/connectivity/phase-locking-value) — Calculates the phase locking value between the rows of the data matrix.
 - **calculate** `[fn]` in [UnbiasedSquaredPhaseLagIndex](/docs/api/connectivity/unbiased-squared-phase-lag-index) — Calculates the USPLI between the rows of the data matrix.
-- **calculate** `[fn]` in [Warp](/docs/api/math/warp) — Calculates the TPS [`Warp`](/docs/api/math/warp) of given setup.
-- **calculate** `[fn]` in [Warp](/docs/api/math/warp) — Calculates the TPS [`Warp`](/docs/api/math/warp) of a given setup for a List of vertices.
+- **calculate** `[fn]` in [Warp](/docs/api/math/warp) — Fit the spline and map a set of vertices.
+- **calculate** `[fn]` in [Warp](/docs/api/math/warp) — Fit once and warp multiple vertex sets.
 - **calculate** `[fn]` in [WeightedPhaseLagIndex](/docs/api/connectivity/weighted-phase-lag-index) — Calculates the WPLI between the rows of the data matrix.
 - **calculate_area** `[fn]` in [SourcePatch](/docs/api/fwd/source-patch) — Calculates the total surface area of this patch.
 - **calculate_digitizer_distances** `[fn]` in [Coregistration](/docs/api/fwd/coregistration) — Compute the distance from each active digitizer point to the head surface.
@@ -2996,10 +2996,10 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **fit_mag_dipoles** `[var]` in [DipoleFitSettings](/docs/api/inv/dipole-fit-settings) — Fit magnetic dipoles?
 - **fit_one** `[fn]` in [DipoleFitData](/docs/api/inv/dipole-fit-data) — Fit a single dipole to the given data.
 - **fit_sphere** `[var]` in [LayoutOptions](/docs/api/channels/layout-options) — [`Project`](/docs/api/mna/project) around the best-fitting sphere, else around the origin.
-- **fit_sphere** `[fn]` in [Sphere](/docs/api/math/sphere) — Fits a sphere to a point cloud.
-- **fit_sphere_simplex** `[fn]` in [Sphere](/docs/api/math/sphere) — Fits a sphere to a point cloud.
-- **fit_sphere_to_points** `[fn]` in [Sphere](/docs/api/math/sphere) — Fits a sphere to a point cloud.
-- **fit_sphere_to_points** `[fn]` in [Sphere](/docs/api/math/sphere)
+- **fit_sphere** `[fn]` in [Sphere](/docs/api/math/sphere) — Algebraic fit by Alan Jennings, University of Dayton.
+- **fit_sphere_simplex** `[fn]` in [Sphere](/docs/api/math/sphere) — Fits a sphere by Nelder–Mead minimization.
+- **fit_sphere_to_points** `[fn]` in [Sphere](/docs/api/math/sphere) — Fits a sphere by Nelder–Mead minimization starting at the centroid.
+- **fit_sphere_to_points** `[fn]` in [Sphere](/docs/api/math/sphere) — Fits a sphere to separately stored rows using the same simplex fit.
 - **fit_to_contents** `[fn]` in [FigureView](/docs/api/viz/figure-view) — Fits a zoomable figure into the view and keeps it fitted as the view resizes until the user zooms or pans; scrolls other figures to the top.
 - **fit_tol** `[var]` in [DipoleFitData](/docs/api/inv/dipole-fit-data) — Final accuracy of the positions, m: `fit_one()` refines MNE-C's two simplex passes on the full model until the simplex is this small; 0 for the two passes alone.
 - **fit_tol** `[var]` in [DipoleFitSettings](/docs/api/inv/dipole-fit-settings) — Final accuracy of the positions, m (as the tol of mne.fit_dipole, 5e-5); 0 for MNE-C's two simplex passes alone.
@@ -3010,7 +3010,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **fitMatchedPoints** `[fn]` in [Coregistration](/docs/api/fwd/coregistration) — Corresponding point set registration using quaternions.
 - **fitSphereOrigin** `[fn]` in [SensorFieldMapper](/docs/api/viz/sensor-field-mapper) — Fit a sphere to the digitization headshape points.
 - **fitted** `[fn]` in [FigureView](/docs/api/viz/figure-view)
-- **fittedCoils** `[var]` in [HPIFit](/docs/api/inv/hpi-fit) — The fitted coil positions in device coordinates.
+- **fittedCoils** `[var]` in [HPIFit](/docs/api/inv/hpi-fit) — HPI points in device coordinates, numbered from one in fit order.
 - **fitTransform** `[fn]` in [CSP](/docs/api/ml/csp) — Fit and transform in one step.
 - **fitTransform** `[fn]` in [RobustScaler](/docs/api/ml/robust-scaler) — Fits the statistics of `data` and scales it.
 - **fitTransform** `[fn]` in [SPoC](/docs/api/ml/s-po-c) — Fit and transform in one step.
@@ -3454,7 +3454,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **glyphs** `[var]` in [GlyphRun](/docs/api/viz/glyph-run) — Glyphs in order, one per character.
 - **gof** `[var]` in [DipoleCourses](/docs/api/inv/dipole-courses) — Each dipole's share of the goodness of fit at every time, % (dipoles x times), as MNE-Python's _split_gof.
 - **gof** `[var]` in [MusicDipole](/docs/api/inv/music-dipole) — Its share of the goodness of fit at every time, %.
-- **GoF** `[var]` in [HPIFit](/docs/api/inv/hpi-fit) — Goodness of fit per coil.
+- **GoF** `[var]` in [HPIFit](/docs/api/inv/hpi-fit) — Goodness of fit in the same order as fittedCoils and errorDistances.
 - **good** `[var]` in [ECD](/docs/api/inv/ecd) — Goodness of fit.
 - **goodness** `[var]` in [FocalDipole](/docs/api/inv/focal-dipole) — Goodness-of-fit (0..1).
 - **gpu_drivers** `[fn]` in [SDLOffscreenRenderer](/docs/api/viz-sdl/sdl-offscreen-renderer)
@@ -6799,7 +6799,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **readNativeSamples** `[fn]` in [MEFReader](/docs/api/io/mef-reader) — The samples of a channel as the file stores them (pymef's read_ts_channels_sample): the decoded integers, NaN for RED NaN and for blocks that cannot be read.
 - **readout** `[fn]` in [SpectrumFigure](/docs/api/viz/spectrum-figure)
 - **reads_format** `[fn]` in [BackendDescription](/docs/api/ml/backend-description)
-- **readsLm** `[fn]` in [Warp](/docs/api/math/warp) — Read electrode positions from MRI Database.
+- **readsLm** `[fn]` in [Warp](/docs/api/math/warp) — Read electrode positions without rescaling or changing the coordinate frame.
 - **ready** `[fn]` in [SourceEstimateStream](/docs/api/engine/source-estimate-stream)
 - **real** `[fn]` in [H5ioValue](/docs/api/io/h5io-value)
 - **RealtimeExemption** `[fn]` in [RealtimeExemption](/docs/api/base/realtime-exemption) — Stops RealtimeSanitizer from reporting the calling thread.
@@ -8788,7 +8788,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **spectrum** `[fn]` in [SpectrumTable](/docs/api/viz/spectrum-table)
 - **SpectrumPanel** `[fn]` in [SpectrumPanel](/docs/api/viz/spectrum-panel) — Constructs a panel without channels.
 - **sphara_operator** `[fn]` in [RawDisplayBuffer](/docs/api/engine/raw-display-buffer)
-- **Sphere** `[fn]` in [Sphere](/docs/api/math/sphere) — Constructs the [`Sphere`](/docs/api/math/sphere).
+- **Sphere** `[fn]` in [Sphere](/docs/api/math/sphere) — Constructs a sphere.
 - **sphere_funcs** `[var]` in [DipoleFitData](/docs/api/inv/dipole-fit-data) — These are the sphere model forward functions.
 - **sphereVertexCount** `[fn]` in [MeshFactory](/docs/api/viz/mesh-factory) — Number of vertices in a subdivided icosahedron (for picking calculations).
 - **spin_duration** `[fn]` in [ThreadPool](/docs/api/base/thread-pool)

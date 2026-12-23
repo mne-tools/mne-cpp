@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 399,
+      "registered": 400,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -34,12 +34,14 @@
           "test_acq_driver_protocols",
           "test_acq_recording_session",
           "test_acq_stream_recorder",
+          "test_dsp_asr",
           "test_io_raw_writer",
           "test_io_raw_writer_python",
           "test_math_sdk",
           "test_ml_lda",
           "test_ml_riemannian_mdm",
           "test_scan_alpha",
+          "test_scan_frames",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -47,12 +49,14 @@
           "test_acq_driver_protocols",
           "test_acq_recording_session",
           "test_acq_stream_recorder",
+          "test_dsp_asr",
           "test_io_raw_writer",
           "test_io_raw_writer_python",
           "test_math_sdk",
           "test_ml_lda",
           "test_ml_riemannian_mdm",
           "test_scan_alpha",
+          "test_scan_frames",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -60,12 +64,14 @@
           "test_acq_driver_protocols",
           "test_acq_recording_session",
           "test_acq_stream_recorder",
+          "test_dsp_asr",
           "test_io_raw_writer",
           "test_io_raw_writer_python",
           "test_math_sdk",
           "test_ml_lda",
           "test_ml_riemannian_mdm",
           "test_scan_alpha",
+          "test_scan_frames",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ]

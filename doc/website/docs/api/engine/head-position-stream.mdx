@@ -23,7 +23,7 @@ class mne::HeadPositionStream
 
 Head position of a streaming MEG recording, fitted from its HPI coils over a sliding window.
 
-Asynchronous fitting (`Settings::asynchronous`, the default in a graph): `process()` writes the block into the window, a ring `prepare()` allocated, and when a fit is due and the node's fit thread is idle, copies the window into a buffer of that thread and posts it, all without allocating or waiting; the fit thread polls for posted windows, fits them like `update()` and queues the results, which `take_fits()` returns. A fit that falls due while the previous one still runs waits for the next block, so on a busy machine the node fits less often (counted in `skipped_fits()`) but never delays the block. The head position is then current to within the time of a fit plus one hop. Each fit starts from the last accepted one, as in `update()`; asynchronous results depend on which windows were fitted, so offline runs that must be reproducible set `Settings::asynchronous` to false, which fits on the engine's thread like `update()` (and, the fit allocating, makes the node not allocation-free). The engine's event ring (`CompiledGraph::take_events()`) is the graph's; results come from the node.
+Asynchronous fitting (`Settings::asynchronous`, the default in a graph): `process()` writes the block into the window, a ring `prepare()` allocated, and when a fit is due and the node's fit thread is idle, copies the window into a buffer of that thread and posts it, all without allocating or waiting; the fit thread polls for posted windows, fits them like `update()` and queues the results, which `take_fits()` returns. The first window ends at the window length, then one window is due per hop, independently of block size. Each window missed because the fit thread is busy increments `skipped_fits()` without delaying the block or shifting the next hop. Each fit starts from the last accepted one, as in `update()`; asynchronous results depend on which windows were fitted, so offline runs that must be reproducible set `Settings::asynchronous` to false, which fits on the engine's thread like `update()` (and, the fit allocating, makes the node not allocation-free). The engine's event ring (`CompiledGraph::take_events()`) is the graph's; results come from the node.
 
 As a node (since 3.0.0) it replaces the MNE Scan 2.x hpi plugin: every accepted fit is published as "head_position" into a latest-value slot (`latest()`, `result_summary()`), with movement and rotation relative to the initial device-to-head transform of the measurement info. A large movement flags the fit without changing that reference. The live parameters are the 2.x settings: coil_frequencies, window, hop, continuous, max_error, movement_threshold, rotation_threshold, ssp and compensator. Unlike 2.x, the movement threshold is compared in the unit it is given in (mm): 2.x compared the movement in m with the threshold in mm, so only rotations could flag a large head movement.
 
@@ -274,7 +274,7 @@ Waits until the fit thread has no posted or running fit.
 
 **Returns:**
 
-- *std::uint64_t* — Blocks at which a fit was due while the fit thread was busy.
+- *std::uint64_t* — Scheduled windows missed because the fit thread was busy, over the node's lifetime.
 
 ---
 
@@ -363,7 +363,7 @@ Applies a parameter of the next fit at once (on the fit thread's side, under its
 
 **Returns:**
 
-- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — name, kind, version, sample, dev_head_t (16 numbers, row major), mean_error (mm), movement (mm), rotation (degrees) and large_movement of the newest accepted fit, or UnknownData.
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — name, kind, version, sample, dev_head_t (16 numbers, row major), mean_error (mm), movement (mm), rotation (degrees), large_movement and coil_frequencies (Hz in digitized order) of the newest accepted fit, plus completed_fits and skipped_fits even before an accepted fit, or UnknownData.
 
 ---
 

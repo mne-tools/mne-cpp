@@ -16,7 +16,7 @@ Example demonstrating thin-plate-spline (TPS) warping with mne::Warp.
 
 ## What it demonstrates
 
-This example shows how to non-rigidly register one 3-D geometry onto another using a set of landmark correspondences. It defines a small set of source landmarks (the corners of a unit cube), a matching set of destination landmarks (an affine stretch plus a non-linear bump), warps a regular grid of source vertices onto the destination geometry, and verifies that the warp maps the source landmarks exactly onto the destination landmarks - the defining property of Bookstein's thin-plate spline.
+This example shows how to non-rigidly register one 3-D geometry onto another using a set of landmark correspondences. It defines a small set of source landmarks (the corners of a unit cube), a matching set of destination landmarks (an affine stretch along each axis), warps a regular grid of source vertices onto the destination geometry, and verifies that the warp maps the source landmarks exactly onto the destination landmarks - the defining property of Bookstein's thin-plate spline.
 
 ## Results
 
@@ -41,11 +41,12 @@ The documented classes this example uses most:
 | [`Pen`](../../api/viz/pen.mdx) | Visualization |
 | [`Brush`](../../api/viz/brush.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
+| [`Matrix`](../../api/math/matrix.mdx) | Math |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
-| [`FigurePlacement`](../../api/viz/figure-placement.mdx) | Visualization |
 
 ## Used in the API reference
 
+- [Matrix](../../api/math/matrix.mdx)
 - [Warp](../../api/math/warp.mdx)
 
 ## Source
@@ -67,7 +68,7 @@ The documented classes this example uses most:
  * This example shows how to non-rigidly register one 3-D geometry onto another
  * using a set of landmark correspondences. It defines a small set of source
  * landmarks (the corners of a unit cube), a matching set of destination
- * landmarks (an affine stretch plus a non-linear bump), warps a regular grid of
+ * landmarks (an affine stretch along each axis), warps a regular grid of
  * source vertices onto the destination geometry, and verifies that the warp maps
  * the source landmarks exactly onto the destination landmarks - the defining
  * property of Bookstein's thin-plate spline.
@@ -82,17 +83,12 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <format>
 #include <limits>
 #include <string>
@@ -104,7 +100,6 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -116,7 +111,7 @@ namespace
 /** One point set of the figure: markers at its points, optionally joined by edges. */
 struct PointLayer
 {
-    const MatrixXf* points = nullptr;             /**< One point per row. */
+    MatrixView<const float> points;               /**< One point per row. */
     std::vector<std::pair<int, int>> edges;       /**< Rows joined by a line. */
     viz::Color color;                             /**< Colour of markers and lines. */
     double radius = 3.0;                          /**< Marker radius in pixels. */
@@ -137,7 +132,7 @@ struct PointLayer
  * @param[in]      metrics   Measures the text.
  * @param[in]      font      Font of ticks and labels.
  */
-void draw_projection(viz::Canvas& canvas, const viz::Rect& box, int across, int up, const std::string& title, const std::vector<PointLayer>& layers,
+void draw_projection(viz::Canvas& canvas, const viz::Rect& box, std::size_t across, std::size_t up, const std::string& title, const std::vector<PointLayer>& layers,
                      const viz::TextMetrics& metrics, const viz::Font& font)
 {
     constexpr std::array<const char*, 3> names{"x", "y", "z"};
@@ -150,10 +145,14 @@ void draw_projection(viz::Canvas& canvas, const viz::Rect& box, int across, int 
     double minY = minX;
     double maxY = maxX;
     for (const PointLayer& layer : layers) {
-        minX = std::min(minX, static_cast<double>(layer.points->col(across).minCoeff()));
-        maxX = std::max(maxX, static_cast<double>(layer.points->col(across).maxCoeff()));
-        minY = std::min(minY, static_cast<double>(layer.points->col(up).minCoeff()));
-        maxY = std::max(maxY, static_cast<double>(layer.points->col(up).maxCoeff()));
+        for (std::size_t i = 0; i < layer.points.extent(0); ++i) {
+            const double x = layer.points[i, across];
+            const double y = layer.points[i, up];
+            minX = std::min(minX, x);
+            maxX = std::max(maxX, x);
+            minY = std::min(minY, y);
+            maxY = std::max(maxY, y);
+        }
     }
     const double pad = 0.1 * std::max(maxX - minX, maxY - minY);
     const double scale = std::min(area.width / (maxX - minX + 2.0 * pad), area.height / (maxY - minY + 2.0 * pad));
@@ -182,8 +181,8 @@ void draw_projection(viz::Canvas& canvas, const viz::Rect& box, int across, int 
         canvas.set_pen(text);
         canvas.draw_text(viz::Rect{box.x, py - line, area.left() - box.x - 6.0, 2.0 * line}, viz::Align::Right | viz::Align::VCenter, viz::tick_label(v));
     }
-    canvas.draw_text(viz::Rect{area.left(), area.bottom() + line + 6.0, area.width, line}, viz::Align::Center, names[static_cast<std::size_t>(across)]);
-    canvas.draw_text(viz::Rect{box.x, area.top() - line - 4.0, 2.0 * line, line}, viz::Align::Left | viz::Align::VCenter, names[static_cast<std::size_t>(up)]);
+    canvas.draw_text(viz::Rect{area.left(), area.bottom() + line + 6.0, area.width, line}, viz::Align::Center, names[across]);
+    canvas.draw_text(viz::Rect{box.x, area.top() - line - 4.0, 2.0 * line, line}, viz::Align::Left | viz::Align::VCenter, names[up]);
     viz::Font titleFont = font;
     titleFont.bold = true;
     canvas.set_font(titleFont);
@@ -192,15 +191,15 @@ void draw_projection(viz::Canvas& canvas, const viz::Rect& box, int across, int 
     canvas.save();
     canvas.clip_rect(area);
     for (const PointLayer& layer : layers) {
-        const MatrixXf& points = *layer.points;
+        const auto points = layer.points;
         canvas.set_pen(viz::Pen{layer.color, 1.5, layer.style});
         for (const auto& [a, b] : layer.edges) {
-            canvas.draw_line(toPixel(points(a, across), points(a, up)), toPixel(points(b, across), points(b, up)));
+            canvas.draw_line(toPixel(points[a, across], points[a, up]), toPixel(points[b, across], points[b, up]));
         }
         canvas.set_pen(viz::Pen{layer.color, 2.0});
         canvas.set_brush(layer.ring ? viz::Brush{} : viz::Brush::solid(layer.color));
-        for (Index i = 0; i < points.rows(); ++i) {
-            canvas.draw_ellipse(toPixel(points(i, across), points(i, up)), layer.radius, layer.radius);
+        for (std::size_t i = 0; i < points.extent(0); ++i) {
+            canvas.draw_ellipse(toPixel(points[i, across], points[i, up]), layer.radius, layer.radius);
         }
     }
     canvas.restore();
@@ -221,7 +220,7 @@ void draw_projection(viz::Canvas& canvas, const viz::Rect& box, int across, int 
  * @param[in] n            Points per grid edge.
  * @param[in] error        Largest landmark interpolation error.
  */
-void write_warp_figure(const MatrixXf& sourceLm, const MatrixXf& destLm, const MatrixXf& sourceVert, const MatrixXf& warpedVert, int n, float error)
+void write_warp_figure(MatrixView<const float> sourceLm, MatrixView<const float> destLm, MatrixView<const float> sourceVert, MatrixView<const float> warpedVert, int n, float error)
 {
     // Grid lines between neighbouring grid points, and the edges of the landmark cube
     std::vector<std::pair<int, int>> gridEdges;
@@ -256,10 +255,10 @@ void write_warp_figure(const MatrixXf& sourceLm, const MatrixXf& destLm, const M
     const viz::Color grey{150, 150, 150};
     const viz::Color blue{30, 100, 200};
     const viz::Color red{210, 40, 40};
-    const std::vector<PointLayer> layers{{&sourceVert, gridEdges, grey, 2.5, false, viz::LineStyle::Dash},
-                                         {&sourceLm, {}, {70, 70, 70}, 6.0, true, viz::LineStyle::Solid},
-                                         {&warpedVert, gridEdges, blue, 2.5, false, viz::LineStyle::Solid},
-                                         {&destLm, cubeEdges, red, 7.0, true, viz::LineStyle::Dot}};
+    const std::vector<PointLayer> layers{{sourceVert, gridEdges, grey, 2.5, false, viz::LineStyle::Dash},
+                                         {sourceLm, {}, {70, 70, 70}, 6.0, true, viz::LineStyle::Solid},
+                                         {warpedVert, gridEdges, blue, 2.5, false, viz::LineStyle::Solid},
+                                         {destLm, cubeEdges, red, 7.0, true, viz::LineStyle::Dot}};
 
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     const viz::Font font{"", 0.0, 13.0};
@@ -269,7 +268,7 @@ void write_warp_figure(const MatrixXf& sourceLm, const MatrixXf& destLm, const M
     canvas.set_antialiasing(true);
     canvas.set_font(font);
     // The legend shows each set as its markers are drawn
-    const std::array<std::pair<std::size_t, std::string>, 4> legend{{{0, std::format("source grid ({} points)", sourceVert.rows())},
+    const std::array<std::pair<std::size_t, std::string>, 4> legend{{{0, std::format("source grid ({} points)", sourceVert.extent(0))},
                                                                      {1, "source landmarks"},
                                                                      {3, "destination landmarks"},
                                                                      {2, "warped grid"}}};
@@ -289,13 +288,14 @@ void write_warp_figure(const MatrixXf& sourceLm, const MatrixXf& destLm, const M
     // Where the figure puts the destination landmarks and the corners of the warped grid; the cube has no anatomy, so
     // the record is checked by the distances between its points
     viz::FigurePlacement placement(FIFFV_COORD_HEAD);
-    for (Index l = 0; l < destLm.rows(); ++l) {
-        placement.add("landmark").at(Position(destLm.row(l).transpose(), placement.frame()));
+    for (std::size_t l = 0; l < destLm.extent(0); ++l) {
+        placement.add("landmark").at(Position({destLm[l, 0], destLm[l, 1], destLm[l, 2]}, placement.frame()));
     }
     for (const int ix : {0, n - 1}) {
         for (const int iy : {0, n - 1}) {
             for (const int iz : {0, n - 1}) {
-                placement.add("warped_corner").at(Position(warpedVert.row((ix * n + iy) * n + iz).transpose(), placement.frame()));
+                const int row = (ix * n + iy) * n + iz;
+                placement.add("warped_corner").at(Position({warpedVert[row, 0], warpedVert[row, 1], warpedVert[row, 2]}, placement.frame()));
             }
         }
     }
@@ -303,7 +303,7 @@ void write_warp_figure(const MatrixXf& sourceLm, const MatrixXf& destLm, const M
                                            std::format("Thin-plate-spline warp of a {0} x {0} x {0} grid on the unit cube (grey): the {1} source landmarks at the "
                                                        "cube corners map onto the stretched and lifted destination landmarks (red), and the warped grid (blue) "
                                                        "passes through every one of them, largest error {2:.1e}.",
-                                                       n, sourceLm.rows(), error)));
+                                                       n, sourceLm.extent(0), error)));
 }
 
 } // namespace
@@ -324,26 +324,20 @@ int main()
     //
     // Source landmarks: the eight corners of a unit cube.
     //
-    MatrixXf sourceLm(8, 3);
-    sourceLm << 0.f, 0.f, 0.f,
-        1.f, 0.f, 0.f,
-        0.f, 1.f, 0.f,
-        1.f, 1.f, 0.f,
-        0.f, 0.f, 1.f,
-        1.f, 0.f, 1.f,
-        0.f, 1.f, 1.f,
-        1.f, 1.f, 1.f;
+    Matrix<float> sourceLm(8, 3);
+    for (std::size_t row = 0; row < sourceLm.extent(0); ++row) {
+        for (std::size_t axis = 0; axis < 3; ++axis) {
+            sourceLm[row, axis] = static_cast<float>((row >> axis) & 1U);
+        }
+    }
 
-    //
-    // Destination landmarks: an affine stretch (x2 along x, x1.5 along y) plus a
-    // non-linear bump that lifts the cube's top face. This is the kind of
-    // template-to-subject deformation TPS is designed to capture.
-    //
-    MatrixXf destLm = sourceLm;
-    destLm.col(0) *= 2.0f;
-    destLm.col(1) *= 1.5f;
-    for (int i = 0; i < destLm.rows(); ++i) {
-        destLm(i, 2) += 0.25f * sourceLm(i, 2); // lift proportional to height
+    // An affine stretch gives a known result even away from the landmarks.
+    const Vec3<float> stretch{2.0f, 1.5f, 1.25f};
+    Matrix<float> destLm = sourceLm;
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        for (std::size_t row = 0; row < destLm.extent(0); ++row) {
+            destLm[row, axis] *= stretch[axis];
+        }
     }
 
     //
@@ -351,14 +345,15 @@ int main()
     // in for the vertices of a template mesh (e.g. a scalp or cortex surface).
     //
     const int iN = 3;
-    MatrixXf sourceVert(iN * iN * iN, 3);
-    int iRow = 0;
+    Matrix<float> sourceVert(iN * iN * iN, 3);
+    std::size_t iRow = 0;
     for (int ix = 0; ix < iN; ++ix) {
         for (int iy = 0; iy < iN; ++iy) {
             for (int iz = 0; iz < iN; ++iz) {
-                sourceVert.row(iRow++) << ix / float(iN - 1),
-                    iy / float(iN - 1),
-                    iz / float(iN - 1);
+                sourceVert[iRow, 0] = ix / float(iN - 1);
+                sourceVert[iRow, 1] = iy / float(iN - 1);
+                sourceVert[iRow, 2] = iz / float(iN - 1);
+                ++iRow;
             }
         }
     }
@@ -368,18 +363,23 @@ int main()
     // the source vertices in one call.
     //
     Warp warp;
-    MatrixXf warpedVert = warp.calculate(sourceLm, destLm, sourceVert);
+    const auto warpedVert = warp.calculate(sourceLm, destLm, sourceVert);
 
     //
     // Verify the defining TPS property: the source landmarks map exactly onto the
     // destination landmarks. We warp the landmarks themselves and compare.
     //
-    MatrixXf warpedLm = warp.calculate(sourceLm, destLm, sourceLm);
-    const float fMaxLmError = (warpedLm - destLm).cwiseAbs().maxCoeff();
+    const auto warpedLm = warp.calculate(sourceLm, destLm, sourceLm);
+    float fMaxLmError = 0.0f;
+    for (std::size_t row = 0; row < destLm.extent(0); ++row) {
+        for (std::size_t axis = 0; axis < 3; ++axis) {
+            fMaxLmError = std::max(fMaxLmError, std::abs(warpedLm[row, axis] - destLm[row, axis]));
+        }
+    }
 
     Log::info("Thin-plate-spline warp example");
-    Log::info("  source landmarks : {}", sourceLm.rows());
-    Log::info("  warped vertices  : {}", warpedVert.rows());
+    Log::info("  source landmarks : {}", sourceLm.extent(0));
+    Log::info("  warped vertices  : {}", warpedVert.extent(0));
     Log::info("  max landmark interpolation error : {}", fMaxLmError);
 
     if (fMaxLmError < 1e-3f) {
@@ -389,8 +389,8 @@ int main()
         return 1;
     }
 
-    Log::info("First warped vertex : {} {} {}", warpedVert(0, 0), warpedVert(0, 1), warpedVert(0, 2));
-    Log::info("Last warped vertex  : {} {} {}", warpedVert(warpedVert.rows() - 1, 0), warpedVert(warpedVert.rows() - 1, 1), warpedVert(warpedVert.rows() - 1, 2));
+    Log::info("First warped vertex : {} {} {}", warpedVert[0, 0], warpedVert[0, 1], warpedVert[0, 2]);
+    Log::info("Last warped vertex  : {} {} {}", warpedVert[warpedVert.extent(0) - 1, 0], warpedVert[warpedVert.extent(0) - 1, 1], warpedVert[warpedVert.extent(0) - 1, 2]);
 
     write_warp_figure(sourceLm, destLm, sourceVert, warpedVert, iN, fMaxLmError);
 

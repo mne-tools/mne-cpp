@@ -175,17 +175,19 @@ Removes all surfaces.
 
 ---
 
-### warp(sLm, dLm)
+### warp(source, destination)
 
 Warps every surface with the thin-plate spline that maps the source landmarks onto the destination ones.
 
+Both column-major views (`MatrixView<const float>`) must use metres and the surfaces' coordinate frame, which is unchanged.
+
 **Parameters:**
 
-- **sLm** : *const Eigen::MatrixXf &*
-  3D Landmarks of the source geometry.
+- **source** : *std::mdspan&lt; const float, std::dextents&lt; std::size_t, 2 &gt;, std::layout_left &gt;*
+  n × 3 source landmarks.
 
-- **dLm** : *const Eigen::MatrixXf &*
-  3D Landmarks of the destination geometry.
+- **destination** : *std::mdspan&lt; const float, std::dextents&lt; std::size_t, 2 &gt;, std::layout_left &gt;*
+  n × 3 destination landmarks in matching row order.
 
 ---
 
