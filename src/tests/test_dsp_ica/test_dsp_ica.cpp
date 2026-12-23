@@ -12,6 +12,7 @@
  */
 
 #include "../common/mne_test.h"
+#include "../common/allocation_counter.h"
 #include <mne/dsp/ica/ica.h>
 #include <mne/dsp/ica/orica_p.h>
 
@@ -221,7 +222,7 @@ public:
                 if (i == 4) {
                     orica.setFrozen(true);
                 }
-                const auto y = orica.process(samples[i]);
+                const auto y = i < 4 ? orica.process(samples[i]) : orica.processFrozen(samples[i]);
                 MNE_COMPARE(y.size(), samples[i].size());
                 for (std::size_t j = 0; j < y.size(); ++j) {
                     MNE_VERIFY(std::abs(y[j] - expected[i][j]) < 1e-12);
@@ -259,6 +260,31 @@ public:
         }
     }
 
+    void oricaFrozenCallback()
+    {
+        mne_test::install_malloc_hook();
+        std::array<double, 64> sample{};
+        sample[0] = 1.25;
+        sample[63] = -0.75;
+        mne::detail::ORICA orica(sample.size());
+        MNE_VERIFY(orica.processFrozen(sample).empty());
+        MNE_VERIFY(!orica.process(sample).empty());
+        orica.setFrozen(true);
+
+        mne_test::AllocationScope scope;
+        bool valid = true;
+        for (int i = 0; i < 100; ++i) {
+            const auto y = orica.processFrozen(sample);
+            valid = valid && y.size() == sample.size() && y.front() > 0.0 && y.back() < 0.0;
+        }
+        const bool wrongExtent = orica.processFrozen({}).empty();
+        sample[63] = std::numeric_limits<double>::quiet_NaN();
+        const bool nonfinite = orica.processFrozen(sample).empty();
+        const auto allocations = scope.stop();
+        MNE_VERIFY(valid && wrongExtent && nonfinite);
+        MNE_COMPARE(allocations, 0u);
+    }
+
     void oricaHeldOutRecovery()
     {
         // Two unit-variance Laplace sources from inverse CDF draws. Non-orthogonal mixing needs both
@@ -279,7 +305,8 @@ public:
             }
             const double a = laplace();
             const double b = laplace();
-            const auto y = orica.process(std::array{0.8 * a - 0.6 * b, 0.9 * a + 1.1 * b});
+            const std::array sample{0.8 * a - 0.6 * b, 0.9 * a + 1.1 * b};
+            const auto y = i < train ? orica.process(sample) : orica.processFrozen(sample);
             MNE_COMPARE(y.size(), std::size_t{2});
             if (i >= train) {
                 sources.col(i - train) << a, b;
@@ -295,4 +322,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestDspIca, MNE_TEST(resultDimensions_allComponents), MNE_TEST(resultDimensions_reducedComponents), MNE_TEST(sourceUncorrelated), MNE_TEST(reconstructionNoExclusion), MNE_TEST(reconstructionWithExclusion), MNE_TEST(applyUnmixingConsistency), MNE_TEST(meanCentering), MNE_TEST(singleComponent), MNE_TEST(oricaRecursiveOracle), MNE_TEST(oricaPauseAndInvalidSamples), MNE_TEST(oricaHeldOutRecovery))
+MNE_TEST_MAIN(TestDspIca, MNE_TEST(resultDimensions_allComponents), MNE_TEST(resultDimensions_reducedComponents), MNE_TEST(sourceUncorrelated), MNE_TEST(reconstructionNoExclusion), MNE_TEST(reconstructionWithExclusion), MNE_TEST(applyUnmixingConsistency), MNE_TEST(meanCentering), MNE_TEST(singleComponent), MNE_TEST(oricaRecursiveOracle), MNE_TEST(oricaPauseAndInvalidSamples), MNE_TEST(oricaFrozenCallback), MNE_TEST(oricaHeldOutRecovery))

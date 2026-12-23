@@ -17,6 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/realtime.h>
 #include <mne/dsp/dsp_global.h>
 
 //=============================================================================================================
@@ -33,7 +34,12 @@ namespace mne::detail
 /**
  * Square ORICA for centred, roughly unit-scale observations of super-Gaussian sources. Supply independent
  * channel dimensions (reduce rank beforehand). Outputs all components, with arbitrary signs and order;
- * neither labels nor removes artifacts. The per-sample eigendecomposition allocates: not a hard real-time API.
+ * neither labels nor removes artifacts.
+ *
+ * Control thread: construct, train with process() and call setFrozen(true) before handing the instance to
+ * the callback. Adaptation allocates and runs a dense eigendecomposition. On the real-time thread use only
+ * processFrozen(). Stop the callback before resuming training, resetting or destroying this instance. Even
+ * frozen calls share scratch buffers: one caller at a time.
  *
  * Hsu et al., IEEE Trans. Neural Syst. Rehabil. Eng. 24 (2016), 309–319, doi:10.1109/TNSRE.2015.2508759,
  * equations (1), (4), (5), (7), section II-B.3. Both recursions use the same pre-update sample and
@@ -55,12 +61,19 @@ public:
     void setFrozen(bool frozen);
 
     /**
-     * Return W M x for one sample in channel order, then learn from it unless frozen. The returned span is
-     * valid until the next call or reset. A wrong extent, non-finite value or unstable update returns an
-     * empty span without advancing either matrix or the clock.
+     * Control only: return W M x for one sample in channel order, then learn from it unless frozen. The
+     * returned span is valid until the next call or reset. A wrong extent, non-finite value or unstable
+     * update returns an empty span without advancing either matrix or the clock.
      * @since 3.0.0
      */
     [[nodiscard]] std::span<const double> process(std::span<const double> sample);
+
+    /**
+     * Allocation-free callback: return W M x without learning, or an empty span if not frozen, the extent
+     * is wrong or the input or output is non-finite. Consume the result before the next call or reset.
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::span<const double> processFrozen(std::span<const double> sample) noexcept MNE_NONBLOCKING;
 
 private:
     struct State;
