@@ -340,7 +340,9 @@ std::pair<Eigen::MatrixXd, Eigen::VectorXd> ConnectivityData::tapers(int signal_
     if (m_tapers.first.size() > 0 && m_tapers.first.cols() == signal_length && m_tapers.second.size() == m_tapers.first.rows()) {
         return m_tapers;
     }
-    return Multitaper::generateTapers(signal_length, m_sWindowType);
+    const auto [windows, weights] = Multitaper::generateTapers(signal_length, m_sWindowType);
+    return {Eigen::Map<const MatrixXd>(windows.data_handle(), static_cast<Index>(windows.extent(0)), static_cast<Index>(windows.extent(1))),
+            Eigen::Map<const VectorXd>(weights.data_handle(), static_cast<Index>(weights.size()))};
 }
 
 //*******************************************************************************************************

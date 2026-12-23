@@ -35,6 +35,7 @@
 #include <format>
 #include <initializer_list>
 #include <limits>
+#include <numeric>
 #include <print>
 #include <span>
 #include <string>
@@ -300,20 +301,19 @@ int main()
     //! [multitaper_psd]
     const int nSamples = 200;
     const double sFreq = 100.0;
-    RowVectorXd signal(nSamples);
+    mne::Vector<double> signal(nSamples);
     for (int t = 0; t < nSamples; ++t) {
-        signal(t) = 2.0 * std::sin(2.0 * kPi * 10.0 * t / sFreq); // 10 Hz, amplitude 2
+        signal[t] = 2.0 * std::sin(2.0 * kPi * 10.0 * t / sFreq); // 10 Hz, amplitude 2
     }
-    const auto [tapers, weights] = Multitaper::generateTapers(nSamples, std::string("hanning"));
-    const MatrixXcd spectra = Multitaper::computeTaperedSpectraRow(signal, tapers, nSamples);
-    const RowVectorXd psd = Multitaper::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);
-    const VectorXd freqs = Multitaper::calculateFFTFreqs(nSamples, sFreq);
+    const auto [tapers, weights] = Multitaper::generateTapers(nSamples);
+    const auto spectra = Multitaper::computeTaperedSpectraRow(signal, tapers, nSamples);
+    const auto psd = Multitaper::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);
+    const auto freqs = Multitaper::calculateFFTFreqs(nSamples, sFreq);
     //! [multitaper_psd]
-    Index peak = 0;
-    psd.maxCoeff(&peak);
-    const double power = psd.sum() * (freqs(1) - freqs(0)); // integrated one-sided PSD = signal variance
-    ok &= expect(freqs.size() == nSamples / 2 + 1 && std::fabs(freqs(peak) - 10.0) < 1e-12,
-                 std::format("PSD peaks at {:g} Hz; {} bins match numpy.fft.rfftfreq", freqs(peak), freqs.size()));
+    const auto peak = std::ranges::max_element(psd.view()) - psd.view().begin();
+    const double power = std::accumulate(psd.view().begin(), psd.view().end(), 0.0) * (freqs[1] - freqs[0]); // integrated one-sided PSD = signal variance
+    ok &= expect(freqs.size() == nSamples / 2 + 1 && std::fabs(freqs[peak] - 10.0) < 1e-12,
+                 std::format("PSD peaks at {:g} Hz; {} bins match numpy.fft.rfftfreq", freqs[peak], freqs.size()));
     ok &= expect(std::fabs(power - 2.0) < 0.05, std::format("Parseval: integrated PSD {:g} = variance 2", power));
 
     //! [sphere_fit]
@@ -416,12 +416,12 @@ int main()
     spectrum.set_title("PSD of a 10 Hz sine of amplitude 2 (Hann taper)");
     spectrum.set_x_label("frequency (Hz)");
     spectrum.set_y_label("power spectral density (1/Hz)");
-    spectrum.add_series(std::vector<double>(freqs.data(), freqs.data() + freqs.size()), std::vector<double>(psd.data(), psd.data() + psd.size()), "PSD");
-    spectrum.add_series({10.0, 10.0}, {0.0, psd.maxCoeff()}, "10 Hz (expected peak)", viz::Color{150, 150, 150}, viz::LineStyle::Dash);
+    spectrum.add_series(std::vector<double>(freqs.view().begin(), freqs.view().end()), std::vector<double>(psd.view().begin(), psd.view().end()), "PSD");
+    spectrum.add_series({10.0, 10.0}, {0.0, psd[peak]}, "10 Hz (expected peak)", viz::Color{150, 150, 150}, viz::LineStyle::Dash);
     viz::FigureWriter::save(spectrum.render(900, 460, metrics, font), "spectrum",
                             std::format("Multitaper::psdFromTaperedSpectra of a 10 Hz sine: the peak lies at {:g} Hz and the integrated PSD, {:.3f}, "
                                         "equals the variance 2 of the signal.",
-                                        freqs(peak), power));
+                                        freqs[peak], power));
 
     // Sphere fit, k-means and thin-plate spline warp, each with the answer it must reproduce
     const viz::Color gray{150, 150, 150};

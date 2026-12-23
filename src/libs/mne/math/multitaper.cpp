@@ -12,19 +12,6 @@
  * @since    0.1.0
  * @date     March 2018
  * @brief    FFT, multi-taper combination and PSD/CSD assembly kernels.
- *
- * Implements the static estimators declared in @ref multitaper.h. Each
- * tapered FFT runs through @c Eigen::FFT (Kiss-FFT backend) at
- * @c O(N log N); the @c K taper streams are then averaged into a PSD
- * with the one-sided scaling convention or combined into a complex
- * cross-spectral-density matrix per frequency bin. The matrix entry
- * point uses @c std::async to spread channels across worker
- * threads while keeping a deterministic ordering in the output vector.
- *
- * Numerical conventions match MNE-Python's @c psd_array_multitaper and
- * @c csd_array_multitaper so coherence, phase-locking and DICS results
- * computed downstream by mne_connectivity remain comparable across the
- * two stacks.
  */
 
 //=============================================================================================================
@@ -45,212 +32,200 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #include <future>
-#include <thread>
-#include <vector>
 #include <numbers>
-
-//=============================================================================================================
-// USED NAMESPACES
-//=============================================================================================================
+#include <numeric>
+#include <span>
+#include <thread>
+#include <utility>
+#include <vector>
 
 using namespace mne;
-using namespace Eigen;
+
+namespace
+{
+using Complex = std::complex<double>;
+
+bool valid_input(std::size_t samples, MatrixView<const double> tapers, int nfft)
+{
+    return samples > 0 && tapers.extent(0) > 0 && tapers.extent(1) == samples && std::cmp_greater_equal(nfft, samples);
+}
+
+// Each worker reuses its plan and contiguous scratch buffers. Rows in the column-major views are strided.
+void transform_rows(MatrixView<const double> data, MatrixView<const double> tapers, int nfft,
+                    std::span<Matrix<Complex>> output, std::size_t first, std::size_t step)
+{
+    Eigen::FFT<double> fft;
+    fft.SetFlag(Eigen::FFT<double>::HalfSpectrum);
+    std::vector<double> input(static_cast<std::size_t>(nfft), 0.0);
+    std::vector<Complex> bins(input.size() / 2 + 1);
+    for (std::size_t channel = first; channel < data.extent(0); channel += step) {
+        auto& spectrum = output[channel];
+        spectrum = Matrix<Complex>(tapers.extent(0), bins.size());
+        for (std::size_t taper = 0; taper < tapers.extent(0); ++taper) {
+            for (std::size_t sample = 0; sample < data.extent(1); ++sample) {
+                input[sample] = data[channel, sample] * tapers[taper, sample];
+            }
+            if (nfft == 1) {
+                spectrum[taper, 0] = input[0];
+                continue;
+            }
+            fft.fwd(bins, input);
+            for (std::size_t bin = 0; bin < bins.size(); ++bin) {
+                spectrum[taper, bin] = bins[bin];
+            }
+        }
+    }
+}
+
+bool valid_spectrum(MatrixView<const Complex> spectrum, VectorView<const double> weights, int nfft)
+{
+    return nfft > 0 && spectrum.extent(1) == static_cast<std::size_t>(nfft / 2 + 1) && spectrum.extent(0) == weights.size();
+}
+
+double weight_power(VectorView<const double> weights)
+{
+    return std::inner_product(weights.begin(), weights.end(), weights.begin(), 0.0);
+}
+
+double one_sided_factor(std::size_t bin, int nfft)
+{
+    return bin == 0 || 2 * bin == static_cast<std::size_t>(nfft) ? 1.0 : 2.0;
+}
+} // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MatrixXcd Multitaper::computeTaperedSpectraRow(const RowVectorXd& vecData,
-                                               const MatrixXd& matTaper,
-                                               int iNfft)
+Matrix<Complex> Multitaper::computeTaperedSpectraRow(VectorView<const double> vecData, MatrixView<const double> matTaper, int iNfft)
 {
-    FFT<double> fft;
-    fft.SetFlag(fft.HalfSpectrum);
-
-    //Check inputs
-    if (vecData.cols() != matTaper.cols() || iNfft < vecData.cols()) {
-        return MatrixXcd();
+    if (!valid_input(vecData.size(), matTaper, iNfft)) {
+        return {};
     }
-
-    //FFT for freq domain returning the half spectrum
-    RowVectorXd vecInputFFT;
-    RowVectorXcd vecTmpFreq;
-    MatrixXcd matTapSpectrum(matTaper.rows(), int(floor(iNfft / 2.0)) + 1);
-    for (int i = 0; i < matTaper.rows(); i++) {
-        vecInputFFT = vecData.cwiseProduct(matTaper.row(i));
-        fft.fwd(vecTmpFreq, vecInputFFT, iNfft);
-        matTapSpectrum.row(i) = vecTmpFreq;
-    }
-
-    return matTapSpectrum;
+    Matrix<Complex> result;
+    transform_rows(MatrixView<const double>(vecData.data(), 1, vecData.size()), matTaper, iNfft, {&result, 1}, 0, 1);
+    return result;
 }
 
 //=============================================================================================================
 
-std::vector<MatrixXcd> Multitaper::computeTaperedSpectraMatrix(const MatrixXd& matData,
-                                                               const MatrixXd& matTaper,
-                                                               int iNfft,
-                                                               bool bUseThreads)
+std::vector<Matrix<Complex>> Multitaper::computeTaperedSpectraMatrix(MatrixView<const double> matData,
+                                                                     MatrixView<const double> matTaper,
+                                                                     int iNfft, bool bUseThreads)
 {
-    std::vector<MatrixXcd> finalResult;
-
-    if (!bUseThreads) {
-        // Sequential
-
-        FFT<double> fft;
-        fft.SetFlag(fft.HalfSpectrum);
-
-        RowVectorXd vecInputFFT, rowData;
-        RowVectorXcd vecTmpFreq;
-
-        MatrixXcd matTapSpectrum(matTaper.rows(), int(floor(iNfft / 2.0)) + 1);
-        int j;
-        for (int i = 0; i < matData.rows(); ++i) {
-            rowData = matData.row(i);
-
-            //FFT for freq domain returning the half spectrum
-            for (j = 0; j < matTaper.rows(); j++) {
-                vecInputFFT = rowData.cwiseProduct(matTaper.row(j));
-                fft.fwd(vecTmpFreq, vecInputFFT, iNfft);
-                matTapSpectrum.row(j) = vecTmpFreq;
-            }
-
-            finalResult.push_back(matTapSpectrum);
-        }
-
+    const auto rows = matData.extent(0);
+    if (rows == 0 || !valid_input(matData.extent(1), matTaper, iNfft)) {
+        return {};
+    }
+    std::vector<Matrix<Complex>> result(rows);
+    const std::size_t workers = bUseThreads ? std::min<std::size_t>(std::thread::hardware_concurrency(), rows) : 1;
+    if (workers <= 1) {
+        transform_rows(matData, matTaper, iNfft, result, 0, 1);
     } else {
-        // Parallel; each worker fills an interleaved set of rows, so the order is kept
-        const std::size_t rows = static_cast<std::size_t>(matData.rows());
-        finalResult.resize(rows);
-        const std::size_t workers = std::max<std::size_t>(1, std::min<std::size_t>(std::thread::hardware_concurrency(), rows));
         std::vector<std::future<void>> tasks;
         tasks.reserve(workers);
         for (std::size_t w = 0; w < workers; ++w) {
             tasks.push_back(std::async(std::launch::async, [&, w] {
-                for (std::size_t i = w; i < rows; i += workers) {
-                    finalResult[i] = computeTaperedSpectraRow(matData.row(static_cast<Eigen::Index>(i)), matTaper, iNfft);
-                }
+                transform_rows(matData, matTaper, iNfft, result, w, workers);
             }));
         }
         for (auto& task : tasks) {
             task.get();
         }
     }
-
-    return finalResult;
+    return result;
 }
 
 //=============================================================================================================
 
-Eigen::RowVectorXd Multitaper::psdFromTaperedSpectra(const Eigen::MatrixXcd& matTapSpectrum,
-                                                     const Eigen::VectorXd& vecTapWeights,
-                                                     int iNfft,
-                                                     double dSampFreq)
+Vector<double> Multitaper::psdFromTaperedSpectra(MatrixView<const Complex> matTapSpectrum,
+                                                 VectorView<const double> vecTapWeights, int iNfft, double dSampFreq)
 {
-    //Check inputs
-    if (matTapSpectrum.rows() != vecTapWeights.rows()) {
-        return Eigen::RowVectorXd();
+    if (!valid_spectrum(matTapSpectrum, vecTapWeights, iNfft)) {
+        return {};
     }
-
-    //Compute PSD (average over tapers if necessary)
-    //Normalization via sFreq
-    //multiply by 2 due to half spectrum
-    double denom = vecTapWeights.cwiseAbs2().sum() * dSampFreq;
-    Eigen::RowVectorXd vecPsd = 2.0 * (vecTapWeights.asDiagonal() * matTapSpectrum).cwiseAbs2().colwise().sum() / denom;
-
-    vecPsd(0) /= 2.0;
-    if (iNfft % 2 == 0) {
-        vecPsd.tail(1) /= 2.0;
+    const double denom = weight_power(vecTapWeights) * dSampFreq;
+    if (denom <= 0.0 || !std::isfinite(denom)) {
+        return {};
     }
-
-    return vecPsd;
+    Vector<double> psd(matTapSpectrum.extent(1));
+    for (std::size_t bin = 0; bin < psd.size(); ++bin) {
+        double power = 0.0;
+        for (std::size_t taper = 0; taper < vecTapWeights.size(); ++taper) {
+            power += std::norm(vecTapWeights[taper] * matTapSpectrum[taper, bin]);
+        }
+        psd[bin] = one_sided_factor(bin, iNfft) * power / denom;
+    }
+    return psd;
 }
 
 //=============================================================================================================
 
-Eigen::RowVectorXcd Multitaper::csdFromTaperedSpectra(const Eigen::MatrixXcd& vecTapSpectrumSeed,
-                                                      const Eigen::MatrixXcd& vecTapSpectrumTarget,
-                                                      const Eigen::VectorXd& vecTapWeightsSeed,
-                                                      const Eigen::VectorXd& vecTapWeightsTarget,
-                                                      int iNfft,
-                                                      double dSampFreq)
+Vector<Complex> Multitaper::csdFromTaperedSpectra(MatrixView<const Complex> matSeed,
+                                                  MatrixView<const Complex> matTarget,
+                                                  VectorView<const double> weightsSeed,
+                                                  VectorView<const double> weightsTarget, int iNfft, double dSampFreq)
 {
-    //Check inputs
-    if (vecTapSpectrumSeed.rows() != vecTapSpectrumTarget.rows()) {
-        return Eigen::MatrixXcd();
+    if (matSeed.extents() != matTarget.extents() || !valid_spectrum(matSeed, weightsSeed, iNfft) || weightsTarget.size() != weightsSeed.size()) {
+        return {};
     }
-    if (vecTapSpectrumSeed.cols() != vecTapSpectrumTarget.cols()) {
-        return Eigen::MatrixXcd();
+    const double denom = std::sqrt(weight_power(weightsSeed)) * std::sqrt(weight_power(weightsTarget)) * dSampFreq;
+    if (denom <= 0.0 || !std::isfinite(denom)) {
+        return {};
     }
-    if (vecTapSpectrumSeed.rows() != vecTapWeightsSeed.rows()) {
-        return Eigen::MatrixXcd();
+    Vector<Complex> csd(matSeed.extent(1));
+    for (std::size_t bin = 0; bin < csd.size(); ++bin) {
+        Complex cross{};
+        for (std::size_t taper = 0; taper < weightsSeed.size(); ++taper) {
+            cross += (weightsSeed[taper] * matSeed[taper, bin]) * std::conj(weightsTarget[taper] * matTarget[taper, bin]);
+        }
+        csd[bin] = one_sided_factor(bin, iNfft) * cross / denom;
     }
-    if (vecTapSpectrumTarget.rows() != vecTapWeightsTarget.rows()) {
-        return Eigen::MatrixXcd();
-    }
-
-
-    // Compute PSD (average over tapers if necessary)
-    // Multiply by 2 due to half spectrum
-    // Normalize via sFreq
-    double denom = sqrt(vecTapWeightsSeed.cwiseAbs2().sum()) * sqrt(vecTapWeightsTarget.cwiseAbs2().sum()) * dSampFreq;
-    Eigen::RowVectorXcd vecCsd = 2.0 * (vecTapWeightsSeed.asDiagonal() * vecTapSpectrumSeed).cwiseProduct((vecTapWeightsTarget.asDiagonal() * vecTapSpectrumTarget).conjugate()).colwise().sum() / denom;
-
-
-    //multiply first and last element by 2 due to half spectrum
-    vecCsd(0) /= 2.0;
-    if (iNfft % 2 == 0) {
-        vecCsd.tail(1) /= 2.0;
-    }
-
-
-    return vecCsd;
+    return csd;
 }
 
 //=============================================================================================================
 
-VectorXd Multitaper::calculateFFTFreqs(int iNfft, double dSampFreq)
+Vector<double> Multitaper::calculateFFTFreqs(int iNfft, double dSampFreq)
 {
-    //Compute FFT frequencies
-    RowVectorXd vecFFTFreqs;
-    if (iNfft % 2 == 0) {
-        vecFFTFreqs = (dSampFreq / iNfft) * RowVectorXd::LinSpaced(iNfft / 2 + 1, 0.0, iNfft / 2.0);
+    if (iNfft <= 0 || dSampFreq <= 0.0 || !std::isfinite(dSampFreq)) {
+        return {};
+    }
+    Vector<double> freqs(static_cast<std::size_t>(iNfft / 2 + 1));
+    const double step = dSampFreq / iNfft;
+    for (std::size_t bin = 0; bin < freqs.size(); ++bin) {
+        freqs[bin] = static_cast<double>(bin) * step;
+    }
+    return freqs;
+}
+
+//=============================================================================================================
+
+std::pair<Matrix<double>, Vector<double>> Multitaper::generateTapers(int iSignalLength, const std::string& sWindowType)
+{
+    const bool rectangular = sWindowType == "ones";
+    if (iSignalLength <= 0 || (!rectangular && iSignalLength < 3)) {
+        return {};
+    }
+    const auto length = static_cast<std::size_t>(iSignalLength);
+    Matrix<double> tapers(1, length);
+    Vector<double> weights(1);
+    weights[0] = 1.0;
+    if (rectangular) {
+        std::fill_n(tapers.data_handle(), length, 1.0 / iSignalLength);
     } else {
-        vecFFTFreqs = (dSampFreq / iNfft) * RowVectorXd::LinSpaced((iNfft - 1) / 2 + 1, 0.0, (iNfft - 1) / 2.0);
+        double energy = 0.0;
+        for (std::size_t n = 0; n < length; ++n) {
+            const double value = 0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * static_cast<double>(n) / (iSignalLength - 1.0));
+            tapers[0, n] = value;
+            energy += value * value;
+        }
+        const double norm = std::sqrt(energy);
+        for (std::size_t n = 0; n < length; ++n) {
+            tapers[0, n] /= norm;
+        }
     }
-    return vecFFTFreqs;
-}
-
-//=============================================================================================================
-
-std::pair<MatrixXd, VectorXd> Multitaper::generateTapers(int iSignalLength, const std::string& sWindowType)
-{
-    std::pair<MatrixXd, VectorXd> pairOut;
-    if (sWindowType == "hanning") {
-        pairOut.first = hanningWindow(iSignalLength);
-        pairOut.second = VectorXd::Ones(1);
-    } else if (sWindowType == "ones") {
-        pairOut.first = MatrixXd::Ones(1, iSignalLength) / double(iSignalLength);
-        pairOut.second = VectorXd::Ones(1);
-    } else {
-        pairOut.first = hanningWindow(iSignalLength);
-        pairOut.second = VectorXd::Ones(1);
-    }
-    return pairOut;
-}
-
-//=============================================================================================================
-
-MatrixXd Multitaper::hanningWindow(int iSignalLength)
-{
-    MatrixXd matHann = MatrixXd::Zero(1, iSignalLength);
-
-    //Main step of building the hanning window
-    for (int n = 0; n < iSignalLength; n++) {
-        matHann(0, n) = 0.5 - 0.5 * cos(2.0 * std::numbers::pi * n / (iSignalLength - 1.0));
-    }
-    matHann.array() /= matHann.row(0).norm();
-
-    return matHann;
+    return {std::move(tapers), std::move(weights)};
 }

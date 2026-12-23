@@ -3,262 +3,139 @@
 //   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 #include "../common/mne_test.h"
-#include <Eigen/Dense>
 #include <mne/math/multitaper.h>
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <complex>
 #include <numbers>
-#include <utility>
+#include <numeric>
 
 using namespace mne;
-using namespace Eigen;
 
 class TestMathMultitaper
 {
 public:
-    void testGenerateTapersHanningProperties()
+    void testGenerateTapers()
     {
-        std::pair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(64, "hanning");
-        MatrixXd hann = tapResult.first;
-        MNE_COMPARE(hann.rows(), 1);
-        MNE_COMPARE(hann.cols(), 64);
-        // Hanning is symmetric
-        for (int i = 0; i < 32; ++i) {
-            MNE_VERIFY(std::abs(hann(0, i) - hann(0, 63 - i)) < 1e-10);
+        const auto [hann, weights] = Multitaper::generateTapers(64);
+        MNE_COMPARE(hann.extent(0), 1u);
+        MNE_COMPARE(hann.extent(1), 64u);
+        MNE_COMPARE(weights.size(), 1u);
+        MNE_COMPARE(weights[0], 1.0);
+        const auto [fallback, fallbackWeights] = Multitaper::generateTapers(64, "kaiser");
+        MNE_COMPARE(fallback.size(), hann.size());
+        MNE_COMPARE(fallbackWeights.size(), weights.size());
+        double energy = 0.0;
+        for (std::size_t i = 0; i < 64; ++i) {
+            MNE_VERIFY(std::abs(hann[0, i] - hann[0, 63 - i]) < 1e-12);
+            MNE_COMPARE((hann[0, i]), (fallback[0, i]));
+            MNE_VERIFY((hann[0, i] <= hann[0, 31] + 1e-12));
+            energy += hann[0, i] * hann[0, i];
         }
-        // Maximum at center (window is L2-normalized so peak is ~0.2, not 1.0)
-        double maxVal = hann.row(0).maxCoeff();
-        MNE_VERIFY(hann(0, 31) > maxVal * 0.9);
-        MNE_VERIFY(hann(0, 32) > maxVal * 0.9);
-        // Ends near zero
-        MNE_VERIFY(hann(0, 0) < 0.01);
-    }
+        MNE_VERIFY(std::abs(energy - 1.0) < 1e-12);
+        MNE_COMPARE((hann[0, 0]), 0.0);
 
-    void testGenerateTapersHanningSmall()
-    {
-        std::pair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(8, "hanning");
-        MNE_COMPARE(tapResult.first.cols(), 8);
-    }
-
-    void testGenerateTapersQString()
-    {
-        std::pair<MatrixXd, VectorXd> result = Multitaper::generateTapers(64, "hanning");
-        MNE_COMPARE(result.first.cols(), 64);
-        MNE_VERIFY(result.first.rows() >= 1);
-        MNE_COMPARE(result.second.size(), result.first.rows());
-    }
-
-    void testGenerateTapersStdString()
-    {
-        std::pair<MatrixXd, VectorXd> result = Multitaper::generateTapers(64, std::string("hanning"));
-        MNE_COMPARE(result.first.cols(), 64);
-        MNE_VERIFY(result.first.rows() >= 1);
-    }
-
-    void testGenerateTapersOnes()
-    {
-        std::pair<MatrixXd, VectorXd> result = Multitaper::generateTapers(32, "ones");
-        MNE_COMPARE(result.first.cols(), 32);
-        // "ones" taper should have all ones (or near constant)
-    }
-
-    void testCalculateFFTFreqs()
-    {
-        VectorXd freqs = Multitaper::calculateFFTFreqs(128, 1000.0);
-        MNE_COMPARE(freqs.size(), 65); // N/2+1 (half spectrum)
-        // First element is DC = 0 Hz
-        MNE_VERIFY(std::abs(freqs(0)) < 1e-10);
-        // Frequency resolution is sFreq/Nfft = 1000/128 ≈ 7.8125
-        MNE_VERIFY(std::abs(freqs(1) - (1000.0 / 128.0)) < 0.01);
-    }
-
-    void testCalculateFFTFreqs256()
-    {
-        VectorXd freqs = Multitaper::calculateFFTFreqs(256, 500.0);
-        MNE_COMPARE(freqs.size(), 129); // N/2+1 (half spectrum)
-        MNE_VERIFY(std::abs(freqs(0)) < 1e-10);
+        const auto [ones, unit] = Multitaper::generateTapers(8, "ones");
+        MNE_COMPARE(ones.extent(0), 1u);
+        MNE_COMPARE(ones.extent(1), 8u);
+        MNE_COMPARE(unit.size(), 1u);
+        MNE_COMPARE(unit[0], 1.0);
+        for (std::size_t i = 0; i < 8; ++i) {
+            MNE_COMPARE((ones[0, i]), 0.125);
+        }
     }
 
     void testCalculateFFTFreqsMatchesMnePython()
     {
-        // Reference values produced by mne.time_frequency.stftfreq(10, 250.0) and stftfreq(9, 250.0) (mne 1.11)
-        const VectorXd even = Multitaper::calculateFFTFreqs(10, 250.0);
-        MNE_VERIFY((even - (VectorXd(6) << 0.0, 25.0, 50.0, 75.0, 100.0, 125.0).finished()).cwiseAbs().maxCoeff() < 1e-12);
-        const VectorXd odd = Multitaper::calculateFFTFreqs(9, 250.0);
-        MNE_VERIFY((odd - (VectorXd(5) << 0.0, 27.777777777777775, 55.55555555555555, 83.33333333333333, 111.1111111111111).finished())
-                       .cwiseAbs()
-                       .maxCoeff() < 1e-12);
-    }
-
-    void testComputeTaperedSpectraRow()
-    {
-        int N = 64;
-        RowVectorXd data = RowVectorXd::Random(N);
-        std::pair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
-        MatrixXd tapers = tapResult.first;
-        int iNfft = N;
-
-        MatrixXcd result = Multitaper::computeTaperedSpectraRow(data, tapers, iNfft);
-        // Result should be nTapers x (iNfft/2+1) for half spectrum
-        MNE_COMPARE(result.rows(), tapers.rows());
-        MNE_COMPARE(result.cols(), int(floor(iNfft / 2.0)) + 1);
-    }
-
-    void testComputeTaperedSpectraRowSameLength()
-    {
-        // Test with varying lengths (no zero-padding to avoid Eigen FFT row-vector bug)
-        int N = 128;
-        RowVectorXd data = RowVectorXd::Random(N);
-        std::pair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
-        MatrixXd tapers = tapResult.first;
-
-        MatrixXcd result = Multitaper::computeTaperedSpectraRow(data, tapers, N);
-        MNE_COMPARE(result.cols(), int(floor(N / 2.0)) + 1); // half spectrum
-        MNE_COMPARE(result.rows(), tapers.rows());
-    }
-
-    void testComputeTaperedSpectraMatrixSequential()
-    {
-        int nChannels = 4;
-        int N = 128;
-        MatrixXd data = MatrixXd::Random(nChannels, N);
-        std::pair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
-        MatrixXd tapers = tapResult.first;
-        int iNfft = N;
-
-        std::vector<MatrixXcd> result = Multitaper::computeTaperedSpectraMatrix(
-            data, tapers, iNfft, false /* sequential */);
-        MNE_COMPARE(result.size(), static_cast<std::size_t>(nChannels));
-        for (int ch = 0; ch < nChannels; ++ch) {
-            MNE_COMPARE(result[ch].cols(), int(floor(iNfft / 2.0)) + 1); // half spectrum
+        // Reference values generated with MNE-Python 1.13.2: mne.time_frequency.stftfreq(n_fft, 250.0).
+        constexpr std::array expectedEven{0.0, 25.0, 50.0, 75.0, 100.0, 125.0};
+        constexpr std::array expectedOdd{0.0, 27.777777777777775, 55.55555555555555, 83.33333333333333, 111.1111111111111};
+        const auto even = Multitaper::calculateFFTFreqs(10, 250.0);
+        const auto odd = Multitaper::calculateFFTFreqs(9, 250.0);
+        MNE_COMPARE(even.size(), expectedEven.size());
+        MNE_COMPARE(odd.size(), expectedOdd.size());
+        for (std::size_t i = 0; i < even.size(); ++i) {
+            MNE_VERIFY(std::abs(even[i] - expectedEven[i]) < 1e-12);
+        }
+        for (std::size_t i = 0; i < odd.size(); ++i) {
+            MNE_VERIFY(std::abs(odd[i] - expectedOdd[i]) < 1e-12);
         }
     }
 
-    void testComputeTaperedSpectraMatrixParallel()
+    void testComputeTaperedSpectraMatrix()
     {
-        int nChannels = 4;
-        int N = 128;
-        MatrixXd data = MatrixXd::Random(nChannels, N);
-        std::pair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
-        MatrixXd tapers = tapResult.first;
-        int iNfft = N;
-
-        std::vector<MatrixXcd> result = Multitaper::computeTaperedSpectraMatrix(
-            data, tapers, iNfft, true /* parallel */);
-        MNE_COMPARE(result.size(), static_cast<std::size_t>(nChannels));
-    }
-
-    void testPsdFromTaperedSpectra()
-    {
-        int N = 64;
-        RowVectorXd data = RowVectorXd::Random(N);
-        std::pair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
-        MatrixXcd tapSpectra = Multitaper::computeTaperedSpectraRow(data, tapResult.first, N);
-
-        RowVectorXd psd = Multitaper::psdFromTaperedSpectra(
-            tapSpectra, tapResult.second, N, 1000.0);
-
-        MNE_COMPARE(psd.size(), int(floor(N / 2.0)) + 1); // half spectrum
-        // PSD values should be non-negative
-        for (int i = 0; i < psd.size(); ++i) {
-            MNE_VERIFY(psd(i) >= 0.0);
+        // Impulses at consecutive times have constant amplitude and a one-sample phase shift.
+        Matrix<double> data(2, 4);
+        data[0, 0] = 4.0;
+        data[1, 1] = 8.0;
+        const auto [tapers, weights] = Multitaper::generateTapers(4, "ones");
+        for (const bool threaded : {false, true}) {
+            const auto spectra = Multitaper::computeTaperedSpectraMatrix(data, tapers, 8, threaded);
+            MNE_COMPARE(spectra.size(), 2u);
+            for (const auto& spectrum : spectra) {
+                MNE_COMPARE(spectrum.extent(0), 1u);
+                MNE_COMPARE(spectrum.extent(1), 5u);
+            }
+            for (std::size_t k = 0; k < 5; ++k) {
+                const double angle = -2.0 * std::numbers::pi * static_cast<double>(k) / 8.0;
+                MNE_VERIFY(std::abs(spectra[0][0, k] - 1.0) < 1e-12);
+                MNE_VERIFY(std::abs(spectra[1][0, k] - std::polar(2.0, angle)) < 1e-12);
+            }
         }
-    }
-
-    void testCsdFromTaperedSpectra()
-    {
-        int N = 64;
-        RowVectorXd data1 = RowVectorXd::Random(N);
-        RowVectorXd data2 = RowVectorXd::Random(N);
-        std::pair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
-
-        MatrixXcd tapSpectra1 = Multitaper::computeTaperedSpectraRow(data1, tapResult.first, N);
-        MatrixXcd tapSpectra2 = Multitaper::computeTaperedSpectraRow(data2, tapResult.first, N);
-
-        RowVectorXcd csd = Multitaper::csdFromTaperedSpectra(
-            tapSpectra1, tapSpectra2,
-            tapResult.second, tapResult.second,
-            N, 1000.0);
-
-        MNE_COMPARE(csd.size(), int(floor(N / 2.0)) + 1); // half spectrum
     }
 
     void testMismatchedInputsGiveEmptyResults()
     {
-        const int N = 32;
-        const auto [tapers, weights] = Multitaper::generateTapers(N, "hanning");
-        const RowVectorXd data = RowVectorXd::Random(N);
-
-        MNE_COMPARE(Multitaper::computeTaperedSpectraRow(RowVectorXd::Random(N + 1), tapers, 2 * N).size(), Index(0));
-        MNE_COMPARE(Multitaper::computeTaperedSpectraRow(data, tapers, N - 1).size(), Index(0));
-
-        const MatrixXcd spectra = Multitaper::computeTaperedSpectraRow(data, tapers, N);
-        const MatrixXcd twoTapers = MatrixXcd::Zero(2, spectra.cols());
-        const MatrixXcd narrower = MatrixXcd::Zero(spectra.rows(), spectra.cols() - 1);
-        const VectorXd twoWeights = VectorXd::Ones(2);
-
-        MNE_COMPARE(Multitaper::psdFromTaperedSpectra(spectra, twoWeights, N, 1000.0).size(), Index(0));
-        MNE_COMPARE(Multitaper::csdFromTaperedSpectra(spectra, twoTapers, weights, weights, N, 1000.0).size(), Index(0));
-        MNE_COMPARE(Multitaper::csdFromTaperedSpectra(spectra, narrower, weights, weights, N, 1000.0).size(), Index(0));
-        MNE_COMPARE(Multitaper::csdFromTaperedSpectra(spectra, spectra, twoWeights, weights, N, 1000.0).size(), Index(0));
-        MNE_COMPARE(Multitaper::csdFromTaperedSpectra(spectra, spectra, weights, twoWeights, N, 1000.0).size(), Index(0));
-    }
-
-    void testUnknownWindowFallsBackToHanning()
-    {
-        const auto [tapers, weights] = Multitaper::generateTapers(16, "kaiser");
-        MNE_VERIFY(tapers.isApprox(Multitaper::generateTapers(16, "hanning").first));
-        MNE_COMPARE(weights.size(), Index(1));
+        constexpr int n = 32;
+        const auto [tapers, weights] = Multitaper::generateTapers(n);
+        const Vector<double> data(n);
+        MNE_COMPARE(Multitaper::computeTaperedSpectraRow(data.view().first(n - 1), tapers, n).size(), 0u);
+        MNE_COMPARE(Multitaper::computeTaperedSpectraRow(data, tapers, n - 1).size(), 0u);
+        const Matrix<double> channels(2, n);
+        for (const bool threaded : {false, true}) {
+            MNE_VERIFY(Multitaper::computeTaperedSpectraMatrix(channels, tapers, n - 1, threaded).empty());
+        }
+        const auto spectra = Multitaper::computeTaperedSpectraRow(data, tapers, n);
+        const Matrix<std::complex<double>> twoTapers(2, n / 2 + 1);
+        const Matrix<std::complex<double>> narrower(1, n / 2);
+        constexpr std::array twoWeights{1.0, 1.0};
+        MNE_COMPARE(Multitaper::psdFromTaperedSpectra(spectra, twoWeights, n).size(), 0u);
+        MNE_COMPARE(Multitaper::psdFromTaperedSpectra(narrower, weights, n).size(), 0u);
+        MNE_COMPARE(Multitaper::csdFromTaperedSpectra(spectra, twoTapers, weights, weights, n).size(), 0u);
+        MNE_COMPARE(Multitaper::csdFromTaperedSpectra(spectra, narrower, weights, weights, n).size(), 0u);
+        MNE_COMPARE(Multitaper::csdFromTaperedSpectra(spectra, spectra, twoWeights, weights, n).size(), 0u);
+        MNE_COMPARE(Multitaper::csdFromTaperedSpectra(spectra, spectra, weights, twoWeights, n).size(), 0u);
     }
 
     void testPsdParseval()
     {
-        // For a pure sine, PSD should have a peak at the sine frequency
-        int N = 256;
-        double sFreq = 1000.0;
-        double fSine = 100.0;
-        RowVectorXd data(N);
-        for (int i = 0; i < N; ++i) {
-            data(i) = std::sin(2.0 * std::numbers::pi * fSine * i / sFreq);
+        constexpr int n = 256;
+        constexpr double sfreq = 1000.0;
+        const auto [tapers, weights] = Multitaper::generateTapers(n);
+        Vector<double> data(n);
+        double energy = 0.0;
+        for (int i = 0; i < n; ++i) {
+            data[i] = std::sin(2.0 * std::numbers::pi * 100.0 * i / sfreq);
+            const double sample = data[i] * tapers[0, i];
+            energy += sample * sample;
         }
-
-        std::pair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
-        MatrixXcd tapSpectra = Multitaper::computeTaperedSpectraRow(data, tapResult.first, N);
-        RowVectorXd psd = Multitaper::psdFromTaperedSpectra(tapSpectra, tapResult.second, N, sFreq);
-
-        // Find peak
-        int peakIdx = 0;
-        double peakVal = psd(0);
-        VectorXd freqs = Multitaper::calculateFFTFreqs(N, sFreq);
-        for (int i = 1; i < N / 2; ++i) {
-            if (psd(i) > peakVal) {
-                peakVal = psd(i);
-                peakIdx = i;
-            }
+        const auto spectra = Multitaper::computeTaperedSpectraRow(data, tapers, n);
+        MNE_COMPARE(spectra.extent(0), 1u);
+        MNE_COMPARE(spectra.extent(1), 129u);
+        const auto psd = Multitaper::psdFromTaperedSpectra(spectra, weights, n, sfreq);
+        const auto csd = Multitaper::csdFromTaperedSpectra(spectra, spectra, weights, weights, n, sfreq);
+        MNE_COMPARE(psd.size(), 129u);
+        MNE_COMPARE(csd.size(), psd.size());
+        for (std::size_t k = 0; k < psd.size(); ++k) {
+            MNE_VERIFY(psd[k] >= 0.0);
+            MNE_VERIFY(std::abs(csd[k] - psd[k]) < 1e-12);
         }
-        // Peak should be near 100 Hz
-        double peakFreq = freqs(peakIdx);
-        MNE_VERIFY(std::abs(peakFreq - fSine) < 2.0 * sFreq / N);
-    }
-
-    void testAutoCorrelation()
-    {
-        // Verify CSD function can be called with same spectrum as seed and target
-        int N = 64;
-        RowVectorXd data = RowVectorXd::Random(N);
-        std::pair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
-        MatrixXcd tapSpectra = Multitaper::computeTaperedSpectraRow(data, tapResult.first, N);
-
-        RowVectorXcd csd = Multitaper::csdFromTaperedSpectra(
-            tapSpectra, tapSpectra,
-            tapResult.second, tapResult.second,
-            N, 1000.0);
-
-        MNE_COMPARE(csd.size(), int(floor(N / 2.0)) + 1); // half spectrum
-        // Auto-CSD should have non-negative real parts
-        for (int i = 0; i < csd.size(); ++i) {
-            MNE_VERIFY(csd(i).real() >= -1e-6);
-        }
+        const auto peak = std::ranges::max_element(psd.view()) - psd.view().begin();
+        MNE_COMPARE(peak, 26); // Nearest bin to 100 Hz.
+        const double integral = std::accumulate(psd.view().begin(), psd.view().end(), 0.0) * sfreq / n;
+        MNE_VERIFY(std::abs(integral - energy) < 1e-12);
     }
 };
 
-MNE_TEST_MAIN(TestMathMultitaper, MNE_TEST(testGenerateTapersHanningProperties), MNE_TEST(testGenerateTapersHanningSmall), MNE_TEST(testGenerateTapersQString), MNE_TEST(testGenerateTapersStdString), MNE_TEST(testGenerateTapersOnes), MNE_TEST(testCalculateFFTFreqs), MNE_TEST(testCalculateFFTFreqs256), MNE_TEST(testCalculateFFTFreqsMatchesMnePython), MNE_TEST(testComputeTaperedSpectraRow), MNE_TEST(testComputeTaperedSpectraRowSameLength), MNE_TEST(testComputeTaperedSpectraMatrixSequential), MNE_TEST(testComputeTaperedSpectraMatrixParallel), MNE_TEST(testPsdFromTaperedSpectra), MNE_TEST(testCsdFromTaperedSpectra), MNE_TEST(testMismatchedInputsGiveEmptyResults), MNE_TEST(testUnknownWindowFallsBackToHanning), MNE_TEST(testPsdParseval), MNE_TEST(testAutoCorrelation))
+MNE_TEST_MAIN(TestMathMultitaper, MNE_TEST(testGenerateTapers), MNE_TEST(testCalculateFFTFreqsMatchesMnePython), MNE_TEST(testComputeTaperedSpectraMatrix), MNE_TEST(testMismatchedInputsGiveEmptyResults), MNE_TEST(testPsdParseval))
