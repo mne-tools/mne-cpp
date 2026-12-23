@@ -51,7 +51,10 @@ Keep `//====...` separator lines unchanged; do not wrap or shorten them.
 
 ## File header
 
-For new code created in agent sessions, use only `Christoph Dinh <christoph.dinh@mne-cpp.org>` as the author, including in scripts and build files. Keep `MNE-CPP Authors` as the copyright holder, not the author. Preserve existing contributors' credits when editing their work.
+For new code created in agent sessions, use only the requesting contributor's own name and email, including in
+scripts and build files. Check the Git author identity in the current worktree (`git -c user.useConfigOnly=true var GIT_AUTHOR_IDENT`).
+If it is missing or does not belong to the contributor, ask them rather than guessing or copying another author's details.
+Keep `MNE-CPP Authors` as the copyright holder, not the author. Preserve existing contributors' credits when editing their work.
 
 New `.h` and `.cpp` files start with the SPDX header:
 
@@ -62,7 +65,7 @@ New `.h` and `.cpp` files start with the SPDX header:
  * Copyright (c) <year> MNE-CPP Authors
  *
  * @file     <filename>
- * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @author   <contributor name> <contributor email>
  * @since    <version>
  * @date     <Month Year>
  * @brief    <Short description of the file contents>.
@@ -102,4 +105,4 @@ Tests that need data skip without a word when `resources/data/mne-cpp-test-data`
 ## Commits
 
 Prefix commit messages and PR titles with `FIX:`, `ENH:`, `MAINT:`, `DOC:`, `TEST:` or `CI:`.
-Use Christoph Dinh's identity above for agent-session commits. Never append co-author trailers.
+Use the same contributor's own Git identity for agent-session commits. Never append co-author trailers.

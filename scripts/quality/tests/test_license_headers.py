@@ -6,10 +6,12 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from scripts.license_headers import core  # noqa: E402
@@ -22,6 +24,22 @@ def errors(name: str, text: str) -> list[str]:
         path = Path(temp) / name
         path.write_text(text, encoding="utf-8")
         return core.validate_file(path)
+
+
+class NewFileAuthorTests(unittest.TestCase):
+    def test_uncommitted_file_keeps_the_contributors_exact_address(self) -> None:
+        with tempfile.TemporaryDirectory() as temp, patch.dict(
+            os.environ, GIT_AUTHOR_NAME="Alex Example", GIT_AUTHOR_EMAIL="alex@users.noreply.github.com"
+        ), patch.object(core, "_git_authors", return_value=[]):
+            path = Path(temp) / "new.py"
+            authors = core.authors_for(path)
+            text = core.build_spdx_block(authors, "hash", path=path)
+            self.assertEqual(text.splitlines()[2:], ["#   Alex Example <alex@users.noreply.github.com>"])
+
+    def test_missing_identity_does_not_invent_an_author(self) -> None:
+        with patch.object(core.subprocess, "check_output", side_effect=FileNotFoundError):
+            with self.assertRaisesRegex(ValueError, "user.email"):
+                core.current_author(Path.cwd())
 
 
 class LineCommentHeaderTests(unittest.TestCase):

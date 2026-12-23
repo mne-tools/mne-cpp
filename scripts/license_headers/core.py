@@ -166,12 +166,11 @@ def build_spdx_block(
     ``authors_for`` which is already ordered that way.
     """
     prefix = _comment_prefix(comment_style, path)
-    ordered_authors = _unique_authors(authors)
     lines = [
         f"{prefix} SPDX-License-Identifier: BSD-3-Clause",
         f"{prefix} Copyright (c) {year_range} MNE-CPP Authors",
     ]
-    for name, email in ordered_authors:
+    for name, email in authors:
         lines.append(f"{prefix}   {name} <{email}>")
     return "\n".join(lines) + "\n"
 
@@ -767,16 +766,30 @@ def _first_version_for(path: Path, fallback: str = "0.1.0") -> str:
     return tags[-1][1]
 
 
+def current_author(directory: Path) -> tuple[str, str]:
+    """Read the worktree's explicit Git author without guessing an address from the host."""
+    try:
+        identity = subprocess.check_output(
+            ["git", "-c", "user.useConfigOnly=true", "var", "GIT_AUTHOR_IDENT"],
+            cwd=directory, text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ValueError("Configure your own Git user.name and user.email before generating a new header") from exc
+    match = re.fullmatch(r"([^<>\n]+) <([^<>\s]+@[^<>\s]+)> \d+ [+-]\d{4}", identity)
+    if not match or match[1].casefold() == "mne-cpp authors" or match[2].casefold() == "info@mne-cpp.org":
+        raise ValueError("A new header requires a personal Git author name and email")
+    return match[1], match[2]
+
+
 def authors_for(
     path: Path, legacy: LegacyHeader | None = None
 ) -> list[tuple[str, str]]:
-    """Combined author list: git history first, then legacy header fallback."""
+    """Preserve historical credits. For a new file use the contributor's exact Git identity."""
     authors = list(_git_authors(path))
     if legacy:
         authors.extend(legacy.authors)
     if not authors:
-        # Best fallback for brand-new files staged but never committed.
-        authors = [("Christoph Dinh", "christoph.dinh@mne-cpp.org")]
+        return [current_author(path.parent)]
     return _unique_authors(authors)
 
 
@@ -842,7 +855,7 @@ def validate_file(path: Path, *, strict: bool = False) -> list[str]:
                     f"`` *           Name <email>[;]`` (got: {ln!r})"
                 ]
     if strict:
-        expected = _unique_authors(authors_for(path))
+        expected = authors_for(path)
         expected_emails = [e.lower() for _, e in expected]
         actual_emails = [e.lower() for _, e in authors]
         if expected_emails != actual_emails:

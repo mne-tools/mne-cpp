@@ -99,7 +99,9 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from audit_dependencies import collect_variables, expand, strip_cmake_comments  # noqa: E402
+from scripts.license_headers.core import current_author  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 POLICY_FILE = Path(__file__).resolve().parent / "header_policy.json"
@@ -559,6 +561,7 @@ def generate_access_header(library: Library, libraries_dir: Path, policy: dict[s
         block = existing[: end + 2]
     else:
         today = _datetime.date.today()
+        name, email = current_author(path.parent)
         block = "\n".join([
             SEPARATOR,
             "/**",
@@ -566,7 +569,7 @@ def generate_access_header(library: Library, libraries_dir: Path, policy: dict[s
             f" * Copyright (c) {today.year} MNE-CPP Authors",
             " *",
             f" * @file     {access_rel}",
-            f" * @author   {policy.get('generated_author', 'Christoph Dinh <christoph.dinh@mne-cpp.org>')}",
+            f" * @author   {name} <{email}>",
             " * @since    3.0.0",
             f" * @date     {today.strftime('%B %Y')}",
             f" * @brief    Access header of {library.name}: includes its complete public API.",
@@ -869,7 +872,12 @@ def main(argv: list[str] | None = None) -> int:
         for name in to_fix:
             library = by_name[name]
             path = libraries_dir / library.directory / library.access_header
-            path.write_text(generate_access_header(library, libraries_dir, policy), encoding="utf-8")
+            try:
+                header = generate_access_header(library, libraries_dir, policy)
+            except ValueError as exc:
+                print(f"Cannot generate {path}: {exc}", file=sys.stderr)
+                return 1
+            path.write_text(header, encoding="utf-8")
             print(f"regenerated {LIBRARIES_SUBDIR}/{library.directory}/{library.access_header}")
         report = build_report(root, policy)
 

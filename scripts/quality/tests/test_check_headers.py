@@ -27,10 +27,12 @@ import copy
 import importlib.util
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 _SCRIPT_PATH = Path(__file__).resolve().parents[1] / "check_headers.py"
 sys.path.insert(0, str(_SCRIPT_PATH.parent))
@@ -88,6 +90,9 @@ ACCESS_HEADER = """\
 
 class HeaderTestCase(unittest.TestCase):
     def setUp(self) -> None:
+        author = patch.dict(os.environ, GIT_AUTHOR_NAME="Alex Example", GIT_AUTHOR_EMAIL="alex@example.org")
+        author.start()
+        self.addCleanup(author.stop)
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
@@ -208,10 +213,19 @@ class TestCompleteness(HeaderTestCase):
         self.assertEqual(0, status, output)
         text = (self.libs / "inv" / "inv.h").read_text(encoding="utf-8")
         self.assertIn("@file     inv.h", text)
-        self.assertIn("@author   Christoph Dinh <christoph.dinh@mne-cpp.org>", text)
+        self.assertIn("@author   Alex Example <alex@example.org>", text)
         self.assertIn("mne_inv", text)
         self.assertIn('#include "sub/inv_part.h"', text)
         self.assertEqual([], include_sections.check(text))
+
+    def test_missing_author_does_not_create_an_access_header(self) -> None:
+        self.clean_tree()
+        self.policy["enforced"].append("mne_inv")
+        with patch.object(checker, "current_author", side_effect=ValueError("missing user.email")), \
+                contextlib.redirect_stderr(io.StringIO()) as error:
+            self.assertEqual(1, self.run_checker("--fix")[0])
+        self.assertIn("user.email", error.getvalue())
+        self.assertFalse((self.libs / "inv" / "inv.h").exists())
 
     def test_stale_access_header_fails_and_fix_regenerates_it(self) -> None:
         """A complete access header that is not what --fix generates (here: unsorted) is stale."""
