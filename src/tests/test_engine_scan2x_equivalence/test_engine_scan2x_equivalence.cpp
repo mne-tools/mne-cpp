@@ -506,6 +506,25 @@ void head_position_stream_equals_hpi()
     }
     check(ends == int_list(results["end_samples"]), "the fitted windows end where those of 2.x ended");
     check(sameFlags, "the same transforms reproduce the 2.x movement flags under its rolling reference");
+
+    // MNE-Python 1.13.2: compute_chpi_amplitudes(tmin=100/600, t_window=0.5, t_step_min=200/600),
+    // compute_chpi_locs(t_step_max=200/600), then _fit_chpi_quat on all four coils, not the best three.
+    // Inverse-transform the digitized points into device metres for [11300, 11600), during the turn.
+    // Using the centre as Python's start shifts these landmarks by 3.3–6.0 mm; matched fits agree within 1 mm.
+    const Eigen::Matrix<double, 4, 3> device{{0.0524526, 0.0727805, 0.0185058},
+                                             {0.0722548, -0.0123150, -0.0552213},
+                                             {-0.0704532, -0.0169504, -0.0589160},
+                                             {-0.0501380, 0.0828862, 0.0141599}};
+    const auto head = data->info->dig.pick_types({FIFFV_POINT_HPI});
+    if (check(ends.size() > 23 && ends[23] == 11600 && head.size() == 4, "the turning-head window and four digitized coils are present")) {
+        const auto& pose = fits[23].dev_head_t;
+        for (Eigen::Index row = 0; row < device.rows(); ++row) {
+            const auto& point = head[static_cast<std::size_t>(row)];
+            const Eigen::Vector3d placed = pose.topLeftCorner<3, 3>() * device.row(row).transpose() + pose.topRightCorner<3, 1>();
+            check((placed - Eigen::Vector3d(point.r[0], point.r[1], point.r[2])).norm() < 0.001,
+                  std::format("coil {} lands within 1 mm of its digitized head position", point.ident));
+        }
+    }
     matches_array(*ref, "default/transforms", transforms);
     matches_array(*ref, "default/errors", errors);
     matches_array(*ref, "default/gof", gof);
