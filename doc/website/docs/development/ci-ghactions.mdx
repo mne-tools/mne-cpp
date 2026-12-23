@@ -98,7 +98,7 @@ dev builds run nightly, and only when `staging` moved since the last nightly, or
   and the WebAssembly pages, deployed to `mne-cpp.github.io/doxygen-api/dev/` and `mne-cpp/wasm`, then checksums and
   signing evidence
 
-A failing nightly opens a "Nightly staging build failed" issue, which closes automatically when a later nightly passes.
+A failing nightly opens a "Nightly staging build failed" issue, which closes automatically when a later nightly passes. On repositories with issues disabled, the job summary links to the run instead. This does not change the build or release gates.
 
 ## How the Release Workflows Work
 
