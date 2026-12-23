@@ -11,10 +11,10 @@
  *
  * @ref mne::Numerics groups the scalar / per-vector numerical
  * primitives that almost every other library needs but that have no
- * natural home in Eigen or @ref mne::Linalg "Linalg": the Euclidean GCD,
+ * natural home in @ref mne::Linalg "Linalg": the Euclidean GCD,
  * integer log2 and @c nchoose2 combinatorics used to size connectivity
  * containers, the sparsity heuristic that decides whether a dense
- * vector should be promoted to an Eigen sparse matrix, fixed-width
+ * vector should use sparse storage, fixed-width
  * histogram binning over arbitrary ranges, and the @c rescale routine
  * that applies the standard MNE baseline corrections
  * ("logratio", "ratio", "zscore", "mean", "percent") in-place.
