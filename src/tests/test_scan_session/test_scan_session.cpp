@@ -137,6 +137,7 @@ public:
     void savesSetupsWithTheirWorkspace();
     void recordsMarkersAndClientChanges();
     void recordsReplayFromTheFirstBlock();
+    void selectsDisplayChannelsAndRejectsInvalidSources();
     void recordsDeviceSession();
     void logsTheTaskBlocksOfStreamsWithoutAStimulusChannel();
     void servesAWindowFromAnotherProcess();
@@ -218,6 +219,14 @@ void TestScanSession::readsAndExpandsPresets()
     twice["presets"] = presets;
     MNE_COMPARE(ScanPresetTable::from_json(twice).error().code, EngineErrorCode::InvalidParameter);
     MNE_COMPARE(ScanPresetTable::read(m_dir.path() / "none.json").error().code, EngineErrorCode::Source);
+    ScanPreset broken = replay;
+    broken.uri = "fiff://{file";
+    MNE_COMPARE(broken.expand(JSONObject{{"file", "/x.fif"}}).error().code, EngineErrorCode::InvalidParameter);
+    broken.uri = "fiff://{misspelled}";
+    MNE_COMPARE(broken.expand(JSONObject{{"file", "/x.fif"}}).error().code, EngineErrorCode::InvalidParameter);
+    JSONObject incomplete = table->to_json();
+    incomplete["presets"] = JSONArray{JSONObject{{"id", "empty"}}};
+    MNE_COMPARE(ScanPresetTable::from_json(incomplete).error().code, EngineErrorCode::InvalidParameter);
 }
 
 //=============================================================================================================
@@ -484,6 +493,75 @@ void TestScanSession::recordsReplayFromTheFirstBlock()
 
 //=============================================================================================================
 
+void TestScanSession::selectsDisplayChannelsAndRejectsInvalidSources()
+{
+    ScanSession::Options options;
+    options.output_dir = m_dir.path() / "selected";
+    options.shared_displays = false;
+    ScanSession session(options);
+    MNE_COMPARE(session.stream_info("raw_view").error().code, EngineErrorCode::UnknownData);
+    MNE_COMPARE(session.source_space("sources").error().code, EngineErrorCode::UnknownData);
+    MNE_COMPARE(session.start_recording().error().code, EngineErrorCode::NotReady);
+    MNE_COMPARE(session.add_marker("").error().code, EngineErrorCode::InvalidParameter);
+    const auto latency = session.registry().invoke("observe.latency");
+    MNE_VERIFY(latency && latency->to_object()["nodes"].to_object().empty());
+
+    const auto project = Project::read(resources() / "mne_scan" / "setups" / "scan_default.mna");
+    MNE_VERIFY(project && !project->setups.empty());
+    EngineSetup setup = project->setups.front();
+    auto& attributes = setup.sources.front().attributes;
+    attributes = JSONObject{};
+    MNE_VERIFY(!session.load_setup(setup));
+    attributes["uri"] = "nosuchscheme://";
+    MNE_VERIFY(!session.load_setup(setup));
+    const std::string uri = "synthetic://?eeg=4&sfreq=1000&seed=7";
+    attributes["uri"] = uri;
+    attributes["stream"] = "absent";
+    const auto missing = session.load_setup(setup);
+    MNE_VERIFY(!missing && missing.error().message.find("absent") != std::string::npos);
+    attributes.remove("stream");
+    for (PipelineNode& node : setup.graph.nodes()) {
+        if (node.op_type == "display_output") {
+            node.attributes["picks"] = JSONArray{2, 0};
+            node.attributes["decimation"] = 2;
+        }
+    }
+    MNE_VERIFY2(session.load_setup(setup), dump(session).c_str());
+    MNE_COMPARE(session.stream_info("absent").error().code, EngineErrorCode::UnknownData);
+    const auto source = session.stream_info("source");
+    const auto display = session.stream_info("raw_view");
+    MNE_VERIFY(source && display);
+    MNE_COMPARE((*source)["sfreq"].to_double(), 1000.0);
+    MNE_COMPARE((*display)["sfreq"].to_double(), 500.0);
+    const JSONArray channels = (*source)["channels"].to_array();
+    const JSONArray picked = (*display)["channels"].to_array();
+    const JSONArray streams = session.streams();
+    MNE_VERIFY(channels.size() >= 4 && picked.size() == 2 && streams.size() == 1);
+    const JSONArray names = streams[0].to_object()["names"].to_array();
+    MNE_COMPARE(names.size(), std::size_t{2});
+    for (std::size_t i = 0; i < 2; ++i) {
+        const std::size_t index = i == 0 ? 2 : 0;
+        const std::string expected = channels[index].to_object()["name"].to_std_string();
+        MNE_VERIFY(!expected.empty());
+        MNE_COMPARE(picked[i].to_object()["index"].to_integer(), static_cast<std::int64_t>(index));
+        MNE_COMPARE(picked[i].to_object()["name"].to_std_string(), expected);
+        MNE_COMPARE(names[i].to_std_string(), expected);
+    }
+    const auto refused = session.start_recording("bad.raw", 0.0, JSONObject{{"format", "unsupported"}});
+    MNE_VERIFY(!refused && refused.error().code == EngineErrorCode::InvalidParameter);
+    MNE_COMPARE(session.state(), std::string("ready"));
+    MNE_VERIFY(!std::filesystem::exists(options.output_dir / "bad.raw"));
+
+    setup.graph.remove_node("record");
+    MNE_VERIFY2(session.load_setup(setup), dump(session).c_str());
+    const auto unavailable = session.start_recording("missing_raw.fif");
+    MNE_VERIFY(!unavailable && unavailable.error().code == EngineErrorCode::NotReady);
+    MNE_COMPARE(session.state(), std::string("ready"));
+    MNE_VERIFY(!std::filesystem::exists(options.output_dir / "missing_raw.fif"));
+}
+
+//=============================================================================================================
+
 void TestScanSession::recordsDeviceSession()
 {
     ScanSession::Options options;
@@ -728,6 +806,15 @@ void TestScanSession::exportsASimulatedFMRIRun()
     settings.task_block = 0.5;
     settings.shape = {16, 20, 8};
     settings.volumes = 4;
+    // A conflicting directory must not be overwritten or mistaken for a successfully published volume.
+    settings.folder = m_dir.path() / "blocked-export";
+    const auto conflict = settings.folder / "bold_00001.dcm";
+    MNE_VERIFY(std::filesystem::create_directories(conflict));
+    const auto failed = ScanSimulatedExport::start(settings);
+    MNE_VERIFY(!failed && failed.error().code == EngineErrorCode::Source);
+    MNE_VERIFY(std::filesystem::is_directory(conflict));
+    MNE_VERIFY(!std::filesystem::exists(settings.folder / "bold_00001.dcm.part"));
+
     settings.folder = folder;
     auto exported = ScanSimulatedExport::start(settings);
     MNE_VERIFY2(exported, exported ? "" : exported.error().message.c_str());
@@ -943,4 +1030,4 @@ void TestScanSession::measuresTheImpedancesOfADevice()
     MNE_VERIFY2(refused.error().message.find("cannot measure impedances") != std::string::npos, refused.error().message.c_str());
 }
 
-MNE_TEST_MAIN(TestScanSession, MNE_TEST(readsAndExpandsPresets), MNE_TEST(opensPresetsThroughMneAcq), MNE_TEST(keepsAnEventLog), MNE_TEST(runsTheAuditorySetup), MNE_TEST(savesSetupsWithTheirWorkspace), MNE_TEST(recordsMarkersAndClientChanges), MNE_TEST(recordsReplayFromTheFirstBlock), MNE_TEST(recordsDeviceSession), MNE_TEST(logsTheTaskBlocksOfStreamsWithoutAStimulusChannel), MNE_TEST(servesAWindowFromAnotherProcess), MNE_TEST(exportsASimulatedFMRIRun), MNE_TEST(runsRealTimeFMRIFromTheSimulatedExport), MNE_TEST(refusesAnUnreadableForwardSolution), MNE_TEST(letsGrantedAgentsOpenRealDevices), MNE_TEST(loadsTheHeadPositionExample), MNE_TEST(measuresTheImpedancesOfADevice))
+MNE_TEST_MAIN(TestScanSession, MNE_TEST(readsAndExpandsPresets), MNE_TEST(opensPresetsThroughMneAcq), MNE_TEST(keepsAnEventLog), MNE_TEST(runsTheAuditorySetup), MNE_TEST(savesSetupsWithTheirWorkspace), MNE_TEST(recordsMarkersAndClientChanges), MNE_TEST(recordsReplayFromTheFirstBlock), MNE_TEST(selectsDisplayChannelsAndRejectsInvalidSources), MNE_TEST(recordsDeviceSession), MNE_TEST(logsTheTaskBlocksOfStreamsWithoutAStimulusChannel), MNE_TEST(servesAWindowFromAnotherProcess), MNE_TEST(exportsASimulatedFMRIRun), MNE_TEST(runsRealTimeFMRIFromTheSimulatedExport), MNE_TEST(refusesAnUnreadableForwardSolution), MNE_TEST(letsGrantedAgentsOpenRealDevices), MNE_TEST(loadsTheHeadPositionExample), MNE_TEST(measuresTheImpedancesOfADevice))
