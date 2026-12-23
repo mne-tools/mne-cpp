@@ -17,7 +17,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/math/interop/eigen.h>
 #include <mne/math/mne_math.h>
 
 //=============================================================================================================
@@ -61,6 +60,8 @@ namespace mne::detail
  */
 class ASR
 {
+    static_assert(!Eigen::MatrixXd::IsRowMajor);
+
 public:
     static constexpr int version = 1;
 
@@ -110,8 +111,8 @@ public:
             throw std::invalid_argument("Non-finite ASR covariance");
         }
         Vector<double> values(static_cast<std::size_t>(clean.rows()));
-        Eigen::MatrixXd vectors(clean.rows(), clean.rows());
-        if (!linalg::eigh(interop::from_eigen(m_matCov), values.view(), interop::from_eigen(vectors)) ||
+        Matrix<double> vectors(values.size(), values.size());
+        if (!linalg::eigh(MatrixView<const double>(m_matCov.data(), values.size(), values.size()), values.view(), vectors.view()) ||
             values[0] <= 1e-8 * values[values.size() - 1]) {
             throw std::invalid_argument("ASR needs full-rank calibration with condition number below 1e8");
         }
@@ -180,7 +181,8 @@ private:
         }
         Vector<double> values(static_cast<std::size_t>(signal.rows()));
         Eigen::MatrixXd vectors(signal.rows(), signal.rows());
-        if (!linalg::eigh(interop::from_eigen(moment), values.view(), interop::from_eigen(vectors))) {
+        if (!linalg::eigh(MatrixView<const double>(moment.data(), values.size(), values.size()), values.view(),
+                          MatrixView<double>(vectors.data(), values.size(), values.size()))) {
             return result;
         }
         Eigen::MatrixXd kept(signal.rows(), signal.rows());
@@ -205,14 +207,15 @@ private:
         const auto axes = kept.leftCols(count);
         const Eigen::MatrixXd cross = m_matCov * axes;
         const Eigen::MatrixXd gram = axes.transpose() * cross;
-        Eigen::MatrixXd lower(count, count);
-        if (!linalg::cholesky(interop::from_eigen(gram), interop::from_eigen(lower))) {
+        Matrix<double> lower(static_cast<std::size_t>(count), static_cast<std::size_t>(count));
+        if (!linalg::cholesky(MatrixView<const double>(gram.data(), count, count), lower.view())) {
             return result;
         }
         // For Gram = L L^T, whiten each side separately with L, then multiply.
         const auto solve = [&lower](const Eigen::MatrixXd& rhs, Eigen::MatrixXd& solution) {
-            return linalg::triangular_matrix_matrix_left_solve(interop::from_eigen(lower), linalg::lower_triangle, linalg::explicit_diagonal,
-                                                               interop::from_eigen(rhs), interop::from_eigen(solution));
+            return linalg::triangular_matrix_matrix_left_solve(lower.view(), linalg::lower_triangle, linalg::explicit_diagonal,
+                                                               MatrixView<const double>(rhs.data(), rhs.rows(), rhs.cols()),
+                                                               MatrixView<double>(solution.data(), solution.rows(), solution.cols()));
         };
         Eigen::MatrixXd mixing(count, signal.rows()), projected(count, signal.cols());
         if (!solve(cross.transpose(), mixing) || !solve(axes.transpose() * signal, projected)) {

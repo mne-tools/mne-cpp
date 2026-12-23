@@ -23,7 +23,6 @@
 #include <mne/core/projection.h>
 #include <mne/dsp/artifacts/artifact_detector.h>
 #include <mne/dsp/filter/fir_filter.h>
-#include <mne/math/private/eigen_bridge.h>
 #include <mne/math/random_state.h>
 
 //=============================================================================================================
@@ -646,7 +645,8 @@ Expected<ICA> ICA::fit(const Info& raw_info, const MatrixXd& data, const ICAPara
         const int maxIter = parameters.max_iter > 0 ? parameters.max_iter : 1000;
         RandomState rng(seed);
         const auto wInit = rng.normal(static_cast<std::size_t>(n), static_cast<std::size_t>(n));
-        unmixing = fastica_parallel(pcaData, mne::detail::as_eigen(wInit.view()), parameters.tol, maxIter, ica.n_iter);
+        static_assert(!MatrixXd::IsRowMajor);
+        unmixing = fastica_parallel(pcaData, Map<const MatrixXd>(wInit.data_handle(), n, n), parameters.tol, maxIter, ica.n_iter);
         ica.bConverged = ica.n_iter < maxIter;
     } else {
         InfomaxParameters infomaxParameters;

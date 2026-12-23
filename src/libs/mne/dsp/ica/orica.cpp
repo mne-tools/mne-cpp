@@ -16,7 +16,6 @@
 
 #include "orica_p.h"
 #include <mne/math/mne_math.h>
-#include <mne/math/private/eigen_bridge.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -80,8 +79,9 @@ struct ORICA::State
         const auto channels = static_cast<Eigen::Index>(sources.size());
         const Eigen::Map<const VectorXd> v(whitened.data_handle(), channels);
         const Eigen::Map<const VectorXd> y(sources.data_handle(), channels);
-        auto m = as_eigen(whitening.view());
-        auto w = as_eigen(weights.view());
+        static_assert(!MatrixXd::IsRowMajor);
+        Eigen::Map<MatrixXd> m(whitening.data_handle(), channels, channels);
+        Eigen::Map<MatrixXd> w(weights.data_handle(), channels, channels);
 
         // Hsu et al. (2016), Eq. 7 and II-B.3. A non-positive Eq. 4 denominator crosses a pole.
         const double lambda = 1.0 / (20.0 * static_cast<double>(v.size()) * std::pow(static_cast<double>(updates) + 1.0, 0.25));
@@ -104,7 +104,8 @@ struct ORICA::State
         // Eq. 5: (raw raw^T)^(-1/2) raw. Do not commit a partially learned or singular update.
         VectorXd values(channels);
         MatrixXd vectors(channels, channels);
-        if (!linalg::eigh(interop::from_eigen(gram), {values.data(), sources.size()}, interop::from_eigen(vectors)) ||
+        if (!linalg::eigh(MatrixView<const double>(gram.data(), channels, channels), {values.data(), sources.size()},
+                          MatrixView<double>(vectors.data(), channels, channels)) ||
             values[0] <= std::numeric_limits<double>::epsilon() * values[channels - 1]) {
             return false;
         }
@@ -136,8 +137,12 @@ ORICA::~ORICA() = default;
 void ORICA::reset()
 {
     if (m_pState) {
-        as_eigen(m_pState->whitening.view()).setIdentity();
-        as_eigen(m_pState->weights.view()).setIdentity();
+        const auto channels = m_pState->sources.size();
+        for (std::size_t j = 0; j < channels; ++j) {
+            for (std::size_t i = 0; i < channels; ++i) {
+                m_pState->whitening[i, j] = m_pState->weights[i, j] = i == j ? 1.0 : 0.0;
+            }
+        }
         m_pState->updates = 0;
     }
     m_bFrozen = false;
