@@ -28,3 +28,9 @@ enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS unit
     TIMEOUT 60)
+
+add_executable(test_dsp_asr test_dsp_asr.cpp)
+target_link_libraries(test_dsp_asr PRIVATE mne_dsp Eigen3::Eigen)
+mne_add_test(test_dsp_asr
+    LABELS unit
+    TIMEOUT 60)
