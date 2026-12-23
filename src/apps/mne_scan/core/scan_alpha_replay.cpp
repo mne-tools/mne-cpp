@@ -82,7 +82,7 @@ std::optional<ScanFrameCorrelation::Record> ScanAlphaReplay::submit(const ScanEv
     }
     const auto frame = m_schedule.submit(submitted, source, request);
     if (!m_correlation.add(event, frame, {m_referenceDomain})) {
-        (void)m_schedule.stop(submitted);
+        static_cast<void>(m_schedule.stop(submitted));
         return std::nullopt;
     }
     if (m_schedule.nextRequest()) {
@@ -90,7 +90,7 @@ std::optional<ScanFrameCorrelation::Record> ScanAlphaReplay::submit(const ScanEv
         m_lastVersion = version;
         if (response && response->event == event.sequence) {
             if (const auto captured = m_schedule.captureResponse(response->captured, response->code, response->sample)) {
-                (void)m_correlation.respond(*captured);
+                static_cast<void>(m_correlation.respond(*captured));
             }
         }
     }
