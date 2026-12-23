@@ -15,7 +15,9 @@ run. It needs no Qt:
 3. Writes the sizes of the `.wasm`, `.js` and `.data` files of every page to the job summary.
 4. Loads every page in headless Chromium with `scripts/wasm/smoke_test.py` (Playwright): each must draw its first
    frame without a console error, and each application opens `sample_audvis_trunc_raw.fif` of mne-cpp-test-data
-   through its file picker. The screenshots are uploaded as the artifact `wasm-screenshots`.
+   through its file picker. A second run opens a small BIDS folder in MNE Inspect (`inspect.library.open`),
+   checks that the sidecar supplies the line frequency and the recording supplies channel metadata, and waits
+   for a preview PNG. Any download from Inspect fails the test. The screenshots are uploaded as `wasm-screenshots`.
 5. On `staging` and for releases, uploads the pages as the artifact `wasm-build`, which `staging.yml` (nightly,
    `wasm/dev`) and `main.yml` (releases) deploy.
 
