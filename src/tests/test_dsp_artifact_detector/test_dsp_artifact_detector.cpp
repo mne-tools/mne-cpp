@@ -40,10 +40,9 @@ using namespace Eigen;
 static Info makeInfoWithEcgEog(int nMeg, bool hasEcg, bool hasEog)
 {
     Info info;
-    int idx = 0;
 
     // MEG channels
-    for (int i = 0; i < nMeg; ++i, ++idx) {
+    for (int i = 0; i < nMeg; ++i) {
         ChannelInfo ch;
         ch.kind = FIFFV_MEG_CH;
         ch.unit = 112; // Tesla
@@ -55,7 +54,6 @@ static Info makeInfoWithEcgEog(int nMeg, bool hasEcg, bool hasEog)
         ch.kind = FIFFV_ECG_CH;
         ch.ch_name = "ECG 001";
         info.chs.push_back(ch);
-        ++idx;
     }
 
     if (hasEog) {
@@ -63,7 +61,6 @@ static Info makeInfoWithEcgEog(int nMeg, bool hasEcg, bool hasEog)
         ch.kind = FIFFV_EOG_CH;
         ch.ch_name = "EOG 001";
         info.chs.push_back(ch);
-        ++idx;
     }
 
     info.nchan = static_cast<int>(info.chs.size());
