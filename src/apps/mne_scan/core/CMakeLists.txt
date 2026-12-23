@@ -13,6 +13,7 @@ set(SOURCES
     scan_alpha.cpp
     scan_client.cpp
     scan_event_log.cpp
+    scan_frame_correlation.cpp
     scan_frame_schedule.cpp
     scan_preset.cpp
     scan_result_summary.cpp
@@ -26,6 +27,7 @@ set(HEADERS
     scan_client.h
     scan_event_log.h
     scan_exit_code.h
+    scan_frame_correlation.h
     scan_frame_schedule.h
     scan_preset.h
     scan_result_summary.h
