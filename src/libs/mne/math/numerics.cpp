@@ -37,14 +37,16 @@
 #include <cmath>
 #include <algorithm>
 #include <array>
-#include <string>
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
+
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -61,19 +63,14 @@ int Numerics::gcd(int iA, int iB)
 
 //=============================================================================================================
 
-bool Numerics::issparse(VectorXd& v)
+bool Numerics::issparse(VectorView<const double> v)
 {
-    std::int32_t c = 0;
-    const auto n = static_cast<std::int32_t>(v.rows());
-    std::int32_t t = n / 2;
-
-    for (std::int32_t i = 0; i < n; ++i) {
-        if (v(i) == 0)
-            ++c;
-        if (c > t)
+    std::size_t zeros = 0;
+    for (const double value : v) {
+        if (value == 0.0 && ++zeros > v.size() / 2) {
             return true;
+        }
     }
-
     return false;
 }
 
@@ -116,72 +113,88 @@ double Numerics::chi2Isf(double p, int dof)
 
 //=============================================================================================================
 
-MatrixXd Numerics::rescale(const MatrixXd& data,
-                           const RowVectorXf& times,
-                           const std::pair<float, float>& baseline,
-                           const std::string& mode)
+bool Numerics::rescale(MatrixView<double> data, VectorView<const float> times, std::pair<float, float> baseline,
+                       std::string_view mode) noexcept MNE_NONBLOCKING
 {
-    MatrixXd data_out = data;
-    constexpr std::array<std::string_view, 5> valid_modes{"logratio", "ratio", "zscore", "mean", "percent"};
-    if (std::find(valid_modes.begin(), valid_modes.end(), mode) == valid_modes.end()) {
-        return data_out;
+    constexpr std::array<std::string_view, 5> modes{"logratio", "ratio", "zscore", "mean", "percent"};
+    if (data.extent(1) != times.size() || times.empty() || std::ranges::find(modes, mode) == modes.end()) {
+        return false;
     }
-
-
-    std::int32_t imin = 0;
-    auto imax = static_cast<std::int32_t>(times.size());
-
-    if (baseline.second == baseline.first) {
-        imin = 0;
-    } else {
-        float bmin = baseline.first;
-        for (std::int32_t i = 0; i < times.size(); ++i) {
-            if (times[i] >= bmin) {
-                imin = i;
-                break;
+    const bool toZero = baseline.first == baseline.second;
+    const auto begin = toZero ? times.begin() : std::lower_bound(times.begin(), times.end(), baseline.first);
+    const auto end = std::upper_bound(times.begin(), times.end(), toZero ? 0.0f : baseline.second);
+    if (begin >= end) {
+        return false;
+    }
+    const auto first = static_cast<std::size_t>(begin - times.begin());
+    const auto last = static_cast<std::size_t>(end - times.begin());
+    const double count = static_cast<double>(last - first);
+    for (std::size_t r = 0; r < data.extent(0); ++r) {
+        double mean = 0.0;
+        for (std::size_t c = first; c < last; ++c) {
+            mean += data[r, c];
+        }
+        mean /= count;
+        double scale = 1.0;
+        if (mode == "zscore") {
+            double sum = 0.0;
+            for (std::size_t c = first; c < last; ++c) {
+                const double delta = data[r, c] - mean;
+                sum += delta * delta;
+            }
+            scale = std::sqrt(sum / count);
+        }
+        for (std::size_t c = 0; c < data.extent(1); ++c) {
+            double& value = data[r, c];
+            if (mode == "logratio") {
+                value = std::log10(value / mean);
+            } else if (mode == "ratio") {
+                value /= mean;
+            } else if (mode == "percent") {
+                value = (value - mean) / mean;
+            } else {
+                value = (value - mean) / scale;
             }
         }
     }
+    return true;
+}
 
-    float bmax = baseline.second;
+//=============================================================================================================
 
-    if (baseline.second == baseline.first) {
-        bmax = 0;
+template<typename T>
+void Numerics::histcounts(VectorView<const T> samples, bool symmetric, int bins, Vector<double>& edges, Vector<int>& counts,
+                          double lower, double upper)
+{
+    if (samples.empty() || bins <= 0) {
+        return;
     }
-
-    for (auto i = static_cast<std::int32_t>(times.size()) - 1; i >= 0; --i) {
-        if (times[i] <= bmax) {
-            imax = i + 1;
-            break;
+    const auto size = static_cast<std::size_t>(bins);
+    if (lower == 0.0 && upper == 0.0) {
+        const auto bounds = std::ranges::minmax(samples);
+        lower = static_cast<double>(bounds.min);
+        upper = static_cast<double>(bounds.max);
+        if (symmetric) {
+            upper = std::max(std::abs(lower), std::abs(upper));
+            lower = -upper;
         }
     }
-
-    if (imax < imin) {
-        return data_out;
+    edges = Vector<double>(size + 1);
+    counts = Vector<int>(size);
+    const double width = (upper - lower) / bins;
+    for (std::size_t i = 0; i < size; ++i) {
+        edges[i] = lower + static_cast<double>(i) * width;
     }
-
-    VectorXd mean = data_out.block(0, imin, data_out.rows(), imax - imin).rowwise().mean();
-    if (mode.compare("mean") == 0) {
-        data_out -= mean.rowwise().replicate(data.cols());
-    } else if (mode.compare("logratio") == 0) {
-        for (std::int32_t i = 0; i < data_out.rows(); ++i)
-            for (std::int32_t j = 0; j < data_out.cols(); ++j)
-                data_out(i, j) = log10(data_out(i, j) / mean[i]);
-    } else if (mode.compare("ratio") == 0) {
-        data_out = data_out.cwiseQuotient(mean.rowwise().replicate(data_out.cols()));
-    } else if (mode.compare("zscore") == 0) {
-        MatrixXd std_mat = data.block(0, imin, data.rows(), imax - imin) - mean.rowwise().replicate(imax - imin);
-        std_mat = std_mat.cwiseProduct(std_mat);
-        VectorXd std_v = std_mat.rowwise().mean();
-        for (std::int32_t i = 0; i < std_v.size(); ++i)
-            std_v[i] = sqrt(std_v[i]);
-
-        data_out -= mean.rowwise().replicate(data_out.cols());
-        data_out = data_out.cwiseQuotient(std_v.rowwise().replicate(data_out.cols()));
-    } else if (mode.compare("percent") == 0) {
-        data_out -= mean.rowwise().replicate(data_out.cols());
-        data_out = data_out.cwiseQuotient(mean.rowwise().replicate(data_out.cols()));
+    edges[size] = upper;
+    for (const auto value : samples) {
+        if (value != 0 && value >= lower && value <= upper) {
+            const auto limits = edges.view();
+            const auto it = std::upper_bound(limits.begin() + 1, limits.end() - 1, value);
+            ++counts[static_cast<std::size_t>(it - limits.begin() - 1)];
+        }
     }
-
-    return data_out;
 }
+
+template void Numerics::histcounts<float>(VectorView<const float>, bool, int, Vector<double>&, Vector<int>&, double, double);
+template void Numerics::histcounts<double>(VectorView<const double>, bool, int, Vector<double>&, Vector<int>&, double, double);
+template void Numerics::histcounts<int>(VectorView<const int>, bool, int, Vector<double>&, Vector<int>&, double, double);

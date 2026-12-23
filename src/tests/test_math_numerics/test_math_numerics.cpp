@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include <mne/interop/eigen.h>
 #include <mne/math/linalg.h>
 #include <mne/math/numerics.h>
 #include <mne/base/log.h>
@@ -278,17 +279,17 @@ void TestMNEMath::testIsSparse()
     // Sparse vector: more than half are zeros
     VectorXd sparse(10);
     sparse << 0, 0, 0, 0, 0, 0, 1.0, 0, 0, 0;
-    MNE_VERIFY(Numerics::issparse(sparse));
+    MNE_VERIFY(Numerics::issparse({sparse.data(), static_cast<std::size_t>(sparse.size())}));
 
     // Dense vector: fewer than half are zeros
     VectorXd dense(10);
     dense << 1, 2, 3, 4, 5, 6, 7, 8, 9, 10;
-    MNE_VERIFY(!Numerics::issparse(dense));
+    MNE_VERIFY(!Numerics::issparse({dense.data(), static_cast<std::size_t>(dense.size())}));
 
     // Exactly half zeros - should not be sparse (need > n/2)
     VectorXd half(4);
     half << 0, 0, 1, 1;
-    MNE_VERIFY(!Numerics::issparse(half));
+    MNE_VERIFY(!Numerics::issparse({half.data(), static_cast<std::size_t>(half.size())}));
 }
 
 //=============================================================================================================
@@ -300,7 +301,7 @@ void TestMNEMath::testMakeBlockDiag()
     A << 1, 2, 3, 4,
         5, 6, 7, 8;
 
-    SparseMatrix<double> bd = Linalg::make_block_diag(A, 2);
+    Eigen::SparseMatrix<double> bd = Linalg::make_block_diag(A, 2);
 
     // Should be 4x4 (2 blocks of 2x2 on the diagonal)
     MNE_COMPARE(bd.rows(), 4);
@@ -376,7 +377,8 @@ void TestMNEMath::testRescaleMean()
 
     std::pair<float, float> baseline(-0.3f, 0.0f);
 
-    MatrixXd result = Numerics::rescale(data, times, baseline, "mean");
+    MatrixXd result = data;
+    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {times.data(), static_cast<std::size_t>(times.size())}, baseline, "mean"));
 
     // Mean baseline subtraction: data - mean(baseline) should give zeros for constant data
     for (int i = 0; i < result.cols(); ++i) {
@@ -399,7 +401,8 @@ void TestMNEMath::testRescaleRatio()
 
     std::pair<float, float> baseline(-0.3f, 0.0f);
 
-    MatrixXd result = Numerics::rescale(data, times, baseline, std::string("ratio"));
+    MatrixXd result = data;
+    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {times.data(), static_cast<std::size_t>(times.size())}, baseline, std::string("ratio")));
 
     // Constant data / mean(baseline) = 1.0 everywhere
     for (int i = 0; i < result.cols(); ++i) {
@@ -422,7 +425,8 @@ void TestMNEMath::testRescaleZscore()
 
     std::pair<float, float> baseline(-0.3f, 0.0f);
 
-    MatrixXd result = Numerics::rescale(data, times, baseline, "zscore");
+    MatrixXd result = data;
+    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {times.data(), static_cast<std::size_t>(times.size())}, baseline, "zscore"));
 
     // Result should be z-scored; verify it's finite
     for (int i = 0; i < result.cols(); ++i) {
@@ -437,12 +441,18 @@ void TestMNEMath::testRescaleZscore()
     MatrixXd expected(2, 5);
     expected << -1.224744871391589, 0.0, 1.224744871391589, 2.449489742783178, 3.6742346141747673,
         -1.4142135623730951, 0.7071067811865474, 0.7071067811865474, 4.949747468305832, 7.071067811865475;
-    MNE_VERIFY((Numerics::rescale(d, t, std::pair<float, float>(-0.2f, 0.0f), "zscore") - expected).cwiseAbs().maxCoeff() < 1e-9);
+    result = d;
+    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {t.data(), 5}, std::pair<float, float>(-0.2f, 0.0f), "zscore"));
+    MNE_VERIFY((result - expected).cwiseAbs().maxCoeff() < 1e-9);
     expected << -0.47712125471966244, -0.17609125905568127, 0.0, 0.12493873660829993, 0.2218487496163564,
         -0.42596873227228116, -0.12493873660829995, -0.12493873660829995, 0.17609125905568124, 0.27300127206373764;
-    MNE_VERIFY((Numerics::rescale(d, t, std::pair<float, float>(-0.1f, 0.1f), std::string("logratio")) - expected).cwiseAbs().maxCoeff() < 1e-9);
+    result = d;
+    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {t.data(), 5}, std::pair<float, float>(-0.1f, 0.1f), std::string("logratio")));
+    MNE_VERIFY((result - expected).cwiseAbs().maxCoeff() < 1e-9);
     expected << 1.0 / 3, 2.0 / 3, 1.0, 4.0 / 3, 5.0 / 3, 0.375, 0.75, 0.75, 1.5, 1.875;
-    MNE_VERIFY((Numerics::rescale(d, t, std::pair<float, float>(-0.1f, 0.1f), "ratio") - expected).cwiseAbs().maxCoeff() < 1e-9);
+    result = d;
+    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {t.data(), 5}, std::pair<float, float>(-0.1f, 0.1f), "ratio"));
+    MNE_VERIFY((result - expected).cwiseAbs().maxCoeff() < 1e-9);
 }
 
 //=============================================================================================================
@@ -461,7 +471,8 @@ void TestMNEMath::testRescalePercent()
 
     std::pair<float, float> baseline(-0.3f, 0.0f);
 
-    MatrixXd result = Numerics::rescale(data, times, baseline, "percent");
+    MatrixXd result = data;
+    MNE_VERIFY(Numerics::rescale(interop::from_eigen(result), {times.data(), static_cast<std::size_t>(times.size())}, baseline, "percent"));
 
     // For column 5: (8-4)/4 = 1.0
     MNE_VERIFY(std::abs(result(0, 5) - 1.0) < m_dEpsilon);
@@ -482,7 +493,10 @@ void TestMNEMath::testRescaleInvalidMode()
     std::pair<float, float> baseline(0.0f, 2.0f);
 
     // Invalid mode should return input data unchanged
-    MatrixXd result = Numerics::rescale(data, times, baseline, "invalid_mode");
+    MatrixXd result = data;
+    MNE_VERIFY(!Numerics::rescale(interop::from_eigen(result), {times.data(), static_cast<std::size_t>(times.size())}, baseline, "invalid_mode"));
+    MNE_VERIFY(!Numerics::rescale(interop::from_eigen(result), {times.data(), 2}, baseline, "mean"));
+    MNE_VERIFY(!Numerics::rescale(interop::from_eigen(result), {times.data(), 5}, {20.0f, 30.0f}, "mean"));
     MNE_VERIFY(result.isApprox(data));
 }
 
@@ -600,46 +614,49 @@ void TestMNEMath::testHistcounts()
     MatrixXd data(1, 10);
     data << 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0;
 
-    VectorXd classLimits;
-    VectorXi frequency;
+    mne::Vector<double> classLimits;
+    mne::Vector<int> frequency;
 
-    Numerics::histcounts<double>(data, false, 5, classLimits, frequency);
+    Numerics::histcounts<double>(interop::from_eigen(data), false, 5, classLimits, frequency);
 
     // Should have 5 classes + 1 limit
-    MNE_COMPARE(classLimits.size(), (Eigen::Index)6);
-    MNE_COMPARE(frequency.size(), (Eigen::Index)5);
+    MNE_COMPARE(classLimits.size(), std::size_t{6});
+    MNE_COMPARE(frequency.size(), std::size_t{5});
 
     // Total frequency should equal number of data points
     int total = 0;
-    for (int i = 0; i < frequency.size(); ++i)
-        total += frequency(i);
+    for (std::size_t i = 0; i < frequency.size(); ++i)
+        total += frequency[i];
     MNE_COMPARE(total, 10);
 
     // Test vector overload
     VectorXd colData(10);
     colData << 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0;
-    VectorXd classLimits2;
-    VectorXi frequency2;
-    Numerics::histcounts<double>(colData, false, 5, classLimits2, frequency2);
-    MNE_COMPARE(frequency2.size(), (Eigen::Index)5);
+    mne::Vector<double> classLimits2;
+    mne::Vector<int> frequency2;
+    Numerics::histcounts<double>(VectorView<const double>(colData.data(), 10), false, 5, classLimits2, frequency2);
+    MNE_COMPARE(frequency2.size(), std::size_t{5});
 
     // Test row vector overload
     RowVectorXd rowData(10);
     rowData << 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0;
-    VectorXd classLimits3;
-    VectorXi frequency3;
-    Numerics::histcounts<double>(rowData, false, 5, classLimits3, frequency3);
-    MNE_COMPARE(frequency3.size(), (Eigen::Index)5);
+    mne::Vector<double> classLimits3;
+    mne::Vector<int> frequency3;
+    Numerics::histcounts<double>(VectorView<const double>(rowData.data(), 10), false, 5, classLimits3, frequency3);
+    MNE_COMPARE(frequency3.size(), std::size_t{5});
 
     // Test symmetric histogram
     MatrixXd symData(1, 6);
     symData << -5.0, -3.0, -1.0, 1.0, 3.0, 5.0;
-    VectorXd symClassLimits;
-    VectorXi symFrequency;
-    Numerics::histcounts<double>(symData, true, 4, symClassLimits, symFrequency);
-    MNE_COMPARE(symClassLimits.size(), (Eigen::Index)5);
+    mne::Vector<double> symClassLimits;
+    mne::Vector<int> symFrequency;
+    Numerics::histcounts<double>(interop::from_eigen(symData), true, 4, symClassLimits, symFrequency);
+    MNE_COMPARE(symClassLimits.size(), std::size_t{5});
     // Symmetric: limits should be mirrored
-    MNE_VERIFY(std::abs(symClassLimits(0) + symClassLimits(4)) < m_dEpsilon);
+    MNE_VERIFY(std::abs(symClassLimits[0] + symClassLimits[4]) < m_dEpsilon);
+    const int samples[] = {-2, -1, 0, 1, 2, 3};
+    Numerics::histcounts<int>(VectorView<const int>(samples), false, 4, classLimits, frequency, -2, 2);
+    MNE_VERIFY((frequency[0] == 1 && frequency[1] == 1 && frequency[2] == 0 && frequency[3] == 2));
 }
 
 //=============================================================================================================

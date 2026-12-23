@@ -25,7 +25,7 @@
 //=============================================================================================================
 
 #include "math_global.h"
-#include "matrix_view.h"
+#include "matrix.h"
 
 #include <mne/base/error.h>
 

@@ -28,7 +28,7 @@
 #include <mne/core/compensation.h>
 #include <mne/core/info.h>
 #include <mne/core/projection.h>
-#include <mne/math/matrix_io.h>
+#include <mne/interop/eigen_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -261,10 +261,10 @@ public:
 
         const auto n = static_cast<Index>(m_pInfo->chs.size());
         m_matOverlap.conservativeResize(n, m_iMaxFilterLength);
-        m_matSparseProjMult = SparseMatrix<double>(n, n);
-        m_matSparseCompMult = SparseMatrix<double>(n, n);
-        m_matSparseSpharaMult = SparseMatrix<double>(n, n);
-        m_matSparseProjCompMult = SparseMatrix<double>(n, n);
+        m_matSparseProjMult = Eigen::SparseMatrix<double>(n, n);
+        m_matSparseCompMult = Eigen::SparseMatrix<double>(n, n);
+        m_matSparseSpharaMult = Eigen::SparseMatrix<double>(n, n);
+        m_matSparseProjCompMult = Eigen::SparseMatrix<double>(n, n);
         m_matSparseProjMult.setIdentity();
         m_matSparseCompMult.setIdentity();
         m_matSparseSpharaMult.setIdentity();
@@ -357,8 +357,8 @@ public:
         if (system == "EEG" && m_matSpharaEEGLoaded.size() != 0) {
             multFirst = make_sphara_projector(m_matSpharaEEGLoaded, m_vecIndicesFirstEEG, m_pInfo->nchan, first, 0);
         }
-        const SparseMatrix<double> sparseFirst = multFirst.sparseView();
-        const SparseMatrix<double> sparseSecond = multSecond.sparseView();
+        const Eigen::SparseMatrix<double> sparseFirst = multFirst.sparseView();
+        const Eigen::SparseMatrix<double> sparseSecond = multSecond.sparseView();
         m_matSparseSpharaMult = sparseFirst * sparseSecond;
     }
 
@@ -529,10 +529,10 @@ private:
     MatrixXd m_matProj;
     MatrixXd m_matComp;
     MatrixXd m_matOverlap;
-    SparseMatrix<double> m_matSparseProjMult;
-    SparseMatrix<double> m_matSparseCompMult;
-    SparseMatrix<double> m_matSparseSpharaMult;
-    SparseMatrix<double> m_matSparseProjCompMult;
+    Eigen::SparseMatrix<double> m_matSparseProjMult;
+    Eigen::SparseMatrix<double> m_matSparseCompMult;
+    Eigen::SparseMatrix<double> m_matSparseSpharaMult;
+    Eigen::SparseMatrix<double> m_matSparseProjCompMult;
     MatrixXd m_matSpharaVVGradLoaded;
     MatrixXd m_matSpharaVVMagLoaded;
     MatrixXd m_matSpharaBabyMEGInnerLoaded;
@@ -544,7 +544,7 @@ private:
 };
 
 // Sparse view as the former EvokedSetModel built it from triplets.
-SparseMatrix<double> tripletSparse(const MatrixXd& dense)
+Eigen::SparseMatrix<double> tripletSparse(const MatrixXd& dense)
 {
     std::vector<Triplet<double>> triplets;
     triplets.reserve(static_cast<std::size_t>(dense.size()));
@@ -555,7 +555,7 @@ SparseMatrix<double> tripletSparse(const MatrixXd& dense)
             }
         }
     }
-    SparseMatrix<double> sparse(dense.rows(), dense.cols());
+    Eigen::SparseMatrix<double> sparse(dense.rows(), dense.cols());
     if (!triplets.empty()) {
         sparse.setFromTriplets(triplets.begin(), triplets.end());
     }
@@ -570,9 +570,9 @@ public:
     : m_info(info)
     {
         const auto n = static_cast<Index>(m_info.chs.size());
-        m_matSparseProjMult = SparseMatrix<double>(n, n);
-        m_matSparseCompMult = SparseMatrix<double>(n, n);
-        m_matSparseProjCompMult = SparseMatrix<double>(n, n);
+        m_matSparseProjMult = Eigen::SparseMatrix<double>(n, n);
+        m_matSparseCompMult = Eigen::SparseMatrix<double>(n, n);
+        m_matSparseProjCompMult = Eigen::SparseMatrix<double>(n, n);
         m_matSparseProjMult.setIdentity();
         m_matSparseCompMult.setIdentity();
         m_matSparseProjCompMult.setIdentity();
@@ -623,9 +623,9 @@ private:
     bool m_bCompActivated = false;
     MatrixXd m_matProj;
     MatrixXd m_matComp;
-    SparseMatrix<double> m_matSparseProjMult;
-    SparseMatrix<double> m_matSparseCompMult;
-    SparseMatrix<double> m_matSparseProjCompMult;
+    Eigen::SparseMatrix<double> m_matSparseProjMult;
+    Eigen::SparseMatrix<double> m_matSparseCompMult;
+    Eigen::SparseMatrix<double> m_matSparseProjCompMult;
 };
 
 } // namespace legacy

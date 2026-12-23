@@ -166,8 +166,8 @@ int main(int argc, char* argv[])
     int classAmount = 10;     //initialize the amount of classes and class frequencies
     double inputGlobalMin = 0.0,
            inputGlobalMax = 0.0;
-    Eigen::VectorXd resultClassLimit;
-    Eigen::VectorXi resultFrequency;
+    mne::Vector<double> resultClassLimit;
+    mne::Vector<int> resultFrequency;
 
     //start of the histogram calculation, similar to matlab function of the same name
     using Clock = std::chrono::steady_clock;
@@ -179,22 +179,22 @@ int main(int argc, char* argv[])
     dataSine = sineWaveGenerator(1.0e-6, (1.0 / 1.0e6), 0.0, 1.0); //creates synthetic data using sineWaveGenerator function
     Log::debug("sourceEstimateData.rows = {}", sourceEstimateData.rows());
     Log::debug("sourceEstaimateData.cols = {}", sourceEstimateData.cols());
-    Numerics::histcounts(sourceEstimateData, bMakeSymmetrical, classAmount, resultClassLimit, resultFrequency, inputGlobalMin, inputGlobalMax); //user input to normalize and sort the data matrix
-    std::cout << "resultClassLimits = " << resultClassLimit << std::endl;
-    std::cout << "resultFrequency = " << resultFrequency << std::endl;
+    Numerics::histcounts<double>(VectorView<const double>(sourceEstimateData.data(), static_cast<std::size_t>(sourceEstimateData.size())), bMakeSymmetrical, classAmount, resultClassLimit, resultFrequency, inputGlobalMin, inputGlobalMax); //user input to normalize and sort the data matrix
+    std::cout << "resultClassLimits = " << Eigen::Map<const VectorXd>(resultClassLimit.data_handle(), static_cast<Eigen::Index>(resultClassLimit.size())) << std::endl;
+    std::cout << "resultFrequency = " << Eigen::Map<const VectorXi>(resultFrequency.data_handle(), static_cast<Eigen::Index>(resultFrequency.size())) << std::endl;
     Log::debug("HistCounts timer: {}", msSince(myTimerHistCounts));
 
     // The histogram as a curve through its class marks (centre, count)
     const Clock::time_point myTimerHistogram = Clock::now();
     SplinePlot histogram;
     histogram.set_title(std::format("{} of {} clustered sources at 100 ms", method, sourceEstimateData.size()));
-    const int classes = std::min(static_cast<int>(resultFrequency.size()), static_cast<int>(resultClassLimit.size()) - 1);
+    const std::size_t classes = resultFrequency.size();
     std::vector<viz::Point> classMarks;
     classMarks.reserve(classes);
-    for (int c = 0; c < classes; ++c) {
-        classMarks.push_back({(resultClassLimit(c) + resultClassLimit(c + 1)) / 2.0, static_cast<double>(resultFrequency(c))});
+    for (std::size_t c = 0; c < classes; ++c) {
+        classMarks.push_back({(resultClassLimit[c] + resultClassLimit[c + 1]) / 2.0, static_cast<double>(resultFrequency[c])});
     }
-    histogram.set_classes(std::move(classMarks), resultClassLimit(0), resultClassLimit(classes));
+    histogram.set_classes(std::move(classMarks), resultClassLimit[0], resultClassLimit[classes]);
     histogram.set_x_label(method);
     histogram.set_y_label("Sources");
     // Markers at the 50th, 90th and 99th percentile, e.g. as the limits of a colour map

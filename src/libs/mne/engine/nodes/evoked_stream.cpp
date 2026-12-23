@@ -27,6 +27,7 @@
 #include <mne/base/realtime.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/constants.h>
+#include <mne/interop/eigen.h>
 #include <mne/math/numerics.h>
 
 //=============================================================================================================
@@ -646,7 +647,7 @@ void EvokedStream::publish() const
         const auto& baseline = m_settings.baseline;
         evoked.baseline = baseline.value_or(std::pair(-1.0f, -1.0f));
         if (baseline && baseline->first != baseline->second) {
-            evoked.data = Numerics::rescale(evoked.data, evoked.times, *baseline, "mean");
+            Numerics::rescale(interop::from_eigen(evoked.data), {evoked.times.data(), static_cast<std::size_t>(evoked.times.size())}, *baseline, "mean");
         }
         average.dirty = false;
     }

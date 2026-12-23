@@ -16,6 +16,7 @@ set(SOURCES
   kmeans.cpp
   multitaper.cpp
   mat_file.cpp
+  matrix_io.cpp
   random_state.cpp
 )
 
@@ -23,9 +24,7 @@ set(HEADERS
   math.h
   math_global.h
   mne_math.h
-  matrix_view.h
   matrix.h
-  sparse_matrix.h
   linalg.h
   numerics.h
   sphere.h

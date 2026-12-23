@@ -64,7 +64,7 @@ add_subdirectory(mne/base)
 add_subdirectory(mne/math)
 
 # Optional interop belongs to the SDK, not to the core math include surface.
-install(FILES mne/interop/eigen.h mne/interop/span.h DESTINATION include/mne/interop COMPONENT mne_math_sdk)
+install(FILES mne/interop/eigen.h mne/interop/eigen_io.h mne/interop/span.h DESTINATION include/mne/interop COMPONENT mne_math_sdk)
 add_subdirectory(mne/channels)
 if(NOT WASM) # WebAssembly cannot start processes
   add_subdirectory(mne/pybridge)

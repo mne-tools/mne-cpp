@@ -180,10 +180,10 @@ Expected<MatrixXd> mne::infomax(const MatrixXd& data, const InfomaxParameters& p
             if (extended && extBlocks > 0.0 && std::fmod(static_cast<double>(blockno), extBlocks) == 0.0) {
                 MatrixXd tpartact;
                 if (kurtSize < nSamples) {
-                    const VectorXd draws = rng.uniform(0.0, 1.0, kurtSize);
+                    const auto draws = rng.uniform(0.0, 1.0, static_cast<std::size_t>(kurtSize));
                     MatrixXd rows(kurtSize, nFeatures);
                     for (Index k = 0; k < kurtSize; ++k) {
-                        rows.row(k) = data.row(static_cast<Index>(std::floor(draws(k) * static_cast<double>(nSamples - 1))));
+                        rows.row(k) = data.row(static_cast<Index>(std::floor(draws[static_cast<std::size_t>(k)] * static_cast<double>(nSamples - 1))));
                     }
                     tpartact = (rows * weights).transpose();
                 } else {

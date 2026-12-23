@@ -1301,6 +1301,9 @@
       "test_math_numerics": {
         "qt_free": true
       },
+      "test_math_sdk": {
+        "qt_free": true
+      },
       "test_math_sphere": {
         "qt_free": true
       },
