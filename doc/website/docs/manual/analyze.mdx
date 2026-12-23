@@ -653,6 +653,32 @@ own dipoles within 0.03 %) (`test_analyze_dipoles`, the scenario `mne-analyze/di
 
 The command-line tool [`mne_dipole_fit`](tools-dipole-fit.mdx) fits the same dipoles in scripts.
 
+## Train a probe on event embeddings
+
+Call `analyze.ubm.probe` through the control channel or [`mne_app_analyze`](tools-mcp.mdx). For a complete synthetic
+request, find that command in `mne_analyze --registry-json`, take `examples[0]` as `params` and set `file` to a new
+`.json` path. The command needs `write_file` permission and is unavailable in Inspect. Only `overwrite: true`
+allows replacement. There is no implicit output location.
+
+- Supply `training` and `held_out`, each with the same `recording_id` and `features`, and its own `events` array
+  (1–256 rows). One row looks like `{"begin":40,"sample":42,"end":50,"condition_id":41,"embedding":[0.5]}`.
+  Use original integer sample numbers, not seconds or epoch indices. Give the **full** support `[begin, end)`
+  including filter and encoder context. Windows must be chronological and disjoint, with all training before
+  evaluation. Fit any upstream statistics on training alone. Invalid rows (`valid: false`) reject the request.
+- `features` identifies the pooled vector: `model_id`, `mne_cpp.device` (`eeg` or `meg`), `mne_cpp.weights`,
+  `mne_cpp.weights_licence`, `mne_cpp.weights_sha256`, `mne_cpp.attribution`, `feature_id` (version the preprocessing,
+  alignment and pooling recipe) and `dimensions` (1–768 finite values per vector). Keep provenance intact; text is
+  limited to 4096 UTF-8 bytes. Supply empty hash and attribution strings for the synthetic example.
+- Give `condition_ids` in score order (2–16 distinct nonnegative IDs, all represented in training). Equal-prior LDA
+  needs more training events than classes and nonzero within-class variance. `shrinkage` defaults to 0.1 (above 0,
+  at most 1). The result includes training anchors, held-out `accuracy` (fraction correct) and `decisions` with
+  original samples, actual and predicted IDs and log odds relative to the first ID. The example gets one of two right.
+
+Only after evaluation succeeds does Analyze export `mne-cpp.ubm-linear-probe/1`: the frozen discriminant, feature
+identity, IDs, training boundary and shrinkage, not the events. Keep the result separately for the recording and
+scores. This command trusts the supplied provenance and support. It does not extract embeddings, load an encoder
+or run the probe in Scan or Browse. The synthetic example checks the workflow, not decoding performance.
+
 ## Commands, scripts and agents
 
 Every action of the window is a command of the registry (`analyze.*` and the common `app.*`, `edit.*`, `view.*` and
@@ -693,6 +719,7 @@ headless.
 | `analyze.dipoles.list`, `.inspect`, `.select` | The dipoles with their place in the head and the MRI; one in detail; selects one (undoable) |
 | `analyze.dipoles.save`, `.load` | Writes and reads `.dip` and `.bdip` files (loading undoable) |
 | `analyze.dipoles.keep`, `.kept`, `.forget`, `.refit` | Keeps dipoles of different fits, compares them, forgets them, fits their amplitudes together (a job); all undoable |
+| `analyze.ubm.probe` | [Trains and exports a probe](#train-a-probe-on-event-embeddings) from supplied embeddings, reporting predictions on later events |
 | `analyze.pick` | Picks a vertex: label, position in the MRI, value |
 | `analyze.view.surface`, `.hemisphere`, `.shading`, `.preset`, `.views`, `.viewport` | The cortical surface, hemispheres, shading, direction and the views (undoable) |
 | `analyze.view.time`, `.playback`, `.thresholds`, `.colormap`, `.condition` | The time, playback, thresholds and colour map of the estimate, the condition of the evoked responses (undoable) |
