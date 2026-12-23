@@ -18,49 +18,108 @@
     <link rel="icon" type="image/png" href="@MNE_PAGE_ICON@">
     <script src="coi-serviceworker.js"></script>
     <style>
-        :root { color-scheme: light dark; --background: #f6f7f9; --text: #1c2330; --muted: #5d6675; --accent: #2f6fde; }
-        @media (prefers-color-scheme: dark) { :root { --background: #0b1220; --text: #e6e9ef; --muted: #98a2b3; --accent: #6ea0ff; } }
+        :root { color-scheme: light dark; --background: #f6f7f9; --card: #ffffffed; --border: #dde1e7; --text: #1c2330;
+                --muted: #5d6675; --accent: #2f6fde; --error: #b42335; }
+        @media (prefers-color-scheme: dark) {
+            :root { --background: #0b1220; --card: #141c2cf5; --border: #303e56; --text: #e6e9ef;
+                    --muted: #abb5c6; --accent: #6ea0ff; --error: #ff9199; }
+            #mne-loading .logo { background: #f6f7f9; border-radius: 12px; }
+        }
         html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--text);
                      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
         canvas#canvas { display: block; outline: none; }
-        #mne-loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-                       gap: 18px; background: var(--background); z-index: 10; text-align: center; padding: 24px; }
-        #mne-loading .icon { width: 96px; height: 96px; }
-        #mne-loading h1 { font-size: 24px; font-weight: 600; margin: 0; }
-        #mne-loading .logo { height: 40px; opacity: 0.9; }
-        #mne-progress { width: min(360px, 80vw); height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 30%, transparent); overflow: hidden; }
-        #mne-progress > div { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s; }
-        #mne-status { color: var(--muted); font-size: 14px; min-height: 20px; max-width: 640px; }
-        #mne-status.error { color: #e5484d; }
-        #mne-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 16px; border-radius: 8px;
+        #mne-loading { position: fixed; inset: 0; z-index: 10; overflow: auto; padding: clamp(12px, 4vmin, 32px);
+                       background: radial-gradient(ellipse at 20% 15%, #199eda16, transparent 55%),
+                                   radial-gradient(ellipse at 85% 90%, #6c5ce71c, transparent 55%), var(--background); }
+        #mne-loading:not([hidden]) { display: flex; flex-direction: column; }
+        .pluses { position: fixed; inset: 0; overflow: hidden; pointer-events: none; user-select: none; }
+        .pluses span { position: absolute; width: 1em; height: 1em; font-size: clamp(12px, 2vmin, 22px); opacity: 0.28;
+                       background: linear-gradient(currentColor, currentColor) center / 20% 100% no-repeat,
+                                   linear-gradient(currentColor, currentColor) center / 100% 20% no-repeat; }
+        .pluses span:nth-child(3n) { font-size: clamp(16px, 3vmin, 32px); opacity: 0.18; }
+        .pluses span:nth-child(3n+1) { font-size: clamp(9px, 1.4vmin, 16px); }
+        .splash { position: relative; flex: none; margin: auto; box-sizing: border-box; width: min(100%, 460px);
+                  padding: clamp(16px, 5vmin, 42px); text-align: center; overflow-wrap: anywhere;
+                  background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+                  box-shadow: 0 20px 56px #15254b18, 0 4px 12px #15254b0a; }
+        .splash .logo { display: block; margin: auto; width: clamp(110px, 26vmin, 200px); max-width: 90%;
+                        aspect-ratio: 576.5 / 301; padding: 8px; }
+        .splash h1 { margin: 0.5em 0 1em; font-size: clamp(1.2rem, 4vmin, 1.5rem); letter-spacing: -0.025em; }
+        .splash .icon { width: 1.5em; height: 1.5em; vertical-align: middle; margin-right: 0.35em; }
+        #mne-progress { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+        #mne-progress > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #8b78ed); }
+        #mne-loading:not(.pending) #mne-progress { display: none; }
+        #mne-status { margin: 12px 0 20px; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+        #mne-status.error { color: var(--error); }
+        @media (prefers-reduced-motion: no-preference) {
+            .pending .pluses span { animation: drift 9s ease-in-out infinite alternate; }
+            .pending .pluses span:nth-child(even) { animation-delay: -6s; animation-direction: alternate-reverse; }
+            .pending .pluses span:nth-child(3n) { animation-duration: 13s; animation-delay: -3s; }
+            .pending .pluses span:nth-child(5n) { animation-delay: -11s; }
+            @keyframes drift {
+                from { transform: translate(-1em, 1.5em) rotate(-14deg); }
+                to { transform: translate(0.8em, -1.5em) rotate(22deg); }
+            }
+            .pending #mne-progress:not([aria-valuenow]) > div { width: 35%; animation: searching 1.6s ease-in-out infinite alternate; }
+            @keyframes searching { to { transform: translateX(185%); } }
+            .pending #mne-progress[aria-valuenow] > div { transition: width 0.2s; }
+        }
+        #mne-toast { position: fixed; pointer-events: none; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 16px; border-radius: 8px;
                      background: color-mix(in srgb, var(--text) 88%, transparent); color: var(--background); font-size: 14px; display: none; z-index: 20; }
-        #mne-footer { color: var(--muted); font-size: 12px; }
-        #mne-footer a { color: var(--muted); }
+        #mne-footer { color: var(--muted); font-size: 0.8rem; line-height: 1.5; border-top: 1px solid var(--border); padding-top: 16px; }
+        #mne-footer a { display: block; color: inherit; }
+        @media (max-height: 400px) {
+            .splash .logo { width: 90px; }
+            .splash h1 { margin: 0.4em 0 0.7em; }
+            #mne-status { margin: 8px 0; }
+            #mne-footer { padding-top: 8px; }
+        }
     </style>
 </head>
 <body>
     <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
-    <div id="mne-loading">
-        <img class="icon" src="@MNE_PAGE_ICON@" alt="">
-        <h1>@MNE_PAGE_TITLE@</h1>
-        <div id="mne-progress"><div></div></div>
-        <div id="mne-status">Loading…</div>
-        <img class="logo" src="mne-cpp-logo.svg" alt="MNE-CPP">
-        <div id="mne-footer">MNE-CPP @MNE_CPP_VERSION@ in your browser: the files you open stay on this computer.
-            <a href="https://mne-cpp.github.io">mne-cpp.github.io</a></div>
+    <div id="mne-loading" class="pending">
+        <div class="pluses" aria-hidden="true">
+            <span style="left: 8%; top: 13%; color: #2465b0"></span>
+            <span style="left: 24%; top: 22%; color: #df1284"></span>
+            <span style="left: 38%; top: 8%; color: #daab28"></span>
+            <span style="left: 57%; top: 16%; color: #0c9a49"></span>
+            <span style="left: 72%; top: 9%; color: #6c5ce7"></span>
+            <span style="left: 89%; top: 21%; color: #199eda"></span>
+            <span style="left: 79%; top: 36%; color: #df1284"></span>
+            <span style="left: 94%; top: 48%; color: #daab28"></span>
+            <span style="left: 83%; top: 63%; color: #0c9a49"></span>
+            <span style="left: 92%; top: 86%; color: #6c5ce7"></span>
+            <span style="left: 70%; top: 82%; color: #199eda"></span>
+            <span style="left: 54%; top: 91%; color: #df1284"></span>
+            <span style="left: 35%; top: 84%; color: #2465b0"></span>
+            <span style="left: 17%; top: 91%; color: #0c9a49"></span>
+            <span style="left: 6%; top: 72%; color: #6c5ce7"></span>
+            <span style="left: 22%; top: 61%; color: #daab28"></span>
+            <span style="left: 4%; top: 47%; color: #df1284"></span>
+            <span style="left: 14%; top: 34%; color: #199eda"></span>
+        </div>
+        <div class="splash">
+            <img class="logo" src="mne-cpp-logo.svg" alt="MNE-CPP">
+            <h1><img class="icon" src="@MNE_PAGE_ICON@" alt="">@MNE_PAGE_TITLE@</h1>
+            <div id="mne-progress" role="progressbar" aria-label="Loading @MNE_PAGE_TITLE@"><div></div></div>
+            <div id="mne-status" role="status">Loading…</div>
+            <div id="mne-footer">MNE-CPP @MNE_CPP_VERSION@ in your browser: the files you open stay on this computer.
+                <a href="https://mne-cpp.github.io">mne-cpp.github.io</a></div>
+        </div>
     </div>
-    <div id="mne-toast"></div>
+    <div id="mne-toast" role="status"></div>
     <script>
         (() => {
             "use strict";
             const loading = document.getElementById("mne-loading");
             const statusText = document.getElementById("mne-status");
-            const progress = document.querySelector("#mne-progress > div");
-            const toast = document.getElementById("mne-toast");
-            const status = (text, error) => {
-                statusText.textContent = text;
-                statusText.classList.toggle("error", !!error);
+            const progress = document.getElementById("mne-progress");
+            const setProgress = (percent) => {
+                progress.setAttribute("aria-valuenow", percent);
+                progress.firstElementChild.style.width = percent + "%";
             };
+            const toast = document.getElementById("mne-toast");
             let toastTimer = 0;
             const showToast = (text, milliseconds) => {
                 toast.textContent = text;
@@ -71,18 +130,26 @@
                 }
             };
 
+            const showMessage = (text, error = false) => {
+                showToast("");
+                loading.classList.remove("pending");
+                loading.hidden = false;
+                statusText.classList.toggle("error", error);
+                statusText.textContent = text;
+            };
+
             // Threads need SharedArrayBuffer, which only a cross-origin isolated page has: the COI service worker
             // above reloads the page once with the headers that isolate it
             if (!window.crossOriginIsolated) {
                 if (!window.isSecureContext) {
-                    status("This page needs HTTPS (or localhost): the browser isolates only secure pages, and @MNE_PAGE_TITLE@ needs that for its threads.", true);
+                    showMessage("This page needs HTTPS (or localhost): the browser isolates only secure pages, and @MNE_PAGE_TITLE@ needs that for its threads.", true);
                 } else if (!navigator.serviceWorker) {
-                    status("This browser cannot isolate the page (no service workers), which @MNE_PAGE_TITLE@ needs for its threads.", true);
+                    showMessage("This browser cannot isolate the page (no service workers), which @MNE_PAGE_TITLE@ needs for its threads.", true);
                 } else {
-                    status("Preparing the page…");
+                    statusText.textContent = "Preparing the page…";
                     setTimeout(() => {
                         if (!window.crossOriginIsolated) {
-                            status("The page could not be isolated (COOP/COEP), which @MNE_PAGE_TITLE@ needs for its threads. Reload the page; if that does not help, use a current Chrome, Edge, Firefox or Safari.", true);
+                            showMessage("The page could not be isolated (COOP/COEP), which @MNE_PAGE_TITLE@ needs for its threads. Reload the page; if that does not help, use a current Chrome, Edge, Firefox or Safari.", true);
                         }
                     }, 8000);
                 }
@@ -133,21 +200,23 @@
                     });
                 }],
                 setStatus: (text) => {
-                    const match = text.match(/\((\d+(\.\d+)?)\/(\d+)\)/);
-                    if (match) {
-                        progress.style.width = (100 * parseFloat(match[1]) / parseInt(match[3], 10)) + "%";
+                    if (!text || !loading.classList.contains("pending")) {
+                        return;
                     }
-                    if (text) {
-                        status(text.replace(/\(.*\)/, "").trim() || "Loading…");
+                    const match = text.match(/\((\d+(?:\.\d+)?)\/(\d+)\)/);
+                    if (match && Number(match[2]) > 0) {
+                        setProgress(Math.min(100, 100 * Number(match[1]) / Number(match[2])));
                     }
+                    statusText.textContent = text.replace(/\(.*\)/, "").trim() || "Loading…";
                 },
                 onRuntimeInitialized: () => {
-                    progress.style.width = "100%";
-                    status("Starting…");
+                    setProgress(100);
+                    statusText.textContent = "Starting…";
                     setInterval(storeSettings, 5000);
                 },
                 onFirstFrame: () => {
-                    loading.style.display = "none";
+                    loading.hidden = true;
+                    loading.classList.remove("pending");
                     window.mneFirstFrame = true;
                     document.getElementById("canvas").focus();
                 },
@@ -155,14 +224,9 @@
                 onFilesLoaded: () => showToast("", 0),
                 onApplicationEnded: () => {
                     storeSettings();
-                    loading.style.display = "flex";
-                    progress.parentElement.style.display = "none";
-                    status("@MNE_PAGE_TITLE@ has ended. Reload the page to start it again.");
+                    showMessage("@MNE_PAGE_TITLE@ has ended. Reload the page to start it again.");
                 },
-                onAbort: (what) => {
-                    loading.style.display = "flex";
-                    status("@MNE_PAGE_TITLE@ stopped: " + what, true);
-                },
+                onAbort: (what) => showMessage("@MNE_PAGE_TITLE@ stopped: " + what, true),
             };
             document.addEventListener("visibilitychange", () => {
                 if (document.visibilityState === "hidden") {
@@ -174,7 +238,7 @@
             const script = document.createElement("script");
             script.src = "@MNE_PAGE_SCRIPT@";
             script.async = true;
-            script.onerror = () => status("@MNE_PAGE_SCRIPT@ could not be loaded.", true);
+            script.onerror = () => showMessage("@MNE_PAGE_SCRIPT@ could not be loaded.", true);
             document.body.appendChild(script);
         })();
     </script>
