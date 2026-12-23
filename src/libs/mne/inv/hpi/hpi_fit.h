@@ -311,22 +311,22 @@ private:
 
     //=========================================================================================================
     /**
-     * Computes the transformation matrix between two sets of 3D points.
+     * Computes the least-squares rigid device-to-head transform.
      *
-     * @param[in] matNH         The estimated coil positions in device space.
-     * @param[in] matBT        The hpi coil locations in head space.
+     * @param[in] matCoilsHead    Digitized coil positions in head space, one per row.
+     * @param[in] matCoilsDev     Fitted coil positions in device space, in matching order.
      *
-     * @return Returns the transformation matrix.
+     * @return The device-to-head transformation matrix.
      */
-    Eigen::Matrix4d computeTransformation(Eigen::MatrixXd matNH,
-                                          Eigen::MatrixXd matBT);
+    Eigen::Matrix4d computeTransformation(const Eigen::MatrixXd& matCoilsHead,
+                                          const Eigen::MatrixXd& matCoilsDev);
 
     //=========================================================================================================
     /**
      * Find the coil ordering.
      *
-     * @param[in] matCoilsDev    The first set of input 3D points (row-wise order) - To.
-     * @param[in] matCoilsHead    The second set of input 3D points (row-wise order) - From.
+     * @param[in] matCoilsDev     Fitted device positions in input frequency order.
+     * @param[in] matCoilsHead    Digitized positions in head space.
      *
      * @return Returns the order of the coils in head space.
      */
