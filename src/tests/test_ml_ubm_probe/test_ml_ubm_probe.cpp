@@ -16,6 +16,7 @@
 
 #include "../common/allocation_counter.h"
 #include "../common/mne_test.h"
+#include <mne/base/json.h>
 #include <mne/ml/decoding/universal_brain_probe_p.h>
 
 //=============================================================================================================
@@ -28,6 +29,7 @@
 #include <cstdint>
 #include <limits>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace
@@ -136,6 +138,93 @@ public:
         MNE_VERIFY(!probe->predict(features, {0, nan}, scores));
     }
 
+    void frozenArchive()
+    {
+        const auto probe = Probe::fit(features, ids, events(training), 0.25);
+        MNE_VERIFY(probe);
+        const auto bytes = probe->toJson();
+        const auto repeat = Probe::fit(features, ids, events(training), 0.25);
+        MNE_VERIFY(repeat);
+        MNE_COMPARE(repeat->toJson(), bytes);
+        const auto loaded = Probe::fromJson(bytes, features);
+        MNE_VERIFY(loaded);
+        MNE_COMPARE(loaded->toJson(), bytes);
+        MNE_VERIFY(loaded->features() == features);
+        MNE_VERIFY(std::ranges::equal(loaded->conditionIds(), ids));
+        auto test = events(heldOut, trainingEnd);
+        const auto before = probe->evaluate(features, test);
+        const auto after = loaded->evaluate(features, test);
+        MNE_VERIFY(before && after);
+        MNE_COMPARE(before->accuracy, after->accuracy);
+        for (std::size_t i = 0; i < test.size(); ++i) {
+            Scores live{};
+            const auto& decision = before->decisions[i];
+            MNE_VERIFY(loaded->predict(features, test[i].trial, live) == decision.predicted);
+            MNE_VERIFY(std::ranges::equal(live, decision.scores));
+            MNE_VERIFY(after->decisions[i].scores == decision.scores);
+        }
+        --test.front().begin;
+        MNE_VERIFY(!loaded->evaluate(features, test));
+        ++test.front().begin;
+        const Point outlier{1e12, -1e12};
+        test.front().trial.features = outlier;
+        test.front().conditionId = ids[3];
+        const auto changed = probe->evaluate(features, test);
+        MNE_VERIFY(changed);
+        MNE_VERIFY(changed->decisions[1].scores == before->decisions[1].scores);
+        MNE_COMPARE(probe->toJson(), bytes);
+    }
+
+    void incompatibleArchive()
+    {
+        const auto probe = Probe::fit(features, ids, events(training));
+        MNE_VERIFY(probe);
+        const auto bytes = probe->toJson();
+        MNE_VERIFY(!Probe::fromJson(bytes.substr(0, bytes.size() - 1), features));
+        auto other = features;
+        other.modality = "eeg";
+        MNE_VERIFY(!Probe::fromJson(bytes, other));
+        other = features;
+        other.modelId = "other-meg";
+        MNE_VERIFY(!Probe::fromJson(bytes, other));
+        other = features;
+        ++other.dimensions;
+        MNE_VERIFY(!Probe::fromJson(bytes, other));
+        const auto document = mne::JSONDocument::from_json(bytes);
+        const auto rejected = [&](const char* key, const mne::JSONValue& replacement) {
+            auto object = document.object();
+            object[key] = replacement;
+            return !Probe::fromJson(mne::JSONDocument(object).to_json(), features);
+        };
+        MNE_VERIFY(rejected("schema", "mne-cpp.ubm-linear-probe/2"));
+        MNE_VERIFY(rejected("condition_ids", mne::JSONArray{41, 7, 103, 41}));
+        MNE_VERIFY(rejected("condition_ids", mne::JSONArray{41, 7, 103, 17.5}));
+        MNE_VERIFY(rejected("condition_ids", mne::JSONArray{41, 7, 103, 2147483648LL}));
+        MNE_VERIFY(rejected("training_end", 0));
+        MNE_VERIFY(rejected("shrinkage", 1.1));
+        MNE_VERIFY(rejected("origin", mne::JSONArray{1, "nan"}));
+        MNE_VERIFY(rejected("weights", mne::JSONArray{1, 2}));
+        MNE_VERIFY(rejected("bias", mne::JSONArray{1, 2, 3, 4}));
+    }
+
+    void licenceMetadata()
+    {
+        // Synthetic provenance only. No model file, licence acceptance or store is involved.
+        auto meta = features;
+        meta.weightsLicence = "CC-BY-NC-4.0";
+        MNE_VERIFY(!Probe::fit(meta, ids, events(training)));
+        meta.weightsSha256 = std::string(64, 'a');
+        MNE_VERIFY(!Probe::fit(meta, ids, events(training)));
+        meta.attribution = "Synthetic attribution";
+        const auto probe = Probe::fit(meta, ids, events(training));
+        MNE_VERIFY(probe);
+        const auto bytes = probe->toJson();
+        MNE_VERIFY(bytes.contains(meta.weightsLicence) && bytes.contains(meta.attribution) && bytes.contains(meta.modelId));
+        MNE_VERIFY(Probe::fromJson(bytes, meta));
+        meta.weightsSha256[0] = 'b';
+        MNE_VERIFY(!Probe::fromJson(bytes, meta));
+    }
+
     void invalidTraining()
     {
         auto train = events(training);
@@ -162,4 +251,5 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMLUBMProbe, MNE_TEST(syntheticDecoding), MNE_TEST(streamingScores), MNE_TEST(splitAndIdentity), MNE_TEST(invalidTraining))
+MNE_TEST_MAIN(TestMLUBMProbe, MNE_TEST(syntheticDecoding), MNE_TEST(streamingScores), MNE_TEST(splitAndIdentity), MNE_TEST(invalidTraining),
+              MNE_TEST(frozenArchive), MNE_TEST(incompatibleArchive), MNE_TEST(licenceMetadata))

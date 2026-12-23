@@ -106,6 +106,20 @@ public:
      */
     [[nodiscard]] std::optional<int> predict(const Features& features, AdaptiveLDA::Trial trial, std::span<double> scores) const noexcept MNE_NONBLOCKING;
 
+    /**
+     * @return Deterministic compact UTF-8 JSON (mne-cpp.ubm-linear-probe/1). Only the frozen discriminant,
+     *          training boundary, shrinkage, condition IDs and feature identity travel with the probe.
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::string toJson() const;
+
+    /**
+     * Load a frozen probe only for the expected encoder and feature recipe. No fitting or encoder access.
+     * @return The probe or ErrorCode::Format for malformed or incompatible input.
+     * @since 3.0.0
+     */
+    [[nodiscard]] static Expected<UniversalBrainProbe> fromJson(std::string_view json, const Features& expected);
+
     /** @return The embedding identity and licence. @since 3.0.0 */
     [[nodiscard]] const Features& features() const noexcept
     {
@@ -124,6 +138,7 @@ private:
     Features m_features;
     std::vector<int> m_conditionIds;
     std::int64_t m_trainingEnd = 0;
+    double m_shrinkage = 0.0;
     AdaptiveLDA::Discriminant m_discriminant;
 };
 } // namespace mne::detail
