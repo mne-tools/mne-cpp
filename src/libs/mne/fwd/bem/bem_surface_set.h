@@ -40,6 +40,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
+#include <mdspan>
 #include <memory>
 #include <filesystem>
 #include <span>
@@ -199,10 +201,14 @@ public:
     /**
      * Warps every surface with the thin-plate spline that maps the source landmarks onto the destination ones.
      *
-     * @param[in] sLm       3D Landmarks of the source geometry.
-     * @param[in] dLm       3D Landmarks of the destination geometry.
+     * Both column-major views (MatrixView<const float>) must use metres and the surfaces' coordinate frame, which is unchanged.
+     *
+     * @param[in] source       n × 3 source landmarks.
+     * @param[in] destination  n × 3 destination landmarks in matching row order.
+     * @since 3.0.0
      */
-    void warp(const Eigen::MatrixXf& sLm, const Eigen::MatrixXf& dLm);
+    void warp(std::mdspan<const float, std::dextents<std::size_t, 2>, std::layout_left> source,
+              std::mdspan<const float, std::dextents<std::size_t, 2>, std::layout_left> destination);
 
     //=========================================================================================================
     /**

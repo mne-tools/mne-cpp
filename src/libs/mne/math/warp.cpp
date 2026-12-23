@@ -33,6 +33,7 @@
 //=============================================================================================================
 
 #include "warp.h"
+#include "private/eigen_bridge.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -45,6 +46,9 @@
 //=============================================================================================================
 
 #include <fstream>
+#include <limits>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 
 //=============================================================================================================
@@ -52,132 +56,113 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
+
+namespace
+{
+using Eigen::MatrixXf;
+
+MatrixXf fit_weights(const Eigen::Ref<const MatrixXf>& source, MatrixView<const float> destination)
+{
+    if (source.cols() != 3 || destination.extent(1) != 3 || destination.extent(0) != static_cast<std::size_t>(source.rows())) {
+        throw std::invalid_argument("Warp requires matching n x 3 landmark sets");
+    }
+
+    // K(i,j) = distance between landmarks i and j, P = [1, x, y, z].
+    const Eigen::Index n = source.rows();
+    MatrixXf system = MatrixXf::Zero(n + 4, n + 4);
+    for (Eigen::Index i = 0; i < n; ++i) {
+        system.col(i).head(n) = (source.rowwise() - source.row(i)).rowwise().norm();
+    }
+    system.col(n).head(n).setOnes();
+    system.topRightCorner(n, 3) = source;
+    system.bottomLeftCorner(4, n) = system.topRightCorner(n, 4).transpose();
+
+    MatrixXf rhs = MatrixXf::Zero(n + 4, 3);
+    rhs.topRows(n) = detail::as_eigen(destination);
+    Eigen::FullPivLU<MatrixXf> Lu(system);
+    return Lu.solve(rhs);
+}
+
+//=============================================================================================================
+
+Matrix<float> warp_vertices(MatrixView<const float> vertices, const Eigen::Ref<const MatrixXf>& source, const MatrixXf& weights)
+{
+    const auto points = detail::as_eigen(vertices);
+    Matrix<float> result(vertices.extent(0), 3);
+    auto warped = detail::as_eigen(result.view());
+    warped.noalias() = points * weights.bottomRows(3);
+    warped.rowwise() += weights.row(source.rows());
+
+    MatrixXf kernel(points.rows(), source.rows());
+    for (Eigen::Index i = 0; i < points.rows(); ++i) {
+        kernel.row(i) = (source.rowwise() - points.row(i)).rowwise().norm().transpose();
+    }
+    warped.noalias() += kernel * weights.topRows(source.rows());
+    return result;
+}
+} // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MatrixXf Warp::calculate(const MatrixXf& sLm, const MatrixXf& dLm, const MatrixXf& sVert)
+Matrix<float> Warp::calculate(MatrixView<const float> source, MatrixView<const float> destination, MatrixView<const float> vertices)
 {
-    MatrixXf warpWeight, polWeight;
-    calcWeighting(sLm, dLm, warpWeight, polWeight);
-    MatrixXf wVert = warpVertices(sVert, sLm, warpWeight, polWeight);
-    return wVert;
+    if (vertices.extent(1) != 3) {
+        throw std::invalid_argument("Warp requires m x 3 vertices");
+    }
+    const auto landmarks = detail::as_eigen(source);
+    return warp_vertices(vertices, landmarks, fit_weights(landmarks, destination));
 }
 
 //=============================================================================================================
 
-void Warp::calculate(const MatrixXf& sLm, const MatrixXf& dLm, std::vector<MatrixXf>& vertList)
+void Warp::calculate(MatrixView<const float> source, MatrixView<const float> destination, std::vector<Matrix<float>>& surfaces)
 {
-    MatrixXf warpWeight, polWeight;
-    calcWeighting(sLm, dLm, warpWeight, polWeight);
-
-    for (MatrixXf& vert : vertList) {
-        vert = warpVertices(vert, sLm, warpWeight, polWeight);
+    for (const auto& surface : surfaces) {
+        if (surface.extent(1) != 3) {
+            throw std::invalid_argument("Warp requires m x 3 vertices");
+        }
+    }
+    // The source view may borrow one of the surfaces about to be replaced.
+    const Eigen::MatrixXf landmarks = detail::as_eigen(source);
+    const auto weights = fit_weights(landmarks, destination);
+    for (auto& surface : surfaces) {
+        surface = warp_vertices(surface, landmarks, weights);
     }
 }
 
 //=============================================================================================================
 
-bool Warp::calcWeighting(const MatrixXf& sLm, const MatrixXf& dLm, MatrixXf& warpWeight, MatrixXf& polWeight)
+Matrix<float> Warp::readsLm(const std::string& electrodeFileName)
 {
-    MatrixXf K = MatrixXf::Zero(sLm.rows(), sLm.rows()); //K(i,j)=||sLm(i)-sLm(j)||
-    for (int i = 0; i < sLm.rows(); i++)
-        K.col(i) = ((sLm.rowwise() - sLm.row(i)).rowwise().norm());
-
-    //    std::cout << "Here is the matrix K:" << std::endl << K << std::endl;
-
-    MatrixXf P(sLm.rows(), 4); //P=[ones,sLm]
-    P << MatrixXf::Ones(sLm.rows(), 1), sLm;
-    //    std::cout << "Here is the matrix P:" << std::endl << P << std::endl;
-
-    MatrixXf L((sLm.rows() + 4), (sLm.rows() + 4)); //L=Full Matrix of the linear eq.
-    L << K, P,
-        P.transpose(), MatrixXf::Zero(4, 4);
-    //    std::cout << "Here is the matrix L:" << std::endl << L << std::endl;
-
-    MatrixXf Y((dLm.rows() + 4), 3); //Y=[dLm,Zero]
-    Y << dLm,
-        MatrixXf::Zero(4, 3);
-    //    std::cout << "Here is the matrix Y:" << std::endl << Y << std::endl;
-
-    //
-    // calculate the weighting matrix (Y=L*W)
-    //
-    MatrixXf W((dLm.rows() + 4), 3);  //W=[warpWeight,polWeight]
-    Eigen::FullPivLU<MatrixXf> Lu(L); //LU decomposition is one method to solve lin. eq.
-    W = Lu.solve(Y);
-    //    std::cout << "Here is the matrix W:" << std::endl << W << std::endl;
-
-    warpWeight = W.topRows(sLm.rows());
-    polWeight = W.bottomRows(4);
-
-    return true;
-}
-
-//=============================================================================================================
-
-MatrixXf Warp::warpVertices(const MatrixXf& sVert, const MatrixXf& sLm, const MatrixXf& warpWeight, const MatrixXf& polWeight)
-{
-    MatrixXf wVert = sVert * polWeight.bottomRows(3); //Pol. Warp
-    wVert.rowwise() += polWeight.row(0);              //Translation
-
-    //
-    // TPS Warp
-    //
-    MatrixXf K = MatrixXf::Zero(sVert.rows(), sLm.rows()); //K(i,j)=||sLm(i)-sLm(j)||
-    for (int i = 0; i < sVert.rows(); i++)
-        K.row(i) = ((sLm.rowwise() - sVert.row(i)).rowwise().norm().transpose());
-    //    std::cout << "Here is the matrix K:" << std::endl << K << std::endl;
-
-    wVert += K * warpWeight;
-    //    std::cout << "Here is the matrix wVert:" << std::endl << wVert << std::endl;
-    return wVert;
-}
-
-//=============================================================================================================
-
-MatrixXf Warp::readsLm(const std::string& electrodeFileName)
-{
-    MatrixXf electrodes;
+    Matrix<float> electrodes;
     std::ifstream inFile(electrodeFileName);
-
-    if (!inFile.is_open()) {
-        //Why are we not returning?
-        //        return false;
-    }
-
-    //Start reading from file
-    double numberElectrodes;
-    int i = 0;
-
+    std::size_t lineNumber = 0;
     std::string line;
     while (std::getline(inFile, line)) {
         std::vector<std::string> fields;
-        std::stringstream stream{line};
+        std::istringstream stream{line};
         std::string element;
-
-        stream >> std::ws;
         while (stream >> element) {
-            fields.push_back(std::move(element));
-            stream >> std::ws;
+            fields.push_back(element);
         }
 
-        //Read number of electrodes
-        if (i == 0) {
-            numberElectrodes = std::stod(fields.at(fields.size() - 1));
-            electrodes = MatrixXf::Zero(static_cast<Eigen::Index>(numberElectrodes), 3);
+        if (lineNumber == 0) {
+            const double count = std::stod(fields.at(fields.size() - 1));
+            if (!(count >= 0 && count < static_cast<double>(std::numeric_limits<std::size_t>::max()))) {
+                throw std::out_of_range("Invalid electrode count");
+            }
+            electrodes = Matrix<float>(static_cast<std::size_t>(count), 3);
+        } else {
+            if (lineNumber > electrodes.extent(0)) {
+                throw std::out_of_range("More electrodes than declared");
+            }
+            for (std::size_t axis = 0; axis < 3; ++axis) {
+                electrodes[lineNumber - 1, axis] = std::stof(fields.at(fields.size() - 3 + axis));
+            }
         }
-
-        //Read actual electrode positions
-        else {
-            Vector3f x;
-            x << std::stof(fields.at(fields.size() - 3)), std::stof(fields.at(fields.size() - 2)), std::stof(fields.at(fields.size() - 1));
-            electrodes.row(i - 1) = x.transpose();
-        }
-        i++;
+        ++lineNumber;
     }
-
     return electrodes;
 }

@@ -365,15 +365,26 @@ int main()
 
     //! [warp_calculate]
     // Landmarks moved by a pure translation: the thin-plate spline must reproduce it exactly
-    MatrixXf sourceLm(5, 3);
-    sourceLm << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1;
-    const MatrixXf destLm = sourceLm.rowwise() + RowVector3f(0.5f, -0.2f, 0.1f);
-    MatrixXf vertices(2, 3);
-    vertices << 0.3f, 0.4f, 0.5f, 0.9f, 0.1f, 0.2f;
+    const float landmarks[] = {0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 1}; // x column, then y, then z
+    const MatrixView<const float> sourceLm(landmarks, 5, 3);
+    const Vec3<float> translation{0.5f, -0.2f, 0.1f};
+    mne::Matrix<float> destLm(5, 3);
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        for (std::size_t i = 0; i < sourceLm.extent(0); ++i) {
+            destLm[i, axis] = sourceLm[i, axis] + translation[axis];
+        }
+    }
+    const float samples[] = {0.3f, 0.9f, 0.4f, 0.1f, 0.5f, 0.2f};
+    const MatrixView<const float> vertices(samples, 2, 3);
     Warp warp;
-    const MatrixXf warped = warp.calculate(sourceLm, destLm, vertices);
+    const mne::Matrix<float> warped = warp.calculate(sourceLm, destLm, vertices);
     //! [warp_calculate]
-    const float warpErr = (warped - (vertices.rowwise() + RowVector3f(0.5f, -0.2f, 0.1f))).cwiseAbs().maxCoeff();
+    float warpErr = 0.0f;
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        for (std::size_t i = 0; i < vertices.extent(0); ++i) {
+            warpErr = std::max(warpErr, std::abs(warped[i, axis] - (vertices[i, axis] + translation[axis])));
+        }
+    }
     ok &= expect(warpErr < 1e-4f, std::format("TPS warp reproduces the translation (max error {:g})", warpErr));
 
     //! [matrix_io_usage]
@@ -452,16 +463,16 @@ int main()
     place(fits, scatter_panel("KMeans, k = 2", "x", "y", {}, {groupA, groupB, means}, 440, 500, metrics, font), 440.0, 0.0);
     Markers sourceMarks{"source landmarks", gray, {}};
     Markers destMarks{"target landmarks", blue, {}};
-    for (Index i = 0; i < sourceLm.rows(); ++i) {
-        sourceMarks.points.emplace_back(static_cast<double>(sourceLm(i, 0)), static_cast<double>(sourceLm(i, 1)));
-        destMarks.points.emplace_back(static_cast<double>(destLm(i, 0)), static_cast<double>(destLm(i, 1)));
+    for (std::size_t i = 0; i < sourceLm.extent(0); ++i) {
+        sourceMarks.points.emplace_back(sourceLm[i, 0], sourceLm[i, 1]);
+        destMarks.points.emplace_back(destLm[i, 0], destLm[i, 1]);
     }
     Markers before{"vertices", orange, {}};
     Markers after{"warped vertices", red, {}};
     std::vector<Curve> moves;
-    for (Index i = 0; i < vertices.rows(); ++i) {
-        before.points.emplace_back(static_cast<double>(vertices(i, 0)), static_cast<double>(vertices(i, 1)));
-        after.points.emplace_back(static_cast<double>(warped(i, 0)), static_cast<double>(warped(i, 1)));
+    for (std::size_t i = 0; i < vertices.extent(0); ++i) {
+        before.points.emplace_back(vertices[i, 0], vertices[i, 1]);
+        after.points.emplace_back(warped[i, 0], warped[i, 1]);
         moves.push_back({"", gray, {before.points.back(), after.points.back()}});
     }
     place(fits, scatter_panel("Warp (thin-plate spline), x-y view", "x", "y", moves, {sourceMarks, destMarks, before, after}, 440, 500, metrics, font),

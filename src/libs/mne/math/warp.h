@@ -24,9 +24,8 @@
  *
  * The warp evaluates as
  * @f$f(\mathbf{x}) = A\mathbf{x} + \mathbf{t} + \sum_i w_i\,U(\|\mathbf{x}-\mathbf{p}_i\|)@f$
- * with @f$U(r) = r@f$ for 3-D (the conditionally positive definite TPS
- * kernel). Fitting requires one @c (n+4)×(n+4) linear solve
- * (@c Eigen::FullPivLU); evaluation at @c m points is then
+ * with @f$U(r) = r@f$ for 3-D. Fitting requires one @c (n+4)×(n+4)
+ * linear solve; evaluation at @c m points is then
  * @c O(m*n + m). The class is also a wrapper around a tiny landmark
  * file reader (@ref mne::Warp::readsLm "readsLm") so calibration data shipped as plain text
  * can be ingested without extra glue.
@@ -43,18 +42,12 @@
 //=============================================================================================================
 
 #include "math_global.h"
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include "matrix.h"
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -66,15 +59,12 @@ namespace mne
 {
 
 //=============================================================================================================
-// FORWARD DECLARATIONS
-//=============================================================================================================
-
-//=============================================================================================================
 /**
- * Thin-plate-spline (Bookstein) 3-D warp that maps source landmarks
- * exactly onto destination landmarks and extends smoothly to the rest
- * of @c R^3. Used for non-rigid registration of EEG/MEG sensors and
- * template-to-subject mesh warping.
+ * A 3-D thin-plate spline maps corresponding source landmarks onto destination
+ * landmarks. For a unique fit, use distinct, non-coplanar source landmarks.
+ * Each row is an (x, y, z) point. Supply vertices in the frame and units of
+ * the source landmarks. Results use the destination frame and units; no
+ * implicit frame or unit conversion is applied.
  *
  * @brief Thin-plate-spline 3-D warp fitted from landmark correspondences.
  *
@@ -85,70 +75,40 @@ class MATHSHARED_EXPORT Warp
 public:
     //=========================================================================================================
     /**
-     * Calculates the TPS Warp of given setup
+     * Fit the spline and map a set of vertices.
      *
-     * @param[in] sLm      3D Landmarks of the source geometry.
-     * @param[in] dLm      3D Landmarks of the destination geometry.
-     * @param[in] sVert    Vertices of the source geometry.
-     *
-     * @return wVert   Vertices of the warped destination geometry.
+     * @param[in] source       n × 3 source landmarks.
+     * @param[in] destination  n × 3 destination landmarks in matching row order.
+     * @param[in] vertices     m × 3 source vertices.
+     * @return An independent m × 3 matrix of destination vertices.
+     * @throws std::invalid_argument if the point sets lack three columns or landmark counts differ.
+     * @since 3.0.0
      */
-    Eigen::MatrixXf calculate(const Eigen::MatrixXf& sLm,
-                              const Eigen::MatrixXf& dLm,
-                              const Eigen::MatrixXf& sVert);
+    Matrix<float> calculate(MatrixView<const float> source, MatrixView<const float> destination, MatrixView<const float> vertices);
 
     //=========================================================================================================
     /**
-     * Calculates the TPS Warp of a given setup for a List of vertices
+     * Fit once and warp multiple vertex sets.
      *
-     * @param[in] sLm       3D Landmarks of the source geometry.
-     * @param[in] dLm       3D Landmarks of the destination geometry.
-     * @param[in, out] vertList  List of Vertices of the source geometry that are warped to the destination.
+     * @param[in] source        n × 3 source landmarks.
+     * @param[in] destination   n × 3 destination landmarks in matching row order.
+     * @param[in,out] surfaces  Source vertex matrices, each with three columns, replaced by their warped coordinates.
+     * @throws std::invalid_argument for incompatible dimensions, before changing any surface.
+     * @since 3.0.0
      */
-    void calculate(const Eigen::MatrixXf& sLm,
-                   const Eigen::MatrixXf& dLm,
-                   std::vector<Eigen::MatrixXf>& vertList);
+    void calculate(MatrixView<const float> source, MatrixView<const float> destination, std::vector<Matrix<float>>& surfaces);
 
     //=========================================================================================================
     /**
-     * Read electrode positions from MRI Database
+     * Read electrode positions without rescaling or changing the coordinate frame.
      *
-     * @param[in] electrodeFileName    .txt file of electrodes.
-     *
-     * @return electrodes   Matrix with electrode positions.
+     * @param[in] electrodeFileName Text file with a count at the end of the first line and x, y, z at the end of each subsequent line.
+     * @return One row per declared electrode (missing rows are zero), or an empty matrix if the file cannot be opened or is empty.
+     * @throws std::out_of_range if more electrodes are provided than declared or required fields are missing.
+     * @throws std::invalid_argument if a required field is not numeric.
+     * @since 3.0.0
      */
-    Eigen::MatrixXf readsLm(const std::string& electrodeFileName);
-
-private:
-    //=========================================================================================================
-    /**
-     * Calculate the weighting parameters.
-     *
-     * @param[in] sLm      3D Landmarks of the source geometry.
-     * @param[in] dLm      3D Landmarks of the destination geometry.
-     * @param[out] warpWeight Weighting parameters of the tps warp.
-     * @param[out] polWeight  Weighting papameters of the polynomial warp.
-     */
-    bool calcWeighting(const Eigen::MatrixXf& sLm,
-                       const Eigen::MatrixXf& dLm,
-                       Eigen::MatrixXf& warpWeight,
-                       Eigen::MatrixXf& polWeight);
-
-    //=========================================================================================================
-    /**
-     * Warp the Vertices of the source geometry
-     *
-     * @param[in] sVert    Vertices of the source geometry.
-     * @param[in] sLm      3D Landmarks of the source geometry.
-     * @param[in] warpWeight Weighting parameters of the tps warp.
-     * @param[in] polWeight  Weighting papameters of the polynomial warp.
-     *
-     * @return Warped Vertices.
-     */
-    Eigen::MatrixXf warpVertices(const Eigen::MatrixXf& sVert,
-                                 const Eigen::MatrixXf& sLm,
-                                 const Eigen::MatrixXf& warpWeight,
-                                 const Eigen::MatrixXf& polWeight);
+    Matrix<float> readsLm(const std::string& electrodeFileName);
 };
 } // NAMESPACE
 

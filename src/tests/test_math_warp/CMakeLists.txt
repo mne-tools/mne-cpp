@@ -15,7 +15,8 @@ set(MNE_LIBS_REQUIRED
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
- ${MNE_LIBS_REQUIRED} Eigen3::Eigen)
+  ${MNE_LIBS_REQUIRED}
+)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
