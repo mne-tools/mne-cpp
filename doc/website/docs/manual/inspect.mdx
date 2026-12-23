@@ -4,13 +4,12 @@ sidebar_label: MNE Inspect
 ---
 # MNE Inspect
 
-MNE Inspect is the quick viewer beside [MNE Analyze](analyze.mdx), as Lightroom is beside Photoshop (decision D62): it
-opens every file MNE reads at once, in the view that suits it, several side by side, shows a folder or BIDS dataset as
-a [library](#library) of previews and metadata, writes nothing into the data (the library's flags and ratings are kept
-in the user's settings), and hands the files
-over to MNE Analyze or [MNE Browse](browse-raw.mdx) when there is more to do. It is no second application: it
-runs the core, the views and the File contents tile of MNE Analyze on the shared [application window](app-window.mdx),
-with its own name, the gold icon of 2.x and a gold colour scheme in **Light** and **Dark**, and without the cookbook.
+MNE Inspect is a read-only viewer for [MNE Analyze](analyze.mdx). Open any file MNE reads, compare several files
+side by side or browse a folder or BIDS dataset as a [library](#library) of previews and metadata. Flags and ratings
+are saved in your settings, not in the data. For further processing, send the files to MNE Analyze or
+[MNE Browse](browse-raw.mdx). MNE Inspect uses the core, views and File contents tile of MNE Analyze on the
+shared [application window](app-window.mdx), but omits the cookbook. It keeps its own name, the gold icon of 2.x
+and a gold colour scheme in **Light** and **Dark**.
 
 ![MNE Inspect with the raw data, the evoked responses, the T1 and the dSPM of the sample data side by side](/img/manual/auto/mne-inspect/quick-view.png)
 
@@ -64,10 +63,9 @@ nothing, so it has neither Draw label nor Fiducial: continue in MNE Analyze for 
 
 ## Library
 
-The library shows a folder or a BIDS dataset as a whole (T27.2): every recording and file MNE reads, with a preview
-and its metadata, to browse, search, filter, flag, rate and compare - and to open one in the viewer with a double
-click. **File › Open Library** (`Ctrl+Shift+L`, `inspect.library.open`) or the **Open a library** card of the welcome
-screen chooses the folder.
+The library shows a preview and metadata for each file MNE can read in a folder or BIDS dataset. Browse, search,
+filter, flag, rate and compare files, or double-click a file to open it in the viewer. Choose the folder with
+**File › Open Library** (`Ctrl+Shift+L`, `inspect.library.open`) or the **Open a library** card on the welcome screen.
 
 ![The library of a BIDS dataset of three subjects: the grid of previews, the filter bar in the dock and the selected run with all its metadata, its flag, stars and note in the inspector](/img/manual/auto/mne-inspect/library.png)
 

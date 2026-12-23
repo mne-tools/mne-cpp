@@ -65,7 +65,7 @@ The following MNE-CPP applications are currently available as WebAssembly builds
   <span>[Full documentation](analyze.mdx) &nbsp;·&nbsp; **[Stable](https://mne-cpp.github.io/wasm/mne_analyze.html)** &nbsp;·&nbsp; **[Nightly](https://mne-cpp.github.io/wasm/dev/mne_analyze.html)**</span>
 </div>
 
-MNE Analyze 3.0 runs in the browser without Qt, on the SDL backend of `mne_viz` (decision D51): the cookbook from the
+MNE Analyze 3.0 runs in the browser without Qt, on the SDL backend of `mne_viz`: the cookbook from the
 subject to the source estimate, the inspector of every file and the brain view, drawn by the software renderer of
 `mne_viz`. Open files with *Open file* or a subject's folder with *Open a subject*; *Open sample data* asks for the
 folder `MNE-sample-data` (with `subjects/sample` and `MEG/sample`, see the [limits](#limits)) and shows the dSPM of
@@ -78,7 +78,7 @@ the left auditory response, the same peak as on the desktop and in MNE-Python. T
   <span>[Full documentation](browse-raw.mdx) &nbsp;·&nbsp; **[Stable](https://mne-cpp.github.io/wasm/mne_browse.html)** &nbsp;·&nbsp; **[Nightly](https://mne-cpp.github.io/wasm/dev/mne_browse.html)**</span>
 </div>
 
-MNE Browse 3.0 runs in the browser in full, without Qt (decision D51): open a raw FIFF, EDF, BDF or BrainVision file
+The full version of MNE Browse 3.0 runs in the browser without Qt. Open a raw FIFF, EDF, BDF or BrainVision file
 through the file picker, mark bad channels, filter, find events, apply SSP, average and compute the noise covariance;
 what it writes comes back as a download.
 
@@ -92,7 +92,7 @@ what it writes comes back as a download.
 
 MNE Anonymize removes or substitutes Protected Health Information (PHI) and Personally Identifiable Information (PII) from FIFF files, following the HIPAA Safe Harbor approach. Handled fields include measurement dates, subject demographics, experimenter name, HIS IDs, project metadata, and hardware MAC addresses. The output file is completely rewritten — hidden or unlinked FIFF tags are never carried over.
 
-MNE Anonymize 3.0 runs in the browser in full, without Qt (decision D51): pick the FIFF files, review what changes and
+The full version of MNE Anonymize 3.0 runs in the browser without Qt. Pick the FIFF files, review what changes and
 write them; each anonymized file comes back as a download, and no data leave your computer. See the
 [full documentation](anonymize.mdx).
 

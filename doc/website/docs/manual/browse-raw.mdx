@@ -13,7 +13,7 @@ them as MNE-Python computes it.
 ![MNE Browse with the four averages of the MNE sample data](/img/manual/auto/mne-browse/average.png)
 
 :::info MNE Browse 3.0 is a new application
-MNE Browse 3.0 runs on the shared application frame of `mne_viz` (decision D46), like MNE Scan and MNE Analyze: a
+MNE Browse 3.0 runs on the shared application frame of `mne_viz`, like MNE Scan and MNE Analyze: a
 Qt-free core, a window drawn by `mne_viz` in Qt or SDL3, every action a command of the registry and the same commands
 without a window for scripts and agents. It replaces the 2.x MNE Browse; see
 [Migrating from 2.x](mne-browse-migration.mdx).
@@ -357,7 +357,7 @@ runs, and starts it without a window when a command needs it:
 ## Online
 
 The browser build of the 2.x MNE Browse, a Qt for WebAssembly build, is retired with it. MNE Browse 3.0 runs in the
-browser without Qt, on the SDL backend of `mne_viz` through Emscripten (decision D51):
+browser without Qt, on the SDL backend of `mne_viz` through Emscripten:
 [mne-cpp.github.io/wasm/mne_browse.html](https://mne-cpp.github.io/wasm/mne_browse.html). The files you open are read
 into the page and never leave your computer; see [Online Applications](online.mdx#browse).
 
