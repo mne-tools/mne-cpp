@@ -21,7 +21,7 @@ projects find it with CMake's `find_package`.
 
 ## 1. Build MNE-CPP
 
-You need Git, CMake and a C++23 compiler (GCC 14+, Apple Clang or MSVC); the
+You need Git, CMake and C++23 with native `std::mdspan` (GCC 16.1+, Clang 18+ with libc++, Apple Clang 16+ or MSVC 19.39+); the
 [build guide](development/buildguide-cmake.mdx) lists the tested versions and alternatives. The
 `init` script downloads the Qt and Eigen builds that CI uses into `src/3rdparty/` and configures
 `build/developer-dynamic`:

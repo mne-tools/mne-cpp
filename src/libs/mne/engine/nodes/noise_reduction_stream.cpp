@@ -26,7 +26,7 @@
 #include <mne/dsp/filter/filter_kernel.h>
 #include <mne/dsp/filter/fir_stream_filter.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/math/tiled_product.h>
+#include <mne/math/private/tiled_product.h>
 
 //=============================================================================================================
 // STL INCLUDES

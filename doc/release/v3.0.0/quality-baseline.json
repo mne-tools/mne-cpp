@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 396,
+      "registered": 397,
       "conditional": 4,
       "unregistered": 1,
       "without_labels": 0,
@@ -36,6 +36,7 @@
           "test_acq_stream_recorder",
           "test_io_raw_writer",
           "test_io_raw_writer_python",
+          "test_math_sdk",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -45,6 +46,7 @@
           "test_acq_stream_recorder",
           "test_io_raw_writer",
           "test_io_raw_writer_python",
+          "test_math_sdk",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -54,6 +56,7 @@
           "test_acq_stream_recorder",
           "test_io_raw_writer",
           "test_io_raw_writer_python",
+          "test_math_sdk",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ]

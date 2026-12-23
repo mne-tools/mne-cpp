@@ -10,6 +10,7 @@ enable_testing()
 
 # The doc tools and their tests live outside src but include the same C++23 headers
 set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Root entry point for IDEs; keep the real project definition in src
 # so existing paths that rely on PROJECT_SOURCE_DIR remain unchanged.

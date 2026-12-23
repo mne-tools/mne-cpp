@@ -25,14 +25,9 @@
 //=============================================================================================================
 
 #include "math_global.h"
+#include "matrix_view.h"
 
 #include <mne/base/error.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -55,8 +50,8 @@ namespace mne
  */
 struct MATVariable
 {
-    std::string_view name;        /**< Variable name in MATLAB, e.g. "data". */
-    const Eigen::MatrixXd& value; /**< Matrix stored under the name, written column-major. */
+    std::string_view name;          /**< Variable name in MATLAB, e.g. "data". */
+    MatrixView<const double> value; /**< Borrowed column-major data, valid through write_mat_file(). */
 };
 
 //=============================================================================================================

@@ -82,12 +82,9 @@ jobs:
       with:
         persist-credentials: false
 
-    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14 (Linux)
+    - name: Use GCC 16.1 with native mdspan (Linux)
       if: steps.token.outputs.present == 'true'
-      run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
+      run: bash scripts/ci/gcc16.sh
 
     - name: Install system dependencies
       if: steps.token.outputs.present == 'true'

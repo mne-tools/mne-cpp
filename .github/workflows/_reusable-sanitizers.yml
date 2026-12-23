@@ -32,12 +32,9 @@ jobs:
     - name: Clone repository
       uses: actions/checkout@v7
 
-    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14 (Linux)
+    - name: Use GCC 16.1 with native mdspan (Linux)
       if: runner.os == 'Linux'
-      run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
+      run: bash scripts/ci/gcc16.sh
 
     # Ubuntu 24.04 kernels randomise 32 bits of mmap addresses, which TSan and ASan cannot map around.
     - name: Allow sanitizer shadow memory

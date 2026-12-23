@@ -278,6 +278,23 @@ class TestCompleteness(HeaderTestCase):
 
 
 class TestIncludes(HeaderTestCase):
+    def test_public_eigen_and_opt_in_interop_are_separate_rules(self) -> None:
+        self.add_library("math", ["a.h", "b.h"])
+        self.write("math/a.h", "#include <unsupported/Eigen/FFT>\nEigen::VectorXd x;\n")
+        self.write("math/b.h", "using M = Eigen::MatrixXd;\n")
+        self.write("math/private/map.h", "#include <Eigen/Core>\n")
+        self.write("math/solver.cpp", "#include <Eigen/SVD>\n")
+        status, output = self.run_checker()
+        self.assertEqual(1, status)
+        self.assertIn("eigen: mne_math has 2, ceiling 0", output)
+        self.policy["ceilings"] = {"eigen": {"mne_math": 1}}
+        self.write("math/b.h", "// Eigen::MatrixXd was replaced by a view.\n")
+        self.assertEqual(0, self.run_checker()[0])
+        self.write("math/b.h", "#include <mne/interop/eigen.h>\n")
+        status, output = self.run_checker()
+        self.assertEqual(1, status)
+        self.assertIn("interop: mne_math has 1, ceiling 0", output)
+
     def test_access_header_include_from_another_library_fails(self) -> None:
         """AC-T11.1-2: <mne/fiff/fiff.h> in src/libs/mne/inv fails."""
         self.clean_tree()

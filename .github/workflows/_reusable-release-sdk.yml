@@ -33,12 +33,9 @@ jobs:
     - name: Clone repository
       uses: actions/checkout@v7
 
-    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14 (Linux)
+    - name: Use GCC 16.1 with native mdspan (Linux)
       if: runner.os == 'Linux'
-      run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
+      run: bash scripts/ci/gcc16.sh
 
     - name: Install system dependencies
       run: |
@@ -270,11 +267,9 @@ jobs:
     - name: Clone repository
       uses: actions/checkout@v7
 
-    - name: Use GCC 14 (Linux)
+    - name: Use GCC 16.1 with native mdspan (Linux)
       if: runner.os == 'Linux'
-      run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
+      run: bash scripts/ci/gcc16.sh
 
     - name: Install Python 3.10
       uses: actions/setup-python@v7

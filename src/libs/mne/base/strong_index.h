@@ -238,7 +238,7 @@ public:
  * Makes indices of the ints of a list, e.g. the vertex numbers read from a file.
  *
  * @tparam Index    VertexIndex, SourceIndex or LabelId.
- * @tparam Values   A list of ints with size() and operator[], e.g. Eigen::VectorXi or std::vector<int>.
+ * @tparam Values   A list of ints with size() and operator[], e.g. std::vector<int>.
  *
  * @param[in] values   The ints.
  *
@@ -282,7 +282,7 @@ template<class Index>
 /**
  * The ints of a list of indices, e.g. to write them to a file or to index an Eigen matrix with them.
  *
- * @tparam Values    The list to return, with resize() and operator[], e.g. Eigen::VectorXi or std::vector<int>.
+ * @tparam Values    The list to return, with resize() and operator[], e.g. std::vector<int>.
  * @tparam Indices   A list of VertexIndex, SourceIndex or LabelId with size() and operator[].
  *
  * @param[in] indices   The indices.

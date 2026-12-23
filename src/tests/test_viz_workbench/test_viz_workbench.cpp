@@ -1475,6 +1475,74 @@ void build_shell(WorkbenchShell& shell, TileWorkspace& workspace, RenderSurfaceC
     shell.palette().set_entries({entry("record.stop", "Stop recording", "Recording", "Ctrl+Shift+R"), entry("marker.note", "Add note", "Events", "N")});
 }
 
+void test_version_and_recording_controls()
+{
+    SolidView view(Color{255, 255, 255});
+    TileWorkspace workspace;
+    WorkbenchShell shell(workspace);
+    CountingSurface surface;
+    shell.attach(&surface);
+    shell.set_view_size(1280.0, 800.0);
+    build_shell(shell, workspace, view);
+    std::vector<std::string> commands;
+    WorkbenchShell::Callbacks callbacks;
+    callbacks.command = [&](const std::string& command) {
+        CHECK(shell.version_popover_open() == (command == "version.open"));
+        commands.push_back(command);
+    };
+    shell.set_callbacks(callbacks);
+    const auto activate = [&](const std::string& id) {
+        static_cast<void>(shell.frame(target_of(1280, 800)));
+        const auto region = shell.region_rect(id);
+        CHECK(region.has_value());
+        if (region) {
+            click(shell, region->center());
+        }
+    };
+
+    VersionCard card;
+    card.version = "3.0.0";
+    card.channel = "Stable";
+    card.title = "MNE Scan 3.0.0";
+    card.subtitle = "Stable channel";
+    card.notice = "An update is available";
+    card.rows = {InspectorRow{"Commit", "abc123", StatusSeverity::Neutral, true, -1.0}};
+    card.notes = "Release notes";
+    card.notes_actions = {{"notes.show", "What's new", false, true}};
+    card.actions = {{"update.check", "Check for updates", true, false}};
+    shell.set_version_card(card);
+    activate("version.open");
+    CHECK(shell.version_popover_open());
+    activate("notes.show");
+    CHECK((commands == std::vector<std::string>{"version.open", "notes.show"}));
+    activate("version.open");
+    activate("update.check");
+    CHECK((commands == std::vector<std::string>{"version.open", "notes.show", "version.open", "update.check"}));
+    commands.clear();
+    activate("version.open");
+    shell.handle_key(key(Key::Escape));
+    CHECK(!shell.version_popover_open());
+    activate("version.open");
+    activate("version.close");
+    CHECK(!shell.version_popover_open());
+    static_cast<void>(shell.frame(target_of(1280, 800)));
+    CHECK(!shell.region_rect("notes.show") && !shell.region_rect("update.check"));
+    CHECK((commands == std::vector<std::string>{"version.open", "version.open", "version.close"}));
+
+    commands.clear();
+    shell.set_recording(RecordingState::Armed);
+    activate("record.toggle");
+    CHECK(!shell.region_rect("record.stop"));
+    const Rect area = shell.workspace_rect();
+    shell.set_banners({ShellBanner{"agent", "Recording by agent", "run.fif", StatusSeverity::AlarmMedium, "Stop", true}});
+    CHECK(shell.workspace_rect().y > area.y);
+    activate("banner.action.agent");
+    CHECK((commands == std::vector<std::string>{"record.toggle", "banner.action.agent"}));
+    shell.set_banners({});
+    CHECK(shell.workspace_rect().y == area.y);
+    CHECK(!shell.region_rect("banner.action.agent"));
+}
+
 void test_shell()
 {
     SolidView view(Color{255, 255, 255});
@@ -3121,6 +3189,7 @@ int main()
     test_compositor();
     test_compositor_damage();
     test_embedded_services();
+    test_version_and_recording_controls();
     test_shell();
     test_tool_registry();
     test_tool_palette();

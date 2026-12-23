@@ -95,7 +95,7 @@ def find_compiler(explicit: str | None) -> str:
         if not shutil.which(explicit):
             sys.exit(f'error: compiler {explicit!r} not found on PATH')
         return explicit
-    for candidate in ('g++-15', 'g++-14', 'g++-13', 'g++'):
+    for candidate in ('g++-16', 'g++'):
         path = shutil.which(candidate)
         if not path:
             continue

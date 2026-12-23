@@ -69,12 +69,9 @@ jobs:
     - name: Clone repository
       uses: actions/checkout@v7
 
-    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
-    - name: Use GCC 14 (Linux)
+    - name: Use GCC 16.1 with native mdspan (Linux)
       if: runner.os == 'Linux'
-      run: |
-        echo "CC=gcc-14" >> "$GITHUB_ENV"
-        echo "CXX=g++-14" >> "$GITHUB_ENV"
+      run: bash scripts/ci/gcc16.sh
 
     - name: Clone mne-cpp test data
       run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
@@ -269,7 +266,7 @@ jobs:
       run: |
         SDL_VIDEODRIVER=dummy out/Release/bin/mne_acq view 'synthetic://?eeg=4&sfreq=500&seed=2' --duration 2
         python -m pip install fastcov==1.17
-        fastcov --gcov gcov-14 --process-gcno --branch-coverage -d build -o coverage.json
+        fastcov --gcov gcov-16 --process-gcno --branch-coverage -d build -o coverage.json
         fastcov -C coverage.json --lcov -o coverage_raw.info --include src/libs/ src/tools/
         python scripts/quality/summarize_coverage.py coverage_raw.info --sdl-only --repo-root . \
           --lcov-out coverage_sdl.info --commit "${{ github.sha }}" \

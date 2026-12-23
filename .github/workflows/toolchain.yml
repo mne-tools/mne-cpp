@@ -416,9 +416,8 @@ jobs:
       if: matrix.platform != 'wasm'
       shell: bash
       run: |
-        # <print> needs libstdc++ 14; the runner defaults to GCC 13
         if [[ "${RUNNER_OS}" == "Linux" ]]; then
-          export CC=gcc-14 CXX=g++-14
+          source scripts/ci/gcc16.sh
         fi
         archive="$(ls "${GITHUB_WORKSPACE}"/archives/onnxruntime_*)"
         python -c "import shutil, sys; shutil.unpack_archive(sys.argv[1], sys.argv[2])" "${archive}" src/3rdparty/onnxruntime
@@ -593,9 +592,8 @@ jobs:
       env:
         SDL_VIDEODRIVER: dummy
       run: |
-        # <print> needs libstdc++ 14; the runner defaults to GCC 13
         if [[ "${RUNNER_OS}" == "Linux" ]]; then
-          export CC=gcc-14 CXX=g++-14
+          source scripts/ci/gcc16.sh
         fi
         archive="$(ls "${GITHUB_WORKSPACE}"/archives/sdl3_*)"
         python -c "import shutil, sys; shutil.unpack_archive(sys.argv[1], sys.argv[2])" "${archive}" "${RUNNER_TEMP}/sdl-check"

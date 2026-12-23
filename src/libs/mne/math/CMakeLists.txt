@@ -8,6 +8,7 @@ project(mne_math
 )
 
 set(SOURCES
+  mne_math.cpp
   linalg.cpp
   numerics.cpp
   sphere.cpp
@@ -21,6 +22,10 @@ set(SOURCES
 set(HEADERS
   math.h
   math_global.h
+  mne_math.h
+  matrix_view.h
+  matrix.h
+  sparse_matrix.h
   linalg.h
   numerics.h
   sphere.h
@@ -31,7 +36,6 @@ set(HEADERS
   multitaper.h
   mat_file.h
   random_state.h
-  tiled_product.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
@@ -46,6 +50,21 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
   Eigen3::Eigen)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_MATH_LIBRARY)
+
+option(MNE_USE_LAPACK "Use an LP64 system LAPACK for the offline math decompositions" OFF)
+if(MNE_USE_LAPACK)
+    if(DEFINED BLA_SIZEOF_INTEGER AND NOT BLA_SIZEOF_INTEGER STREQUAL "4")
+        message(FATAL_ERROR "MNE_USE_LAPACK requires LP64 (BLA_SIZEOF_INTEGER=4)")
+    endif()
+    set(BLA_SIZEOF_INTEGER 4)
+    find_package(LAPACK REQUIRED)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_USE_LAPACK)
+    if(TARGET LAPACK::LAPACK)
+        target_link_libraries(${PROJECT_NAME} PRIVATE LAPACK::LAPACK)
+    else()
+        target_link_libraries(${PROJECT_NAME} PRIVATE ${LAPACK_LIBRARIES})
+    endif()
+endif()
 
 if(NOT BUILD_SHARED_LIBS)
   target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
