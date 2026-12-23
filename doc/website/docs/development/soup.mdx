@@ -42,7 +42,7 @@ Every third-party component that MNE-CPP builds, ships, loads at run time or is 
 
 ### Eigen
 
-- **Used by:** every library but base, network and mna; in acq only privately and in eigen_adapters.h
+- **Used by:** every library but base, network and mna; in acq only at build time for the private Polhemus coregistration implementation
 - **Purpose:** Dense and sparse linear algebra and decompositions.
 - **If it fails:** Numerically wrong forward models, inverse solutions, filters or statistics without a visible error.
 - **Mitigation:** Results are compared with MNE-Python on shared reference data (scripts/parity, test_crossval_*); one pinned release for every build.
