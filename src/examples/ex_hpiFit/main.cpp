@@ -21,7 +21,6 @@
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/math/interop/eigen_io.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
@@ -95,9 +94,9 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
  *
  * @return The angle in degrees between the device-to-head rotation of row @p row and @p reference.
  */
-double rotation_angle(const MatrixXd& position, Index row, const Quaterniond& reference)
+double rotation_angle(MatrixView<const double> position, std::size_t row, const Quaterniond& reference)
 {
-    const Vector3d q = position.block<1, 3>(row, 1).transpose();
+    const Vector3d q(position[row, 1], position[row, 2], position[row, 3]);
     const Quaterniond rotation(std::sqrt(std::max(0.0, 1.0 - q.squaredNorm())), q.x(), q.y(), q.z());
     return reference.angularDistance(rotation) * 180.0 / std::numbers::pi;
 }
@@ -114,16 +113,16 @@ double rotation_angle(const MatrixXd& position, Index row, const Quaterniond& re
  * @param[in] maxfilter   MaxFilter head positions in the same layout, time in s in column 0; may be empty.
  * @param[in] devHeadT    The dev_head_t of the file.
  */
-void write_head_position_figure(const MatrixXd& position, const std::vector<double>& times, double window, const MatrixXd& maxfilter, const mne::Transform& devHeadT)
+void write_head_position_figure(MatrixView<const double> position, const std::vector<double>& times, double window, MatrixView<const double> maxfilter, const mne::Transform& devHeadT)
 {
-    if (position.rows() < 2 || position.cols() < 7) {
+    if (position.extent(0) < 2 || position.extent(1) < 7) {
         return;
     }
     const Quaterniond reference(devHeadT.trans.block<3, 3>(0, 0).cast<double>());
-    const bool hasReference = maxfilter.rows() > 0 && maxfilter.cols() >= 7;
+    const bool hasReference = maxfilter.extent(0) > 0 && maxfilter.extent(1) >= 7;
     std::vector<double> referenceTimes;
     if (hasReference) {
-        referenceTimes.assign(maxfilter.col(0).data(), maxfilter.col(0).data() + maxfilter.rows());
+        referenceTimes.assign(maxfilter.data_handle(), maxfilter.data_handle() + maxfilter.extent(0));
     }
 
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
@@ -133,21 +132,17 @@ void write_head_position_figure(const MatrixXd& position, const std::vector<doub
     viz::DisplayList figure{2.0 * kWidth, 2.0 * kHeight, viz::Color::white(), {}};
     const std::array<std::pair<std::string, std::string>, 4> panels{{{"x", "mm"}, {"y", "mm"}, {"z", "mm"}, {"rotation from dev_head_t", "degrees"}}};
     for (std::size_t p = 0; p < panels.size(); ++p) {
-        const auto value = [&](const MatrixXd& fits, Index row) {
-            return p < 3 ? 1000.0 * fits(row, static_cast<Index>(4 + p)) : rotation_angle(fits, row, reference);
-        };
-        std::vector<double> fitted(static_cast<std::size_t>(position.rows()));
-        for (Index row = 0; row < position.rows(); ++row) {
-            fitted[static_cast<std::size_t>(row)] = value(position, row);
-        }
-        viz::LineChart chart;
-        chart.add_series(times, fitted, "MNE-CPP", viz::Color{30, 100, 200});
-        if (hasReference) {
-            std::vector<double> expected(static_cast<std::size_t>(maxfilter.rows()));
-            for (Index row = 0; row < maxfilter.rows(); ++row) {
-                expected[static_cast<std::size_t>(row)] = value(maxfilter, row);
+        const auto values = [&](MatrixView<const double> fits) {
+            std::vector<double> series(fits.extent(0));
+            for (std::size_t row = 0; row < series.size(); ++row) {
+                series[row] = p < 3 ? 1000.0 * fits[row, 4 + p] : rotation_angle(fits, row, reference);
             }
-            chart.add_series(referenceTimes, expected, "MaxFilter", viz::Color{220, 110, 20}, viz::LineStyle::Dash);
+            return series;
+        };
+        viz::LineChart chart;
+        chart.add_series(times, values(position), "MNE-CPP", viz::Color{30, 100, 200});
+        if (hasReference) {
+            chart.add_series(referenceTimes, values(maxfilter), "MaxFilter", viz::Color{220, 110, 20}, viz::LineStyle::Dash);
         }
         chart.set_title(panels[p].first);
         chart.set_x_label("time (s)");
@@ -157,7 +152,7 @@ void write_head_position_figure(const MatrixXd& position, const std::vector<doub
     viz::FigureWriter::save(figure, "head_position",
                             std::format("Head position from {} continuous HPI fits of {:.0f} ms windows, plotted at their start: the "
                                         "device-to-head translation (x, y, z) and the rotation away from the dev_head_t of the file{}.",
-                                        position.rows(), 1000.0 * window, hasReference ? ", with the MaxFilter head positions of the same recording dashed" : ""));
+                                        position.extent(0), 1000.0 * window, hasReference ? ", with the MaxFilter head positions of the same recording dashed" : ""));
 }
 
 } // namespace
@@ -348,8 +343,9 @@ int main(int argc, char* argv[])
     }
     Log::info("Iterations: {} Average GoF: {} % Average Error: {} mm Average Duration: {} ms", vecTime.size(), matPosition.col(7).mean() * 100, matPosition.col(8).mean() * 1000, matPosition.col(9).mean());
 
+    const MatrixView<const double> positions(matPosition.data(), matPosition.rows(), matPosition.cols());
     if (bSave) {
-        mne::write_matrix(matPosition, path_from_utf8(appDir + "/MNE-sample-data/" + sNameOut));
+        mne::write_matrix(positions, path_from_utf8(appDir + "/MNE-sample-data/" + sNameOut));
     }
 
     // Each fit starts iQuantumT samples after the previous one
@@ -357,9 +353,9 @@ int main(int argc, char* argv[])
     for (std::size_t i = 0; i < vecFitTimes.size(); ++i) {
         vecFitTimes[i] = vecTime(static_cast<Index>(i)) * iQuantumT / pInfo->sfreq;
     }
-    MatrixXd matMaxFilter;
+    mne::Matrix<double> matMaxFilter;
     if (std::filesystem::exists(path_from_utf8(parser.value("maxfilter")))) {
         mne::read_matrix(matMaxFilter, path_from_utf8(parser.value("maxfilter")));
     }
-    write_head_position_figure(matPosition, vecFitTimes, fWindow, matMaxFilter, pInfo->dev_head_t);
+    write_head_position_figure(positions, vecFitTimes, fWindow, matMaxFilter, pInfo->dev_head_t);
 }

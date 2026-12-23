@@ -19,7 +19,6 @@
 #include <mne/base/base.h>
 #include <mne/fs/fs.h>
 #include <mne/fwd/fwd.h>
-#include <mne/math/interop/eigen_io.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
@@ -253,7 +252,8 @@ int main(int argc, char* argv[])
     Log::debug("col_names:");
     Log::debug("{}", join(t_clusteredFwd.sol.col_names, " "));
     Log::debug("write fwd data to ./test_fwd.txt ...");
-    mne::write_matrix(t_clusteredFwd.sol.data, std::filesystem::temp_directory_path() / "ex_read_fwd-clustered.txt");
+    const auto& clusteredData = t_clusteredFwd.sol.data;
+    mne::write_matrix(MatrixView<const double>(clusteredData.data(), clusteredData.rows(), clusteredData.cols()), std::filesystem::temp_directory_path() / "ex_read_fwd-clustered.txt");
     Log::debug("[done]");
 
     if (viz::FigureWriter::enabled()) {

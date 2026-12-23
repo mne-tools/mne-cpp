@@ -26,7 +26,6 @@
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
@@ -620,8 +619,10 @@ int main(int argc, char* argv[])
 
     mne::Vector<double> s;
 
-    double t_dConditionNumber = Linalg::getConditionNumber(interop::from_eigen(t_Fwd.sol.data), s);
-    double t_dConditionNumberClustered = Linalg::getConditionNumber(interop::from_eigen(t_clusteredFwd.sol.data), s);
+    const auto& forwardData = t_Fwd.sol.data;
+    const auto& clusteredData = t_clusteredFwd.sol.data;
+    double t_dConditionNumber = Linalg::getConditionNumber(MatrixView<const double>(forwardData.data(), forwardData.rows(), forwardData.cols()), s);
+    double t_dConditionNumberClustered = Linalg::getConditionNumber(MatrixView<const double>(clusteredData.data(), clusteredData.rows(), clusteredData.cols()), s);
 
     std::cout << "Condition Number:\n"
               << t_dConditionNumber << std::endl;
