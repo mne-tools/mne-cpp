@@ -21,6 +21,8 @@
 //=============================================================================================================
 
 #include <mne/base/base.h>
+#include <mne/math/interop/eigen.h>
+#include <mne/math/math.h>
 #include <mne/ml/ml.h>
 #include <mne/viz/viz.h>
 #ifdef MNE_USE_ONNXRUNTIME
@@ -31,6 +33,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
@@ -72,15 +75,15 @@ int main()
     bool ok = true;
 
     //! [tensor_usage]
-    MatrixXf features(2, 3);
-    features << 1.0f, 2.0f, 0.5f,
-        0.0f, -1.0f, 1.5f;
-    InferenceTensor batch(features);                          // owning row-major copy, shape {2, 3}
-    InferenceTensor flat = batch.reshape({6});                // shares the buffer
-    InferenceTensor::RowMajorMatrixMap rows = batch.matrix(); // zero-copy Eigen view
+    const float features[]{1.0f, 0.0f, 2.0f, -1.0f, 0.5f, 1.5f}; // column-major
+    const MatrixView<const float> inputs(features, 2, 3);
+    InferenceTensor batch(inputs);             // owning row-major copy, shape {2, 3}
+    InferenceTensor flat = batch.reshape({6}); // shares the buffer
+    auto rows = batch.matrix();                // zero-copy row-major view
+    const auto copy = batch.toDoubleMatrix();  // independent column-major copy
     //! [tensor_usage]
-    ok &= expect(batch.shape() == std::vector<int64_t>({2, 3}) && flat.ndim() == 1 && flat.data()[4] == -1.0f && rows(1, 2) == 1.5f && batch.toMatrixXd().isApprox(features.cast<double>()),
-                 "InferenceTensor: {2, 3} from Eigen, reshape shares data, matrix() maps it back");
+    ok &= expect(batch.shape() == std::vector<int64_t>({2, 3}) && flat.ndim() == 1 && flat.data()[4] == -1.0f && rows[1, 2] == 1.5f && std::equal(std::begin(features), std::end(features), copy.data_handle()),
+                 "InferenceTensor: {2, 3} round trip, reshape shares data, matrix() borrows it");
 
 #ifdef MNE_USE_ONNXRUNTIME
     //! [inference_backend_usage]
@@ -99,22 +102,25 @@ int main()
     // NumPy: softmax(x @ W + b) = [[0.6681878, 0.33181223], [0.00235232, 0.9976477]]
     Matrix2f expected;
     expected << 0.6681878f, 0.33181223f, 0.00235232f, 0.9976477f;
-    ok &= expect(loaded && model->modelType() == "onnx" && probabilities.shape() == std::vector<int64_t>({2, 2}) && (probabilities.toMatrixXf() - expected).cwiseAbs().maxCoeff() < 1e-6f && classes == "rest,task",
-                 std::format("ONNXModel: p(task) = {:g}, {:g} match NumPy; classes '{}'", probabilities.matrix()(0, 1), probabilities.matrix()(1, 1), classes));
+    const auto output = probabilities.toFloatMatrix();
+    ok &= expect(loaded && model->modelType() == "onnx" && probabilities.shape() == std::vector<int64_t>({2, 2}) && (interop::to_eigen(output.view()) - expected).cwiseAbs().maxCoeff() < 1e-6f && classes == "rest,task",
+                 std::format("ONNXModel: p(task) = {:g}, {:g} match NumPy; classes '{}'", output[0, 1], output[1, 1], classes));
 
     //! [ml_onnx_figure]
     // One batch of rows on the line through the two example tensors, x(s) = (1 - s) row 0 + s row 1, against
     // softmax(x W + b) computed here with the weights of data/make_fixture.py
     constexpr int kRows = 81;
+    const auto samples = interop::to_eigen(inputs);
     MatrixXf sweep(kRows, 3);
     std::vector<double> position(kRows);
     for (int i = 0; i < kRows; ++i) {
         position[static_cast<std::size_t>(i)] = -1.0 + 3.0 * i / (kRows - 1);
         const auto s = static_cast<float>(position[static_cast<std::size_t>(i)]);
-        sweep.row(i) = (1.0f - s) * features.row(0) + s * features.row(1);
+        sweep.row(i) = (1.0f - s) * samples.row(0) + s * samples.row(1);
     }
-    const MatrixXf predicted = loaded ? model->predict(InferenceTensor(sweep)).toMatrixXf() : MatrixXf();
-    Matrix<float, 3, 2> weights;
+    const auto predictions = loaded ? model->predict(InferenceTensor(interop::from_eigen(sweep))).toFloatMatrix() : mne::Matrix<float>();
+    const auto predicted = interop::to_eigen(predictions.view());
+    Eigen::Matrix<float, 3, 2> weights;
     weights << 1.0f, -1.0f, 0.5f, 0.25f, -2.0f, 2.0f;
     const MatrixXf logits = (sweep * weights).rowwise() + RowVector2f(0.1f, -0.1f);
     MatrixXf reference = (logits.colwise() - logits.rowwise().maxCoeff()).array().exp().matrix();
@@ -130,7 +136,7 @@ int main()
         chart.set_title("affine_softmax.onnx on the line through the two example rows");
         chart.set_x_label("s, input = (1 - s) row 0 + s row 1");
         chart.set_y_label("probability");
-        const auto column = [](const MatrixXf& m, Index c) {
+        const auto column = [](const auto& m, Index c) {
             std::vector<double> values(static_cast<std::size_t>(m.rows()));
             for (Index r = 0; r < m.rows(); ++r) {
                 values[static_cast<std::size_t>(r)] = m(r, c);
@@ -159,7 +165,8 @@ int main()
     const std::optional<BackendDescription> onnx = InferenceBackendRegistry::instance().description("onnx");
     // best->choice.reason: the variant, backend and device, and why (for logs and the Models panel)
     //! [model_variant_usage]
-    const MatrixXf bestProbabilities = best ? best->model->predict(batch).toMatrixXf() : MatrixXf();
+    const auto bestOutput = best ? best->model->predict(batch).toFloatMatrix() : mne::Matrix<float>();
+    const auto bestProbabilities = interop::to_eigen(bestOutput.view());
     const bool onOffered = best && onnx && onnx->is_available(best->choice.device) && best->model->device() == best->choice.device;
     ok &= expect(onOffered && bestProbabilities.rows() == 2 && (bestProbabilities - expected).cwiseAbs().maxCoeff() < 1e-5f,
                  "InferenceBackendRegistry: the best variant runs on a device ONNX Runtime offers and matches NumPy");

@@ -146,17 +146,18 @@ ONNX Runtime (`mne_ml_onnx`) is the primary backend: its devices are execution p
 
 ## InferenceTensor
 
-N-dimensional tensor with contiguous row-major (C-order) float32 storage. Data is held in a reference-counted buffer, making copy, reshape, and slice O(1). Storage layout is row-major to match ONNX Runtime, PyTorch, and NumPy conventions.
+N-dimensional tensor with contiguous row-major (C-order) float32 storage. Data is held in a reference-counted buffer, so copies and reshapes share storage. Storage layout is row-major to match ONNX Runtime, PyTorch, and NumPy conventions.
 
 ```cpp
+#include <mne/math/matrix.h>
 #include <mne/ml/ml.h>
 
 // From moved buffer
 std::vector<float> buf(1 * 20 * 204, 0.0f);
 mne::InferenceTensor t1(std::move(buf), {1, 20, 204});
 
-// From Eigen matrix (copied + transposed to row-major)
-Eigen::MatrixXf mat(100, 50);
+// Copy into C order without transposing the logical matrix
+mne::Matrix<float> mat(100, 50);
 mne::InferenceTensor t2(mat);
 
 // From raw pointer
@@ -166,17 +167,14 @@ mne::InferenceTensor t3(ptr, {10, 20});
 // Access shape
 std::vector<int64_t> shape = t1.shape();  // {1, 20, 204}
 
-// Eigen interop (zero-copy map)
-auto eigenMap = t2.matrix();  // RowMajorMatrixMap
+// A view borrows t2; an owning copy is independent
+const auto rows = t2.matrix(); // strides {50, 1}
+const auto columns = t2.toDoubleMatrix(); // strides {1, 100}
 ```
 
-### Type Aliases
-
-| Alias | Type |
-|---|---|
-| `RowMajorMatrixXf` | `Eigen::Matrix<float, Dynamic, Dynamic, RowMajor>` |
-| `RowMajorMatrixMap` | `Eigen::Map<RowMajorMatrixXf>` |
-| `ConstRowMajorMatrixMap` | `Eigen::Map<const RowMajorMatrixXf>` |
+`matrix()` returns a row-major `std::mdspan` for a two-dimensional lvalue tensor.
+Keep the tensor storage alive while using the view. `toFloatMatrix()` and `toDoubleMatrix()`
+return independent column-major matrices with the same shape and indices.
 
 ### Constructors
 
@@ -185,7 +183,7 @@ auto eigenMap = t2.matrix();  // RowMajorMatrixMap
 | `InferenceTensor()` | Empty 0-element tensor |
 | `InferenceTensor(data&&, shape)` | From moved `std::vector<float>` buffer and shape |
 | `InferenceTensor(ptr, shape)` | Copy from raw pointer and shape |
-| `InferenceTensor(MatrixXf)` | From Eigen column-major matrix (copied to row-major) |
+| `InferenceTensor(MatrixView<const T>)` | Copy a column-major float or double matrix into row-major float32 storage |
 
 ---
 

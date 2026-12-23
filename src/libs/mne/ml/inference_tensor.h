@@ -13,18 +13,10 @@
  * mne_ml boundary: feature matrices going into a classifier, batched
  * activations between pre-processing and inference, prediction tensors
  * coming back from ONNX Runtime. The storage is contiguous row-major
- * float32 wrapped in a @c std::shared_ptr buffer so copies, reshapes
- * and slices are all O(1); a non-owning @c view mode lets the same
- * type wrap memory-mapped files, ORT-allocated buffers or external
- * device pointers without an extra allocation.
- *
- * The row-major layout deliberately matches ONNX Runtime, PyTorch and
- * NumPy so handing a tensor to ORT is a pure pointer-and-shape cast,
- * and Eigen interop is exposed through @c Eigen::Map accessors that
- * read/write the same buffer in place. Convenience constructors copy
- * (and, where needed, transpose) from Eigen's column-major
- * @c MatrixXf / @c MatrixXd so existing mne-cpp pipelines can feed
- * data in without restructuring their math code.
+ * float32 wrapped in a @c std::shared_ptr so copies and reshapes
+ * share storage; a non-owning @c view borrows an external row-major
+ * CPU buffer. Two-dimensional matrix inputs and outputs keep the same
+ * indices while copying between column-major and row-major storage.
  */
 
 #ifndef ML_INFERENCE_TENSOR_H
@@ -35,19 +27,15 @@
 //=============================================================================================================
 
 #include "ml_global.h"
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <cassert>
+#include <cstddef>
 #include <cstdint>
+#include <mdspan>
 #include <memory>
 #include <vector>
 
@@ -60,25 +48,21 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief N-dimensional row-major float32 tensor with shared-buffer storage, Eigen Map accessors and a non-owning view mode.
+ * @brief N-dimensional row-major float32 tensor with shared or borrowed storage.
  *
- * The shape is an arbitrary @c std::vector<int64_t> (matching ONNX
- * Runtime), the buffer is a reference-counted @c std::vector<float>
- * (or external memory in view mode), and copy / reshape / slice all
- * stay O(1) by sharing the underlying storage. Eigen Map accessors
- * give in-place row-major views of 2-D tensors; @c toMatrixXf /
- * @c toMatrixXd produce column-major Eigen copies for code that needs
- * the native Eigen layout.
+ * The last index varies fastest. Copies and reshapes share the buffer;
+ * matrix() borrows it, while toFloatMatrix() and toDoubleMatrix() return
+ * independent column-major matrices with the same rows and columns.
+ * Include <mne/math/matrix.h> to use the owning results.
  *
  * @snippet ex_ml/main.cpp tensor_usage
  */
 class MLSHARED_EXPORT InferenceTensor
 {
 public:
-    //  --- type aliases used in the public API --------------------------------
-    using RowMajorMatrixXf = Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
-    using RowMajorMatrixMap = Eigen::Map<RowMajorMatrixXf>;
-    using ConstRowMajorMatrixMap = Eigen::Map<const RowMajorMatrixXf>;
+    /** Borrowed C-order view of a two-dimensional tensor. @since 3.0.0 */
+    template<typename T>
+    using RowMajorView = std::mdspan<T, std::dextents<std::size_t, 2>, std::layout_right>;
 
     //=========================================================================================================
     /**
@@ -107,23 +91,14 @@ public:
 
     //=========================================================================================================
     /**
-     * Construct from an Eigen column-major MatrixXf.
-     * The data is copied and transposed into row-major layout.
-     * Shape is set to {rows, cols}.
+     * Copy a column-major matrix into row-major float32 storage without changing its shape.
      *
-     * @param[in] mat   Source matrix (column-major).
+     * @param[in] mat Source matrix. Double values are rounded to float on input.
+     * @since 3.0.0
      */
-    explicit InferenceTensor(const Eigen::MatrixXf& mat);
-
-    //=========================================================================================================
-    /**
-     * Construct from an Eigen column-major MatrixXd.
-     * The data is cast to float32 and stored in row-major layout.
-     * Shape is set to {rows, cols}.
-     *
-     * @param[in] mat   Source matrix (column-major, double precision).
-     */
-    explicit InferenceTensor(const Eigen::MatrixXd& mat);
+    explicit InferenceTensor(MatrixView<const float> mat);
+    /** @overload @since 3.0.0 */
+    explicit InferenceTensor(MatrixView<const double> mat);
 
     //=========================================================================================================
     /**
@@ -203,39 +178,22 @@ public:
      */
     const float* data() const;
 
-    //  --- Eigen Map accessors (zero-copy, 2-D) -------------------------------
-
     //=========================================================================================================
     /**
-     * Mutable row-major Eigen::Map for 2-D tensors.
-     * Asserts ndim == 2.
+     * Borrow the row-major buffer of a 2-D tensor. The underlying storage must outlive the view.
      *
-     * @return Row-major mutable Map.
+     * @return A mutable or read-only view, with strides {columns, 1}.
+     * @since 3.0.0
      */
-    RowMajorMatrixMap matrix();
+    [[nodiscard]] RowMajorView<float> matrix() &;
+    /** @overload @since 3.0.0 */
+    [[nodiscard]] RowMajorView<const float> matrix() const&;
+    RowMajorView<const float> matrix() const&& = delete;
 
-    //=========================================================================================================
-    /**
-     * Const row-major Eigen::Map for 2-D tensors.
-     * Asserts ndim == 2.
-     *
-     * @return Row-major const Map.
-     */
-    ConstRowMajorMatrixMap matrix() const;
-
-    //  --- Eigen copy helpers (produce column-major copies) -------------------
-
-    //=========================================================================================================
-    /**
-     * @return Column-major float copy of the 2-D data. Asserts ndim == 2.
-     */
-    Eigen::MatrixXf toMatrixXf() const;
-
-    //=========================================================================================================
-    /**
-     * @return Column-major double copy of the 2-D data. Asserts ndim == 2.
-     */
-    Eigen::MatrixXd toMatrixXd() const;
+    /** @return A column-major float copy of this 2-D tensor. @since 3.0.0 */
+    [[nodiscard]] Matrix<float> toFloatMatrix() const;
+    /** @return A column-major double copy of this 2-D tensor. @since 3.0.0 */
+    [[nodiscard]] Matrix<double> toDoubleMatrix() const;
 
     //  --- reshape / query ----------------------------------------------------
 

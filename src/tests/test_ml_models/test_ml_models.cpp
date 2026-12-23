@@ -17,6 +17,7 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include <mne/math/matrix.h>
 #include <mne/ml/inference_backend_registry.h>
 #include <mne/ml/inference_model.h>
 #include <mne/ml/inference_tensor.h>
@@ -28,7 +29,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <memory>
+#include <type_traits>
 #include <string>
 #include <vector>
 
@@ -37,7 +40,6 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 
@@ -69,7 +71,7 @@ void TestMlModels::testOnnxModelNotLoaded()
     ONNXModel model;
     MNE_VERIFY(!model.isLoaded());
 
-    MatrixXf mat = MatrixXf::Random(1, 10);
+    Matrix<float> mat(1, 10);
     InferenceTensor input(mat);
     MNE_VERIFY_THROWS_EXCEPTION(std::runtime_error, static_cast<void>(model.predict(input)));
 }
@@ -103,10 +105,25 @@ void TestMlModels::testOnnxBackendRegistration()
 void TestMlModels::testTensor()
 {
     // Row-major storage of a column-major matrix, negative dimension indices, and reshaping in place
-    MatrixXd mat(2, 3);
-    mat << 1, 2, 3, 4, 5, 6;
-    const InferenceTensor owned(mat);
-    MNE_COMPARE(owned.data()[1], 2.0f);
+    const double columns[]{1, 4, 2, 5, 3, 6};
+    const float rows[]{1, 2, 3, 4, 5, 6};
+    const InferenceTensor owned(MatrixView<const double>(columns, 2, 3));
+    const auto read = owned.matrix();
+    static_assert(std::is_same_v<decltype(read[0, 0]), const float&>);
+    MNE_COMPARE(read.extent(0), std::size_t(2));
+    MNE_COMPARE(read.extent(1), std::size_t(3));
+    MNE_COMPARE(read.stride(0), std::size_t(3));
+    MNE_COMPARE(read.stride(1), std::size_t(1));
+    MNE_VERIFY(std::equal(std::begin(rows), std::end(rows), owned.data()));
+    const auto doubles = owned.toDoubleMatrix();
+    MNE_VERIFY(std::equal(std::begin(columns), std::end(columns), doubles.data_handle()));
+    auto floats = owned.toFloatMatrix();
+    MNE_COMPARE(floats.view().stride(1), std::size_t(2));
+    MNE_VERIFY(std::equal(std::begin(columns), std::end(columns), floats.data_handle()));
+    const auto reshaped = InferenceTensor(floats).reshape({3, 2});
+    floats[0, 0] = -1.0f;
+    MNE_VERIFY(std::equal(std::begin(rows), std::end(rows), reshaped.data()));
+    MNE_COMPARE((reshaped.matrix()[1, 0]), 3.0f);
     MNE_COMPARE(owned.shape(-1), int64_t(3));
     MNE_VERIFY(!owned.isView());
     const InferenceTensor flat = owned.reshape({6});
@@ -119,7 +136,7 @@ void TestMlModels::testTensor()
     std::vector<float> buffer{1.0f, 2.0f};
     InferenceTensor view = InferenceTensor::view(buffer.data(), {1, 2});
     MNE_VERIFY(view.isView());
-    view.data()[0] = 7.0f;
+    view.matrix()[0, 0] = 7.0f;
     MNE_COMPARE(buffer[0], 7.0f);
 
     // A scalar (shape []) holds one element, as in ONNX and NumPy; only a default tensor is empty

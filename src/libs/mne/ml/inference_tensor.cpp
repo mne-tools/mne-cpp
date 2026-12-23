@@ -7,23 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::InferenceTensor including row-major/Eigen interop and shared-buffer reshape.
- *
- * The translation unit keeps the storage rule in one place: every
- * owning constructor allocates a @c std::shared_ptr<std::vector<float>>
- * sized from the product of the shape, copies (or moves) the caller's
- * buffer in, and points @c m_data at the shared vector. The static
- * @ref mne::InferenceTensor::view factory bypasses that allocation and
- * leaves @c m_storage null so @ref mne::InferenceTensor::isView can still
- * distinguish the two cases later.
- *
- * Eigen interop is handled with @c Eigen::Map: row-major maps over the
- * tensor's own buffer for in-place access, and assignment from a
- * column-major @c MatrixXf / @c MatrixXd transposes the layout in a
- * single Eigen expression. @ref mne::InferenceTensor::reshape simply
- * clones the @c shared_ptr and rewrites the shape vector, which is why
- * any number of reshaped or sliced tensors can share one allocation
- * without lifetime headaches.
+ * @brief    Shared tensor storage and shape-preserving conversion between C and Fortran order.
  */
 
 //=============================================================================================================
@@ -31,26 +15,56 @@
 //=============================================================================================================
 
 #include "inference_tensor.h"
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <algorithm>
-#include <cstring>
+#include <cassert>
+#include <functional>
 #include <numeric>
 #include <stdexcept>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // STATIC HELPERS
 //=============================================================================================================
+
+namespace
+{
+
+template<typename T>
+std::vector<float> row_major_copy(MatrixView<const T> mat)
+{
+    std::vector<float> result(mat.size());
+    for (std::size_t row = 0; row < mat.extent(0); ++row) {
+        for (std::size_t col = 0; col < mat.extent(1); ++col) {
+            result[row * mat.extent(1) + col] = static_cast<float>(mat[row, col]);
+        }
+    }
+    return result;
+}
+
+template<typename T>
+Matrix<T> column_major_copy(InferenceTensor::RowMajorView<const float> mat)
+{
+    Matrix<T> result(mat.extent(0), mat.extent(1));
+    for (std::size_t col = 0; col < mat.extent(1); ++col) {
+        for (std::size_t row = 0; row < mat.extent(0); ++row) {
+            result[row, col] = mat[row, col];
+        }
+    }
+    return result;
+}
+
+} // namespace
 
 int64_t InferenceTensor::computeSize(const std::vector<int64_t>& shape)
 {
@@ -96,25 +110,16 @@ InferenceTensor::InferenceTensor(const float* data, std::vector<int64_t> shape)
 
 //=============================================================================================================
 
-InferenceTensor::InferenceTensor(const MatrixXf& mat)
-: m_shape({mat.rows(), mat.cols()})
-, m_size(mat.size())
+InferenceTensor::InferenceTensor(MatrixView<const float> mat)
+: InferenceTensor(row_major_copy(mat), {static_cast<int64_t>(mat.extent(0)), static_cast<int64_t>(mat.extent(1))})
 {
-    m_storage = std::make_shared<std::vector<float>>(static_cast<size_t>(m_size));
-    m_data = m_storage->data();
-    // Copy column-major Eigen → row-major contiguous storage (one memop)
-    Map<RowMajorMatrixXf>(m_data, mat.rows(), mat.cols()) = mat;
 }
 
 //=============================================================================================================
 
-InferenceTensor::InferenceTensor(const MatrixXd& mat)
-: m_shape({mat.rows(), mat.cols()})
-, m_size(mat.size())
+InferenceTensor::InferenceTensor(MatrixView<const double> mat)
+: InferenceTensor(row_major_copy(mat), {static_cast<int64_t>(mat.extent(0)), static_cast<int64_t>(mat.extent(1))})
 {
-    m_storage = std::make_shared<std::vector<float>>(static_cast<size_t>(m_size));
-    m_data = m_storage->data();
-    Map<RowMajorMatrixXf>(m_data, mat.rows(), mat.cols()) = mat.cast<float>();
 }
 
 //=============================================================================================================
@@ -199,35 +204,32 @@ const float* InferenceTensor::data() const
 
 //=============================================================================================================
 
-InferenceTensor::RowMajorMatrixMap InferenceTensor::matrix()
+InferenceTensor::RowMajorView<float> InferenceTensor::matrix() &
 {
     assert(ndim() == 2);
-    return RowMajorMatrixMap(m_data, rows(), cols());
+    return RowMajorView<float>(m_data, static_cast<std::size_t>(m_shape[0]), static_cast<std::size_t>(m_shape[1]));
 }
 
 //=============================================================================================================
 
-InferenceTensor::ConstRowMajorMatrixMap InferenceTensor::matrix() const
+InferenceTensor::RowMajorView<const float> InferenceTensor::matrix() const&
 {
     assert(ndim() == 2);
-    return ConstRowMajorMatrixMap(m_data, rows(), cols());
+    return RowMajorView<const float>(m_data, static_cast<std::size_t>(m_shape[0]), static_cast<std::size_t>(m_shape[1]));
 }
 
 //=============================================================================================================
 
-MatrixXf InferenceTensor::toMatrixXf() const
+Matrix<float> InferenceTensor::toFloatMatrix() const
 {
-    assert(ndim() == 2);
-    // Assign row-major map to column-major MatrixXf (Eigen transposes layout)
-    return Map<const RowMajorMatrixXf>(m_data, rows(), cols());
+    return column_major_copy<float>(matrix());
 }
 
 //=============================================================================================================
 
-MatrixXd InferenceTensor::toMatrixXd() const
+Matrix<double> InferenceTensor::toDoubleMatrix() const
 {
-    assert(ndim() == 2);
-    return Map<const RowMajorMatrixXf>(m_data, rows(), cols()).cast<double>();
+    return column_major_copy<double>(matrix());
 }
 
 //=============================================================================================================
