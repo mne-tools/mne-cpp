@@ -2,6 +2,9 @@
 title: MNE Scan
 sidebar_label: MNE Scan
 ---
+
+import scanCredits from '../../../../resources/mne_scan/contributors.json';
+
 # MNE Scan
 
 MNE Scan acquires and processes neurophysiological data in real time: MEG and EEG from amplifiers and MEG systems,
@@ -201,18 +204,25 @@ The commands behind these controls are `recording.disk`, `recording.folder.set`,
 
 ## History and contributors
 
-MNE Scan has been developed for more than a decade, in four eras:
+MNE Scan 3.0 builds on more than a decade of work by the MNE-X, MNE Scan and wider MNE-CPP communities.
+Christoph Dinh and Lorenz Esch started MNE-X in 2013. The acquisition drivers and processing algorithms that
+contributors developed for earlier versions live on in today's devices and processing nodes.
 
-| Era | Years | Code | People |
-|---|---|---|---|
-| **MNE-X** | 2013-2016 | `mne_x`, `applications/mne_x` with the libraries `xMeas`, `xDisp` and `xShared` | Started by Christoph Dinh and Lorenz Esch, with Limin Sun, Seok Lew, Tim Kunze, Chiran Doshi, Felix Arndt, Ricky Tjen, Florian Schlembach and Martin Luessi |
-| **MNE Scan** (MNE-CPP 0.1) | 2016-2022 | `applications/mne_scan`, the libraries `scMeas`, `scDisp`, `scShared` and the plugins; released with MNE-CPP v0.1.0 in May 2020 | Lorenz Esch, Gabriel Motta, Juan Garcia-Prieto, Ruben Dörfel, Viktor Klüber, Christoph Dinh, Andrey Parfenov, Louis Eichhorst, Simon Heinke, Limin Sun, Johannes Vorwerk, Lars Debor, Robert Dicamillo, Alex Rockhill, Erik Hornberger |
-| **MNE Scan 2.x** | 2022-2026 | `src/applications/mne_scan`, later `src/apps/mne_scan`; MNE-CPP v2.0 to v2.4, with the devices moved into `mne_acq` | Christoph Dinh, Gabriel Motta, Juan Garcia-Prieto, Johannes Vorwerk, Andreas Griesshammer |
-| **MNE Scan 3.0** | 2026 | `src/apps/mne_scan` (`core`, `ui`, `app`) on `mne_acq`, the engine and `mne_viz` | Christoph Dinh |
+| Era | Years | What changed |
+|---|---|---|
+| **MNE-X** | 2013–2016 | The first acquisition and display tools used `xMeas`, `xDisp` and `xShared`. |
+| **MNE Scan** | 2016–2022 | The team developed the plugin system around `scMeas`, `scDisp` and `scShared`. MNE Scan shipped with MNE-CPP 0.1.0 in May 2020. |
+| **MNE Scan 2.x** | 2022–2026 | Device support moved into the shared acquisition library, `mne_acq`. |
+| **MNE Scan 3.0** | 2026 | The acquisition service and window now use `mne_acq`, the processing engine and `mne_viz`. |
 
-The splash screen of 2.x also credited Daniel Baumgarten; the scientific direction came from P. Ellen Grant, Yoshio
-Okada, Jens Haueisen and Matti S. Hämäläinen. The 3.0 processing nodes and devices port the algorithms of the 2.x
-plugins, and their source files name the authors of the code they came from.
+### Contributors across all versions
 
-The About panel of MNE Scan lists everyone who contributed to MNE Scan in any era, generated from the history with
-`python3 scripts/generate_contributors.py --scan` (`resources/mne_scan/contributors.json`).
+The following names come from the same credits as MNE Scan's **About** panel, which draws on the project's
+history and the acknowledgments in MNE Scan 2.x:
+
+{scanCredits.contributors.map(person => person.name).sort().join(', ')}.
+
+**Scientific direction:** {scanCredits.scientific.map(person => person.name).join(', ')}.
+
+We also thank everyone who tested devices, shared recordings, reviewed results and improved the documentation.
+See [the MNE-CPP project citation](../cite.mdx) for the wider collaboration.

@@ -58,7 +58,7 @@ Supports all four noise-normalization strategies:
 
 Combines classical dSPM with a trained LSTM neural network to incorporate temporal context. At inference time, `CMNE::compute()` runs dSPM to obtain a base source estimate, then applies the ONNX-exported LSTM model sample-by-sample to produce a spatiotemporally refined CMNE result. Falls back to moving-average smoothing if no ONNX model is available.
 
-Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep Learning Method for Source Estimation in Neuronal Networks.* Frontiers in Neuroscience, 15, 552666. [DOI: 10.3389/fnins.2021.552666](https://doi.org/10.3389/fnins.2021.552666)
+Reference: Dinh, C.; Samuelsson, J. G.; Hunold, A.; Hämäläinen, M. S.; Khan, S. (2021). *Contextual MEG and EEG Source Estimates Using Spatiotemporal LSTM Networks.* Frontiers in Neuroscience, 15, 552666. [DOI: 10.3389/fnins.2021.552666](https://doi.org/10.3389/fnins.2021.552666)
 
 ### Sparse Methods
 

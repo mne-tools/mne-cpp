@@ -9,7 +9,8 @@ sidebar_label: mne_compute_cmne
 
 `mne_compute_cmne` computes Contextual Minimum-Norm Estimate (CMNE) source time courses from evoked data, or trains / fine-tunes the LSTM correction model. Three modes of operation are available: **compute** (apply dSPM + LSTM correction and write STC files), **train** (train CMNE LSTM from FIFF files and export ONNX), and **finetune** (continue training from an existing model).
 
-This is a C++ port of the original CMNE algorithm by Christoph Dinh.
+The MNE-CPP implementation builds on the [CMNE method](https://doi.org/10.3389/fnins.2021.552666) by Christoph Dinh,
+John G. Samuelsson, Alexander Hunold, Matti S. Hämäläinen and Sheraz Khan. See the [inverse methods guide](inverse.mdx#contextual-minimum-norm-estimates-cmne) for the mathematical background.
 
 ## Usage
 

@@ -10,8 +10,8 @@
  * @brief    Contextual Minimum-Norm Estimate (CMNE) inverse solver — deep-learning-corrected dSPM (Dinh et al. 2021).
  *
  * @ref mne::CMNE implements the CMNE algorithm of Dinh et al.,
- * @em Contextual Minimum-Norm Estimates: A Deep Learning Method for
- * Source Estimation in Neuroimaging, 2021, and matches the reference
+ * "Contextual MEG and EEG Source Estimates Using Spatiotemporal LSTM
+ * Networks" (2021), and matches the reference
  * implementation, the @c cmne Python package (0.2.1). The static @c compute
  * method combines a closed-form dSPM kernel with the contextual re-weighting
  * of Eqs. 9-13: the dSPM estimate is rectified and z-scored (q), and for
@@ -74,9 +74,9 @@ namespace mne
 /**
  * Contextual Minimum Norm Estimate (CMNE) inverse solver.
  *
- * Implements the algorithm from:
- *   Dinh et al. "Contextual Minimum-Norm Estimates (CMNE): A Deep Learning Method
- *   for Source Estimation in Neuroimaging", 2021.
+ * Implements the method described by Christoph Dinh, John G. Samuelsson, Alexander Hunold,
+ * Matti S. Hämäläinen and Sheraz Khan in "Contextual MEG and EEG Source Estimates Using
+ * Spatiotemporal LSTM Networks" (2021), https://doi.org/10.3389/fnins.2021.552666.
  *
  * @brief CMNE inverse solver
  *

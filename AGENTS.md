@@ -61,6 +61,8 @@ For new code created in agent sessions, use only the requesting contributor's ow
 scripts and build files. Check the Git author identity in the current worktree (`git -c user.useConfigOnly=true var GIT_AUTHOR_IDENT`).
 If it is missing or does not belong to the contributor, ask them rather than guessing or copying another author's details.
 Keep `MNE-CPP Authors` as the copyright holder, not the author. Preserve existing contributors' credits when editing their work.
+In project, application and release histories, credit contributors across generations. A file byline or the latest
+rewrite does not establish sole authorship of a product or method. Use the project's credits and the original papers.
 
 New `.h` and `.cpp` files start with the SPDX header:
 
