@@ -408,17 +408,17 @@ bool cholesky(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> l)
 } // namespace linalg
 
 // Instantiate the class as a unit: MSVC cannot match the constrained members individually (C3190).
-#define MNE_INSTANTIATE_MATH(T)                                                                                                                                                         \
-    template class Matrix<T>;                                                                                                                                                           \
-    template bool linalg::matrix_product<T>(MatrixView<const T>, MatrixView<const T>, MatrixView<T>) noexcept MNE_NONBLOCKING;                                                          \
-    template bool linalg::matrix_vector_product<T>(MatrixView<const T>, VectorView<const T>, VectorView<T>) noexcept MNE_NONBLOCKING;                                                   \
-    template T linalg::dot<T>(VectorView<const T>, VectorView<const T>) noexcept MNE_NONBLOCKING;                                                                                       \
-    template bool linalg::symmetric_matrix_rank_k_update<T>(T, MatrixView<const T>, MatrixView<T>, linalg::Triangle) noexcept MNE_NONBLOCKING;                                          \
-    template bool linalg::triangular_matrix_matrix_left_solve<T>(MatrixView<const T>, linalg::Triangle, linalg::Diagonal, MatrixView<const T>, MatrixView<T>) noexcept MNE_NONBLOCKING; \
-    template bool linalg::svd<T>(MatrixView<const T>, MatrixView<T>, VectorView<linalg::Real<T>>, MatrixView<T>);                                                                       \
-    template bool linalg::eigh<T>(MatrixView<const T>, VectorView<linalg::Real<T>>, MatrixView<T>);                                                                                     \
-    template bool linalg::generalized_eigh<T>(MatrixView<const T>, MatrixView<const T>, VectorView<linalg::Real<T>>, MatrixView<T>);                                                    \
-    template bool linalg::cholesky<T>(MatrixView<const T>, MatrixView<T>);
+#define MNE_INSTANTIATE_MATH(T)                                                                                                                                                                           \
+    template class Matrix<T>;                                                                                                                                                                             \
+    template MATHSHARED_EXPORT bool linalg::matrix_product<T>(MatrixView<const T>, MatrixView<const T>, MatrixView<T>) noexcept MNE_NONBLOCKING;                                                          \
+    template MATHSHARED_EXPORT bool linalg::matrix_vector_product<T>(MatrixView<const T>, VectorView<const T>, VectorView<T>) noexcept MNE_NONBLOCKING;                                                   \
+    template MATHSHARED_EXPORT T linalg::dot<T>(VectorView<const T>, VectorView<const T>) noexcept MNE_NONBLOCKING;                                                                                       \
+    template MATHSHARED_EXPORT bool linalg::symmetric_matrix_rank_k_update<T>(T, MatrixView<const T>, MatrixView<T>, linalg::Triangle) noexcept MNE_NONBLOCKING;                                          \
+    template MATHSHARED_EXPORT bool linalg::triangular_matrix_matrix_left_solve<T>(MatrixView<const T>, linalg::Triangle, linalg::Diagonal, MatrixView<const T>, MatrixView<T>) noexcept MNE_NONBLOCKING; \
+    template MATHSHARED_EXPORT bool linalg::svd<T>(MatrixView<const T>, MatrixView<T>, VectorView<linalg::Real<T>>, MatrixView<T>);                                                                       \
+    template MATHSHARED_EXPORT bool linalg::eigh<T>(MatrixView<const T>, VectorView<linalg::Real<T>>, MatrixView<T>);                                                                                     \
+    template MATHSHARED_EXPORT bool linalg::generalized_eigh<T>(MatrixView<const T>, MatrixView<const T>, VectorView<linalg::Real<T>>, MatrixView<T>);                                                    \
+    template MATHSHARED_EXPORT bool linalg::cholesky<T>(MatrixView<const T>, MatrixView<T>);
 
 MNE_INSTANTIATE_MATH(float)
 MNE_INSTANTIATE_MATH(double)
