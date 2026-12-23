@@ -1,5 +1,10 @@
 <p align="center">
-  <a href="https://mne-cpp.github.io/"><img src="resources/design/logos/MNE-CPP_Logo.svg" width="290" alt="MNE-CPP"></a>
+  <a href="https://mne-cpp.github.io/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="doc/website/static/img/logo-dark.svg">
+      <img src="resources/design/logos/MNE-CPP_Logo.svg" width="290" alt="MNE-CPP">
+    </picture>
+  </a>
 </p>
 
 <p align="center"><strong>Real-time brain imaging in C++</strong></p>
@@ -17,28 +22,20 @@
 
 *In this sample recording, the estimated auditory response peaks in the left superior temporal gyrus at 99.9 ms. [Follow the analysis →](https://mne-cpp.github.io/dev/docs/manual/analyze/)*
 
-<p align="center">
-  <a href="https://github.com/mne-tools/mne-cpp/releases/latest"><img src="https://img.shields.io/badge/version-2.4.0-blue.svg" alt="Latest release: 2.4.0"></a>&nbsp;
-  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml/badge.svg" alt="Release"></a>&nbsp;
-  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml/badge.svg?branch=staging" alt="Staging"></a>&nbsp;
-  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml/badge.svg" alt="Static Analysis"></a>&nbsp;
-  <a href="https://codecov.io/gh/mne-tools/mne-cpp/tree/staging"><img src="https://codecov.io/gh/mne-tools/mne-cpp/branch/staging/graph/badge.svg" alt="Codecov"></a>
-</p>
-
-MNE-CPP is an open-source C++ framework for **real-time and offline brain imaging**. Its apps and libraries bring together MEG, EEG, intracranial recordings (sEEG and ECoG), fNIRS and real-time fMRI. Use them to record an experiment, study how brain regions interact or build a brain–computer interface.
+MNE-CPP is an open-source C++ framework for **real-time and offline brain imaging**. Record an experiment, study how brain regions interact or build a brain–computer interface. The same libraries power the desktop apps and support MEG, EEG, intracranial recordings (sEEG and ECoG), fNIRS and real-time fMRI.
 
 ## Try it now
 
-No installation needed. These experimental WebAssembly apps process files locally in your browser.
+Try these experimental WebAssembly apps without installing software or uploading files. Choose **Release** for a published build or **Nightly** for the latest changes.
 
 | Application | What you can do | Release | Nightly |
 |:---|:---|:---:|:---:|
 | [**MNE Browse**](https://mne-cpp.github.io/dev/docs/manual/browse-raw/) | Review signals and mark artifacts | [Open](https://mne-cpp.github.io/wasm/mne_browse.html) | [Open](https://mne-cpp.github.io/wasm/dev/mne_browse.html) |
-| [**MNE Analyze**](https://mne-cpp.github.io/dev/docs/manual/analyze/) | Explore brain anatomy and source estimates | [Open](https://mne-cpp.github.io/wasm/mne_analyze.html) | [Open](https://mne-cpp.github.io/wasm/dev/mne_analyze.html) |
-| [**MNE Inspect**](https://mne-cpp.github.io/dev/docs/manual/inspect/) | View cortical surfaces and source estimates in 3D | [Open](https://mne-cpp.github.io/wasm/mne_inspect.html) | — |
-| [**MNE Anonymize**](https://mne-cpp.github.io/dev/docs/manual/anonymize/) | Remove personal information from FIFF files | — | [Open](https://mne-cpp.github.io/wasm/dev/mne_anonymize_gui.html) |
+| [**MNE Analyze**](https://mne-cpp.github.io/dev/docs/manual/analyze/) | Map brain activity onto anatomy | [Open](https://mne-cpp.github.io/wasm/mne_analyze.html) | [Open](https://mne-cpp.github.io/wasm/dev/mne_analyze.html) |
+| [**MNE Inspect**](https://mne-cpp.github.io/dev/docs/manual/inspect/) | View cortical surfaces in 3D | [Open](https://mne-cpp.github.io/wasm/mne_inspect.html) | — |
+| [**MNE Anonymize**](https://mne-cpp.github.io/dev/docs/manual/anonymize/) | Remove personal details from FIFF files | — | [Open](https://mne-cpp.github.io/wasm/dev/mne_anonymize_gui.html) |
 
-On the desktop, [**MNE Inspect 3.0**](https://mne-cpp.github.io/dev/docs/manual/inspect/#library) lets you preview a BIDS dataset and compare recordings side by side. [**MNE Scan**](https://mne-cpp.github.io/dev/docs/manual/scan/) streams live signals or replays a recording without an amplifier.
+On the desktop, [**MNE Inspect**](https://mne-cpp.github.io/dev/docs/manual/inspect/#library) lets you preview BIDS datasets and compare recordings side by side. [**MNE Scan**](https://mne-cpp.github.io/dev/docs/manual/scan/) streams live signals or replays a recording without an amplifier.
 
 [All applications](https://mne-cpp.github.io/dev/docs/overview/#applications) · [Browser guide](https://mne-cpp.github.io/dev/docs/manual/online/) · [Moving from 2.x](https://mne-cpp.github.io/dev/docs/manual/mne-analyze-migration/)
 
@@ -49,11 +46,16 @@ On the desktop, [**MNE Inspect 3.0**](https://mne-cpp.github.io/dev/docs/manual/
 | [![EEG responses to rare and frequent tones](doc/readme/oddball.png)](src/examples/ex_acq_oddball/main.cpp) | [![Estimated activity on both cortical hemispheres](doc/readme/sources.png)](src/examples/ex_plot_source_estimate/main.cpp) | [![Connectivity network and its matrix](doc/readme/connectivity.png)](src/examples/ex_connectivity/main.cpp) |
 | Compare rare and frequent tones in simulated EEG. | Plot a cortical source estimate at its peak. | Visualize imaginary coherence from 7 to 13 Hz. |
 
-**[Explore the full example gallery →](https://mne-cpp.github.io/dev/docs/examples/)** · [Browse all C++ sources](src/examples/)
+<p align="center">
+  <a href="https://mne-cpp.github.io/dev/docs/examples/"><strong>Explore the full example gallery →</strong></a> ·
+  <a href="src/examples/">Browse the C++ examples</a>
+</p>
 
 ## Build with MNE-CPP
 
-Use the [C++ libraries](https://mne-cpp.github.io/dev/docs/development/library-architecture/) in your own application, automate a pipeline with [command-line tools](https://mne-cpp.github.io/dev/docs/manual/tools-overview/), or explore brain foundation models with the [Universal Brain Model encoder](src/examples/ex_ubm_encoder/main.cpp).
+Automate an analysis with [command-line tools](https://mne-cpp.github.io/dev/docs/manual/tools-overview/) or explore brain foundation models with the [Universal Brain Model encoder](src/examples/ex_ubm_encoder/main.cpp).
+
+To add file I/O and signal processing to your app, install the [C++ SDK](https://mne-cpp.github.io/dev/docs/sdk/) and link the [libraries](https://mne-cpp.github.io/dev/docs/development/library-architecture/) to your CMake target:
 
 ```cmake
 find_package(MNE-CPP REQUIRED COMPONENTS io dsp)
@@ -89,15 +91,19 @@ cmake --build build\developer-dynamic --parallel 2
 
 Bring a recording format, device driver or research question. Start with the [contribution guide](CONTRIBUTING.md), [compare methods with MNE-Python](https://mne-cpp.github.io/dev/docs/development/parity-matrix/) or [contact the team](https://mne-cpp.github.io/docs/overview#contact).
 
-<a href="https://gitter.im/mne-tools/mne-cpp?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge"><img src="https://badges.gitter.im/mne-tools/mne-cpp.svg" alt="Gitter"></a>
+<p align="center">
+  <a href="https://github.com/mne-tools/mne-cpp/releases/latest"><img src="https://img.shields.io/badge/version-2.4.0-blue.svg" alt="Latest release: 2.4.0"></a>&nbsp;
+  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml/badge.svg" alt="Release"></a>&nbsp;
+  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml/badge.svg?branch=staging" alt="Staging"></a>
+  <br>
+  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml/badge.svg" alt="Static Analysis"></a>&nbsp;
+  <a href="https://codecov.io/gh/mne-tools/mne-cpp/tree/staging"><img src="https://codecov.io/gh/mne-tools/mne-cpp/branch/staging/graph/badge.svg" alt="Codecov"></a>&nbsp;
+  <a href="https://gitter.im/mne-tools/mne-cpp?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge"><img src="https://badges.gitter.im/mne-tools/mne-cpp.svg" alt="Gitter"></a>
+</p>
 
-### Code signing policy
+## License and code signing
+
+MNE-CPP is distributed under the [BSD 3-Clause License](LICENSE).
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-Windows release binaries are built by GitHub Actions from this repository and submitted to SignPath for Authenticode signing; no request is signed without the manual approval of the signing approver. Team roles, the privacy statement and the current signing status are in the [Code signing policy](https://mne-cpp.github.io/code-signing-policy/).
-
-License
--------
-
-MNE-CPP is licensed under the [BSD-3-Clause license](LICENSE).
+GitHub Actions builds Windows releases from this repository. Each signing request requires manual approval. See the [code signing policy](https://mne-cpp.github.io/code-signing-policy/) for roles, privacy and signing status.
