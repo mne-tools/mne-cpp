@@ -643,9 +643,9 @@ void InspectLibraryCommands::register_browsing()
     layout.ui_hints = JSONObject{{"reveals", "library"}};
     layout.examples = {JSONObject{{"mode", "list"}}};
     layout.handler = [this](const JSONObject& params) -> CommandOutcome {
-        const bool list = params["mode"].to_string("grid") == "list";
-        m_library.set_list_mode(list);
-        return JSONValue(JSONObject{{"mode", list ? "list" : "grid"}});
+        const bool listMode = params["mode"].to_string("grid") == "list";
+        m_library.set_list_mode(listMode);
+        return JSONValue(JSONObject{{"mode", listMode ? "list" : "grid"}});
     };
     add(std::move(layout));
 }
@@ -690,9 +690,9 @@ void InspectLibraryCommands::register_scan()
                 std::vector<InspectLibraryItem> read;
                 std::int64_t failed = 0;
                 const auto hand_over = [application, session, &batch, generation, alive]() {
-                    application->post([session, generation, alive, read = std::exchange(batch, {})]() {
+                    application->post([session, generation, alive, completed = std::exchange(batch, {})]() {
                         if (!alive.expired()) {
-                            session->take_metadata(generation, read);
+                            session->take_metadata(generation, completed);
                         }
                     });
                 };
@@ -811,8 +811,7 @@ void InspectLibraryCommands::register_annotations()
                                         {"item", "note"});
     note.examples = {JSONObject{{"item", "sub-01/meg/sub-01_task-rest_meg.fif"}, {"note", "EOG artefacts in the second half"}}};
     note.handler = [this](const JSONObject& params) -> CommandOutcome {
-        std::string text = params["note"].to_std_string();
-        return annotate(params, [text = std::move(text)](InspectAnnotation& annotation) { annotation.note = text; });
+        return annotate(params, [text = params["note"].to_std_string()](InspectAnnotation& annotation) { annotation.note = text; });
     };
     add(std::move(note));
 }

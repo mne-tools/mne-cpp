@@ -1021,12 +1021,12 @@ void ApplicationFrame::run_command(const RegistryCommand& command, const JSONObj
     // Started, not run: a command that computes long computes on in the background and its outcome comes at a later
     // update, the frame drawing meanwhile; the others end at once
     const std::optional<std::string> job = m_application.start(
-        id, params, [this, alive = std::weak_ptr<bool>(m_alive), id, label, observe, file, writes, params, after = std::move(after)](const CommandOutcome& outcome) {
+        id, params, [this, alive = std::weak_ptr<bool>(m_alive), id, label, observe, file, writes, params, onComplete = std::move(after)](const CommandOutcome& outcome) {
             if (alive.expired()) {
                 return;
             }
-            if (after) {
-                after(outcome.has_value());
+            if (onComplete) {
+                onComplete(outcome.has_value());
             }
             if (!outcome) {
                 // A command whose file is optional asks for one when it has none, e.g. the first app.save
@@ -1099,8 +1099,8 @@ void ApplicationFrame::ask_arguments(const RegistryCommand& command)
                     params.insert("files", JSONArray::from_string_list(std::vector<std::string>(paths.begin() + 1, paths.end())));
                 }
                 post([this, id, params]() {
-                    if (const RegistryCommand* chosen = m_commands.find(id)) {
-                        run_command(*chosen, params);
+                    if (const RegistryCommand* selectedCommand = m_commands.find(id)) {
+                        run_command(*selectedCommand, params);
                     }
                 });
             }
