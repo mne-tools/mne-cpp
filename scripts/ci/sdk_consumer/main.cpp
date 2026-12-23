@@ -20,7 +20,6 @@
 #include <mne/io/io.h>
 #ifdef MNE_CONSUMER_ACQ
 #include <mne/acq/acq.h>
-#include <mne/acq/eigen_adapters.h>
 #endif
 #ifdef MNE_CONSUMER_DSP
 #include <mne/dsp/dsp.h>
@@ -97,13 +96,14 @@ int main()
         return EXIT_FAILURE;
     }
     const auto info = reader->stream().info();
-    Eigen::MatrixXd data(static_cast<Eigen::Index>(info->channels.size()), kSamples);
-    auto view = reader->acquire(kSamples, 5s, kSamples);
-    if (!view || !mne::decode(*view, mne::ref(data)).ok()) {
+    const auto channels = reader->channelCount();
+    Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::ColMajor> data(static_cast<Eigen::Index>(channels), kSamples);
+    const auto samples = mne::StridedMatrixRef<double>::columnMajor(data.data(), channels, kSamples);
+    const auto block = reader->read(samples, 5s);
+    if (!block || block->samples != kSamples || block->lost != 0) {
         std::fprintf(stderr, "cannot read one second\n");
         return EXIT_FAILURE;
     }
-    static_cast<void>(reader->release(*view));
     device->close();
     ok &= check(data.allFinite() && data.row(0).cwiseAbs().maxCoeff() > 0.0, "acq",
                 std::to_string(data.rows()) + " channels from synthetic://");
