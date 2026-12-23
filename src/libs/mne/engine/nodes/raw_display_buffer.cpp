@@ -20,7 +20,7 @@
 #include <mne/base/thread_pool.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
-#include <mne/math/interop/eigen_io.h>
+#include <mne/math/matrix_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -123,10 +123,16 @@ void RawDisplayBuffer::update_compensator(int to)
 
 void RawDisplayBuffer::load_sphara_bases(const std::string& directory)
 {
-    read_matrix(m_spharaVVGrad, directory + "/Vectorview_SPHARA_InvEuclidean_Grad.txt");
-    read_matrix(m_spharaVVMag, directory + "/Vectorview_SPHARA_InvEuclidean_Mag.txt");
-    read_matrix(m_spharaBabyMEGInner, directory + "/BabyMEG_SPHARA_InvEuclidean_Inner.txt");
-    read_matrix(m_spharaEEG, directory + "/Current_SPHARA_EEG.txt");
+    static_assert(!MatrixXd::IsRowMajor);
+    for (const auto& [file, basis] : {std::pair{"/Vectorview_SPHARA_InvEuclidean_Grad.txt", &m_spharaVVGrad},
+                                      std::pair{"/Vectorview_SPHARA_InvEuclidean_Mag.txt", &m_spharaVVMag},
+                                      std::pair{"/BabyMEG_SPHARA_InvEuclidean_Inner.txt", &m_spharaBabyMEGInner},
+                                      std::pair{"/Current_SPHARA_EEG.txt", &m_spharaEEG}}) {
+        mne::Matrix<double> parsed;
+        if (read_matrix(parsed, directory + file)) {
+            *basis = Map<const MatrixXd>(parsed.data_handle(), static_cast<Index>(parsed.extent(0)), static_cast<Index>(parsed.extent(1)));
+        }
+    }
 
     Log::debug("RawDisplayBuffer::load_sphara_bases - VectorView mag {}x{}, grad {}x{}, BabyMEG inner {}x{}, EEG {}x{}",
                m_spharaVVMag.rows(), m_spharaVVMag.cols(), m_spharaVVGrad.rows(), m_spharaVVGrad.cols(),
