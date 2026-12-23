@@ -14,8 +14,8 @@
  *           on simulated EEG data whose sources are known.
  *
  * The forward solution of the MNE sample data is cut to four aparc.a2009s labels per hemisphere (G_precentral,
- * G_precuneus, S_cingul-Marginalis, S_postcentral) and clustered on them. The ground truth comes by construction
- * (D54): two sources are simulated through the EEG part of that cut forward solution (fixed orientation along the
+ * G_precuneus, S_cingul-Marginalis, S_postcentral) and clustered on them. To test localization against known
+ * positions, simulate two sources through the EEG part of that restricted forward solution (fixed orientation along the
  * cortical normal, mne::simulate_stc_from_waveforms and mne::simulate_evoked), inside two of the eight labels, at the
  * source vertex nearest the centre of the label; the other six labels hold no source:
  *
