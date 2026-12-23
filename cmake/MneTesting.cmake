@@ -33,6 +33,8 @@ long it may run, and what it needs.
   (``src/tests/common/line_buffered_output.cpp``, unbuffered on Windows), so the
   output of a test ended at its timeout shows how far it got; so does a test
   executable (``test_*``) that ``COMMAND $<TARGET_FILE:...>`` runs with arguments.
+  Tests with matching compiler settings reuse a test-only object. Examples,
+  standalone registrations and tests with special flags keep a private copy.
 
   Tests labelled ``gui`` run on the ``offscreen`` Qt platform unless
   ``ENVIRONMENT`` sets ``QT_QPA_PLATFORM`` itself. Every test gets a settings
@@ -272,8 +274,7 @@ function(_mne_testing_check_executable name)
 endfunction()
 
 function(_mne_testing_line_buffered name)
-    # What the test prints reaches CTest line by line, also when it is killed at its timeout. Compiled into each
-    # executable with its own settings (language, runtime library, precompiled header), once however many tests run it
+    # One initializer per executable, however many CTest registrations run it.
     if(NOT TARGET ${name})
         return()
     endif()
@@ -281,9 +282,58 @@ function(_mne_testing_line_buffered name)
     if(buffered)
         return()
     endif()
-    get_property(source GLOBAL PROPERTY MNE_TESTING_LINE_BUFFERED_OUTPUT)
+    _mne_testing_stdout_source(${name} source)
     target_sources(${name} PRIVATE "${source}")
     set_target_properties(${name} PROPERTIES MNE_LINE_BUFFERED_OUTPUT TRUE)
+endfunction()
+
+function(_mne_testing_stdout_source name out)
+    get_property(source GLOBAL PROPERTY MNE_TESTING_LINE_BUFFERED_OUTPUT)
+    set(${out} "${source}" PARENT_SCOPE)
+    if(NOT TARGET mne_test_stdout OR NOT name MATCHES "^test_")
+        return()
+    endif()
+
+    # Keep the original private compile for a different language mode, PCH, runtime or platform.
+    foreach(prop CXX_STANDARD CXX_STANDARD_REQUIRED CXX_EXTENSIONS COMPILE_FEATURES COMPILE_FLAGS COMPILE_OPTIONS
+                 PRECOMPILE_HEADERS PRECOMPILE_HEADERS_REUSE_FROM MSVC_RUNTIME_LIBRARY OSX_ARCHITECTURES
+                 POSITION_INDEPENDENT_CODE INTERPROCEDURAL_OPTIMIZATION)
+        get_property(actual TARGET ${name} PROPERTY ${prop})
+        get_property(common TARGET mne_test_stdout PROPERTY ${prop})
+        if(NOT "${actual}" STREQUAL "${common}")
+            return()
+        endif()
+    endforeach()
+    get_property(test_dir TARGET ${name} PROPERTY SOURCE_DIR)
+    get_property(common_dir TARGET mne_test_stdout PROPERTY SOURCE_DIR)
+    foreach(config "" ${CMAKE_BUILD_TYPE} ${CMAKE_CONFIGURATION_TYPES})
+        string(TOUPPER "${config}" suffix)
+        if(suffix)
+            set(suffix "_${suffix}")
+        endif()
+        get_directory_property(actual DIRECTORY "${test_dir}" DEFINITION CMAKE_CXX_FLAGS${suffix})
+        get_directory_property(common DIRECTORY "${common_dir}" DEFINITION CMAKE_CXX_FLAGS${suffix})
+        if(NOT "${actual}" STREQUAL "${common}")
+            return()
+        endif()
+    endforeach()
+
+    # Many tests repeat STATICBUILD ahead of the directory definitions. CMake emits it only once.
+    get_property(local TARGET ${name} PROPERTY COMPILE_DEFINITIONS)
+    get_property(definitions DIRECTORY "${common_dir}" PROPERTY COMPILE_DEFINITIONS)
+    set(common "$<TARGET_PROPERTY:mne_test_stdout,COMPILE_DEFINITIONS>")
+    if(local STREQUAL "STATICBUILD" AND "STATICBUILD" IN_LIST definitions)
+        set(common "STATICBUILD;${common}")
+    elseif(local)
+        return()
+    endif()
+
+    # Check inherited definitions and options at generation time, including usage requirements of linked targets.
+    # Only <cstdio> is included. Inject the object directly so the linker cannot omit the unreferenced initializer.
+    set(actual "$<TARGET_PROPERTY:${name},COMPILE_DEFINITIONS>")
+    set(same_definitions "$<STREQUAL:$<REMOVE_DUPLICATES:${actual}>,$<REMOVE_DUPLICATES:${common}>>")
+    set(same_options "$<STREQUAL:$<TARGET_PROPERTY:${name},COMPILE_OPTIONS>,$<TARGET_PROPERTY:mne_test_stdout,COMPILE_OPTIONS>>")
+    set(${out} "$<IF:$<AND:${same_definitions},${same_options}>,$<TARGET_OBJECTS:mne_test_stdout>,${source}>" PARENT_SCOPE)
 endfunction()
 
 #[=======================================================================[.rst:

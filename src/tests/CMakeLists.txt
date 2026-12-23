@@ -38,6 +38,9 @@ if(WITH_CODE_COV)
   add_link_options("--coverage")
 endif()
 
+# Inherit the test tree's compiler and platform settings, even when examples included MneTesting first.
+add_library(mne_test_stdout OBJECT EXCLUDE_FROM_ALL common/line_buffered_output.cpp)
+
 add_subdirectory(test_mne_testing_helper)
 # The test framework of MNE-CPP (D60), without Qt
 add_subdirectory(test_mne_test)
