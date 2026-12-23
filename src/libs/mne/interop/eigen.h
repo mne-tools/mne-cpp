@@ -47,8 +47,8 @@ namespace mne::interop
 template<typename T>
 [[nodiscard]] auto to_eigen(MatrixView<T> view)
 {
-    using Dense = Eigen::Matrix<std::remove_const_t<T>, Eigen::Dynamic, Eigen::Dynamic, Eigen::ColMajor>;
-    using Map = Eigen::Map<std::conditional_t<std::is_const_v<T>, const Dense, Dense>>;
+    using EigenStorage = Eigen::Matrix<std::remove_const_t<T>, Eigen::Dynamic, Eigen::Dynamic, Eigen::ColMajor>;
+    using Map = Eigen::Map<std::conditional_t<std::is_const_v<T>, const EigenStorage, EigenStorage>>;
     if (!std::in_range<Eigen::Index>(view.extent(0)) || !std::in_range<Eigen::Index>(view.extent(1)) || !std::in_range<Eigen::Index>(view.size())) {
         throw std::length_error("Matrix dimensions exceed the Eigen index range");
     }
