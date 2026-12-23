@@ -51,6 +51,7 @@ set(SOURCES
   ica/extended_infomax.cpp
   ica/ica.cpp
   ica/infomax.cpp
+  ica/orica.cpp
   ica/picard_ica.cpp
   sss/bad_channels_maxwell.cpp
   sss/fine_calibration.cpp
