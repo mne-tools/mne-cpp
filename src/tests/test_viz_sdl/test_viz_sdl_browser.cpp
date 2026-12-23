@@ -4,7 +4,7 @@
  * Copyright (c) 2026 MNE-CPP Authors
  *
  * @file     test_viz_sdl_browser.cpp
- * @author   MNE-CPP Authors <info@mne-cpp.org>
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
  * @brief    Test browser file selection and download delivery without a browser or system dialogs.

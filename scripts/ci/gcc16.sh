@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
 # Source on Ubuntu 24.04. Keep the host sysroot for Qt, XKB and system libraries.
 set -euo pipefail
 

@@ -566,7 +566,7 @@ def generate_access_header(library: Library, libraries_dir: Path, policy: dict[s
             f" * Copyright (c) {today.year} MNE-CPP Authors",
             " *",
             f" * @file     {access_rel}",
-            f" * @author   {policy.get('generated_author', 'MNE-CPP Authors')}",
+            f" * @author   {policy.get('generated_author', 'Christoph Dinh <christoph.dinh@mne-cpp.org>')}",
             " * @since    3.0.0",
             f" * @date     {today.strftime('%B %Y')}",
             f" * @brief    Access header of {library.name}: includes its complete public API.",

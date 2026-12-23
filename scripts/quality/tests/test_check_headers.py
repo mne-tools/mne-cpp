@@ -208,6 +208,7 @@ class TestCompleteness(HeaderTestCase):
         self.assertEqual(0, status, output)
         text = (self.libs / "inv" / "inv.h").read_text(encoding="utf-8")
         self.assertIn("@file     inv.h", text)
+        self.assertIn("@author   Christoph Dinh <christoph.dinh@mne-cpp.org>", text)
         self.assertIn("mne_inv", text)
         self.assertIn('#include "sub/inv_part.h"', text)
         self.assertEqual([], include_sections.check(text))

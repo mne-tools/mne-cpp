@@ -4,7 +4,7 @@
  * Copyright (c) 2026 MNE-CPP Authors
  *
  * @file     brainamp_driver_p.h
- * @author   MNE-CPP Authors <info@mne-cpp.org>
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
  * @brief    BrainAmp driver lifecycle and block polling, independent of the adapter's native I/O.

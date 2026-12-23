@@ -4,16 +4,12 @@
  * Copyright (c) 2013-2026 MNE-CPP Authors
  *
  * @file     matrix_io.cpp
- * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
- *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
- *           Ricky <rickytjen@yahoo.com>;
- *           liminsun <liminsun@nmr.mgh.harvard.edu>;
- *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
- *           Gabriel Motta <gabrielbenmotta@gmail.com>;
- *           Andreas Griesshammer <ag@fieldlineinc.com>
- * @since    0.1.0
- * @date     March 2013
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
  * @brief    Compiled whitespace-separated matrix reader and writer.
+ *
+ * Adapted from the original header-only implementation credited in matrix_io.h.
  */
 
 //=============================================================================================================

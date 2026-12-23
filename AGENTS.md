@@ -51,6 +51,8 @@ Keep `//====...` separator lines unchanged; do not wrap or shorten them.
 
 ## File header
 
+For new code created in agent sessions, use only `Christoph Dinh <christoph.dinh@mne-cpp.org>` as the author, including in scripts and build files. Keep `MNE-CPP Authors` as the copyright holder, not the author. Preserve existing contributors' credits when editing their work.
+
 New `.h` and `.cpp` files start with the SPDX header:
 
 ```cpp
@@ -60,7 +62,7 @@ New `.h` and `.cpp` files start with the SPDX header:
  * Copyright (c) <year> MNE-CPP Authors
  *
  * @file     <filename>
- * @author   <name> <email>
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    <version>
  * @date     <Month Year>
  * @brief    <Short description of the file contents>.
@@ -100,3 +102,4 @@ Tests that need data skip without a word when `resources/data/mne-cpp-test-data`
 ## Commits
 
 Prefix commit messages and PR titles with `FIX:`, `ENH:`, `MAINT:`, `DOC:`, `TEST:` or `CI:`.
+Use Christoph Dinh's identity above for agent-session commits. Never append co-author trailers.

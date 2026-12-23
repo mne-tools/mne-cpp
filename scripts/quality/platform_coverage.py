@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 MNE-CPP Authors
-#   MNE-CPP Authors <info@mne-cpp.org>
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 """Export native Metal/AppKit or Windows driver counters without uploading unrelated SDK headers."""
 

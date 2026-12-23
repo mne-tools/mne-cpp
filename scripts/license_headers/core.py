@@ -815,6 +815,8 @@ def validate_file(path: Path, *, strict: bool = False) -> list[str]:
     end, year_range, authors = detected
     if not authors:
         return [f"{path}: SPDX block has no author lines"]
+    if any(name.casefold() == "mne-cpp authors" or email.casefold() == "info@mne-cpp.org" for name, email in authors):
+        return [f"{path}: use a named author, not the project copyright holder or general mailbox"]
     # Enforce the canonical v3 format: exactly one ``@author`` Doxygen
     # tag, with the rest of the contributors listed as semicolon-
     # separated continuation lines aligned under the first name.

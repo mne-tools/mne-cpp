@@ -29,6 +29,12 @@ class LineCommentHeaderTests(unittest.TestCase):
         text = f"#!/usr/bin/env python3\n# SPDX-License-Identifier: BSD-3-Clause\n# Copyright (c) 2026 MNE-CPP Authors\n#   {AUTHOR}\n\nx = 1\n"
         self.assertEqual(errors("tool.py", text), [])
 
+    def test_project_copyright_is_not_a_personal_byline(self) -> None:
+        for author in ("MNE-CPP Authors <placeholder@example.org>", "Project Team <info@mne-cpp.org>"):
+            with self.subTest(author=author):
+                text = f"# SPDX-License-Identifier: BSD-3-Clause\n# Copyright (c) 2026 MNE-CPP Authors\n#   {author}\n"
+                self.assertIn("named author", errors("tool.py", text)[0])
+
     def test_batch_prefixes(self) -> None:
         rem = f"@echo off\nrem SPDX-License-Identifier: BSD-3-Clause\nrem Copyright (c) 2026 MNE-CPP Authors\nrem   {AUTHOR}\n"
         polyglot = f":;# SPDX-License-Identifier: BSD-3-Clause\n:;# Copyright (c) 2026 MNE-CPP Authors\n:;#   {AUTHOR}\n"
