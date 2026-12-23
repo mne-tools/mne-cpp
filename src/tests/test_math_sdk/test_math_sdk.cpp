@@ -14,10 +14,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../common/mne_test.h"
+#include <mne/math/math.h>
 #include <mne/math/interop/span.h>
-#include <mne/math/mne_math.h>
-#include <mne/math/simplex_algorithm.h>
+#include "../common/mne_test.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -94,6 +93,60 @@ public:
         MNE_VERIFY(!triangular_matrix_matrix_left_solve(gram.view(), upper_triangle, explicit_diagonal, a, result.view()));
         MNE_VERIFY(triangular_matrix_matrix_left_solve(gram.view(), upper_triangle, implicit_unit_diagonal, a, result.view()));
         MNE_COMPARE((result[1, 2]), 6.0);
+    }
+
+    void rankAndPseudoinverse()
+    {
+        Matrix<double> a(2, 3);
+        MNE_COMPARE(Linalg::rank(a.view()), 0);
+
+        // Only singular values strictly above the relative cutoff count.
+        a[0, 0] = 8;
+        a[1, 1] = 2;
+        MNE_COMPARE(Linalg::rank(a.view(), 0.25), 1);
+        MNE_COMPARE(Linalg::rank(a.view(), 0.125), 2);
+
+        const auto inverse = Linalg::pinv(a.view());
+        MNE_VERIFY(inverse.extent(0) == 3 && inverse.extent(1) == 2);
+        for (std::size_t j = 0; j < 2; ++j) {
+            for (std::size_t i = 0; i < 3; ++i) {
+                const double expected = i == j ? 1.0 / a[j, j] : 0.0;
+                MNE_VERIFY((std::abs(inverse[i, j] - expected) < 1e-12));
+            }
+        }
+
+        const Matrix<double> empty(3, 0);
+        const auto emptyInverse = Linalg::pinv(empty.view());
+        MNE_VERIFY(emptyInverse.extent(0) == 0 && emptyInverse.extent(1) == 3);
+    }
+
+    void rectangularBlocks()
+    {
+        // Two 2 x 3 blocks, stored by column.
+        const double data[]{1, 7, 2, 8, 3, 9, 4, 10, 5, 11, 6, 12};
+        const MatrixView<const double> a(data, 2, 6);
+        const auto blocks = Linalg::make_block_diag(a, 3);
+        MNE_VERIFY(blocks.extent(0) == 4 && blocks.extent(1) == 6);
+        MNE_VERIFY(std::ranges::equal(blocks.outer_starts(), std::array{0, 2, 4, 6, 8, 10, 12}));
+        MNE_VERIFY(std::ranges::equal(blocks.inner_indices(), std::array{0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3}));
+        MNE_VERIFY(std::ranges::equal(blocks.values(), data));
+
+        for (const int n : {0, -3, 4, 7}) {
+            const auto invalid = Linalg::make_block_diag(a, n);
+            MNE_VERIFY(invalid.extent(0) == 0 && invalid.extent(1) == 0);
+        }
+    }
+
+    void invalidColumnKeys()
+    {
+        std::array keys{2.0, 1.0};
+        std::array columns{10.0, 40.0, 20.0, 50.0, 30.0, 60.0};
+        const auto originalKeys = keys;
+        const auto originalColumns = columns;
+        const MatrixView<double> matrix(columns.data(), 2, 3);
+        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, Linalg::sort<double>(keys, matrix, false));
+        MNE_COMPARE(keys, originalKeys);
+        MNE_COMPARE(columns, originalColumns);
     }
 
     void simplexMinimum()
@@ -286,4 +339,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMathSdk, MNE_TEST(storage), MNE_TEST(kernels), MNE_TEST(simplexMinimum), MNE_TEST(simplexReports), MNE_TEST(simplexBudgetAndCollapse), MNE_TEST(simplexInvalidShape), MNE_TEST(offlineProducts), MNE_TEST(singleAndDouble), MNE_TEST(complexFactors), MNE_TEST(complexThinSvd))
+MNE_TEST_MAIN(TestMathSdk, MNE_TEST(storage), MNE_TEST(kernels), MNE_TEST(rankAndPseudoinverse), MNE_TEST(rectangularBlocks), MNE_TEST(invalidColumnKeys), MNE_TEST(simplexMinimum), MNE_TEST(simplexReports), MNE_TEST(simplexBudgetAndCollapse), MNE_TEST(simplexInvalidShape), MNE_TEST(offlineProducts), MNE_TEST(singleAndDouble), MNE_TEST(complexFactors), MNE_TEST(complexThinSvd))
