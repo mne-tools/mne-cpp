@@ -27,6 +27,7 @@
 #include <mne/dsp/dsp.h>
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/ml/ml.h>
 #include <mne/viz/viz.h>
 
@@ -276,11 +277,14 @@ int main(int argc, char* argv[])
     //! [robust_scaler_usage]
     // The scaled channels have median 0 and interquartile range 1 over the recording
     RobustScaler check;
-    check.fit(meg->data.cast<double>());
+    const Eigen::MatrixXd channels = meg->data.cast<double>();
+    check.fit(interop::from_eigen(channels));
+    const auto centers = check.center();
+    const auto scales = check.scale();
     std::println("MEG after scaling: |median| <= {:.1e}, interquartile range {:.4f} to {:.4f}",
-                 check.center().cwiseAbs().maxCoeff(),
-                 check.scale().minCoeff(),
-                 check.scale().maxCoeff());
+                 std::abs(*std::ranges::max_element(centers, {}, [](double x) { return std::abs(x); })),
+                 *std::ranges::min_element(scales),
+                 *std::ranges::max_element(scales));
     //! [robust_scaler_usage]
 
     // Where the electrodes land in MNI305: the one at the top of the head

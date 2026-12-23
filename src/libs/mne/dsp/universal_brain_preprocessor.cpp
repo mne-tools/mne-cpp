@@ -21,6 +21,7 @@
 
 #include <mne/core/constants.h>
 #include <mne/core/info.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/ml/inference_tensor.h>
 #include <mne/ml/robust_scaler.h>
 
@@ -139,9 +140,10 @@ Expected<UniversalBrainRecording> process_rows(const UniversalBrainSettings& set
     recording.sfreq = settings.sfreq;
     recording.clamp = settings.clamp;
     RobustScaler scaler;
-    recording.data = scaler.fitTransform(resampled).cast<float>();
-    recording.center = scaler.center();
-    recording.scale = scaler.scale();
+    const auto scaled = scaler.fitTransform(interop::from_eigen(resampled));
+    recording.data = interop::to_eigen(scaled.view()).cast<float>();
+    recording.center = Map<const VectorXd>(scaler.center().data(), nRows);
+    recording.scale = Map<const VectorXd>(scaler.scale().data(), nRows);
     return recording;
 }
 

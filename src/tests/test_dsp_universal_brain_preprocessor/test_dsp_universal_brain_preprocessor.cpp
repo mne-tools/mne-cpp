@@ -22,6 +22,7 @@
 #include <mne/core/transform_set.h>
 #include <mne/dsp/filter/resample.h>
 #include <mne/dsp/universal_brain_preprocessor.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/ml/inference_tensor.h>
 #include <mne/ml/robust_scaler.h>
 
@@ -152,12 +153,13 @@ double interior_error(const Eigen::RowVectorXd& y, const Eigen::RowVectorXd& wan
  */
 void check_scaled_sine(const UniversalBrainRecording& recording, Index row, Index n, double sfreq, double freq, double amplitude)
 {
-    const Eigen::RowVectorXd ideal = sine_at(fft_sample_times(n, 200.0, sfreq), freq, amplitude);
+    const MatrixXd ideal = sine_at(fft_sample_times(n, 200.0, sfreq), freq, amplitude);
     RobustScaler scaler;
-    const Eigen::RowVectorXd want = scaler.fitTransform(ideal);
+    const auto scaled = scaler.fitTransform(interop::from_eigen(ideal));
+    const Eigen::RowVectorXd want = interop::to_eigen(scaled.view());
     CHECK(interior_error(recording.data.row(row).cast<double>(), want, 1.0 / 3.0) < 0.03);
-    CHECK(std::abs(recording.scale(row) / scaler.scale()(0) - 1.0) < 0.01);
-    CHECK(std::abs(recording.center(row) - scaler.center()(0)) < 0.02 * scaler.scale()(0));
+    CHECK(std::abs(recording.scale(row) / scaler.scale()[0] - 1.0) < 0.01);
+    CHECK(std::abs(recording.center(row) - scaler.center()[0]) < 0.02 * scaler.scale()[0]);
 }
 
 void test_resample_fft()
@@ -195,25 +197,27 @@ void test_robust_scaler()
     data.row(3) << 1, 2, 3, 4, std::numeric_limits<double>::quiet_NaN(), 5, 6, 7, 8;
 
     RobustScaler scaler;
-    const MatrixXd scaled = scaler.fitTransform(data);
+    const auto scaled = scaler.fitTransform(interop::from_eigen(data));
     // 1..9: median 5, quartiles 3 and 7; 1..8 (NaN dropped): median 4.5, quartiles 2.75 and 6.25 (linear)
-    CHECK(scaler.center()(0) == 5.0 && scaler.scale()(0) == 4.0);
-    CHECK(scaler.center()(1) == 5.0 && scaler.scale()(1) == 4.0);
-    CHECK(scaler.center()(2) == 2.0 && scaler.scale()(2) == 1.0); // constant: only centred
-    CHECK(scaler.center()(3) == 4.5 && scaler.scale()(3) == 3.5);
-    CHECK(scaled(0, 8) == 1.0 && scaled(2, 3) == 0.0);
-    CHECK(std::isnan(scaled(3, 4)));
+    CHECK(scaler.center()[0] == 5.0 && scaler.scale()[0] == 4.0);
+    CHECK(scaler.center()[1] == 5.0 && scaler.scale()[1] == 4.0);
+    CHECK(scaler.center()[2] == 2.0 && scaler.scale()[2] == 1.0); // constant: only centred
+    CHECK(scaler.center()[3] == 4.5 && scaler.scale()[3] == 3.5);
+    CHECK((scaled[0, 8] == 1.0 && scaled[2, 3] == 0.0));
+    CHECK(std::isnan(scaled[3, 4]));
 
     // Another range, a NaN row and a mismatched transform
     RobustScaler deciles(10.0, 90.0);
     MatrixXd nan = MatrixXd::Constant(1, 3, std::numeric_limits<double>::quiet_NaN());
-    deciles.fit(data.topRows(1));
-    CHECK(std::abs(deciles.scale()(0) - 6.4) < 1e-12);
-    CHECK(deciles.transform(data.topRows(3)) == data.topRows(3)); // fitted on one row: unchanged
-    deciles.fit(nan);
-    CHECK(std::isnan(deciles.center()(0)) && std::isnan(deciles.scale()(0)));
-    Eigen::VectorXd values(4);
-    values << 4.0, 1.0, 3.0, 2.0;
+    const MatrixXd first = data.topRows(1);
+    deciles.fit(interop::from_eigen(first));
+    CHECK(std::abs(deciles.scale()[0] - 6.4) < 1e-12);
+    const MatrixXd three = data.topRows(3);
+    const auto unchanged = deciles.transform(interop::from_eigen(three));
+    CHECK(interop::to_eigen(unchanged.view()) == three); // fitted on one row: unchanged
+    deciles.fit(interop::from_eigen(nan));
+    CHECK(std::isnan(deciles.center()[0]) && std::isnan(deciles.scale()[0]));
+    double values[]{4.0, 1.0, 3.0, 2.0};
     CHECK(RobustScaler::percentile(values, 50.0) == 2.5);
 }
 
@@ -377,12 +381,13 @@ void test_low_rates()
     settings.lowpass = 0.0;
     settings.lineFrequencies.clear();
     const UniversalBrainPreprocessor scalingOnly(UniversalBrainDevice::Eeg, settings);
-    const Eigen::RowVectorXd x = sine(400, 200.0, 5.0, 2.0);
+    const MatrixXd x = sine(400, 200.0, 5.0, 2.0);
     auto scaled = scalingOnly.processSignals(x, 200.0);
     CHECK(scaled.has_value() && scaled->data.cols() == 400);
     if (scaled) {
         RobustScaler scaler;
-        CHECK((scaled->data.cast<double>() - scaler.fitTransform(x)).cwiseAbs().maxCoeff() < 1e-6);
+        const auto want = scaler.fitTransform(interop::from_eigen(x));
+        CHECK((scaled->data.cast<double>() - interop::to_eigen(want.view())).cwiseAbs().maxCoeff() < 1e-6);
     }
 }
 

@@ -22,12 +22,13 @@
 //=============================================================================================================
 
 #include "ml_global.h"
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
-// EIGEN INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <Eigen/Core>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -40,7 +41,7 @@ namespace mne
 /**
  * Fits the median (centre) and the interquartile range (scale) of every row and maps x to (x - centre) / scale, as
  * @c sklearn.preprocessing.RobustScaler does per feature. A scale below ten times the machine epsilon is replaced by
- * 1, so that a constant channel is only centred.
+ * 1, so that a constant channel is only centred. Include <mne/math/matrix.h> for the owning transform results.
  *
  * @brief Median and interquartile-range scaling per channel, as scikit-learn's RobustScaler.
  *
@@ -68,7 +69,7 @@ public:
      *
      * @since 3.0.0
      */
-    void fit(const Eigen::MatrixXd& data);
+    void fit(MatrixView<const double> data);
 
     //=========================================================================================================
     /**
@@ -78,7 +79,7 @@ public:
      *
      * @since 3.0.0
      */
-    Eigen::MatrixXd transform(const Eigen::MatrixXd& data) const;
+    [[nodiscard]] Matrix<double> transform(MatrixView<const double> data) const;
 
     //=========================================================================================================
     /**
@@ -90,19 +91,15 @@ public:
      *
      * @since 3.0.0
      */
-    Eigen::MatrixXd fitTransform(const Eigen::MatrixXd& data);
+    [[nodiscard]] Matrix<double> fitTransform(MatrixView<const double> data);
 
-    /** @return The median of every row of the fitted data. @since 3.0.0 */
-    const Eigen::VectorXd& center() const noexcept
-    {
-        return m_center;
-    }
+    /** @return Channel medians, borrowed until the next fit or destruction. @since 3.0.0 */
+    [[nodiscard]] VectorView<const double> center() const& noexcept;
+    VectorView<const double> center() const&& = delete;
 
-    /** @return The interquartile range of every row of the fitted data, 1 where it is (almost) 0. @since 3.0.0 */
-    const Eigen::VectorXd& scale() const noexcept
-    {
-        return m_scale;
-    }
+    /** @return Channel scales (1 for near-zero IQR), borrowed until the next fit or destruction. @since 3.0.0 */
+    [[nodiscard]] VectorView<const double> scale() const& noexcept;
+    VectorView<const double> scale() const&& = delete;
 
     //=========================================================================================================
     /**
@@ -114,13 +111,13 @@ public:
      *
      * @since 3.0.0
      */
-    static double percentile(Eigen::VectorXd& values, double percentile);
+    static double percentile(VectorView<double> values, double percentile);
 
 private:
     double m_lowerPercentile;
     double m_upperPercentile;
-    Eigen::VectorXd m_center; /**< Median of every row. */
-    Eigen::VectorXd m_scale;  /**< Interquartile range of every row. */
+    std::vector<double> m_center; /**< Median of every row. */
+    std::vector<double> m_scale;  /**< Interquartile range of every row. */
 };
 
 } // namespace mne
