@@ -106,7 +106,8 @@ public:
             for (std::size_t k = 1; k < scores.size(); ++k) {
                 double score = bias[k];
                 for (std::size_t i = 0; i < trial.features.size(); ++i) {
-                    score += (trial.features[i] - origin[i]) * weights[i, k - 1];
+                    // Keep rounding identical whether the caller inlines frozen or adaptive prediction.
+                    score = std::fma(trial.features[i] - origin[i], weights[i, k - 1], score);
                 }
                 if (!std::isfinite(score)) {
                     return -1;
