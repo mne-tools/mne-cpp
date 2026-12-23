@@ -34,7 +34,7 @@ The script activates Emscripten, configures with `emcmake cmake -DWASM=ON -DMNE_
 
 | Folder | Content |
 |---|---|
-| `out/wasm/bin` | `index.html` and the pages of the applications: `mne_browse.html`, `mne_analyze.html`, `mne_anonymize_gui.html`, each with its `.js`, `.wasm`, `.data`, `.webmanifest` and icon |
+| `out/wasm/bin` | `index.html` and the pages `mne_browse.html`, `mne_inspect.html`, `mne_analyze.html`, `mne_anonymize_gui.html`, each with its `.js`, `.wasm`, `.webmanifest`, icon and, for preloaded resources, `.data` |
 | `out/wasm/examples` | `ex_viz_sdl.html` and the console examples (compiled only) |
 
 ### Script Options
@@ -63,6 +63,10 @@ cmake --build build/wasm --target mne_browse
 refuses a configuration without Emscripten's toolchain. Eigen's package lies outside Emscripten's sysroot, so its
 folder is given.
 
+For just the Inspect page, build `--target mne_inspect` instead. `BUILD_MNE_INSPECT=ON` (default) uses the
+core and views of Analyze even with `-DBUILD_MNE_ANALYZE=OFF`. Serve `out/wasm/bin` and open `mne_inspect.html`
+directly; only the full build script copies the application index.
+
 ## Run an Application
 
 Serve `out/wasm/bin` from any static web server and open a page on `localhost` (or over HTTPS):
@@ -90,7 +94,8 @@ an application's file picker:
 pip install playwright && python3 -m playwright install chromium
 python3 scripts/wasm/smoke_test.py out/wasm/bin --screenshots build/wasm-shots \
   --open resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif \
-  --command mne_browse=browse.open --command mne_analyze=analyze.file.open --command mne_anonymize_gui=anonymize.open
+  --command mne_browse=browse.open --command mne_analyze=analyze.file.open \
+  --command mne_inspect=analyze.file.open --command mne_anonymize_gui=anonymize.open
 python3 scripts/wasm/smoke_test.py out/wasm/examples --query arg=--browser --scale 2
 ```
 

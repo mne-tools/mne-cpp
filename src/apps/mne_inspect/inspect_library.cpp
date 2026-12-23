@@ -893,6 +893,10 @@ Expected<InspectLibrary> InspectLibrary::list(const std::filesystem::path& root,
             }
         }
     }
+    // A picked folder name is not a stable identity across visits to the page.
+    if (kInspectBrowser) {
+        return library;
+    }
     Expected<InspectAnnotations> annotations = InspectAnnotations::read(root);
     if (!annotations) {
         return std::unexpected(annotations.error());

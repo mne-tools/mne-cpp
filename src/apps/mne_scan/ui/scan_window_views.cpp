@@ -260,7 +260,10 @@ void ScanWindow::fetch_results(std::int64_t now_ms)
                     const std::string kind(summary["kind"].to_string());
                     const std::string key = std::format("{}/{}", node, name);
                     const std::int64_t version = summary["version"].to_integer(0);
-                    if (!binary_result(kind) || version <= 0 || m_resultVersions[key] == version || m_pendingResults.contains(key)) {
+                    const auto previous = m_results.find(key);
+                    const bool skipsChanged = kind == "head_position" && previous != m_results.end() &&
+                        previous->second->scalars["skipped_fits"].to_integer(0) != summary["skipped_fits"].to_integer(0);
+                    if (!binary_result(kind) || version <= 0 || (m_resultVersions[key] == version && !skipsChanged) || m_pendingResults.contains(key)) {
                         continue;
                     }
                     m_pendingResults.insert(key);
@@ -270,7 +273,12 @@ void ScanWindow::fetch_results(std::int64_t now_ms)
                             m_pendingResults.erase(key);
                             m_resultVersions[key] = version;
                             if (std::optional<ScanResultData> decoded = decode_scan_result(result.to_object())) {
-                                decoded->scalars.insert("version", version);
+                                if (decoded->kind == "head_position") {
+                                    // The fit may have advanced between the summary and the payload.
+                                    m_resultVersions[key] = decoded->scalars["version"].to_integer(version);
+                                } else {
+                                    decoded->scalars.insert("version", version);
+                                }
                                 apply_result(std::make_shared<ScanResultData>(std::move(*decoded)));
                             }
                         },
@@ -361,9 +369,10 @@ void ScanWindow::apply_result(const std::shared_ptr<ScanResultData>& result)
             hpi->add_fit(*result, stream && stream->frames() > 0 ? stream->time_of(stream->frames() - 1) : static_cast<double>(m_now) / 1000.0);
             if (const WorkbenchTile* existing = m_workspace.tile(id)) {
                 WorkbenchTile tile = *existing;
-                const double limit = m_settingsForm->get<double>("hpi_limit", 5.0);
-                tile.status = hpi->displacement() > limit ? StatusSeverity::AlarmMedium : StatusSeverity::Positive;
-                tile.status_text = hpi->displacement() > limit ? "Above limit" : "Within limit";
+                const auto skipped = result->scalars["skipped_fits"].to_integer(0);
+                tile.badge = skipped > 0 ? std::format("{} skipped", skipped) : "cHPI";
+                tile.status = hpi->above_limit() ? StatusSeverity::AlarmMedium : StatusSeverity::Positive;
+                tile.status_text = hpi->above_limit() ? "Above limit" : "Within limit";
                 m_workspace.update_tile(tile);
             }
             update_health();
@@ -680,9 +689,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         tile.icon = Icon::Grid;
         tile.badge = "running";
     } else if (spec.kind == "head_position") {
-        auto hpi = std::make_unique<ScanHeadPositionView>(m_theme);
-        hpi->set_limit(m_settingsForm->get<double>("hpi_limit", 5.0));
-        view = std::move(hpi);
+        view = std::make_unique<ScanHeadPositionView>(m_theme);
         tile.title = "Head position";
         tile.short_title = "HPI";
         tile.icon = Icon::Head;

@@ -41,7 +41,7 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief The head position of continuous HPI: the displacement from the reference fit, the coils with their goodness
+ * @brief The head position of continuous HPI: displacement from the initial pose, the coils with their goodness
  * of fit, and the displacement over the last minute against the limit.
  *
  * @since 3.0.0
@@ -63,8 +63,8 @@ public:
      */
     void add_fit(const ScanResultData& result, double time);
 
-    /** @param[in] mm    The movement limit in mm. @since 3.0.0 */
-    void set_limit(double mm);
+    /** @return Whether the node flagged translation or rotation in the latest fit. @since 3.0.0 */
+    [[nodiscard]] bool above_limit() const;
 
     /** @return The newest displacement in mm; negative without a fit. @since 3.0.0 */
     [[nodiscard]] double displacement() const;
@@ -81,7 +81,10 @@ protected:
 private:
     std::deque<std::pair<double, double>> m_trend; // time, mm
     std::vector<double> m_goodness;
-    double m_limit = 5.0;
+    double m_limit = 0.0;
+    double m_rotation = 0.0;
+    double m_rotationLimit = 0.0;
+    bool m_aboveLimit = false;
     std::uint64_t m_version = 0;
 };
 

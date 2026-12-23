@@ -30,6 +30,11 @@ if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(mne_analyze_app PUBLIC STATICBUILD)
 endif()
 
+# The standalone Inspect page needs mne_analyze_app, not the Analyze executable.
+if(NOT BUILD_MNE_ANALYZE)
+    return()
+endif()
+
 # The "An" icon of MNE Analyze; with Qt on macOS the bundle mne_analyze.app, bin/mne_analyze links to its executable
 mne_add_application(${PROJECT_NAME}
     SOURCES main.cpp

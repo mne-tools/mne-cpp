@@ -64,7 +64,8 @@ addToLibrary({
         input.addEventListener("cancel", () => finish([]));
         input.addEventListener("change", async () => {
             const files = Array.from(input.files || []);
-            const root = "/home/web_user/files";
+            // Two picked datasets can have the same folder name and different files or sidecars.
+            const root = folder ? "/home/web_user/files/folder-" + id : "/home/web_user/files";
             const paths = [];
             try {
                 for (let i = 0; i < files.length; ++i) {

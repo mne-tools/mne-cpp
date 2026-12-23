@@ -450,7 +450,11 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     frame.set_command_examples("ui.tool.apply", {JSONObject{{"tool", "measure"}, {"params", JSONObject{{"a", JSONArray{0.0, 0.0, 0.0}}, {"b", JSONArray{10.0, 0.0, 0.0}}}}}});
 
     frame.shell().set_rail(rail_entries(), {});
-    frame.workspace().set_empty_text("Nothing open", m_profile.cookbook ? "Open a subject, a file or the MNE sample data (File menu or Ctrl+K)." : "Open files (File menu or Ctrl+O) or drop them on the window.");
+    if (application.registry().withheld("analyze.subject.open")) {
+        frame.workspace().set_empty_text("Nothing open", "Open a file or library (File menu or Ctrl+K).");
+    } else {
+        frame.workspace().set_empty_text("Nothing open", m_profile.cookbook ? "Open a subject, a file or the MNE sample data (File menu or Ctrl+K)." : "Open files (File menu or Ctrl+O) or drop them on the window.");
+    }
     std::vector<std::string> extensionTiles;
     if (m_profile.extension != nullptr) {
         m_profile.extension->attach(*this);
@@ -1173,11 +1177,14 @@ void AnalyzeWindow::update_welcome()
     } else {
         welcome.presets.push_back(card("file", "Open a file", "FIFF of every kind, MNA projects, FreeSurfer files, estimates, dipoles, MRI, electrodes - shown at once in the view that suits it.",
                                        Icon::Folder, welcome.presets.empty(), "Open file"));
-        welcome.presets.push_back(card("subject", "Open a subject", "A FreeSurfer subject of SUBJECTS_DIR: its surfaces, the aparc parcellation and the T1.", Icon::Brain, false, "Choose subject"));
+        if (!m_application.registry().withheld("analyze.subject.open")) {
+            welcome.presets.push_back(card("subject", "Open a subject", "A FreeSurfer subject of SUBJECTS_DIR: its surfaces, the aparc parcellation and the T1.", Icon::Brain, false, "Choose subject"));
+        }
     }
     m_recent.clear();
+    const bool sessions = !m_application.registry().withheld("app.open");
     for (const std::filesystem::path& file : m_application.session().recent_files()) {
-        if (m_recent.size() >= 4) {
+        if (!sessions || m_recent.size() >= 4) {
             break;
         }
         RecentSetup recent;
@@ -1191,8 +1198,12 @@ void AnalyzeWindow::update_welcome()
     }
     welcome.footer = m_profile.cookbook ? "Every action is also a command: press Ctrl+K for the palette"
                                         : "Drop files on the window, or press Ctrl+K for the palette; nothing here writes a file";
-    welcome.recent_title = "Recent sessions";
-    welcome.recent_empty = "No recent sessions yet";
+    if (sessions) {
+        welcome.recent_title = "Recent sessions";
+        welcome.recent_empty = "No recent sessions yet";
+    } else {
+        welcome.footer = "Choose Open File or Open Library from the File menu, or press Ctrl+K for the palette.";
+    }
     m_frame.shell().set_welcome(std::move(welcome));
 }
 
@@ -2369,7 +2380,7 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
         m_frame.shell().set_panel("cookbook", "Cookbook", m_cookbookView.get());
         return;
     } else if (id == "help") {
-        m_frame.add_about(*form, m_profile.summary + " Every action is a command (Ctrl+K), reachable by agents through mne_mcp.");
+        m_frame.add_about(*form, m_profile.summary + (m_application.registry().withheld("app.agents") ? " Press Ctrl+K for the command palette." : " Every action is a command (Ctrl+K), reachable by agents through mne_mcp."));
     } else if (id == "step") {
         build_step_form();
         return;

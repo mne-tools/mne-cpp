@@ -19,6 +19,7 @@ as an app (a PWA).
 | Application | In the browser |
 |---|---|
 | MNE Browse | In full: raw data, bad channels, filtering, events, SSP, averaging, the noise covariance, writing |
+| MNE Inspect (3.0 builds) | Standalone read-only viewer: open a local file, or preview, filter and compare recordings in a small folder or BIDS dataset |
 | MNE Analyze | The cookbook and the inspector of every file, the brain view and the MRI, but for the FreeSurfer reconstruction (`recon-all`, the watershed BEM: no programs can be started in a browser) and jobs on gigabytes of data |
 | MNE Anonymize | In full: the files are anonymized on your computer and come back as downloads |
 | MNE Scan | Not yet: `synthetic://` and the replay of files will follow (devices through a WebSocket bridge in 3.1) |
@@ -26,6 +27,18 @@ as an app (a PWA).
 
 The console examples that `src/examples/CMakeLists.txt` builds for WebAssembly are compiled to check that the
 libraries build there; they have no page.
+
+### MNE Inspect in a local build or CI artifact
+
+On the Inspect page, choose **File → Open File** for one recording, or **File → Open Library** and select the
+folder containing `dataset_description.json` and the `sub-*` folders. Keep the sidecars with the recordings.
+Inspect reads BIDS metadata first, fills gaps from file headers and draws previews in the background. Select a
+recording for its metadata, double-click to view it or Shift-click a second one to compare.
+
+Choose a small dataset: the browser copies the whole selected folder into memory. Reload to release the files
+and previews. The viewer cannot open desktop sessions or look up `SUBJECTS_DIR`, write annotations (flags,
+ratings or notes), run analysis, or launch Analyze or Browse. To continue in another application, open the
+original files there separately.
 
 ## Architecture
 

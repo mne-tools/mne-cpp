@@ -69,6 +69,14 @@ Expected<RawFilter> apply_browse_filter_params(const RawFilter& filter, const JS
 
 //=============================================================================================================
 /**
+ * @return A warning before designing a band or notch FIR longer than the recording or a processing block.
+ *         Estimates only: the actual design, its validity and its warnings remain those of design_raw_filter().
+ * @since 3.0.0
+ */
+[[nodiscard]] std::string browse_filter_warning(const RawFilter& filter, double sfreq, int samples);
+
+//=============================================================================================================
+/**
  * @return The design and characteristics of the session's filter for browse.filter.response: the filter as stored
  *         (raw_filter_json()), for the band filter and the notch their design, band specification, length or order,
  *         -3 dB and -6 dB frequencies, ripple, attenuation, delay, causality, stability and warnings, and the gain of

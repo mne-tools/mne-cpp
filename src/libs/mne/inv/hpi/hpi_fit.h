@@ -206,10 +206,10 @@ public:
     // Results, set by fit(); devHeadTrans and errorDistances also seed the next fit
 
     std::vector<int> hpiFreqs;           /**< The coil frequencies in the order of the digitized coils (set when fit() orders them). */
-    mne::DigPointSet fittedCoils;        /**< The fitted coil positions in device coordinates. */
+    mne::DigPointSet fittedCoils;        /**< HPI points in device coordinates, numbered from one in fit order. */
     mne::Transform devHeadTrans;         /**< The device to head transformation. */
     std::vector<double> errorDistances;  /**< Distance between each fitted coil, transformed to head space, and its digitized position. */
-    Eigen::VectorXd GoF;                 /**< Goodness of fit per coil. */
+    Eigen::VectorXd GoF;                 /**< Goodness of fit in the same order as fittedCoils and errorDistances. */
     std::filesystem::path digitizerFile; /**< The digitizer file of the coils, set by the caller. */
     bool bIsLargeHeadMovement = false;   /**< Whether the head moved more than the caller's threshold since the reference, set by the caller. */
     float fHeadMovementDistance = 0.0f;  /**< Head movement distance since the reference, set by the caller. */
@@ -311,22 +311,22 @@ private:
 
     //=========================================================================================================
     /**
-     * Computes the transformation matrix between two sets of 3D points.
+     * Computes the least-squares rigid device-to-head transform.
      *
-     * @param[in] matNH         The estimated coil positions in device space.
-     * @param[in] matBT        The hpi coil locations in head space.
+     * @param[in] matCoilsHead    Digitized coil positions in head space, one per row.
+     * @param[in] matCoilsDev     Fitted coil positions in device space, in matching order.
      *
-     * @return Returns the transformation matrix.
+     * @return The device-to-head transformation matrix.
      */
-    Eigen::Matrix4d computeTransformation(Eigen::MatrixXd matNH,
-                                          Eigen::MatrixXd matBT);
+    Eigen::Matrix4d computeTransformation(const Eigen::MatrixXd& matCoilsHead,
+                                          const Eigen::MatrixXd& matCoilsDev);
 
     //=========================================================================================================
     /**
      * Find the coil ordering.
      *
-     * @param[in] matCoilsDev    The first set of input 3D points (row-wise order) - To.
-     * @param[in] matCoilsHead    The second set of input 3D points (row-wise order) - From.
+     * @param[in] matCoilsDev     Fitted device positions in input frequency order.
+     * @param[in] matCoilsHead    Digitized positions in head space.
      *
      * @return Returns the order of the coils in head space.
      */

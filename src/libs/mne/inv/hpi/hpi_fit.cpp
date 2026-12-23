@@ -36,6 +36,7 @@
 #include "hpi_signal_model.h"
 #include "hpi_model_parameters.h"
 #include <mne/base/log.h>
+#include <mne/core/constants.h>
 #include <mne/core/covariance.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/fwd/compute/sensor_coil_set.h>
@@ -132,6 +133,7 @@ void HPIFit::fit(const MatrixXd& matProjectedData,
                                                         matCoilsHead);
 
         fittedCoilParams.pos = order(vecOrder, fittedCoilParams.pos);
+        fittedCoilParams.dpfiterror = order(vecOrder, fittedCoilParams.dpfiterror);
         hpiFreqs = order(vecOrder, hpiModelParameters.vecHpiFreqs());
     }
 
@@ -372,72 +374,15 @@ mne::Transform HPIFit::computeDeviceHeadTransformation(const Eigen::MatrixXd& ma
                                                        const Eigen::MatrixXd& matCoilsHead)
 {
     const MatrixXd matTrans = computeTransformation(matCoilsHead, matCoilsDev);
-    return mne::Transform(1, 4, matTrans.cast<float>(), true);
+    return mne::Transform(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, matTrans.cast<float>(), true);
 }
 
 //=============================================================================================================
 
-Eigen::Matrix4d HPIFit::computeTransformation(Eigen::MatrixXd matNH, MatrixXd matBT)
+Eigen::Matrix4d HPIFit::computeTransformation(const MatrixXd& matCoilsHead, const MatrixXd& matCoilsDev)
 {
-    MatrixXd matXdiff, matYdiff, matZdiff, matC, matQ;
-    Matrix4d matTransFinal = Matrix4d::Identity(4, 4);
-    Matrix4d matRot = Matrix4d::Zero(4, 4);
-    Matrix4d matTrans = Matrix4d::Identity(4, 4);
-    double dMeanX, dMeanY, dMeanZ;
-
-    for (int i = 0; i < 15; ++i) {
-        // Calculate mean translation for all points -> centroid of both data sets
-        matXdiff = matNH.col(0) - matBT.col(0);
-        matYdiff = matNH.col(1) - matBT.col(1);
-        matZdiff = matNH.col(2) - matBT.col(2);
-
-        dMeanX = matXdiff.mean();
-        dMeanY = matYdiff.mean();
-        dMeanZ = matZdiff.mean();
-
-        // Apply translation -> bring both data sets to the same center location
-        for (int j = 0; j < matBT.rows(); ++j) {
-            matBT(j, 0) = matBT(j, 0) + dMeanX;
-            matBT(j, 1) = matBT(j, 1) + dMeanY;
-            matBT(j, 2) = matBT(j, 2) + dMeanZ;
-        }
-
-        // Estimate rotation component
-        matC = matBT.transpose() * matNH;
-
-        JacobiSVD<MatrixXd> svd(matC, Eigen::ComputeThinU | ComputeThinV);
-
-        matQ = svd.matrixU() * svd.matrixV().transpose();
-
-        //Handle special reflection case
-        if (matQ.determinant() < 0) {
-            matQ(0, 2) = matQ(0, 2) * -1;
-            matQ(1, 2) = matQ(1, 2) * -1;
-            matQ(2, 2) = matQ(2, 2) * -1;
-        }
-
-        // Apply rotation on translated points
-        matBT = matBT * matQ;
-
-        // Store rotation part to transformation matrix
-        matRot(3, 3) = 1;
-        for (int j = 0; j < 3; ++j) {
-            for (int k = 0; k < 3; ++k) {
-                matRot(j, k) = matQ(k, j);
-            }
-        }
-
-        // Store translation part to transformation matrix
-        matTrans(0, 3) = dMeanX;
-        matTrans(1, 3) = dMeanY;
-        matTrans(2, 3) = dMeanZ;
-
-        // Safe rotation and translation to final matrix for next iteration step
-        // This step is safe to do since we change one of the input point sets (matBT)
-        // ToDo: Replace this for loop with a least square solution process
-        matTransFinal = matRot * matTrans * matTransFinal;
-    }
-    return matTransFinal;
+    // Umeyama takes points in columns. Both frames are in metres: fit a proper rotation and translation only.
+    return Eigen::umeyama(matCoilsDev.transpose(), matCoilsHead.transpose(), false);
 }
 
 //=============================================================================================================
@@ -469,8 +414,9 @@ mne::DigPointSet HPIFit::getFittedPointSet(const Eigen::MatrixXd& matCoilsDev)
 
     for (int i = 0; i < iNumCoils; ++i) {
         DigPoint digPoint;
-        digPoint.kind = FIFFV_POINT_EEG; //Store as EEG so they have a different color
-        digPoint.ident = i;
+        digPoint.kind = FIFFV_POINT_HPI;
+        digPoint.coord_frame = FIFFV_COORD_DEVICE;
+        digPoint.ident = i + 1;
         digPoint.r[0] = matCoilsDev(i, 0);
         digPoint.r[1] = matCoilsDev(i, 1);
         digPoint.r[2] = matCoilsDev(i, 2);

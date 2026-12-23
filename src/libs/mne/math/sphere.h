@@ -39,12 +39,7 @@
 //=============================================================================================================
 
 #include "math_global.h"
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include "matrix.h"
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -69,41 +64,46 @@ class MATHSHARED_EXPORT Sphere
 public:
     //=========================================================================================================
     /**
-     * Constructs the Sphere
+     * Constructs a sphere.
      *
      * @param[in] center     The sphere's center.
      * @param[in] radius     The sphere's radius.
+     * @since 3.0.0
      */
-    Sphere(const Eigen::Vector3f& center, float radius);
+    Sphere(const Vec3<float>& center, float radius);
 
     //=========================================================================================================
     /**
-     * Fits a sphere to a point cloud. Algorithm by Alan Jennings, University of Dayton
+     * Algebraic fit by Alan Jennings, University of Dayton. Rank-deficient clouds
+     * need not determine a unique sphere; the solver still returns its solution.
      *
-     * @param[in] points     n x 3 matrix of cartesian data to fit the sphere to.
+     * @param[in] points     Borrowed n × 3 matrix with contiguous x, y, z columns.
      *
-     * @return the fitted sphere.
+     * @return The fitted sphere, or a zero sphere for empty input or a column count other than three.
+     * @since 3.0.0
      */
-    static Sphere fit_sphere(const Eigen::MatrixX3f& points);
+    static Sphere fit_sphere(MatrixView<const float> points);
 
     //=========================================================================================================
     /**
-     * Fits a sphere to a point cloud.
+     * Fits a sphere by Nelder–Mead minimization.
      *
-     * @param[in] points         n x 3 matrix of cartesian data to fit the sphere to.
+     * @param[in] points         Borrowed n × 3 matrix with contiguous x, y, z columns.
      * @param[in] simplex_size   The simplex size.
      *
-     * @return the fitted sphere.
+     * @return The fitted sphere, or a zero sphere if fit_sphere_to_points() fails.
+     * @since 3.0.0
      */
-    static Sphere fit_sphere_simplex(const Eigen::MatrixX3f& points, double simplex_size = 2e-2);
+    static Sphere fit_sphere_simplex(MatrixView<const float> points, double simplex_size = 2e-2);
 
     //=========================================================================================================
     /**
      * The center of the sphere.
      *
      * @return reference to the sphere's center.
+     * @since 3.0.0
      */
-    Eigen::Vector3f& center()
+    Vec3<float>& center()
     {
         return m_center;
     }
@@ -113,8 +113,9 @@ public:
      * The center of the sphere.
      *
      * @return the sphere's center.
+     * @since 3.0.0
      */
-    const Eigen::Vector3f& center() const
+    const Vec3<float>& center() const
     {
         return m_center;
     }
@@ -143,57 +144,36 @@ public:
 
     //=========================================================================================================
     /**
-     * Fits a sphere to a point cloud.
+     * Fits a sphere by Nelder–Mead minimization starting at the centroid.
+     * On failure both outputs are unchanged.
      *
-     * @param[in] rr             n x 3 matrix of cartesian data to fit the sphere to.
-     * @param[in] simplex_size   The simplex size.
-     * @param[out] r0            center (1 x 3 matrix) of the sphere.
+     * @param[in] rr             Borrowed n × 3 matrix with contiguous x, y, z columns.
+     * @param[in] simplex_size   Initial simplex step in the units of the coordinates.
+     * @param[out] r0            Center in x, y, z order.
      * @param[out] R             Radius.
      *
-     * @return true if successful.
+     * @return False for empty input, a column count other than three or failure to converge.
+     * @since 3.0.0
      */
-    static bool fit_sphere_to_points(const Eigen::MatrixXf& rr, float simplex_size, Eigen::VectorXf& r0, float& R);
+    static bool fit_sphere_to_points(MatrixView<const float> rr, float simplex_size, Vec3<float>& r0, float& R);
+
+    //=========================================================================================================
+    /**
+     * Fits a sphere to separately stored rows using the same simplex fit.
+     *
+     * @param[in] rr             Pointers to rows of three coordinates each.
+     * @param[in] np             Number of rows.
+     * @param[in] simplex_size   Initial simplex step in the units of the coordinates.
+     * @param[out] r0            Three center coordinates in x, y, z order.
+     * @param[out] R             Radius.
+     *
+     * @return False for null pointers, a nonpositive row count or failure to converge. Outputs are unchanged on failure.
+     */
     static bool fit_sphere_to_points(float** rr, int np, float simplex_size, float* r0, float* R);
 
 private:
-    Eigen::Vector3f m_center; /**< Sphere's center. */
-    float m_r;                /**< Sphere's radius. */
-
-    //=========================================================================================================
-    /**
-     * Calculates the average
-     *
-     * @param[in] rr     n x 3 matrix of cartesian data to fit the sphere to.
-     * @param[out] cm    The average center of the caretsian data (1 x 3 matrix).
-     * @param[out] avep  The average distance to the average center.
-     */
-    static void calculate_cm_ave_dist(const Eigen::MatrixXf& rr, Eigen::VectorXf& cm, float& avep);
-
-    //=========================================================================================================
-    /**
-     * Creates the initial simplex.
-     *
-     * @param[in] pars   The simplex center (1 x 3 matrix).
-     * @param[in] size   The simplex size.
-     *
-     * @return the inital simplex.
-     */
-    static Eigen::MatrixXf make_initial_simplex(const Eigen::VectorXf& pars, float size);
-
-
-    //=========================================================================================================
-    /**
-     * The report function, called to rpeort the optimization status
-     *
-     * @param[in] loop       The current iteration loop.
-     * @param[in] fitpar     The currently best fitting simplex vertex.
-     * @param[in] fval_lo       The optimization value.
-     * @param[in] fval_hi Highest cost in the current simplex (unused).
-     * @param[in] par_diff Parameter spread of the current simplex (unused).
-     *
-     * @return true if reporting was successful.
-     */
-    static bool report_func(int loop, const Eigen::VectorXf& fitpar, double fval_lo, double fval_hi, double par_diff);
+    Vec3<float> m_center; /**< Sphere's center. */
+    float m_r;            /**< Sphere's radius. */
 };
 } // NAMESPACE
 

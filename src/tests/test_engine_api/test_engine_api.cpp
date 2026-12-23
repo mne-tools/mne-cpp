@@ -20,6 +20,7 @@
 
 #include "../common/mne_test.h"
 #include "../common/allocation_counter.h"
+#include <mne/acq/fiff/stream_info_conversion.h>
 #include <mne/connectivity/connectivity.h>
 #include <mne/core/constants.h>
 #include <mne/core/covariance.h>
@@ -569,6 +570,18 @@ void TestEngineApi::headPositionNode()
     for (Index start = 0; start < data.cols(); start += 100) {
         static_cast<void>(reference.update(data.middleCols(start, 100)));
     }
+    // The replay passes through the acquisition metadata bridge, without reopening the file. MNE-Python 1.13.2
+    // reports hpi_meas = 154/158/161/166 Hz and hpi_results order = 2/4/3/1 (one-based digitization indices).
+    const auto replay = to_info(from_info(*info));
+    MNE_VERIFY(replay && replay->hpi_coil_freqs == info->hpi_coil_freqs && !replay->hpi_coil_freqs.empty());
+    HeadPositionStream::Settings automatic = settings;
+    automatic.coil_frequencies.clear();
+    HeadPositionStream measured(std::make_shared<Info>(*replay), automatic);
+    for (Index start = 0; start < data.cols(); start += 100) {
+        static_cast<void>(measured.update(data.middleCols(start, 100)));
+    }
+    MNE_VERIFY(measured.coil_frequencies() == settings.coil_frequencies);
+    MNE_VERIFY(measured.head_transform().trans.isApprox(reference.head_transform().trans, 1e-6F));
     auto node = std::make_shared<HeadPositionStream>(info, settings);
     NodeGraph graph;
     graph.add("s", std::make_shared<RecordingSource>(data, info)).add("hpi", node).connect("s", "hpi");
@@ -625,6 +638,20 @@ void TestEngineApi::headPositionNodeFitsAsynchronously()
     MNE_COMPARE(fits.size(), expected.size());
     for (std::size_t i = 0; i < fits.size(); ++i) {
         MNE_VERIFY(fits[i].fit.devHeadTrans.trans == expected[i].devHeadTrans.trans);
+        const auto& fit = fits[i].fit;
+        const auto headCoils = info->dig.pick_types({FIFFV_POINT_HPI});
+        MNE_COMPARE(fit.fittedCoils.size(), headCoils.size());
+        for (std::size_t coil = 0; coil < headCoils.size(); ++coil) {
+            const auto& device = fit.fittedCoils[coil];
+            const auto& head = headCoils[coil];
+            MNE_COMPARE(device.kind, FIFFV_POINT_HPI);
+            MNE_COMPARE(device.coord_frame, FIFFV_COORD_DEVICE);
+            MNE_COMPARE(head.coord_frame, FIFFV_COORD_HEAD);
+            MNE_COMPARE(device.ident, head.ident);
+            const Eigen::Vector4f placed = fit.devHeadTrans.trans * Eigen::Vector4f(device.r[0], device.r[1], device.r[2], 1.0F);
+            const double distance = (placed.head<3>() - Eigen::Vector3f(head.r[0], head.r[1], head.r[2])).norm();
+            MNE_VERIFY(std::abs(distance - fit.errorDistances.at(coil)) < 1e-6);
+        }
         MNE_COMPARE(fits[i].accepted, reference.accepted(expected[i]));
         MNE_COMPARE(fits[i].end_sample, static_cast<std::uint64_t>(400 + 200 * i));
     }
@@ -636,7 +663,7 @@ void TestEngineApi::headPositionNodeFitsAsynchronously()
     }
     MNE_VERIFY(node->take_fits().empty());
 
-    // Without waiting the blocks never wait for a fit: fits due while one runs move to a later block
+    // With no wait, account for every scheduled window, not just the first missed hop in a busy period.
     node->reset();
     const auto start = std::chrono::steady_clock::now();
     for (Index first = 0; first < data.cols(); first += kBlock) {
@@ -648,7 +675,29 @@ void TestEngineApi::headPositionNodeFitsAsynchronously()
     const std::size_t made = node->take_fits().size();
     mne::Log::info("asynchronous head position: {} fits of {} due, {} waits for the fit thread, {:.2f} ms for 20 blocks", made, expected.size(), static_cast<unsigned long long>(node->skipped_fits()), processMs);
     MNE_VERIFY(made >= 1 && made <= expected.size());
-    MNE_VERIFY(node->skipped_fits() >= 1);
+    MNE_COMPARE(made + node->skipped_fits(), expected.size());
+    const auto summary = node->result_summary("head_position");
+    MNE_VERIFY(summary.has_value());
+    MNE_COMPARE((*summary)["skipped_fits"].to_integer(-1), static_cast<std::int64_t>(expected.size() - made));
+    MNE_COMPARE((*summary)["movement_threshold_mm"].to_double(), 1000.0 * settings.movement_threshold);
+    MNE_COMPARE((*summary)["rotation_threshold_deg"].to_double(), settings.rotation_threshold);
+
+    // The Scan preset uses 100-sample blocks and a 150-sample hop. A hop can end inside a block.
+    auto exact = settings;
+    exact.window = 300;
+    exact.hop = 150;
+    exact.asynchronous = false;
+    HeadPositionStream synchronous(info, exact);
+    MNE_VERIFY(synchronous.prepare(in, kBlock));
+    for (Index first = 0; first < 800; first += kBlock) {
+        block = data.middleCols(first, kBlock);
+        MNE_VERIFY(synchronous.process(std::span(&view, 1), {}));
+    }
+    const auto scheduled = synchronous.take_fits();
+    MNE_COMPARE(scheduled.size(), std::size_t(4));
+    for (std::size_t i = 0; i < scheduled.size(); ++i) {
+        MNE_COMPARE(scheduled[i].end_sample, std::uint64_t{300} + 150 * i);
+    }
 }
 
 //=============================================================================================================

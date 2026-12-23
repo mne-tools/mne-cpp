@@ -109,6 +109,12 @@ the EOG and stimulus channels are not. The filter applies to the traces (compute
 the filtered recording), the averages, the covariance and the raw data saved with `browse.raw.save`
 (`"filtered": true`); `browse.filter.toggle` switches it off and on. The panel of the Filter step has five parts.
 
+Before designing or turning on a band or notch FIR estimated to exceed the recording or a processing block
+(16,000 samples), the window asks for confirmation. A filter longer than the recording is likely to distort the
+result. Cancel to keep the previous settings, or continue with the requested design unchanged. The traces then
+load in the background. Direct `browse.filter` and `browse.filter.toggle` commands do not prompt; long designs
+are reported in the log and in the command's `done` text. Use `"active": false` to design without applying.
+
 **Band.** Low-pass, high-pass, band-pass or band-stop and its edges (MNE-Python's `l_freq` and `h_freq`; a band-stop
 passes below its lower and above its upper edge, `raw.filter` with `l_freq` above `h_freq`). Each edge has a
 transition bandwidth (`l_trans_bandwidth`, `h_trans_bandwidth`). *Transitions: Automatic* uses MNE-Python's rule
@@ -340,6 +346,15 @@ reference, the ECG projectors and the bad channels written into a copy and into 
 | SSP | `browse.proj.list`, `browse.proj.toggle`, `browse.proj.all`, `browse.proj.compute`, `browse.proj.eeg_reference`, `browse.proj.remove`, `browse.proj.save`, `browse.proj.load` |
 | Averaging | `browse.average.parameters`, `browse.average.conditions`, `browse.average`, `browse.average.list`, `browse.average.show`, `browse.average.save`, `browse.average.load` |
 | Covariance | `browse.covariance.raw`, `browse.covariance.epochs`, `browse.covariance.info`, `browse.covariance.save` |
+
+**Background analyses.** The window runs averaging, raw and epoch covariance, and computing SSP projectors as
+background jobs. Keep browsing while they run. Only one analysis runs at a time. If the recording or analysis
+settings change, the result is discarded rather than applied to different data. The status bar shows epochs or
+segments read before rejection, not a percentage or the number accepted. Click **Cancel** there to stop at the
+next epoch boundary. `ui.inspect` reports the count in `state.analysis.epochs_read`. `app.jobs` lists window jobs;
+`app.cancel` prevents the result from being committed, even when a numerical routine must finish first. A successful
+analysis is one undoable change. Direct calls to the corresponding `browse.*` commands still return their result,
+not a job ID.
 
 Started with `--headless --control`, MNE Browse writes an instance file and serves the commands as JSON-RPC over
 loopback TCP; the [MCP gateway](tools-mcp.mdx) offers them to agents as the tool `mne_app_browse`, before MNE Browse

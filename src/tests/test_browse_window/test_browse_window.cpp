@@ -505,6 +505,15 @@ int main()
     CHECK(application.run("edit.undo").has_value() && session.bads().size() == 2);
     CHECK(application.run("browse.selection", JSONObject{{"name", "All"}}).has_value() && session.view().selection == "All");
 
+    section("analysis job");
+    const auto processing = application.start("browse.covariance.raw");
+    CHECK(processing && frame.inspect()["state"]["analysis"]["job"].to_std_string() == *processing);
+    CHECK(window.chrome_command("status.analysis"));
+    CHECK(frame.inspect()["state"]["analysis"]["cancelling"].to_bool());
+    CHECK(pump(frame, [&] { return frame.inspect()["state"]["analysis"]["job"].to_std_string().empty(); }, 60s));
+    CHECK(processing && application.job(*processing) && application.job(*processing)->state == JobState::Cancelled);
+    CHECK(!session.covariance());
+
     section("filter");
     // The filter and its response
     CHECK(window.chrome_command("step.filter") && commands.step() == "filter");
@@ -515,6 +524,18 @@ int main()
     CHECK(frame.workspace().layout().tiles() == (std::vector<std::string>{"raw", "filter"}) && frame.workspace().is_hidden("averages"));
     shoot(application, frame, "mne_browse_filter");
     shoot(application, frame, "mne_browse_filter_response", "filter", 900, 500);
+
+    // A narrow edge asks before it designs or changes anything. Dismissing it restores the edited field.
+    const RawFilter previousFilter = session.filter();
+    auto* filterPanel = frame.shell().side_panel_client();
+    CHECK(filterPanel && filterPanel->settings_form() && filterPanel->settings_form()->set_value("filter.highpass", 0.01));
+    frame.update(now_ms());
+    CHECK(frame.inspect()["dialog"]["id"].to_std_string() == "browse.long_filter" && session.filter() == previousFilter);
+    frame.trigger("dialog.cancel.browse.long_filter");
+    frame.update(now_ms());
+    CHECK(frame.inspect()["dialog"].is_null() && session.filter() == previousFilter);
+    filterPanel = frame.shell().side_panel_client();
+    CHECK(filterPanel && filterPanel->settings_form() && filterPanel->settings_form()->get<double>("filter.highpass") == previousFilter.highpass);
 
     section("events");
     // Events and annotations
@@ -641,8 +662,12 @@ int main()
     CHECK(window.chrome_command("step.covariance") && commands.step() == "covariance");
     // Computing it shows the covariance, also after the person hid its tile
     CHECK(application.run("ui.tiles.hide", JSONObject{{"tile", "covariance"}}).has_value() && frame.workspace().is_hidden("covariance"));
-    CHECK(application.run("browse.covariance.epochs", JSONObject{{"event_ids", JSONArray{1, 2, 3, 4}}, {"tmax", 0.0}}).has_value());
+    CHECK(editor() && editor()->field("covariance.epochs"));
+    if (auto* panel = editor()) {
+        panel->trigger("covariance.epochs");
+    }
     frame.update(now_ms());
+    CHECK(pump(frame, [&] { return session.covariance().has_value(); }, 240s));
     CHECK(tile_shown(frame.inspect(), "covariance") && !frame.workspace().is_hidden("covariance"));
     shoot(application, frame, "mne_browse_covariance");
     shoot(application, frame, "mne_browse_covariance_tile", "covariance", 900, 600);

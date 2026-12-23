@@ -26,6 +26,7 @@ set(SOURCES
   xdawn.cpp
   decoder_io.cpp
   artifacts/annotate_artifact.cpp
+  artifacts/asr_p.h
   artifacts/gradient_remover.cpp
   artifacts/artifact_detector.cpp
   artifacts/bad_channel_detector.cpp

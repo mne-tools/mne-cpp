@@ -83,9 +83,6 @@ std::filesystem::path event_file_of(const std::filesystem::path& path)
     return events.replace_filename(path_from_utf8(utf8_from_path(path.stem()) + "-eve.fif"));
 }
 
-// Eight FIFF buffers, about 46 MiB for the 376 channels of the sample recording.
-constexpr Index kProcessingColumns = 16000;
-
 /** Filter only the requested columns into their destination, batching rows so even long margins need not be held for every channel. */
 class FilteredSamples
 {
@@ -241,7 +238,7 @@ std::optional<BrowseOverview> mne::browse_overview(const BrowseTraceInput& input
         if (cancel != nullptr && cancel->load()) {
             return std::nullopt;
         }
-        const int count = std::min<int>(kProcessingColumns, overview.sample_count - from);
+        const int count = std::min<int>(BrowseSession::processing_columns, overview.sample_count - from);
         const int first = input.first_sample + from;
         const MatrixXd block = trace_block(input, samples, from, count);
         // A bin can straddle a block boundary or even span the whole recording.
@@ -305,7 +302,7 @@ Expected<void> BrowseSession::open(const std::filesystem::path& path)
     if (!read) {
         return std::unexpected(read.error());
     }
-    auto raw = std::make_unique<Raw>(std::move(*read));
+    auto raw = std::make_shared<Raw>(std::move(*read));
     MatrixXd data;
     MatrixXd times;
     if (raw->last_samp < raw->first_samp || !raw->read_raw_segment(data, times, raw->first_samp, raw->last_samp)) {
@@ -409,6 +406,12 @@ void BrowseSession::remove_listener(int id)
 
 void BrowseSession::notify(Change change)
 {
+    if (change != Change::View) {
+        ++m_analysisRevision;
+    }
+    if (change == Change::Recording || change == Change::Filter || change == Change::Projectors || change == Change::Bads) {
+        ++m_traceRevision;
+    }
     // A listener may add or remove listeners
     const std::vector<std::pair<int, Listener>> listeners = m_listeners;
     for (const auto& [id, listener] : listeners) {
@@ -746,18 +749,29 @@ MatrixXd BrowseSession::segment(int first, int last) const
 BrowseSession::EpochReader BrowseSession::epoch_reader() const
 {
     if (!m_filter.applies()) {
-        return {};
+        if (!m_epochListener) {
+            return {};
+        }
+        return [this](Index first, const std::vector<int>& rows, Ref<MatrixXd> epoch) {
+            const auto part = m_data->middleCols(first, epoch.cols());
+            if (epoch.rows() == part.rows()) {
+                epoch = part;
+            } else {
+                epoch = part(rows, Eigen::placeholders::all);
+            }
+            m_epochListener();
+        };
     }
     // Keep one unprojected block for this operation only. Epochs may overlap, span blocks or restart
     // near the beginning when the next named condition is cut.
-    return [source = FilteredSamples(*m_data, data_channel_picks(m_info, true), sfreq(), m_filter),
+    return [this, source = FilteredSamples(*m_data, data_channel_picks(m_info, true), sfreq(), m_filter),
             total = m_data->cols(), channels = m_data->rows(), block = MatrixXd{}, offset = Index{0}](
                Index first, const std::vector<int>& rows, Ref<MatrixXd> epoch) mutable {
         for (Index at = 0; at < epoch.cols();) {
             const Index from = first + at;
             if (from < offset || from >= offset + block.cols()) {
                 offset = from;
-                block.resize(channels, std::min(kProcessingColumns, total - offset));
+                block.resize(channels, std::min(processing_columns, total - offset));
                 source.read(offset, block);
             }
             const Index count = std::min(epoch.cols() - at, offset + block.cols() - from);
@@ -770,6 +784,9 @@ BrowseSession::EpochReader BrowseSession::epoch_reader() const
                 }
             }
             at += count;
+        }
+        if (m_epochListener) {
+            m_epochListener();
         }
     };
 }
@@ -803,18 +820,8 @@ BrowseTraceInput BrowseSession::trace_input(int bins) const
         input.removed_u = m_projectorRemoval->first;
         input.removed_w = m_projectorRemoval->second;
     }
-    // What the overview depends on besides the data: the filter, the projectors that are on and the bad channels
-    // (the projector leaves them out)
-    input.key = std::format("{}|{}|{}|{}|{}|{}|", utf8_from_path(m_file), input.bins, m_filter.applies(), m_filter.highpass, m_filter.lowpass, m_filter.active);
-    for (const double f : m_filter.notch) {
-        input.key += std::format("{},", f);
-    }
-    for (const Projection& proj : m_info.projs) {
-        input.key += std::format("|{}:{}", proj.desc, proj.active);
-    }
-    for (const std::string& bad : m_info.bads) {
-        input.key += "|" + bad;
-    }
+    // Edges and projector descriptions alone cannot identify the taps, phase or actual vectors.
+    input.key = std::format("{}|{}|{}", utf8_from_path(m_file), input.bins, m_traceRevision);
     return input;
 }
 
@@ -1274,6 +1281,39 @@ std::optional<Projection> BrowseSession::eeg_reference_projector() const
 
 //=============================================================================================================
 
+std::shared_ptr<BrowseSession> BrowseSession::analysis_snapshot() const
+{
+    auto snapshot = std::make_shared<BrowseSession>();
+    snapshot->m_raw = m_raw;
+    snapshot->m_data = m_data;
+    snapshot->m_file = m_file;
+    snapshot->m_info = m_info;
+    snapshot->m_filter = m_filter;
+    snapshot->m_events = m_events;
+    snapshot->m_annotations = m_annotations;
+    snapshot->m_epochParameters = m_epochParameters;
+    snapshot->m_conditions = m_conditions;
+    return snapshot;
+}
+
+//=============================================================================================================
+
+void BrowseSession::adopt_analysis(BrowseSession& snapshot, Change result)
+{
+    if (result == Change::Averages) {
+        m_averages = std::move(snapshot.m_averages);
+        m_conditions = std::move(snapshot.m_conditions);
+        changed(Change::Averages);
+    } else if (result == Change::Covariance) {
+        m_covariance = std::move(snapshot.m_covariance);
+        changed(Change::Covariance);
+    } else if (result == Change::Projectors) {
+        set_projectors(std::move(snapshot.m_info.projs));
+    }
+}
+
+//=============================================================================================================
+
 const EpochParameters& BrowseSession::epoch_parameters() const noexcept
 {
     return m_epochParameters;
@@ -1715,8 +1755,8 @@ Expected<void> BrowseSession::write_raw(const std::filesystem::path& path, bool 
     const bool applyProjector = projected && std::ranges::any_of(m_info.projs, [](const Projection& p) { return p.active; });
     const RowVectorXd inverse = cals.cwiseInverse();
     constexpr Index kBlock = 2000;
-    for (Index from = 0; from < columns; from += kProcessingColumns) {
-        const Index width = std::min(kProcessingColumns, columns - from);
+    for (Index from = 0; from < columns; from += processing_columns) {
+        const Index width = std::min(processing_columns, columns - from);
         MatrixXd block;
         if (filtered) {
             block.resize(m_data->rows(), width);

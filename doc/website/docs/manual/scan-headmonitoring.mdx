@@ -22,20 +22,25 @@ Add the node after the MEG source (a MEG preset, the FIFF replay or the FieldTri
 
 ```json
 {"id": "hpi", "op_type": "head_position_stream",
- "attributes": {"coil_frequencies": [166, 154, 161, 158], "window": 300, "hop": 150, "max_error": 10.0,
+ "attributes": {"window": 300, "hop": 150, "max_error": 10.0,
                 "movement_threshold": 3.0, "rotation_threshold": 5.0}}
 ```
 
 | Parameter | Description |
 |---|---|
 | `digitizer` | FIFF file with the digitized points; empty for the measurement info's |
-| `coil_frequencies` | Frequencies of the HPI coils in the order of the digitized coils (default: VectorView's) |
+| `coil_frequencies` | Optional override in digitized coil order (Hz). Without it the node matches the measured `hpi_meas` tones to the digitized points; it uses the VectorView defaults only if the measurement supplies none. |
 | `window`, `hop` | Samples per fit and new samples between fits (2.x fitted every half window) |
 | `continuous` | Fit every hop; off fits one window and keeps that head position |
 | `max_error` | Mean coil error (mm) up to which a fit is accepted |
 | `movement_threshold`, `rotation_threshold` | Flag each fit whose translation (mm) or rotation (degrees) from the initial `dev_head_t` exceeds its threshold |
 | `ssp`, `compensator` | Apply SSP and the compensator before fitting |
 | `asynchronous` | Fit on a side thread (default); off fits on the engine's thread |
+
+Automatic assignment uses three to six distinct whole-Hz tones below Nyquist. It fits the tones independently, then
+matches their geometry to the digitized coils. For the example, the measured 154/158/161/166 Hz correspond to
+points 2/4/3/1, so `coil_frequencies` in the accepted fit summary is 166/154/161/158 Hz. Use an explicit list for
+larger arrays or ambiguous coil layouts.
 
 All of them except `digitizer` and `asynchronous` are live parameters. The MEGIN and BabyMEG presets offer the **HPI**
 panel, and the **Head position** layout shows the head in the helmet with the coil errors. To try it without a MEG
@@ -44,10 +49,35 @@ system, open the example **Head position** (*File → Examples*, `scan_hpi.mna`)
 
 ![The head position layout](/img/manual/auto/mne-scan/layout-hpi.png)
 
+## Fit timing
+
+The first window ends after `window` samples, then one is due every `hop` samples, even inside a block. For example,
+300/150 with 100-sample blocks gives exclusive end samples 300, 450, 600, 750, … relative to the stream start.
+`observe.results` reports `completed_fits` (attempts finished, including rejected fits) and `skipped_fits` (windows
+missed because the worker was busy). These counters cover the node's lifetime; `version` counts accepted fits.
+Use synchronous fitting for offline replay when every window matters.
+
+### Comparing with MNE-Python
+
+Match **samples**, not the displayed times. For a replay starting at FIFF sample `first_samp`, a Scan fit with
+exclusive end `end_sample` covers `[first_samp + end_sample - window, first_samp + end_sample)`. MNE-Python 1.13.2
+labels even-length `compute_chpi_amplitudes` windows by their **start** in seconds, including `first_samp`. Using
+the centre instead shifts the comparison by half a window. Exclude partial windows and check which fits
+`compute_chpi_locs` retained.
+
+Compare device-to-head translations in metres and match coils by tone before comparing positions. For VectorView,
+Scan fits planar gradiometers using the stronger sine or cosine component per tone. It fits a rigid transform to
+all matched coils. MNE-Python can use both sensor types, suppress external fields and combine both components;
+`compute_head_pos(weighted=False)` can select a subset even when every coil passes the goodness threshold.
+To isolate registration, fit the same coil positions and the same subset in both methods.
+
 ## Following the head
 
 Each accepted fit seeds the next fit, but it never replaces the measurement's initial device-to-head transform as
 reference. If the head moves 6 mm and stays there, the node continues to report 6 mm, even after a 3 mm alarm.
+The tile and health indicator use the same `large_movement` flag: either translation or rotation can trigger it.
+The plotted limit is the node's `movement_threshold_mm`; `rotation_threshold_deg` is shown beside the rotation.
+A badge reports skipped windows. Configure both thresholds on the HPI node, not in display settings.
 
 A [`forward_stream`](scan-forward.mdx) with `"head_position_from": "hpi"` recomputes the forward solution when the head
 moved beyond its own thresholds. `ex_engine_scan` runs this head-tracking setup on the HPI recording of the test data.

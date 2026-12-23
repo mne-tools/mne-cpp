@@ -390,9 +390,16 @@ void ApplicationFrame::refresh_version()
     }
     card.rows = {InspectorRow{"Commit", facts.commit}, InspectorRow{"Built", facts.built, StatusSeverity::Neutral, false},
                  InspectorRow{"Platform", facts.platform, StatusSeverity::Neutral, false}, InspectorRow{"Backend", facts.backend, StatusSeverity::Neutral, false}};
-    card.notes = "What changed in MNE-CPP " + facts.version + ", in the release notes.";
-    card.notes_actions = {VersionAction{"app.link.release_notes", "What's new in " + facts.version, false, true}};
-    card.actions = {VersionAction{"app.update.check", "Check for updates", true, false}, VersionAction{"app.diagnostics", "Copy diagnostic info", false, false}};
+    if (!m_application.registry().withheld("app.link.release_notes")) {
+        card.notes = "What changed in MNE-CPP " + facts.version + ", in the release notes.";
+        card.notes_actions = {VersionAction{"app.link.release_notes", "What's new in " + facts.version, false, true}};
+    }
+    if (m_application.registry().withheld("app.update.status")) {
+        card.subtitle = card.channel;
+    } else {
+        card.actions.push_back(VersionAction{"app.update.check", "Check for updates", true, false});
+    }
+    card.actions.push_back(VersionAction{"app.diagnostics", "Copy diagnostic info", false, false});
     if (m_versionEditor) {
         m_versionEditor(card);
     }
@@ -430,14 +437,18 @@ void ApplicationFrame::add_about(SettingsForm& form, const std::string& what, co
 #endif
     reveal.group = "Installation";
     reveal.secondary = true;
-    form.add(std::move(reveal));
+    if (!m_application.registry().withheld("app.reveal_installation")) {
+        form.add(std::move(reveal));
+    }
     form.add_info("about.licence", "Licence", "BSD-3-Clause \xC2\xB7 MNE-CPP Authors", "Licences");
     for (const char* id : {"licence", "third_party"}) {
-        const ProjectLink* link = find_project_link(id);
-        form.add_link(std::string("about.link.") + id, std::string(link->label), "Licences", std::string(link->url));
+        if (!m_application.registry().withheld(std::string("app.link.") + id)) {
+            const ProjectLink* link = find_project_link(id);
+            form.add_link(std::string("about.link.") + id, std::string(link->label), "Licences", std::string(link->url));
+        }
     }
     for (const ProjectLink& link : project_links()) {
-        if (link.id != "licence" && link.id != "third_party") {
+        if (link.id != "licence" && link.id != "third_party" && !m_application.registry().withheld("app.link." + std::string(link.id))) {
             form.add_link("about.link." + std::string(link.id), std::string(link.label), "Links", std::string(link.url));
         }
     }

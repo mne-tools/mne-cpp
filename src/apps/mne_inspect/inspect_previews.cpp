@@ -672,7 +672,7 @@ void InspectPreviews::request(const InspectLibraryItem& item, const InspectPrevi
 {
     {
         const std::scoped_lock lock(m_mutex);
-        if (!m_busy.insert(item.id).second) {
+        if (!m_busy.emplace(item.id, item.path).second) {
             return;
         }
         m_queue.push_back(Task{item, cache});
@@ -686,7 +686,7 @@ void InspectPreviews::clear()
 {
     const std::scoped_lock lock(m_mutex);
     for (const Task& task : m_queue) {
-        m_busy.erase(task.item.id);
+        m_busy.erase({task.item.id, task.item.path});
     }
     m_queue.clear();
     m_changed.notify_all();
@@ -709,7 +709,7 @@ std::size_t InspectPreviews::take_back(const std::vector<std::string>& ids)
     std::erase_if(m_queue, [this, &ids](const Task& task) {
         const bool taken = std::ranges::find(ids, task.item.id) != ids.end();
         if (taken) {
-            m_busy.erase(task.item.id);
+            m_busy.erase({task.item.id, task.item.path});
         }
         return taken;
     });
@@ -722,7 +722,12 @@ std::size_t InspectPreviews::take_back(const std::vector<std::string>& ids)
 bool InspectPreviews::wait_for(const std::vector<std::string>& ids, std::chrono::milliseconds timeout)
 {
     std::unique_lock lock(m_mutex);
-    return m_changed.wait_for(lock, timeout, [this, &ids]() { return std::ranges::none_of(ids, [this](const std::string& id) { return m_busy.contains(id); }); });
+    return m_changed.wait_for(lock, timeout, [this, &ids]() {
+        return std::ranges::none_of(ids, [this](const std::string& id) {
+            const auto first = m_busy.lower_bound({id, {}});
+            return first != m_busy.end() && first->first == id;
+        });
+    });
 }
 
 //=============================================================================================================
@@ -751,6 +756,7 @@ InspectPreviewOutcome InspectPreviews::make(const InspectLibraryItem& item, cons
     const auto started = std::chrono::steady_clock::now();
     InspectPreview preview;
     preview.id = item.id;
+    preview.source = item.path;
     const auto done = [&preview, &started](std::string error = {}) {
         preview.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
         preview.error = std::move(error);
@@ -809,7 +815,7 @@ void InspectPreviews::work(const std::stop_token& stop)
         }
         {
             const std::scoped_lock lock(m_mutex);
-            m_busy.erase(task.item.id);
+            m_busy.erase({task.item.id, task.item.path});
         }
         m_changed.notify_all();
     }

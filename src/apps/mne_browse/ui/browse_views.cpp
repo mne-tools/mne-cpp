@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "browse_views.h"
+#include "browse_filter_step.h"
 
 #include <mne/core/core.h>
 
@@ -428,6 +429,12 @@ void BrowseTraces::reload_data(bool force)
     }
     if (force) {
         // The samples are computed otherwise now: the cache forgets those of before
+        m_deferSamples = m_post && m_session.filter().applies() && !browse_filter_warning(m_session.filter(), m_session.sfreq(), m_session.samples()).empty();
+        if (m_deferSamples) {
+            // Never present the previous filter's traces as the new result while the cache works.
+            m_buffer->clear_data();
+            m_browser->data_changed();
+        }
         m_cache->set_input(m_session.trace_input());
         m_loadedFirst = 0;
         m_loadedLast = -1;
@@ -452,7 +459,7 @@ void BrowseTraces::show_samples(int first, int span, bool now)
     if (first >= m_loadedFirst && std::min(last, m_session.last_sample()) <= m_loadedLast) {
         return;
     }
-    if (now || !m_post) {
+    if ((now && !m_deferSamples) || !m_post) {
         m_cache->compute_now(first, last);
     }
     // Half a window on either side, as far as the cache holds them: copied, not computed

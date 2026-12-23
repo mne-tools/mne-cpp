@@ -46,6 +46,13 @@ namespace mne
 
 struct BIDSRecording;
 
+/** The browser viewer has only the files chosen for this page, no desktop processes or library annotations. @since 3.0.0 */
+#if defined(WASMBUILD)
+inline constexpr bool kInspectBrowser = true;
+#else
+inline constexpr bool kInspectBrowser = false;
+#endif
+
 //=============================================================================================================
 /**
  * @brief The metadata of a recording as the library lists it, each value with where it came from.

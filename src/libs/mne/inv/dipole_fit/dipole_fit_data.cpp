@@ -47,6 +47,7 @@
 #include <mne/fwd/surface/mesh_surface.h>
 #include <mne/fwd/compute/forward_compensator.h>
 #include <mne/math/simplex_algorithm.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/sphere.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -210,17 +211,17 @@ int DipoleFitData::setup_forward_model(DipoleFitData* d, const std::vector<Compe
          * Find the best-fitting sphere
          */
         if (fit_sphere_to_bem) {
-            MeshSurface* inner_skull;
-            float simplex_size = 2e-2f;
-            float R;
-            VectorXf r0_vec;
-
-            if ((inner_skull = d->bem_model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN)) == nullptr)
+            const MeshSurface* inner_skull = d->bem_model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
+            if (!inner_skull)
                 return FAIL;
 
-            if (!mne::Sphere::fit_sphere_to_points(inner_skull->rr, simplex_size, r0_vec, R))
+            const float simplex_size = 2e-2f;
+            float R = 0.0f;
+            Vec3<float> r0_vec{};
+            const MatrixX3f points = inner_skull->rr; // Pack the row-major surface into contiguous columns.
+            if (!mne::Sphere::fit_sphere_to_points(interop::from_eigen(points), simplex_size, r0_vec, R))
                 return FAIL;
-            d->r0 = r0_vec.head<3>();
+            d->r0 = Eigen::Map<const Vector3f>(r0_vec.data());
 
             mne::Transform::apply_trans(d->r0.data(), *d->mri_head_t, true);
             mne::Log::info("Fitted sphere model origin : {:6.1f} {:6.1f} {:6.1f} mm rad = {:6.1f} mm.", 1000 * d->r0[0], 1000 * d->r0[1], 1000 * d->r0[2], 1000 * R);

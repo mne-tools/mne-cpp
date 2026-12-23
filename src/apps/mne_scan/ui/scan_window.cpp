@@ -146,17 +146,6 @@ ScanWindow::ScanWindow(Options options)
         line.group = "Signal quality";
         line.choices = {SettingChoice{"50", "50 Hz"}, SettingChoice{"60", "60 Hz"}};
         line.value = std::string("50");
-        ControlDescription limit;
-        limit.id = "hpi_limit";
-        limit.kind = ControlDescription::Kind::Double;
-        limit.label = "Head movement limit";
-        limit.group = "Signal quality";
-        limit.value = 5.0;
-        limit.minimum = 1.0;
-        limit.maximum = 20.0;
-        limit.step = 0.5;
-        limit.decimals = 1;
-        limit.unit = "mm";
         ControlDescription agents;
         agents.id = "agents_always";
         agents.kind = ControlDescription::Kind::Bool;
@@ -173,7 +162,7 @@ ScanWindow::ScanWindow(Options options)
         recording.description = "FIFF writes the graph output. BIDS records all source inputs continuously at native rates, MEG as FIFF and fNIRS as SNIRF.";
         recording.choices = {SettingChoice{"fiff", "FIFF (graph)"}, SettingChoice{"bids", "BIDS (EEG: FIFF)"}, SettingChoice{"bids-brainvision", "BIDS (EEG: BrainVision)"}};
         recording.value = std::string("fiff");
-        const std::array<ControlDescription, 5> settings = {theme, line, limit, recording, agents};
+        const std::array<ControlDescription, 4> settings = {theme, line, recording, agents};
         add_controls(*m_settingsForm, settings);
         // What agents may do is the operator's decision: the window's control endpoint refuses these fields to agents
         // (D67); the recording folder and the limits a stimulation protocol is confirmed with
@@ -235,12 +224,6 @@ ScanWindow::ScanWindow(Options options)
             const std::string folder = std::get<std::string>(*value);
             if (!folder.empty() && folder != m_recordingFolder) {
                 call("recording.folder.set", JSONObject{{"folder", folder}}, [this, folder](const JSONValue&) { m_recordingFolder = folder; });
-            }
-        } else if (key == "hpi_limit") {
-            for (auto& [id, view] : m_views) {
-                if (auto* hpi = dynamic_cast<ScanHeadPositionView*>(view.get())) {
-                    hpi->set_limit(std::get<double>(*value));
-                }
             }
         }
     });
@@ -2026,9 +2009,8 @@ void ScanWindow::update_health()
         }
         for (const auto& [id, view] : m_views) {
             if (const auto* hpi = dynamic_cast<const ScanHeadPositionView*>(view.get()); hpi && hpi->displacement() >= 0.0) {
-                const double limit = m_settingsForm->get<double>("hpi_limit", 5.0);
                 health.push_back(HealthIndicator{"hpi", "HPI", std::format("{:.1f} mm", hpi->displacement()),
-                                                 hpi->displacement() > limit ? StatusSeverity::AlarmMedium : StatusSeverity::Positive, "Head displacement from the reference fit"});
+                                                 hpi->above_limit() ? StatusSeverity::AlarmMedium : StatusSeverity::Positive, "Head displacement and rotation from the initial position"});
                 break;
             }
         }

@@ -19,6 +19,7 @@
 #include <mne/fs/fs.h>
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/math.h>
 
 //=============================================================================================================
@@ -104,12 +105,12 @@ int main(int argc, char* argv[])
 
     // Fit sphere using simplex method
     Log::info("Fitting sphere to {} points...", static_cast<int>(vertices.rows()));
-    Sphere sphere = Sphere::fit_sphere_simplex(vertices);
+    const Sphere sphere = Sphere::fit_sphere_simplex(interop::from_eigen(vertices));
 
-    Vector3f center = sphere.center();
-    float radius = sphere.radius();
+    const auto& center = sphere.center();
+    const float radius = sphere.radius();
 
-    Log::info("Sphere center : {:10.6f} {:10.6f} {:10.6f} m", center(0), center(1), center(2));
+    Log::info("Sphere center : {:10.6f} {:10.6f} {:10.6f} m", center[0], center[1], center[2]);
     Log::info("Sphere radius : {:10.6f} m", radius);
 
     // Write output
@@ -119,7 +120,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    outFile << std::format("{:.8f} {:.8f} {:.8f} {:.8f}\n", center(0), center(1), center(2), radius);
+    outFile << std::format("{:.8f} {:.8f} {:.8f} {:.8f}\n", center[0], center[1], center[2], radius);
     outFile.close();
 
     Log::info("Wrote sphere parameters to {}", outName);

@@ -31,7 +31,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <atomic>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -108,6 +110,7 @@ private:
     void apply_theme(const viz::Theme& theme);
     void run(const std::string& id, const JSONObject& params = {});
     void find_events();
+    void apply_filter_edit(const JSONObject& params);
     bool ask_first(const std::string& id, const JSONObject& params);
     [[nodiscard]] std::vector<viz::InspectorRow> unsaved_rows() const;
     void show_tiles(bool shown);
@@ -116,6 +119,8 @@ private:
     void update_steps();
     void update_welcome();
     void update_status();
+    void on_job(const viz::JobStatus& job);
+    void show_status();
     void update_health();
     void update_inspector();
     void update_event_strip();
@@ -136,6 +141,12 @@ private:
     BrowseCommands& m_commands;
     viz::Theme m_theme;
     int m_listener = 0;
+    int m_jobListener = 0;
+    std::string m_jobId;
+    std::string m_jobLabel;
+    int m_epochsRead = 0;
+    std::shared_ptr<std::atomic<bool>> m_cancelAnalysis;
+    std::vector<viz::StatusItem> m_statusItems;
 
     std::unique_ptr<BrowseTraces> m_traces;
     std::unique_ptr<BrowseAnalysis> m_analysis;
@@ -160,6 +171,8 @@ private:
     bool m_tilesShown = false;
     bool m_applyingForm = false;
     std::pair<std::string, JSONObject> m_pending;
+    std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
+    std::optional<JSONObject> m_pendingFilter;
     std::string m_filterError;     /**< Why the last change in the Filter step was not made; empty if it was. */
     std::string m_averageError;    /**< Why the last change of the epochs in the Average step was not made; empty if it was. */
     std::string m_conditionsError; /**< Why the last change of the conditions in the Average step was not made; empty if it was. */

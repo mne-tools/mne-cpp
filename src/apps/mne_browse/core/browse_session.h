@@ -235,6 +235,9 @@ struct BrowseView
 class BrowseSession
 {
 public:
+    /** Samples per processing block: eight FIFF buffers, about 46 MiB for the 376 sample channels. @since 3.0.0 */
+    static constexpr Eigen::Index processing_columns = 16000;
+
     /** What changed, for the listeners. @since 3.0.0 */
     enum class Change
     {
@@ -668,6 +671,24 @@ public:
      */
     [[nodiscard]] std::optional<Projection> eeg_reference_projector() const;
 
+    /** @return A detached computation session sharing the immutable recording, without views, listeners or prior results. @since 3.0.0 */
+    [[nodiscard]] std::shared_ptr<BrowseSession> analysis_snapshot() const;
+
+    /** Called by the snapshot's worker after reading an epoch, before rejection. Set before starting it. @since 3.0.0 */
+    void set_epoch_listener(std::function<void()> listener)
+    {
+        m_epochListener = std::move(listener);
+    }
+
+    /** @return The revision of the analysis inputs and outputs. Navigation alone does not invalidate a computation. @since 3.0.0 */
+    [[nodiscard]] std::uint64_t analysis_revision() const noexcept
+    {
+        return m_analysisRevision;
+    }
+
+    /** Publish the computed averages, covariance or projectors of a current snapshot as one unsaved change. @since 3.0.0 */
+    void adopt_analysis(BrowseSession& snapshot, Change result);
+
     // Averaging and covariance
 
     /** @return The epoch parameters of averaging and the epochs covariance. @since 3.0.0 */
@@ -900,7 +921,10 @@ private:
     [[nodiscard]] Expected<void> check_conditions(const std::vector<BrowseCondition>& conditions) const;
 
     std::filesystem::path m_file;
-    std::unique_ptr<Raw> m_raw;
+    std::shared_ptr<const Raw> m_raw;
+    std::uint64_t m_analysisRevision = 0;
+    std::uint64_t m_traceRevision = 0;
+    std::function<void()> m_epochListener;
     Info m_info;
     std::shared_ptr<const Eigen::MatrixXd> m_data = std::make_shared<const Eigen::MatrixXd>();
     RawFilter m_filter;

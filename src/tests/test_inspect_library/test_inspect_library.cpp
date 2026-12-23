@@ -880,6 +880,9 @@ void TestInspectLibrary::previewsInBackgroundAndCached()
     MNE_VERIFY(!session.preview("nothing").has_value());
     session.take_preview("nothing", failed);
     MNE_VERIFY(!session.preview("nothing").has_value());
+    // A late completion from another folder can have exactly the same BIDS id.
+    session.take_preview(broken.id, failed);
+    MNE_COMPARE(session.preview_counts()["ready"].to_int(), 7);
 }
 
 //=============================================================================================================

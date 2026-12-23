@@ -17,6 +17,7 @@
 #include "surface_laplacian.h"
 
 #include <mne/base/log.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/sphere.h>
 
 //=============================================================================================================
@@ -146,8 +147,9 @@ MatrixXd SurfaceLaplacian::computeTransform(const MatrixX3d& matPositions,
     //    which case the sphere is centred at the head-coordinate origin as in mne-python.
     Vector3d centre = Vector3d::Zero();
     if (dSphereRadius <= 0.0) {
-        Sphere sphere = Sphere::fit_sphere(matPositions.cast<float>());
-        centre = sphere.center().cast<double>();
+        const MatrixX3f points = matPositions.cast<float>();
+        const Sphere sphere = Sphere::fit_sphere(interop::from_eigen(points));
+        centre = Eigen::Map<const Vector3f>(sphere.center().data()).cast<double>();
         dSphereRadius = sphere.radius();
     }
     MatrixX3d posCentered = matPositions.rowwise() - centre.transpose();

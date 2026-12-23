@@ -54,7 +54,7 @@ constexpr double kBar = 38.0;
 /** A card of the grid: its width at least, the gap, the height of its text below the preview. */
 constexpr double kCardWidth = 214.0;
 constexpr double kGap = 12.0;
-constexpr double kCardText = 74.0;
+constexpr double kCardText = kInspectBrowser ? 56.0 : 74.0;
 
 /** A row of the list. */
 constexpr double kRow = 26.0;
@@ -191,10 +191,12 @@ void InspectLibraryFigure::refresh()
 {
     // The previews that became ready since, read once each
     const InspectLibrary* library = m_library.library();
-    if (library == nullptr) {
+    if (m_generation != m_library.generation()) {
+        m_generation = m_library.generation();
         m_images.clear();
         m_thumbnails = 0;
-    } else {
+    }
+    if (library != nullptr) {
         for (const InspectLibraryItem& item : library->items()) {
             if (m_images.contains(item.id)) {
                 continue;
@@ -346,7 +348,6 @@ void InspectLibraryFigure::draw_grid(Canvas& canvas, const TextMetrics& metrics)
 void InspectLibraryFigure::draw_card(Canvas& canvas, const TextMetrics& metrics, const InspectLibraryItem& item, const Rect& card) const
 {
     const ChromePainter painter(canvas, m_theme, metrics);
-    const InspectAnnotation annotation = m_library.library()->annotations().of(item.id);
     const bool selected = m_library.selected() == item.id;
     const std::optional<std::pair<std::string, std::string>>& compared = m_library.compared();
     painter.surface(card, m_theme.corner_radius, m_theme.surface, selected ? m_theme.accent : m_theme.border, Theme::Elevation::Raised);
@@ -396,7 +397,11 @@ void InspectLibraryFigure::draw_card(Canvas& canvas, const TextMetrics& metrics,
         what += std::string(kDot) + std::format("{} ch", item.info.channel_count());
     }
     painter.text(Rect{card.x + 8.0, y, card.width - 16.0, 16.0}, what, m_theme.font(m_theme.small_font_size), m_theme.muted_text);
+    if (kInspectBrowser) {
+        return;
+    }
     y += 18.0;
+    const InspectAnnotation annotation = m_library.library()->annotations().of(item.id);
     const Rect flag{card.x + 6.0, y, 18.0, 16.0};
     painter.icon(Icon::Flag, Rect{flag.x + 1.0, flag.y, 14.0, 14.0}, flag_color(m_theme, annotation.flag));
     m_hits.push_back(Hit{flag, "flag", item.id, static_cast<int>(annotation.flag)});
@@ -461,6 +466,10 @@ void InspectLibraryFigure::draw_list(Canvas& canvas, const TextMetrics& metrics)
     std::array<bool, kColumns.size()> shown{};
     shown.fill(true);
     double fixed = std::accumulate(kColumns.begin(), kColumns.end(), 0.0, [](double sum, const Column& column) { return sum + column.width; });
+    if (kInspectBrowser) {
+        shown[0] = shown[1] = false;
+        fixed -= kColumns[0].width + kColumns[1].width;
+    }
     for (int drop = 1; fixed + 220.0 + 2.0 * kGap > m_width && drop <= 9; ++drop) {
         for (std::size_t c = 0; c < kColumns.size(); ++c) {
             if (kColumns[c].drop == drop) {
@@ -499,16 +508,18 @@ void InspectLibraryFigure::draw_list(Canvas& canvas, const TextMetrics& metrics)
         canvas.draw_line(Point{0.0, y + kRow - 0.5}, Point{m_width, y + kRow - 0.5});
         m_drawn.emplace_back(item->id, row);
         m_hits.push_back(Hit{row, "select", item->id, 0});
-        const InspectAnnotation annotation = m_library.library()->annotations().of(item->id);
         x = kGap;
         // The file with its folder, so that files of the same name tell apart
         cell(item->bids || item->folder().empty() ? item->title() : item->folder() + "/" + item->title(), titleWidth, body, m_theme.text);
-        const Rect flag{x + 3.0, y + 5.0, 16.0, 16.0};
-        painter.icon(Icon::Flag, Rect{flag.x, flag.y + 1.0, 14.0, 14.0}, flag_color(m_theme, annotation.flag));
-        m_hits.push_back(Hit{flag, "flag", item->id, static_cast<int>(annotation.flag)});
-        x += kColumns[0].width;
-        draw_stars(canvas, item->id, annotation.rating, Point{x + 2.0, y + kRow / 2.0}, 5.0, true);
-        x += kColumns[1].width;
+        if (!kInspectBrowser) {
+            const InspectAnnotation annotation = m_library.library()->annotations().of(item->id);
+            const Rect flag{x + 3.0, y + 5.0, 16.0, 16.0};
+            painter.icon(Icon::Flag, Rect{flag.x, flag.y + 1.0, 14.0, 14.0}, flag_color(m_theme, annotation.flag));
+            m_hits.push_back(Hit{flag, "flag", item->id, static_cast<int>(annotation.flag)});
+            x += kColumns[0].width;
+            draw_stars(canvas, item->id, annotation.rating, Point{x + 2.0, y + kRow / 2.0}, 5.0, true);
+            x += kColumns[1].width;
+        }
         const Align right = Align::Right | Align::VCenter;
         const std::array<std::string, kColumns.size()> values{std::string(),
                                                               std::string(),
@@ -817,7 +828,8 @@ std::vector<PresetCard> InspectLibraryView::welcome_cards() const
     PresetCard card;
     card.id = "library";
     card.title = "Open a library";
-    card.description = "A folder or a BIDS dataset: every recording with its metadata and a preview, to filter, flag, rate and compare.";
+    card.description = kInspectBrowser ? "Choose a small folder or BIDS dataset with its sidecars to preview, filter and compare recordings."
+                                       : "A folder or a BIDS dataset: every recording with its metadata and a preview, to filter, flag, rate and compare.";
     card.icon = Icon::Database;
     card.primary = true;
     card.action_label = "Open library";
@@ -921,6 +933,9 @@ std::vector<InspectorSection> InspectLibraryView::inspector_sections()
         section.rows.push_back(row_of("Header", item->error, StatusSeverity::Negative, false));
     }
     sections.push_back(std::move(section));
+    if (kInspectBrowser) {
+        return sections;
+    }
     // Flag, stars and note, kept in the user's settings
     if (m_annotated != item->id || !m_annotationForm) {
         build_annotation_form();
@@ -1118,17 +1133,19 @@ void InspectLibraryView::build_filters()
         bads.group = "Filters";
         bads.persistent = false;
         form.add(std::move(bads));
-        SettingField flag;
-        flag.key = "flag";
-        flag.kind = SettingField::Kind::Choice;
-        flag.label = "Flag";
-        flag.choices = {{"", "Any"}, {"pick", "Picked"}, {"reject", "Rejected"}, {"none", "None"}};
-        flag.default_value = filter.flag ? std::string(inspect_flag_name(*filter.flag)) : std::string();
-        flag.style = SettingField::Style::Segmented;
-        flag.group = "Filters";
-        flag.persistent = false;
-        form.add(std::move(flag));
-        form.add_int("min_rating", "At least stars", filter.min_rating, 0, 5, 1, {}, "Filters");
+        if (!kInspectBrowser) {
+            SettingField flag;
+            flag.key = "flag";
+            flag.kind = SettingField::Kind::Choice;
+            flag.label = "Flag";
+            flag.choices = {{"", "Any"}, {"pick", "Picked"}, {"reject", "Rejected"}, {"none", "None"}};
+            flag.default_value = filter.flag ? std::string(inspect_flag_name(*filter.flag)) : std::string();
+            flag.style = SettingField::Style::Segmented;
+            flag.group = "Filters";
+            flag.persistent = false;
+            form.add(std::move(flag));
+            form.add_int("min_rating", "At least stars", filter.min_rating, 0, 5, 1, {}, "Filters");
+        }
         form.add_action("clear", "Clear filters", "Filters");
         SettingField layout;
         layout.key = "layout";
@@ -1203,8 +1220,10 @@ void InspectLibraryView::read_filters()
     }
     static_cast<void>(m_filterForm->set_value("sfreq", filter.sfreq ? std::format("{:g}", std::round(*filter.sfreq * 100.0) / 100.0) : std::string()));
     static_cast<void>(m_filterForm->set_value("has_bads", filter.has_bads ? std::string(*filter.has_bads ? "yes" : "no") : std::string()));
-    static_cast<void>(m_filterForm->set_value("flag", filter.flag ? std::string(inspect_flag_name(*filter.flag)) : std::string()));
-    static_cast<void>(m_filterForm->set_value("min_rating", filter.min_rating));
+    if (!kInspectBrowser) {
+        static_cast<void>(m_filterForm->set_value("flag", filter.flag ? std::string(inspect_flag_name(*filter.flag)) : std::string()));
+        static_cast<void>(m_filterForm->set_value("min_rating", filter.min_rating));
+    }
     static_cast<void>(m_filterForm->set_value("layout", m_library.list_mode() ? std::string("list") : std::string("grid")));
     m_applying = false;
 }

@@ -27,12 +27,6 @@
                         "op_type": "head_position_stream",
                         "exec_mode": "stream",
                         "attributes": {
-                            "coil_frequencies": [
-                                166,
-                                154,
-                                161,
-                                158
-                            ],
                             "window": 300,
                             "hop": 150,
                             "max_error": 10.0,

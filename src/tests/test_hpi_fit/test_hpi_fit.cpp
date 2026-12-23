@@ -80,6 +80,7 @@ public:
     void testFit_advanced_error(); // compare error to specified value
     void testCheckForUpdate();
     void testFindOrder(); // test with all possible frequency oders
+    void testThreeCoilRegistration();
     void testFitResultStartsWithoutMovement();
     void cleanupTestCase(); // clean-up at the end
 
@@ -499,6 +500,7 @@ void TestHPIFit::testFindOrder()
     hpiModelParameters = HPIModelParameters(vecFreqsActual01, iSampleFreq, iLineFreq, bBasic);
     HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true);
     vecResultActual.push_back(vecFreqsExpected == HPI.hpiFreqs);
+    const VectorXd reorderedGoF = HPI.GoF;
 
     HPI = HPIFit(hpiDataUpdater.getSensors());
     hpiModelParameters = HPIModelParameters(vecFreqsActual02, iSampleFreq, iLineFreq, bBasic);
@@ -559,6 +561,8 @@ void TestHPIFit::testFindOrder()
     hpiModelParameters = HPIModelParameters(vecFreqsActual13, iSampleFreq, iLineFreq, bBasic);
     HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true);
     vecResultActual.push_back(vecFreqsExpected == HPI.hpiFreqs);
+    // Starting in digitized order must give the same per-coil scores as matching the measured tones.
+    MNE_VERIFY(HPI.GoF.isApprox(reorderedGoF, dErrorEqualTol));
 
     HPI = HPIFit(hpiDataUpdater.getSensors());
     hpiModelParameters = HPIModelParameters(vecFreqsActual14, iSampleFreq, iLineFreq, bBasic);
@@ -621,6 +625,29 @@ void TestHPIFit::testFindOrder()
 
 //=============================================================================================================
 
+void TestHPIFit::testThreeCoilRegistration()
+{
+    HPIDataUpdater updater(m_pInfo);
+    updater.prepareDataAndProjectors(m_matData, m_matProjectors);
+    const MatrixXd head = updater.getHpiDigitizer()(std::vector<int>{0, 1, 3}, Eigen::placeholders::all);
+    const HPIModelParameters model({166, 154, 158}, m_pInfo->sfreq, m_pInfo->linefreq, false);
+    HPIFit fit(updater.getSensors());
+    fit.fit(updater.getProjectedData(), updater.getProjectors(), model, head);
+
+    // Even for a noisy, off-centre triangle the rigid least-squares fit must map its centroid exactly.
+    MNE_COMPARE(fit.fittedCoils.size(), std::size_t{3});
+    Vector3f centroid = Vector3f::Zero();
+    for (const auto& coil : fit.fittedCoils) {
+        centroid += Vector3f(coil.r[0], coil.r[1], coil.r[2]) / 3.0F;
+    }
+    const Matrix3f rotation = fit.devHeadTrans.trans.topLeftCorner<3, 3>();
+    const Vector3f placed = rotation * centroid + fit.devHeadTrans.trans.topRightCorner<3, 1>();
+    MNE_VERIFY(std::abs(rotation.determinant() - 1.0F) < 1e-6F);
+    MNE_VERIFY((placed.cast<double>() - head.colwise().mean().transpose()).norm() < 1e-7);
+}
+
+//=============================================================================================================
+
 void TestHPIFit::testFitResultStartsWithoutMovement()
 {
     // Construct over 0xFF bytes so a member the constructor skips cannot read as zero by chance
@@ -644,4 +671,4 @@ void TestHPIFit::cleanupTestCase()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestHPIFit, MNE_TEST(testFit_dimensions_dataAndProjectors), MNE_TEST(testFit_dimensions_nCoils), MNE_TEST(testFit_dimensions_emptyData), MNE_TEST(testFit_dimensions_dataAndSensors), MNE_TEST(testFit_basic_gof), MNE_TEST(testFit_advanced_gof), MNE_TEST(testFit_basic_error), MNE_TEST(testFit_advanced_error), MNE_TEST(testCheckForUpdate), MNE_TEST(testFindOrder), MNE_TEST(testFitResultStartsWithoutMovement))
+MNE_TEST_MAIN(TestHPIFit, MNE_TEST(testFit_dimensions_dataAndProjectors), MNE_TEST(testFit_dimensions_nCoils), MNE_TEST(testFit_dimensions_emptyData), MNE_TEST(testFit_dimensions_dataAndSensors), MNE_TEST(testFit_basic_gof), MNE_TEST(testFit_advanced_gof), MNE_TEST(testFit_basic_error), MNE_TEST(testFit_advanced_error), MNE_TEST(testCheckForUpdate), MNE_TEST(testFindOrder), MNE_TEST(testThreeCoilRegistration), MNE_TEST(testFitResultStartsWithoutMovement))

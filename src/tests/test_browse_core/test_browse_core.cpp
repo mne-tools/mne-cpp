@@ -35,6 +35,7 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/viz/app/application.h>
+#include <mne/viz/app/command_history.h>
 #include <mne/viz/forms/settings_form.h>
 
 //=============================================================================================================
@@ -214,6 +215,19 @@ void test_processing()
     CHECK(overview && overview->minimum.col(0) == extrema->rowwise().minCoeff().cast<float>());
     CHECK(overview && overview->maximum.col(0) == extrema->rowwise().maxCoeff().cast<float>());
 
+    // MNE's Hamming rule: ceil(3.3 / 0.001 * sfreq), rounded up to an odd tap count. Do not build this kernel.
+    RawFilter longFilter;
+    longFilter.highpass = 0.001;
+    const std::string warning = browse_filter_warning(longFilter, 600.614990234375, 166800);
+    CHECK(warning.find("1982031 taps") != std::string::npos && warning.find("166800 samples") != std::string::npos && warning.find("distortion") != std::string::npos);
+    longFilter.design.family = FilterFamily::Butterworth;
+    CHECK(browse_filter_warning(longFilter, sfreq, n).empty());
+    longFilter.notch = {60.0};
+    longFilter.notch_design.length = 20000;
+    CHECK(browse_filter_warning(longFilter, sfreq, n).find("Notch FIR: about 20001 taps") != std::string::npos);
+    CHECK(browse_filter_warning(longFilter, sfreq, n + 1).find("distortion") == std::string::npos);
+    CHECK(browse_filter_warning(filter, sfreq, n).empty());
+
     // A band-stop (high-pass edge above the low-pass edge, as raw.filter): the 5 Hz sine passes, 25 Hz is removed
     RawFilter bandStop;
     bandStop.highpass = 40.0;
@@ -385,6 +399,14 @@ void test_commands(const std::filesystem::path& dir)
     }
     run(application, "browse.open", JSONObject{{"file", utf8_from_path(raw)}});
 
+    // Direct commands stay non-interactive, warn on a long design and leave it unchanged. Never apply it to data.
+    const int longLength = session.samples() + 2;
+    const JSONValue longResult = run(application, "browse.filter", JSONObject{{"lowpass", 40.0}, {"length", longLength}, {"active", false}});
+    CHECK(longResult["done"].to_std_string().find("distortion") != std::string::npos);
+    CHECK(!session.filter().active && session.filter().design.length == longLength);
+    run(application, "edit.undo");
+    CHECK(session.filter().empty());
+
     // Filter: set, toggle, response, undo, what cannot be realised
     run(application, "browse.filter", JSONObject{{"highpass", 1.0}, {"lowpass", 40.0}, {"notch", JSONArray{60.0}}, {"active", true}});
     CHECK(session.filter().active && session.filter().notch.size() == 1);
@@ -398,6 +420,12 @@ void test_commands(const std::filesystem::path& dir)
     CHECK(!session.filter().active);
     run(application, "edit.undo");
     CHECK(session.filter().active);
+    // An overview computed for the same band but a different phase must not replace the current one.
+    const auto originalInput = session.trace_input(8);
+    auto oldOverview = browse_overview(originalInput);
+    run(application, "browse.filter", JSONObject{{"phase", "linear"}});
+    CHECK(oldOverview && !session.adopt_overview(std::move(*oldOverview), originalInput.key));
+    run(application, "edit.undo");
     // A band-stop whose automatic transitions swallow its stop band cannot be realised (MNE-Python: "not sufficiently separated")
     CHECK(fails(application, "browse.filter", JSONObject{{"highpass", 12.0}, {"lowpass", 10.0}}));
     CHECK(fails(application, "browse.filter", JSONObject{{"family", "chebyshev"}}));
@@ -697,6 +725,69 @@ void test_commands(const std::filesystem::path& dir)
 //=============================================================================================================
 // The MNE sample data against MNE-Python
 //=============================================================================================================
+
+void test_analysis_jobs(const std::filesystem::path& dir)
+{
+    viz::Application application(browse_application_description(), dir / "settings_jobs");
+    BrowseSession session;
+    BrowseCommands commands(application, session);
+    const auto raw = data("mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif");
+    CHECK(session.open(raw).has_value());
+    const auto wait = [&](const std::string& id) {
+        const auto until = std::chrono::steady_clock::now() + 60s;
+        while (std::chrono::steady_clock::now() < until) {
+            application.process_posted();
+            const auto status = application.job(id);
+            if (!status || status->state != viz::JobState::Running) {
+                return status.value_or(viz::JobStatus{});
+            }
+            std::this_thread::sleep_for(1ms);
+        }
+        return viz::JobStatus{};
+    };
+    // No frame update yet: even if a worker is fast, its result cannot have been published.
+    const auto cancel = application.start("browse.covariance.raw");
+    CHECK(cancel && !session.covariance() && run(application, "browse.info")["open"].to_bool());
+    const auto busy = application.run("browse.average");
+    CHECK(!busy && busy.error().code == "busy");
+    CHECK(cancel && application.cancel_job(*cancel));
+    CHECK(cancel && wait(*cancel).state == viz::JobState::Cancelled);
+    CHECK(!session.covariance() && !application.history().can_undo());
+
+    // The window's cooperative stop interrupts the reader, even if app.cancel has not set the frame flag.
+    int read = 0;
+    const int listener = application.add_job_listener([&](const viz::JobStatus& job) {
+        if (job.state == viz::JobState::Running) {
+            commands.watch_analysis([&]() { return ++read < 2; });
+        }
+    });
+    const auto interrupted = application.start("browse.covariance.raw");
+    CHECK(interrupted && wait(*interrupted).state == viz::JobState::Cancelled);
+    CHECK(read == 2 && !session.covariance() && !application.history().can_undo());
+    application.remove_job_listener(listener);
+
+    const auto stale = application.start("browse.proj.compute");
+    const auto previous = session.projectors().size();
+    run(application, "browse.bads.set", JSONObject{{"channel", "MEG 0113"}, {"bad", true}});
+    CHECK(stale && wait(*stale).error == "stale" && session.projectors().size() == previous);
+    run(application, "edit.undo");
+    CHECK(!application.history().can_undo());
+
+    const JSONObject params{{"conditions", JSONArray{JSONObject{{"name", "pooled"}, {"ids", JSONArray{1, 2}}}}}};
+    const auto average = application.start("browse.average", params);
+    run(application, "browse.view", JSONObject{{"start", 1.0}});
+    CHECK(average && wait(*average).state == viz::JobState::Done);
+    CHECK(session.averages().size() == 1 && session.averages().front().name == "pooled" && session.view().start == 1.0);
+    const auto after = run(application, "browse.average.list");
+    run(application, "edit.undo");
+    CHECK(session.averages().empty() && !session.chosen_conditions());
+    run(application, "edit.redo");
+    CHECK(run(application, "browse.average.list") == after);
+    const auto covariance = application.start("browse.covariance.epochs", JSONObject{{"tmax", 0.0}});
+    run(application, "browse.close", JSONObject{{"discard", true}});
+    CHECK(covariance && wait(*covariance).error == "stale");
+    CHECK(!session.is_open() && !session.covariance() && !application.history().can_undo());
+}
 
 void check_drops(const JSONValue& average, const JSONValue& expected)
 {
@@ -1265,6 +1356,7 @@ int main()
     const TemporaryDirectory dir("test_browse_core");
     test_processing();
     test_commands(dir.path());
+    test_analysis_jobs(dir.path());
     test_sample_data(dir.path());
     test_filter_form();
     if (g_failures > 0) {

@@ -79,8 +79,8 @@ AnalyzeWindowProfile inspect_window_profile();
  * that writes files ("read_only") or talks to the network - and the steps of the analysis, which belong to MNE
  * Analyze ("analysis_only": the cookbook's step, anatomy, alignment, forward, covariance, inverse, morph, movie and
  * dipole fit, computing an estimate, label time courses or connectivity, and the sample data with its dSPM). The one
- * exception is explicit: the library's flag, rate and note (InspectLibraryCommands::kAnnotationWriters) may write files,
- * as they write the library's annotations in the user's settings and nothing else.
+ * exception on desktop is explicit: the library's flag, rate and note (InspectLibraryCommands::kAnnotationWriters)
+ * may write annotations in the user's settings. The browser also withholds desktop actions and agent consent.
  *
  * @param[in] entry     An entry of the registry.
  *
