@@ -45,7 +45,7 @@ struct Point
 
 const std::vector<Point> calibration{{{-5, -1}, 0}, {{1, 2}, 1}, {{-4, 0}, 0}, {{-3, 1}, 0}, {{-3, -1}, 0}, {{5, -2}, 2}, {{-2, 1}, 0}, {{3, 4}, 1}, {{-3, 0}, 0}, {{-4, 1}, 0}};
 
-bool calibrate(AdaptiveLDA& model, const std::vector<Point>& points, double shrinkage = 0.25)
+bool calibrate(AdaptiveLDA& model, const std::vector<Point>& points, double shrinkage = 0.25, double forgetting = 1.0)
 {
     std::vector<AdaptiveLDA::Trial> trials;
     std::vector<int> labels;
@@ -53,7 +53,7 @@ bool calibrate(AdaptiveLDA& model, const std::vector<Point>& points, double shri
         trials.push_back({static_cast<std::int64_t>(trials.size()), point.x});
         labels.push_back(point.label);
     }
-    return model.fit(trials, labels, 3, shrinkage);
+    return model.fit(trials, labels, 3, shrinkage, forgetting);
 }
 
 // Two passes over the original observations, then an analytic 2x2 inverse and Mahalanobis distances.
@@ -149,6 +149,148 @@ public:
         MNE_VERIFY(allocations == 0);
     }
 
+    void weightedDrift()
+    {
+        const std::array<Features, 3> centres{{{-3, 0}, {2, 3}, {5, -2}}};
+        for (double forgetting : {1.0, 0.7}) {
+            auto history = calibration;
+            AdaptiveLDA model;
+            MNE_VERIFY(calibrate(model, history, 0.25, forgetting));
+            const auto frozen = model;
+            Scores scores{};
+            for (int i = 0; i < 48; ++i) {
+                const int label = i % 3;
+                auto x = centres[static_cast<std::size_t>(label)];
+                x[0] += 0.15 * i;
+                x[1] += 0.1 * (i % 5 - 2);
+                const AdaptiveLDA::Trial trial{10 + i, x};
+                Scores before{};
+                const int prediction = model.predict(trial, before);
+                MNE_COMPARE(model.predictForUpdate(trial, scores), prediction);
+                MNE_VERIFY(scores == before);
+                check_prediction(model, history, x);
+                MNE_VERIFY(model.learn(trial.sample, label));
+                for (auto& point : history) {
+                    if (point.label == label) {
+                        point.weight *= forgetting;
+                    }
+                }
+                history.push_back({x, label});
+                check_prediction(model, history, {3.75, 0.0});
+            }
+            const Features probe{3.75, 0.0};
+            MNE_COMPARE(frozen.predict({100, probe}, scores), 2);
+            if (forgetting < 1.0) {
+                MNE_COMPARE(model.predict({100, probe}, scores), 0);
+            }
+        }
+    }
+
+    void delayedLabelsAndReplay()
+    {
+        AdaptiveLDA model;
+        MNE_VERIFY(calibrate(model, calibration, 0.25, 0.5));
+        Scores scores{}, firstRun{};
+        const Features probe{0, 1};
+        for (int replay = 0; replay < 2; ++replay) {
+            check_prediction(model, calibration, probe);
+            Features data{-4, 0};
+            MNE_VERIFY(!model.learn(10, 2));
+            MNE_COMPARE(model.predictForUpdate({10, data}, scores), 0);
+            MNE_VERIFY(!model.learn(10, -1));
+            MNE_VERIFY(!model.learn(10, 3));
+            data = {6, -3};
+            MNE_COMPARE(model.predictForUpdate({10, data}, scores), -1);
+            MNE_COMPARE(model.predictForUpdate({11, data}, scores), 2);
+            MNE_VERIFY(model.predictForUpdate({12, probe}, scores) >= 0);
+            MNE_VERIFY(model.discard(12));
+            MNE_VERIFY(!model.learn(12, 1));
+            MNE_COMPARE(model.predictForUpdate({12, probe}, scores), -1);
+            check_prediction(model, calibration, probe);
+            MNE_VERIFY(model.learn(11, 2));
+            MNE_VERIFY(!model.learn(11, 0));
+            const auto checkpoint = model;
+            auto reference = calibration;
+            reference[5].weight = 0.5;
+            reference.push_back({data, 2});
+            check_prediction(model, reference, probe);
+
+            // Confirm the earlier misclassification after its input buffer has been reused.
+            MNE_VERIFY(model.learn(10, 2));
+            MNE_VERIFY(!model.learn(10, 2));
+            auto both = reference;
+            both[5].weight = 0.25;
+            both.back().weight = 0.5;
+            both.push_back({{-4, 0}, 2});
+            check_prediction(model, both, probe);
+            MNE_VERIFY(model.predict({13, probe}, scores) >= 0);
+            if (replay == 0) {
+                firstRun = scores;
+            }
+            MNE_VERIFY(scores == firstRun);
+            model = checkpoint;
+            check_prediction(model, reference, probe);
+            MNE_VERIFY(model.learn(10, 2));
+            MNE_VERIFY(model.predictForUpdate({13, probe}, scores) >= 0);
+            MNE_VERIFY(scores == firstRun);
+            model.reset();
+            MNE_VERIFY(!model.learn(13, 1));
+        }
+    }
+
+    void binaryRecalibration()
+    {
+        AdaptiveLDA model;
+        MNE_VERIFY(calibrate(model, calibration));
+        Scores oldScores{};
+        MNE_VERIFY(model.predictForUpdate({10, calibration.front().x}, oldScores) >= 0);
+
+        // One feature, equal priors, class means offset +/- 2 and pooled ML variance 1.
+        constexpr double offset = 1e10;
+        const double x[][1]{{offset - 3}, {offset - 1}, {offset + 1}, {offset + 3}, {offset}};
+        const AdaptiveLDA::Trial trials[]{{0, x[0]}, {1, x[1]}, {2, x[2]}, {3, x[3]}};
+        const int labels[]{0, 0, 1, 1};
+        MNE_VERIFY(model.fit(trials, labels, 2));
+        MNE_VERIFY(!model.learn(10, 1));
+        std::array<double, 2> scores{};
+        MNE_COMPARE(model.predict({4, x[4]}, scores), 0);
+        MNE_COMPARE(scores[1], 0.0);
+        MNE_COMPARE(model.predictForUpdate({5, x[2]}, scores), 1);
+        MNE_COMPARE(scores[1], 4.0);
+        MNE_VERIFY(model.learn(5, 0));
+        model.reset();
+        MNE_COMPARE(model.predict({5, x[2]}, scores), 1);
+        MNE_COMPARE(scores[1], 4.0);
+    }
+
+    void failedUpdatesAreAtomic()
+    {
+        AdaptiveLDA model;
+        MNE_VERIFY(calibrate(model, calibration));
+        const Features query{0, 1};
+        const Features bad{0, std::numeric_limits<double>::quiet_NaN()};
+        const Features extreme{1e200, 0};
+        Scores scores{};
+        MNE_COMPARE(model.predictForUpdate({9, query}, scores), -1);
+        MNE_COMPARE(model.predictForUpdate({10, query, false}, scores), -1);
+        MNE_COMPARE(model.predictForUpdate({10, bad}, scores), -1);
+        MNE_VERIFY(!model.learn(10, 0));
+        MNE_VERIFY(model.predict({10, query}, scores) >= 0);
+        MNE_VERIFY(!model.learn(10, 0));
+        MNE_VERIFY(model.predictForUpdate({10, extreme}, scores) >= 0);
+        MNE_VERIFY(!model.learn(10, 0));
+        MNE_VERIFY(model.discard(10));
+        check_prediction(model, calibration, query);
+        MNE_VERIFY(model.predictForUpdate({11, query}, scores) >= 0);
+        for (double forgetting : {0.0, -0.5, 1.01, std::numeric_limits<double>::quiet_NaN()}) {
+            MNE_VERIFY(!calibrate(model, calibration, 0.25, forgetting));
+        }
+        MNE_VERIFY(model.learn(11, 1));
+        auto reference = calibration;
+        reference.push_back({query, 1});
+        check_prediction(model, reference, query);
+    }
+
     void invalidCalibrationAndPrediction()
     {
         AdaptiveLDA model;
@@ -188,4 +330,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(invalidCalibrationAndPrediction))
+MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction))

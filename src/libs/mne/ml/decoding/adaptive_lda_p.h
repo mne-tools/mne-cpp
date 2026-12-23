@@ -28,6 +28,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <span>
 #include <utility>
 #include <vector>
@@ -46,19 +47,23 @@ public:
     /** Chronological trial identity, borrowed features and upstream quality flag. @since 3.0.0 */
     struct Trial
     {
-        std::int64_t sample;
+        std::int64_t sample = -1;
         std::span<const double> features;
         bool valid = true;
     };
 
     /**
      * Fit a fresh calibration offline. Require every class in [0, classCount), strictly increasing sample
-     * indices and nonzero within-class variance. A failed fit leaves the previous model intact.
+     * indices and nonzero within-class variance. Calibration observations have unit weight. Forgetting
+     * applies only to subsequent supervised updates. A failed fit leaves the previous model intact.
      * @since 3.0.0
      */
-    [[nodiscard]] bool fit(std::span<const Trial> trials, std::span<const int> labels, int classCount, double shrinkage = 0.1)
+    [[nodiscard]] bool fit(std::span<const Trial> trials, std::span<const int> labels, int classCount, double shrinkage = 0.1, double forgetting = 1.0)
     {
-        if (classCount < 2 || trials.size() <= static_cast<std::size_t>(classCount) || trials.size() != labels.size() || !(shrinkage > 0.0 && shrinkage <= 1.0)) {
+        if (classCount < 2 || trials.size() <= static_cast<std::size_t>(classCount) || trials.size() != labels.size()) {
+            return false;
+        }
+        if (!(shrinkage > 0.0 && shrinkage <= 1.0) || !(forgetting > 0.0 && forgetting <= 1.0)) {
             return false;
         }
         const auto dimensions = trials.front().features.size();
@@ -75,7 +80,11 @@ public:
         if (!candidate.solve(shrinkage)) {
             return false;
         }
-        m_state = std::move(candidate);
+        m_calibration = std::move(candidate);
+        m_calibrationSample = previous;
+        m_shrinkage = shrinkage;
+        m_forgetting = forgetting;
+        reset();
         return true;
     }
 
@@ -108,6 +117,61 @@ public:
         return static_cast<int>(best);
     }
 
+    /**
+     * Opt in offline: score before seeing a label, then retain a copy of the features, never the prediction.
+     * Submit each trial once in sample order. Call discard() if confirmation will not arrive.
+     * @since 3.0.0
+     */
+    [[nodiscard]] int predictForUpdate(Trial trial, std::span<double> scores)
+    {
+        if (trial.sample <= m_lastSample) {
+            return -1;
+        }
+        const int prediction = predict(trial, scores);
+        if (prediction >= 0) {
+            m_pending.try_emplace(trial.sample, trial.features.begin(), trial.features.end());
+            m_lastSample = trial.sample;
+        }
+        return prediction;
+    }
+
+    /**
+     * Consume an independently confirmed label once, offline. Labels may be delayed: in confirmation order,
+     * multiply only that class's prior observation weights by forgetting, then add the trial at unit weight.
+     * A failed update changes neither the model nor pending trials. Copy the learner to checkpoint it.
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool learn(std::int64_t sample, int confirmedLabel)
+    {
+        const auto pending = m_pending.find(sample);
+        if (pending == m_pending.end() || confirmedLabel < 0 || static_cast<std::size_t>(confirmedLabel) >= m_state.classes.size()) {
+            return false;
+        }
+        State candidate;
+        candidate.classes = m_state.classes;
+        candidate.classes[static_cast<std::size_t>(confirmedLabel)].add(pending->second, m_forgetting);
+        if (!candidate.solve(m_shrinkage)) {
+            return false;
+        }
+        m_state = std::move(candidate);
+        m_pending.erase(pending);
+        return true;
+    }
+
+    /** Drop a missing label without advancing any class's forgetting clock. @since 3.0.0 */
+    [[nodiscard]] bool discard(std::int64_t sample)
+    {
+        return m_pending.erase(sample) != 0;
+    }
+
+    /** Restore the calibration snapshot and clear outstanding confirmations for deterministic replay. @since 3.0.0 */
+    void reset()
+    {
+        m_state = m_calibration;
+        m_lastSample = m_calibrationSample;
+        m_pending.clear();
+    }
+
 private:
     static bool usable(Trial trial, std::size_t dimensions) noexcept MNE_NONBLOCKING
     {
@@ -130,15 +194,15 @@ private:
         {
         }
 
-        void add(std::span<const double> features)
+        void add(std::span<const double> features, double forgetting = 1.0)
         {
-            // Welford rank-one update. Visiting the lower triangle by column keeps both deltas at the old mean.
-            const double previous = mass;
+            // Weighted Welford update. Visiting the lower triangle by column keeps both deltas at the old mean.
+            const double previous = forgetting * mass;
             mass = previous + 1.0;
             for (std::size_t j = 0; j < mean.size(); ++j) {
                 const double delta = features[j] - mean[j];
                 for (std::size_t i = j; i < mean.size(); ++i) {
-                    scatter[i, j] += (previous / mass) * delta * (features[i] - mean[i]);
+                    scatter[i, j] = forgetting * scatter[i, j] + (previous / mass) * delta * (features[i] - mean[i]);
                 }
                 mean[j] += delta / mass;
             }
@@ -217,6 +281,12 @@ private:
     };
 
     State m_state;
+    State m_calibration;
+    std::map<std::int64_t, std::vector<double>> m_pending;
+    std::int64_t m_calibrationSample = -1;
+    std::int64_t m_lastSample = -1;
+    double m_shrinkage = 0.1;
+    double m_forgetting = 1.0;
 };
 } // namespace mne::detail
 
