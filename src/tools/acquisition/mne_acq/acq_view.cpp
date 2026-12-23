@@ -16,7 +16,6 @@
 
 #include "acq_view.h"
 
-#include <mne/acq/eigen_adapters.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/base/base.h>
 #include <mne/core/core.h>
@@ -216,7 +215,8 @@ void AcqView::poll()
             break;
         }
         m_block.resize(m_channels, static_cast<Eigen::Index>(acquiredView.sampleCount()));
-        const StreamError decoded = decode(acquiredView, ref(m_block));
+        const auto destination = StridedMatrixRef<double>::columnMajor(m_block.data(), static_cast<std::size_t>(m_channels), acquiredView.sampleCount());
+        const StreamError decoded = decode(acquiredView, destination);
         for (const auto* part : {&acquiredView.events().first, &acquiredView.events().second}) {
             m_events.insert(m_events.end(), part->begin(), part->end());
         }

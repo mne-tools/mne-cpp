@@ -32,11 +32,11 @@
 
 #include <mne/acq/acq.h>
 #include <mne/acq/devices/brainflow/brainflow_streamer.h>
-#include <mne/acq/eigen_adapters.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
+#include <mne/math/math.h>
 #include <mne/network/network.h>
 #include <mne/viz/viz.h>
 
@@ -301,7 +301,8 @@ public:
                 break;
             }
             m_block.resize(m_channels, static_cast<Eigen::Index>(view->sampleCount()));
-            const StreamError decoded = decode(*view, ref(m_block));
+            const auto destination = StridedMatrixRef<double>::columnMajor(m_block.data(), static_cast<std::size_t>(m_channels), view->sampleCount());
+            const StreamError decoded = decode(*view, destination);
             for (const auto* part : {&view->events().first, &view->events().second}) {
                 m_events.insert(m_events.end(), part->begin(), part->end());
                 m_eventCount += part->size();
@@ -884,19 +885,20 @@ int stream_brainflow()
     const std::size_t eegChannels = channels - 1;
     const double sfreq = streamer->sampling_rate();
     const double t0 = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
-    Eigen::MatrixXd block(channels, 25);
+    Matrix<double> block(channels, 25);
+    const auto samples = StridedMatrixRef<double>::columnMajor(block.data_handle(), channels, block.extent(1));
     std::vector<double> sent; // the EEG sent, in volts, sample after sample
     std::vector<double> eeg(eegChannels);
     double previous = 0.0;
     std::size_t pushed = 0;
     int markers = 0;
-    while (auto got = reader->read(ref(block), 2s)) {
+    while (auto got = reader->read(samples, 2s)) {
         for (std::size_t s = 0; s < got->samples; ++s, ++pushed) {
             for (std::size_t c = 0; c < eegChannels; ++c) {
-                eeg[c] = 1e6 * block(static_cast<Eigen::Index>(c), static_cast<Eigen::Index>(s)); // BrainFlow's ExG unit is the microvolt
-                sent.push_back(block(static_cast<Eigen::Index>(c), static_cast<Eigen::Index>(s)));
+                eeg[c] = 1e6 * block[c, s]; // BrainFlow's ExG unit is the microvolt
+                sent.push_back(block[c, s]);
             }
-            const double code = block(static_cast<Eigen::Index>(eegChannels), static_cast<Eigen::Index>(s));
+            const double code = block[eegChannels, s];
             const double marker = previous == 0.0 ? code : 0.0; // a marker at the onset of each trigger
             previous = code;
             markers += marker != 0.0 ? 1 : 0;
@@ -911,8 +913,8 @@ int stream_brainflow()
 
     // A datagram goes out once it holds a batch, so the last samples of an incomplete one stay behind
     const std::size_t whole = pushed - pushed % streamer->batch();
-    Eigen::MatrixXd back(static_cast<Eigen::Index>(receiver->stream().info()->channelCount()), static_cast<Eigen::Index>(whole));
-    const auto got = received->read(ref(back), 3s);
+    Matrix<double> back(receiver->stream().info()->channelCount(), whole);
+    const auto got = received->read(StridedMatrixRef<double>::columnMajor(back.data_handle(), back.extent(0), whole), 3s);
     receiver->close();
     if (!got || got->samples != whole) {
         std::fprintf(stderr, "streaming_board:// received %zu of %zu samples\n", got ? got->samples : std::size_t(0), whole);
@@ -923,11 +925,11 @@ int stream_brainflow()
     int receivedMarkers = 0;
     for (std::size_t s = 0; s < whole; ++s) {
         for (std::size_t c = 0; c < eegChannels; ++c) {
-            const double value = back(streamer->eeg_rows()[c], static_cast<Eigen::Index>(s));
+            const double value = back[streamer->eeg_rows()[c], s];
             largest = std::max(largest, std::abs(sent[s * eegChannels + c]));
             difference = std::max(difference, std::abs(value - sent[s * eegChannels + c]));
         }
-        receivedMarkers += back(streamer->marker_row(), static_cast<Eigen::Index>(s)) != 0.0 ? 1 : 0;
+        receivedMarkers += back[streamer->marker_row(), s] != 0.0 ? 1 : 0;
     }
     std::printf("Sent %zu samples with %d markers; streaming_board:// received %zu with %d markers: EEG up to %.1f uV, largest "
                 "difference %.3g V\n",

@@ -19,7 +19,6 @@
 #include "fiffsimulator.h"
 
 #include <mne/acq/acq.h>
-#include <mne/acq/eigen_adapters.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/base/base.h>
 #include <mne/io/io.h>
@@ -392,9 +391,11 @@ bool FiffSimulator::readRawInfo()
 void FiffSimulator::run()
 {
     // The replay paces itself at sfreq * acceleration; buffers go out calibrated, as read_raw_segment returns them.
-    Eigen::MatrixXd data;
+    const auto channels = m_reader->channelCount();
+    Eigen::MatrixXd data(static_cast<Eigen::Index>(channels), m_uiBufferSampleSize);
+    const auto destination = StridedMatrixRef<double>::columnMajor(data.data(), channels, m_uiBufferSampleSize);
     while (m_bIsRunning) {
-        const auto block = mne::read(*m_reader, m_uiBufferSampleSize, data, std::chrono::milliseconds(100));
+        const auto block = m_reader->read(destination, std::chrono::milliseconds(100));
         if (!block) {
             if (block.error().code() != StreamErrorCode::Timeout) {
                 Log::warning("[FiffSimulator::run] {}", block.error().text());

@@ -23,8 +23,8 @@
 #include <mne/acq/devices/polhemus/digitized_point_set.h>
 #include <mne/acq/devices/polhemus/polhemus_coregistration.h>
 #include <mne/acq/devices/polhemus/polhemus_digitizer.h>
-#include <mne/acq/eigen_adapters.h>
 #include <mne/core/core.h>
+#include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
@@ -38,6 +38,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -285,8 +286,10 @@ int main()
                 if (block.events()[e].sample == block.firstSample() + i && penAt.size() < 3) { // a stylus button press
                     const FiducialId id = fiducials[penAt.size()];
                     coreg.capture_current_pen_position_as_fiducial(id);
-                    penAt.push_back(to_eigen(coreg.pen_position())); // eigen_adapters.h
-                    coreg.set_model_fiducial(id, to_array(Eigen::Vector3f(truth * penAt.back())));
+                    const auto pen = coreg.pen_position();
+                    penAt.emplace_back(pen[0], pen[1], pen[2]);
+                    const Eigen::Vector3f target = truth * penAt.back();
+                    coreg.set_model_fiducial(id, {target.x(), target.y(), target.z()});
                 }
             }
         }
@@ -294,9 +297,19 @@ int main()
     device->close();
     const bool registered = penAt.size() == 3 && coreg.compute_registration();
     //! [polhemus_coregistration_usage]
-    const Eigen::Vector3f mapped = registered ? Eigen::Vector3f((to_eigen(coreg.world_to_model()) * penAt[1].homogeneous()).head<3>()) : Eigen::Vector3f::Zero();
+    std::array<Eigen::Vector3f, 3> mapped;
+    if (registered) {
+        const auto worldToModel = coreg.world_to_model();
+        const MatrixView<const float> transform(worldToModel.data(), 4, 4);
+        for (std::size_t i = 0; i < penAt.size(); ++i) {
+            const auto& pen = penAt[i];
+            for (std::size_t axis = 0; axis < 3; ++axis) {
+                mapped[i][axis] = transform[axis, 0] * pen.x() + transform[axis, 1] * pen.y() + transform[axis, 2] * pen.z() + transform[axis, 3];
+            }
+        }
+    }
     ok &= expect(registered && coreg.acquired_points().has_all_fiducials() && coreg.acquired_points().count_of(DigitizedPointKind::Fiducial) == 3 &&
-                     (mapped - truth * penAt[1]).norm() < 1e-5f,
+                     (mapped[1] - truth * penAt[1]).norm() < 1e-5f,
                  "PolhemusCoregistration maps the LPA captured at a stylus button press onto its model position");
 
     //! [polhemus_figure]
@@ -312,10 +325,10 @@ int main()
         Markers captured{"captured at a button press", viz::Color{70, 130, 180}, {}, 5.0, names};
         Markers model{"model fiducials (truth)", viz::Color{160, 160, 160}, {}, 7.0, names};
         Markers mappedPoints{"registered pen fiducials", viz::Color{200, 60, 40}, {}, 4.0};
-        for (const Eigen::Vector3f& pen : penAt) {
-            captured.points.push_back(topView(pen));
-            model.points.push_back(topView(truth * pen));
-            mappedPoints.points.push_back(topView(Eigen::Vector3f((to_eigen(coreg.world_to_model()) * pen.homogeneous()).head<3>())));
+        for (std::size_t i = 0; i < penAt.size(); ++i) {
+            captured.points.push_back(topView(penAt[i]));
+            model.points.push_back(topView(truth * penAt[i]));
+            mappedPoints.points.push_back(topView(mapped[i]));
         }
         viz::DisplayList figure;
         place(figure,
@@ -327,7 +340,7 @@ int main()
         viz::FigurePlacement placement(FIFFV_COORD_HEAD);
         for (std::size_t f = 0; f < penAt.size(); ++f) {
             placement.add("model_fiducial").at(Position(Eigen::Vector3f(truth * penAt[f]), FIFFV_COORD_HEAD)).with_name(names[f]);
-            placement.add("registered").at(Position(Eigen::Vector3f((to_eigen(coreg.world_to_model()) * penAt[f].homogeneous()).head<3>()), FIFFV_COORD_HEAD)).with_name(names[f]);
+            placement.add("registered").at(Position(mapped[f], FIFFV_COORD_HEAD)).with_name(names[f]);
         }
         placement.save(viz::FigureWriter::save(figure, "fiducials",
                                                std::format("The simulated stylus path with the three fiducials captured at button presses (left), and the "
