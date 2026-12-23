@@ -19,7 +19,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/math/interop/eigen.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
@@ -48,7 +47,6 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -67,14 +65,21 @@ bool expect(bool condition, std::string_view what)
 
 //=============================================================================================================
 
-bool expectValues(const MatrixXd& actual, std::initializer_list<double> expected, double tol, std::string_view what)
+bool expectValues(MatrixView<const double> actual, std::initializer_list<double> expected, double tol, std::string_view what)
 {
-    double err = 0.0;
-    int k = 0;
-    for (double value : expected) {
-        err = std::max(err, std::fabs(actual.data()[k++] - value)); // column-major, as NumPy ravel(order="F")
+    if (actual.size() != expected.size()) {
+        return expect(false, what);
     }
-    return expect(k == actual.size() && err < tol, std::format("{} (max error {:g})", what, err));
+    double err = 0.0;
+    std::size_t k = 0;
+    for (double value : expected) {
+        const double difference = std::fabs(actual.data_handle()[k++] - value); // column-major, as NumPy ravel(order="F")
+        if (!std::isfinite(difference)) {
+            return expect(false, what);
+        }
+        err = std::max(err, difference);
+    }
+    return expect(err < tol, std::format("{} (max error {:g})", what, err));
 }
 
 //=============================================================================================================
@@ -101,7 +106,7 @@ struct Markers
 {
     std::string label;                   /**< Legend entry. */
     viz::Color color;                    /**< Fill colour. */
-    std::vector<Eigen::Vector2d> points; /**< Positions in data units. */
+    std::vector<viz::Point> points;      /**< Positions in data units. */
     double radius = 4.0;                 /**< Dot radius in pixels. */
     std::vector<std::string> names = {}; /**< Text next to each point, none if empty. */
 };
@@ -112,7 +117,7 @@ struct Curve
 {
     std::string label;                            /**< Legend entry, none if empty. */
     viz::Color color;                             /**< Line colour. */
-    std::vector<Eigen::Vector2d> points;          /**< Vertices in data units. */
+    std::vector<viz::Point> points;               /**< Vertices in data units. */
     viz::LineStyle style = viz::LineStyle::Solid; /**< Dash pattern. */
 };
 
@@ -126,30 +131,32 @@ viz::DisplayList scatter_panel(const std::string& title, const std::string& xLab
     const double top = 2.0 * line + 12.0;
     const double plotWidth = width - left - 16.0;
     const double plotHeight = height - top - 5.0 * line - 34.0; // two legend rows below
-    Eigen::Vector2d lo = Eigen::Vector2d::Constant(std::numeric_limits<double>::max());
-    Eigen::Vector2d hi = Eigen::Vector2d::Constant(std::numeric_limits<double>::lowest());
-    for (const Curve& c : curves) {
-        for (const Eigen::Vector2d& p : c.points) {
-            lo = lo.cwiseMin(p);
-            hi = hi.cwiseMax(p);
+    constexpr double limit = std::numeric_limits<double>::max();
+    viz::Point lo{limit, limit}, hi{-limit, -limit};
+    const auto includePoints = [&](std::span<const viz::Point> points) {
+        for (const auto& p : points) {
+            lo.x = std::min(lo.x, p.x);
+            lo.y = std::min(lo.y, p.y);
+            hi.x = std::max(hi.x, p.x);
+            hi.y = std::max(hi.y, p.y);
         }
+    };
+    for (const Curve& c : curves) {
+        includePoints(c.points);
     }
     for (const Markers& m : markers) {
-        for (const Eigen::Vector2d& p : m.points) {
-            lo = lo.cwiseMin(p);
-            hi = hi.cwiseMax(p);
-        }
+        includePoints(m.points);
     }
-    const Eigen::Vector2d centre = 0.5 * (lo + hi);
-    const Eigen::Vector2d span = (hi - lo).cwiseMax(1e-12) * 1.15;
-    const double scale = std::min(plotWidth / span.x(), plotHeight / span.y()); // pixels per data unit, equal on both axes
-    const auto toPixel = [&](const Eigen::Vector2d& p) {
-        return viz::Point{left + 0.5 * plotWidth + (p.x() - centre.x()) * scale, top + 0.5 * plotHeight - (p.y() - centre.y()) * scale};
+    const viz::Point centre = (lo + hi) * 0.5;
+    const viz::Point span{std::max(hi.x - lo.x, 1e-12) * 1.15, std::max(hi.y - lo.y, 1e-12) * 1.15};
+    const double scale = std::min(plotWidth / span.x, plotHeight / span.y); // pixels per data unit, equal on both axes
+    const auto toPixel = [&](viz::Point p) {
+        return viz::Point{left + 0.5 * plotWidth + (p.x - centre.x) * scale, top + 0.5 * plotHeight - (p.y - centre.y) * scale};
     };
-    const double xMin = centre.x() - 0.5 * plotWidth / scale;
-    const double xMax = centre.x() + 0.5 * plotWidth / scale;
-    const double yMin = centre.y() - 0.5 * plotHeight / scale;
-    const double yMax = centre.y() + 0.5 * plotHeight / scale;
+    const double xMin = centre.x - 0.5 * plotWidth / scale;
+    const double xMax = centre.x + 0.5 * plotWidth / scale;
+    const double yMin = centre.y - 0.5 * plotHeight / scale;
+    const double yMax = centre.y + 0.5 * plotHeight / scale;
 
     viz::Canvas canvas(width, height, viz::Color::white());
     canvas.set_antialiasing(true);
@@ -186,7 +193,7 @@ viz::DisplayList scatter_panel(const std::string& title, const std::string& xLab
     for (const Curve& c : curves) {
         std::vector<viz::Point> pixels;
         pixels.reserve(c.points.size());
-        for (const Eigen::Vector2d& p : c.points) {
+        for (const auto& p : c.points) {
             pixels.push_back(toPixel(p));
         }
         canvas.set_pen(viz::Pen{c.color, 1.5, c.style});
@@ -267,11 +274,15 @@ int main()
     ok &= expect(applied && bipolar[0] == 4.0 && bipolar[1] == 3.0, "bipolar EEG differences are 4 and 3 microvolts");
 
     //! [native_sparse]
-    // The same montage in compressed sparse columns. The map borrows the original buffers.
+    // Accumulate each electrode's contribution to the two channels from its sparse column.
     const mne::SparseMatrix<double> sparseMontage(2, {1.0, -1.0, 1.0, -1.0}, {0, 0, 1, 1}, {0, 1, 3, 4});
-    const auto mapped = interop::to_eigen(sparseMontage);
-    const Eigen::Map<const VectorXd> sample(potentials.data_handle(), 3);
-    const VectorXd differences = mapped * sample;
+    mne::Vector<double> differences(sparseMontage.extent(0));
+    const auto starts = sparseMontage.outer_starts();
+    for (std::size_t col = 0; col < sparseMontage.extent(1); ++col) {
+        for (int k = starts[col]; k < starts[col + 1]; ++k) {
+            differences[sparseMontage.inner_indices()[k]] += sparseMontage.values()[k] * potentials[col];
+        }
+    }
     //! [native_sparse]
     ok &= expect(differences[0] == bipolar[0] && differences[1] == bipolar[1], "sparse and dense montages agree");
 
@@ -283,16 +294,14 @@ int main()
     mne::Vector<double> singular;
     const double condition = Linalg::getConditionNumber(MatrixView<const double>(square, 2, 2), singular); // s_max / s_min
     //! [linalg_usage]
-    ok &= expectValues(interop::to_eigen(inverse.view()), {-1.3333333333333324, 1.0833333333333326, -0.3333333333333325, 0.33333333333333265, 0.6666666666666657, -0.41666666666666596}, 1e-12, "pinv = numpy.linalg.pinv");
+    ok &= expectValues(inverse, {-1.3333333333333324, 1.0833333333333326, -0.3333333333333325, 0.33333333333333265, 0.6666666666666657, -0.41666666666666596}, 1e-12, "pinv = numpy.linalg.pinv");
     ok &= expect(std::fabs(condition - 2.6180339887498945) < 1e-12, std::format("condition number {:g} = numpy.linalg.cond", condition));
 
     //! [numerics_rescale]
-    MatrixXd data(2, 6);
-    data << 1, 2, 3, 4, 6, 8, 2, 2, 2, 4, 4, 4;
-    RowVectorXf times(6);
-    times << -0.2f, -0.1f, 0.0f, 0.1f, 0.2f, 0.3f;
-    MatrixXd percent = data;
-    ok &= Numerics::rescale(interop::from_eigen(percent), {times.data(), 6}, {-0.2f, 0.0f}, "percent");
+    double data[]{1, 2, 2, 2, 3, 2, 4, 4, 6, 4, 8, 4}; // two channels per time point
+    const float times[]{-0.2f, -0.1f, 0.0f, 0.1f, 0.2f, 0.3f};
+    MatrixView<double> percent(data, 2, 6);
+    ok &= Numerics::rescale(percent, times, {-0.2f, 0.0f}, "percent");
     //! [numerics_rescale]
     ok &= expectValues(percent, {-0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0}, 1e-12, "percent baseline = mne.baseline.rescale");
     ok &= expect(Numerics::gcd(84, 36) == 12 && Numerics::nchoose2(10) == 45, "gcd(84, 36) = 12, 10 choose 2 = 45");
@@ -389,21 +398,19 @@ int main()
     //! [matrix_io_usage]
     // Plain text, one row per line: numpy.loadtxt reads it, and values read back bit-identical
     const std::filesystem::path matrixPath = std::filesystem::temp_directory_path() / "ex_math_matrix.txt";
-    MatrixXd matrix(2, 3);
-    matrix << 0.1, -2.0 / 3.0, 3.25, 0.0, 1e-6, 42.0;
-    mne::write_matrix(interop::from_eigen(matrix), matrixPath, "example matrix");
+    const double entries[]{0.1, 0.0, -2.0 / 3.0, 1e-6, 3.25, 42.0}; // column-major
+    const MatrixView<const double> matrix(entries, 2, 3);
     mne::Matrix<double> readBack;
-    mne::read_matrix(readBack, matrixPath);
+    const bool roundTrip = mne::write_matrix(matrix, matrixPath, "example matrix") && mne::read_matrix(readBack, matrixPath);
     //! [matrix_io_usage]
     std::filesystem::remove(matrixPath);
-    ok &= expect(interop::to_eigen(readBack.view()) == matrix, "text matrix round trip is bit-identical");
+    ok &= expect(roundTrip && readBack.view().extents() == matrix.extents() && std::ranges::equal(entries, std::span(readBack.data_handle(), readBack.size())), "text matrix round trip is bit-identical");
 
     //! [mat_file_usage]
     // MATLAB Level 5 MAT-file: load('ex_math.mat') in MATLAB or scipy.io.loadmat in Python
     const std::filesystem::path matPath = std::filesystem::temp_directory_path() / "ex_math.mat";
-    MatrixXd sfreq(1, 1);
-    sfreq(0, 0) = 600.0;
-    const auto written = mne::write_mat_file(matPath, "ex_math", {{"data", interop::from_eigen(matrix)}, {"sfreq", interop::from_eigen(sfreq)}});
+    const double sfreq = 600.0;
+    const auto written = mne::write_mat_file(matPath, "ex_math", {{"data", matrix}, {"sfreq", MatrixView<const double>(&sfreq, 1, 1)}});
     //! [mat_file_usage]
     ok &= expect(written.has_value() && std::filesystem::file_size(matPath) == 128 + 104 + 72, "MAT-file holds both variables");
     std::filesystem::remove(matPath);
@@ -430,13 +437,14 @@ int main()
     viz::DisplayList fits;
     // Oblique view (azimuth 30 deg), so that no two of the six points project onto each other; the sphere's outline is a circle
     const auto project = [](const Vec3<float>& p) {
-        return Vector2d(1000.0 * (0.866 * p[0] + 0.5 * p[1]), 1000.0 * static_cast<double>(p[2]));
+        return viz::Point{1000.0 * (0.866 * p[0] + 0.5 * p[1]), 1000.0 * static_cast<double>(p[2])};
     };
-    const auto outline = [](const Vector2d& centre, double radius) {
-        std::vector<Vector2d> circle;
+    const auto outline = [](viz::Point centre, double radius) {
+        std::vector<viz::Point> circle;
         circle.reserve(121);
         for (int i = 0; i <= 120; ++i) {
-            circle.emplace_back(centre + radius * Vector2d(std::cos(2.0 * kPi * i / 120.0), std::sin(2.0 * kPi * i / 120.0)));
+            const double angle = 2.0 * kPi * i / 120.0;
+            circle.push_back(centre + viz::Point{std::cos(angle), std::sin(angle)} * radius);
         }
         return circle;
     };

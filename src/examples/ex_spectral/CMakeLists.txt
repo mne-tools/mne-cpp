@@ -21,13 +21,12 @@ set(MNE_LIBS_REQUIRED
   mne_io
   mne_fs
   mne_base
-    mne_math
+  mne_math
   mne_viz
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   ${MNE_LIBS_REQUIRED}
-  Eigen3::Eigen
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES

@@ -10,7 +10,6 @@ add_executable(${PROJECT_NAME} main.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_math
   mne_viz
-  Eigen3::Eigen
 )
 
 if(NOT BUILD_SHARED_LIBS)
