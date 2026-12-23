@@ -38,6 +38,12 @@ if(WITH_CODE_COV)
   add_link_options("--coverage")
 endif()
 
+# GCC 16.1 speculatively inlines the destructor of an unrelated shared_ptr control block
+# (e.g. BEMSurface for SurfaceProjector). Keep -Warray-bounds and -Werror enabled.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL 16.1.0)
+  add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-devirtualize-speculatively>)
+endif()
+
 # Inherit the test tree's compiler and platform settings, even when examples included MneTesting first.
 add_library(mne_test_stdout OBJECT EXCLUDE_FROM_ALL common/line_buffered_output.cpp)
 
