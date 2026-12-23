@@ -18,6 +18,8 @@ set(SOURCES
   robust_scaler.cpp
   universal_brain_encoder.cpp
   decoding/adaptive_lda_p.h
+  decoding/universal_brain_probe_p.h
+  decoding/universal_brain_probe.cpp
   decoding/csp.cpp
   decoding/riemannian_mdm.cpp
   decoding/spoc.cpp

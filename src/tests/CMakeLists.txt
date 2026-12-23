@@ -501,6 +501,7 @@ add_subdirectory(test_dsp_universal_brain_preprocessor)
 add_subdirectory(test_dsp_universal_brain_python)
 add_subdirectory(test_ml_ubm_encoder)
 add_subdirectory(test_ml_ubm_encoder_python)
+add_subdirectory(test_ml_ubm_probe)
 add_subdirectory(test_dsp_display_preprocessing)
 
 # Coverage boost tests
