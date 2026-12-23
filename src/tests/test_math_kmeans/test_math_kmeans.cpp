@@ -63,6 +63,50 @@ public:
         MNE_COMPARE(sumD.size(), 3);
     }
 
+    void testSquaredDistancesByCluster()
+    {
+        // Two interleaved pairs with midpoints (1, 1) and (8, 10), half-lengths 1 and 2.
+        MatrixXd points(4, 2);
+        points << 0, 1, 8, 8, 2, 1, 8, 12;
+        MatrixXd start(2, 2);
+        start << 8, 12, 0, 1;
+        KMeans kmeans(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
+        kmeans.seed(kSeed);
+        VectorXi labels;
+        MatrixXd centers, distances;
+        VectorXd sums;
+        for (bool fixed : {false, true}) {
+            MNE_VERIFY(fixed ? kmeans.calculate(points, start, labels, centers, sums, distances)
+                             : kmeans.calculate(points, 2, labels, centers, sums, distances));
+            MNE_COMPARE(labels.size(), 4);
+            MNE_COMPARE(centers.rows(), 2);
+            MNE_COMPARE(centers.cols(), 2);
+            MNE_COMPARE(distances.rows(), 4);
+            MNE_COMPARE(distances.cols(), 2);
+            MNE_COMPARE(sums.size(), 2);
+            const int a = labels[0];
+            const int b = labels[1];
+            MNE_VERIFY((a == 0 && b == 1) || (a == 1 && b == 0));
+            if (fixed) {
+                MNE_COMPARE(b, 0); // Keep the order of explicit starts.
+            }
+            MNE_COMPARE(labels[2], a);
+            MNE_COMPARE(labels[3], b);
+            MNE_COMPARE(centers(a, 0), 1.0);
+            MNE_COMPARE(centers(a, 1), 1.0);
+            MNE_COMPARE(centers(b, 0), 8.0);
+            MNE_COMPARE(centers(b, 1), 10.0);
+            MNE_COMPARE(sums[a], 2.0);
+            MNE_COMPARE(sums[b], 8.0);
+            constexpr double toA[] = {1, 98, 1, 170};
+            constexpr double toB[] = {145, 4, 117, 4};
+            for (int i = 0; i < 4; ++i) {
+                MNE_COMPARE(distances(i, a), toA[i]);
+                MNE_COMPARE(distances(i, b), toB[i]);
+            }
+        }
+    }
+
     void testCalculateCityblock()
     {
         KMeans kmeans("cityblock", "sample", 1, "singleton", true, 50);
@@ -725,4 +769,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMathKMeans, MNE_TEST(testCalculateSqEuclidean), MNE_TEST(testCalculateCityblock), MNE_TEST(testCalculateCosine), MNE_TEST(testCalculateCorrelation), MNE_TEST(testCalculateUniformStart), MNE_TEST(testCalculateOnlineFalse), MNE_TEST(testCalculateMultipleReplicates), MNE_TEST_DATA(testSameClustersOnEveryPlatform), MNE_TEST(testClusterAssignmentCorrectness), MNE_TEST(testSumDNonNegative), MNE_TEST(testDMatrixDimensions), MNE_TEST(testSingleCluster), MNE_TEST(testHighDimensional), MNE_TEST_DATA(testEmptyactions), MNE_TEST(testExplicitStartMatchesLloyd), MNE_TEST_DATA(testEmptiedDuringIterations), MNE_TEST(testOnlinePhaseAfterDrop), MNE_TEST(testOnlineCityblockLeavesSingleton), MNE_TEST_DATA(testHamming), MNE_TEST(testClusterStart), MNE_TEST_DATA(testOnlineOptimumPerMetric))
+MNE_TEST_MAIN(TestMathKMeans, MNE_TEST(testCalculateSqEuclidean), MNE_TEST(testSquaredDistancesByCluster), MNE_TEST(testCalculateCityblock), MNE_TEST(testCalculateCosine), MNE_TEST(testCalculateCorrelation), MNE_TEST(testCalculateUniformStart), MNE_TEST(testCalculateOnlineFalse), MNE_TEST(testCalculateMultipleReplicates), MNE_TEST_DATA(testSameClustersOnEveryPlatform), MNE_TEST(testClusterAssignmentCorrectness), MNE_TEST(testSumDNonNegative), MNE_TEST(testDMatrixDimensions), MNE_TEST(testSingleCluster), MNE_TEST(testHighDimensional), MNE_TEST_DATA(testEmptyactions), MNE_TEST(testExplicitStartMatchesLloyd), MNE_TEST_DATA(testEmptiedDuringIterations), MNE_TEST(testOnlinePhaseAfterDrop), MNE_TEST(testOnlineCityblockLeavesSingleton), MNE_TEST_DATA(testHamming), MNE_TEST(testClusterStart), MNE_TEST_DATA(testOnlineOptimumPerMetric))
