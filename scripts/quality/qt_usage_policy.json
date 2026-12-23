@@ -1514,6 +1514,9 @@
       "test_scan_digitize": {
         "qt_free": true
       },
+      "test_scan_frames": {
+        "qt_free": true
+      },
       "test_scan_headless": {
         "qt_free": true
       },
