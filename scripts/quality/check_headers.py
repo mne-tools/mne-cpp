@@ -41,7 +41,8 @@ Rules
 ``relative``      No relative include (a path with a ``..`` component).
 ``eigen``         Count each installed library header with a direct Eigen include or qualified
                   name once, ignoring comments. The 3.0 SDK target is zero (D73).
-``interop``       No installed library header may expose an adapter or the private math bridge.
+``eigen_impl``    Count non-public source files using Eigen directly outside the math backend.
+``interop``       No consumer adapters; the private math bridge is confined to the math implementation.
 ``consumer``      Examples, tools and applications (the policy's ``consumers.areas``,
                   ``src/examples``, ``src/tools``, ``src/apps``) include one access header
                   per library they use, like ``import mne``: ``#include <mne/core/core.h>``,
@@ -68,7 +69,7 @@ Rules
                   ``scripts/viz`` and their CI workflow build and regenerate without Qt (D44).
                   No finding is allowed.
 
-The counts of ``access``, ``style``, ``relative``, ``eigen`` and ``interop`` per library may not exceed the
+The counts of ``access``, ``style``, ``relative``, ``eigen``, ``eigen_impl`` and ``interop`` may not exceed the
 policy's ``ceilings`` (today's values), so they can only fall; the ``consumer`` count per
 area may not exceed ``consumers.ceilings``.
 
@@ -106,9 +107,10 @@ from scripts.license_headers.core import current_author  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parents[2]
 POLICY_FILE = Path(__file__).resolve().parent / "header_policy.json"
 LIBRARIES_SUBDIR = PurePosixPath("src/libs/mne")
+MATH_CONSUMER_AREAS = ("src/apps", "src/examples", "src/tools", "src/tests")
 SOURCE_EXTENSIONS = {".h", ".hpp", ".hh", ".inl", ".tpp", ".c", ".cc", ".cpp", ".cxx", ".mm"}
 HEADER_EXTENSIONS = {".h", ".hpp", ".hh"}
-RATCHETED_RULES = ("access", "style", "relative", "eigen", "interop")
+RATCHETED_RULES = ("access", "style", "relative", "eigen", "eigen_impl", "interop")
 CONSUMER_RULE = "consumer"
 TOOLKIT_RULE = "toolkit"
 SEPARATOR = "//" + "=" * 109
@@ -676,6 +678,40 @@ def scan_math_boundary(libraries_dir: Path, libraries: dict[str, Library]) -> li
     return findings
 
 
+def scan_math_consumers(repo_root: Path, libraries: dict[str, Library]) -> list[Finding]:
+    """Keep backend use out of new consumers, independently of the public header budget."""
+    findings: list[Finding] = []
+    directories = sorted(libraries)
+    for area in (LIBRARIES_SUBDIR, *map(PurePosixPath, MATH_CONSUMER_AREAS)):
+        base = repo_root / area
+        for path in sorted(base.rglob("*")):
+            if path.suffix not in SOURCE_EXTENSIONS or not path.is_file():
+                continue
+            owner = area.as_posix()
+            if area == LIBRARIES_SUBDIR:
+                relative = path.relative_to(base).as_posix()
+                directory = owner_of(relative, directories)
+                if directory is None:
+                    continue
+                library = libraries[directory]
+                if relative[len(directory) + 1:] in library.public:
+                    continue  # Already covered by scan_math_boundary.
+                owner = library.name
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if not any(token in text for token in ("Eigen", "interop", "eigen_bridge", "eigen_adapters")):
+                continue
+            code = strip_cpp_comments(text)
+            includes = [PurePosixPath(m.group(2)) for m in _INCLUDE_RE.finditer(code)]
+            location = path.relative_to(repo_root).as_posix()
+            if any("interop" in inc.parts or inc.name == "eigen_adapters.h" or
+                   (inc.name == "eigen_bridge.h" and owner != "mne_math") for inc in includes):
+                findings.append(Finding("interop", owner, location, "use native views instead of an adapter or private bridge"))
+            if owner != "mne_math" and (re.search(r"\bEigen\s*::|\b(?:using|namespace)\s+(?:namespace\s+)?Eigen\b", code)
+                                        or any("Eigen" in inc.parts for inc in includes)):
+                findings.append(Finding("eigen_impl", owner, location, "migrate the implementation to native math types"))
+    return findings
+
+
 def scan_toolkit_public_headers(repo_root: Path, toolkit: Toolkit) -> list[Finding]:
     """The installed headers of the toolkit's backend that include the toolkit or name one of its types."""
     cmake = repo_root / toolkit.backend / "CMakeLists.txt"
@@ -772,6 +808,7 @@ def build_report(repo_root: Path, policy: dict[str, Any]) -> dict[str, Any]:
     libraries = discover_libraries(libraries_dir)
     include_findings = scan_includes(repo_root, libraries, policy)
     include_findings += scan_math_boundary(libraries_dir, libraries)
+    include_findings += scan_math_consumers(repo_root, libraries)
     completeness, status = check_completeness(libraries, libraries_dir, policy)
     consumer_findings, consumer_problems = scan_consumers(repo_root, libraries, policy)
     toolkit_findings, toolkit_problems = scan_toolkits(repo_root)
@@ -813,7 +850,8 @@ def known_libraries_problems(libraries: dict[str, Library], policy: dict[str, An
     for key in ("not_access_headers", "optional"):
         mentioned += [k for k in policy.get(key, {}) if not k.startswith("$")]
     for rule in RATCHETED_RULES:
-        mentioned += [k for k in policy.get("ceilings", {}).get(rule, {}) if not k.startswith("$")]
+        mentioned += [k for k in policy.get("ceilings", {}).get(rule, {}) if not k.startswith("$")
+                      and not (rule == "eigen_impl" and k in MATH_CONSUMER_AREAS)]
     for name in sorted(set(mentioned)):
         if name not in names:
             problems.append(f"policy: '{name}' is not a library under {LIBRARIES_SUBDIR}")

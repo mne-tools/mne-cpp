@@ -109,6 +109,28 @@
   "ceilings": {
     "access": {},
     "interop": {},
+    "eigen_impl": {
+      "$comment": "Direct Eigen includes or qualified names in non-public files outside math. Count each file once and lower with each migration.",
+      "mne_acq": 1,
+      "mne_acq_fiff": 4,
+      "mne_channels": 9,
+      "mne_connectivity": 19,
+      "mne_core": 17,
+      "mne_dsp": 54,
+      "mne_engine": 25,
+      "mne_fs": 8,
+      "mne_fwd": 30,
+      "mne_inv": 47,
+      "mne_io": 32,
+      "mne_ml": 5,
+      "mne_mri": 8,
+      "mne_stats": 8,
+      "mne_viz": 46,
+      "src/apps": 59,
+      "src/examples": 79,
+      "src/tests": 291,
+      "src/tools": 76
+    },
     "eigen": {
       "$comment": "D73: installed headers directly exposing Eigen, per library. Lower on every migration; zero before the 3.0 ABI freeze.",
       "mne_acq_fiff": 2,

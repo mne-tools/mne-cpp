@@ -320,6 +320,24 @@ class TestIncludes(HeaderTestCase):
         self.assertEqual(1, status)
         self.assertIn("interop: mne_math has 1, ceiling 0", output)
 
+    def test_private_backend_is_not_a_consumer_escape_hatch(self) -> None:
+        self.add_library("math", ["matrix.h"])
+        self.add_library("core", ["info.h"])
+        self.write("math/private/eigen_bridge.h", "#include <Eigen/Core>\n")
+        self.write("math/solve.cpp", '#include "private/eigen_bridge.h"\n')
+        self.write("core/info.cpp", "// Eigen::MatrixXd\n")
+        self.assertEqual(0, self.run_checker()[0])
+        self.write("core/info.cpp", "#include <mne/math/private/eigen_bridge.h>\n")
+        self.write("core/detail/reader.h", "#include <Eigen/Core>\nEigen::MatrixXd x;\n")
+        examples = self.root / "src" / "examples"
+        examples.mkdir(exist_ok=True)
+        (examples / "client.cpp").write_text("#include <mne/math/interop/eigen.h>\n", encoding="utf-8")
+        status, output = self.run_checker()
+        self.assertEqual(1, status)
+        self.assertIn("interop: mne_core has 1, ceiling 0", output)
+        self.assertIn("interop: src/examples has 1, ceiling 0", output)
+        self.assertIn("eigen_impl: mne_core has 1, ceiling 0", output)
+
     def test_access_header_include_from_another_library_fails(self) -> None:
         """AC-T11.1-2: <mne/fiff/fiff.h> in src/libs/mne/inv fails."""
         self.clean_tree()
