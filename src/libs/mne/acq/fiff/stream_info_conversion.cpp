@@ -174,8 +174,10 @@ StreamInfo mne::from_info(const Info& info, SampleFormat format)
     // The in-memory FIFF header omits the original file's HPI measurement blocks.
     if (!info.hpi_coil_freqs.empty()) {
         JSONArray tones;
+        tones.reserve(info.hpi_coil_freqs.size());
         for (const float hz : info.hpi_coil_freqs) {
-            tones.append(JSONValue(static_cast<double>(hz)));
+            const JSONValue frequency(static_cast<double>(hz));
+            tones.append(frequency);
         }
         stream.properties.emplace_back("fiff.hpi_coil_freqs", JSONDocument(tones).to_json(JSONDocument::Compact));
     }

@@ -910,8 +910,10 @@ EngineExpected<JSONObject> HeadPositionStream::result_summary(std::string_view n
         summary.insert("large_movement", published.large_movement);
         summary.insert("coils", static_cast<std::int64_t>(published.errors.size()));
         JSONArray frequencies;
+        frequencies.reserve(published.coil_frequencies.size());
         for (const int hz : published.coil_frequencies) {
-            frequencies.append(JSONValue(hz));
+            const JSONValue frequency(hz);
+            frequencies.append(frequency);
         }
         summary.insert("coil_frequencies", frequencies);
     });
