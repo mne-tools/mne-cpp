@@ -5,7 +5,7 @@ sidebar_label: Migrating from 2.x
 
 # Migrating from MNE Browse 2.x
 
-MNE Browse 3.0 is a new application (decision D46): MNE-C's `mne_browse_raw` on the shared application frame of
+MNE Browse 3.0 brings MNE-C's `mne_browse_raw` to the shared application frame of
 `mne_viz` (`viz/app`), like MNE Scan and MNE Analyze. The 2.x MNE Browse, a Qt Widgets application with its windows,
 delegates, models, views and utilities, and its Qt for WebAssembly build are removed; nothing of them is kept for
 compatibility. The new application has a Qt-free core (`src/apps/mne_browse/core`), a window drawn by `mne_viz` in Qt
@@ -17,7 +17,7 @@ results equal MNE-Python's; the [MNE Browse](browse-raw.mdx) page shows the comp
 | 2.x | 3.0 |
 |---|---|
 | `mne_browse` (Qt Widgets) | `mne_browse`: the window in Qt (`--backend qt`, the default) or SDL3 (`--backend sdl`), also built without Qt |
-| `mne_browse` in the browser (Qt for WebAssembly) | `mne_browse.html`: the browser build without Qt, on the SDL backend through Emscripten (D51) |
+| `mne_browse` in the browser (Qt for WebAssembly) | `mne_browse.html`: the browser build without Qt, on the SDL backend through Emscripten |
 | — | `mne_browse --headless --control`: the commands without a window, for scripts and agents through `mne_mcp` (`mne_app_browse`) |
 | Docks and windows (data, events, filter, averages, covariance, channel info, layout) | Steps of `mne_browse_raw`, rail, side panels, tiles and inspector; the command palette (`Ctrl+K`) |
 | Keyboard toggles (butterfly `B`, events `E`, annotations `Shift+A`) | The quick controls of the **Raw data** tile and `browse.display` |
@@ -50,4 +50,4 @@ results equal MNE-Python's; the [MNE Browse](browse-raw.mdx) page shows the comp
 | `Windows/`, `Views/`, `Delegates/`, `mne_browse.qrc` | `BrowseWindow` and its views (`BrowseTraces`, `BrowseEvokedFigure`, `BrowseTopographyFigure`, `BrowseFilterFigure`, `BrowseCovarianceFigure`) of `src/apps/mne_browse/ui` on `ApplicationFrame` |
 | Signals and slots between windows | The `browse.*` commands of the registry (`BrowseCommands`), with undo through the frame's history |
 | `test_mne_browse_app`, `test_mne_browse_data`, `test_browse_virtual_channels` | `test_browse_core` (against MNE-Python), `test_browse_headless`, `test_browse_window`, the smoke tests `mne_browse_registry`, `mne_browse_headless`, `mne_browse_qt`, `mne_browse_sdl`, and `scripts/parity/check_browse_parity.py` |
-| `scripts/wasm/mne_browse_template.html` | Removed; the page of every application is written by CMake (`mne_add_browser_page()`, D51) |
+| `scripts/wasm/mne_browse_template.html` | Removed; CMake generates each application's page with `mne_add_browser_page()` |

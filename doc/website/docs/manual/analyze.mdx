@@ -10,10 +10,10 @@ surfaces, parcellations, labels and volumes, source estimates, dipoles and intra
 
 ![MNE Analyze with the dSPM of the left auditory response of the MNE sample data](/img/manual/auto/mne-analyze/results.png)
 
-:::info MNE Analyze 3.0 grows package by package
-MNE Analyze 3.0 is a new application (decision D55). This version works in every step of the cookbook from the data to
-the source estimates: it opens subjects, measurements, results and projects and inspects them (**Data**), sets up the
-source space, the BEM model and solution and the head surface (**Anatomy**), aligns the head with the MRI
+:::info The cookbook in MNE Analyze 3.0
+MNE Analyze 3.0 supports every step from data to source estimates. It opens and inspects subjects,
+measurements, results and projects (**Data**), sets up the source space, the BEM model and solution and the head
+surface (**Anatomy**), aligns the head with the MRI
 (**Alignment**), computes the forward solution (**Forward**), the noise covariance (**Covariance**) and the inverse
 operator (**Inverse**), shows source estimates with MNE, dSPM, sLORETA and eLORETA and picks on the cortex and in the
 MRI (**Results**), reduces them to labels (**Labels**), morphs them to fsaverage (**Morph**), writes them as movies
@@ -704,5 +704,5 @@ the registry; `mne_analyze --registry-json` prints them with the JSON Schemas of
 
 ## Online
 
-The browser version of MNE Analyze is built without Qt on the SDL backend of `mne_viz` (decision D51); it follows in
-a later package. Until then, the [online page](online.mdx) lists the applications that run in the browser.
+MNE Analyze runs in the browser without Qt, using the SDL backend of `mne_viz`. See [Online Applications](online.mdx)
+for the browser builds and their limits. FreeSurfer reconstruction still requires the desktop version.

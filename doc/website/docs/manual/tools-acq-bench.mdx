@@ -14,11 +14,11 @@ sweep, a DMA card, an output stream, paced runs that must not lose a sample, rec
 decode/encode converters. The [Performance](../performance.mdx) page shows its numbers.
 
 With `--soak` it runs acquisition sources instead: each source is opened by its URI at its nominal rate and every
-sample it delivers is checked. This is the acquisition integrity check of the release (gate G10): sources run for
+sample it delivers is checked. This is the acquisition integrity check of the release: sources run for
 ten minutes each in CI with no lost sample, and a gap dropped on purpose must be reported with its exact size.
 
 With `--latency` it measures the engine instead: the amplifier-to-output latency of a replay -> filter -> trigger
-graph, with the output recorded back on the device's clock, and the time of every node and block (gate G16).
+graph, with the output recorded back on the device's clock, and the time of every node and block.
 
 ## Usage
 

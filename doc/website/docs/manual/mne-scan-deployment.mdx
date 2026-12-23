@@ -91,9 +91,9 @@ The window offers itself to agents too: `ui.commands`, `ui.inspect`, `ui.invoke`
 - **The operator grants.** An operator client (the window) grants agents to act for the current session
   (`control.grant`) and takes it back (`control.revoke`). **Always allow agents to act in MNE Scan** in the grant
   dialog (`control.grant {"always": true}`) remembers the grant: every new service starts with it, for everything
-  but stimulation, which always needs the grant of the session (D67, [Agent consent](tools-mcp.mdx#agent-consent)).
-- **Graded rights (D67).** Agents observe once agents are allowed at all (the policy and the consent switch refuse
-  them altogether, observing too). With the grant they configure the pipeline, start and stop the acquisition, add
+  but stimulation, which always requires a session grant (see [Agent consent](tools-mcp.mdx#agent-consent)).
+- **Graded rights.** Agents can observe only if both the policy and the consent switch allow agents.
+  With a grant they can configure the pipeline, start and stop the acquisition, add
   markers and open real devices. `--grant-agents` is the grant of the operator who starts the service (replays and
   tests, e.g. `scripts/workflows/run_scenarios.py`); `mne_mcp` never starts the service so.
 - **Recording by agents.** Only below the operator's recording folder (`--output`, or Settings › *Recording by

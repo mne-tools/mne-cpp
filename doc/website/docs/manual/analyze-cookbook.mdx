@@ -13,15 +13,15 @@ compare with it. The [MNE Analyze](analyze.mdx) page describes each step in full
 
 ![MNE Analyze at the end of the walk-through: the dSPM of the left auditory response with the operator made from the computed anatomy and alignment](/img/manual/auto/mne-analyze/walkthrough-results.png)
 
-The walk-through is a workflow scenario, `src/tests/workflows/mne-analyze/cookbook-walkthrough.scenario.json` (TASK 23):
-every step below is one command with its parameters and what it must give, and
+The workflow scenario `src/tests/workflows/mne-analyze/cookbook-walkthrough.scenario.json` lists the command,
+parameters and expected result for each step. To replay the walk-through, run:
 
 ```bash
 python3 scripts/workflows/run_scenarios.py --bin out/Release/bin --out build/workflows \
     --scenario mne-analyze/cookbook-walkthrough
 ```
 
-replays it through `mne_mcp` against the MNE-Python oracle
+This runs the scenario through `mne_mcp` and checks the results against the MNE-Python oracle
 `src/tests/test_analyze_core/data/walkthrough_oracle.json`, which
 `src/tests/test_analyze_core/data/make_walkthrough_oracle.py` writes with MNE-Python 1.11 from the same files, each step
 taking what the steps before it computed. The replay also checks where the results land, undo and redo, an invalid

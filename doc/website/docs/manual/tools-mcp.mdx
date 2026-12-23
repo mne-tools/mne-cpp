@@ -10,7 +10,7 @@ sidebar_position: 13
 
 `mne_mcp` is the MCP gateway of MNE-CPP: a [Model Context Protocol](https://modelcontextprotocol.io) server that lets
 an agent (Claude, Copilot, Codex, Gemini, a script built on an MCP SDK) use MNE-CPP on this computer through one
-entry (D50). The design calls it `mne mcp`; until the `mne` dispatcher exists, `mne mcp` is the executable `mne_mcp`.
+entry point. Run `mne_mcp` to start the gateway. Its default client name is `mne mcp`.
 An agent reaches three kinds of things through it:
 
 - **The running applications**, above all the acquisition service of MNE Scan (`mne_scan --headless --control`). The
@@ -207,7 +207,7 @@ description lists the commands with their parameters, effects and examples; the 
 
 - **On demand.** If the application does not run, the first call starts it without a window (`<app> --headless
   --control --grant-agents`), waits for its instance file and forwards the call; the result says `"launched": true`.
-  An instance the gateway started may act (D50).
+  Agents may act in instances the gateway starts this way.
 - **Idle shutdown.** An instance the gateway started is stopped (`app.quit`, else a signal) after `--idle` seconds
   without a call, and when the gateway ends. `mne_instances` `list` marks these instances `started_by_gateway`.
 - **The user's instance.** An instance the user started is used as it is and never stopped: there agents observe
@@ -233,8 +233,8 @@ The descriptions are remembered per executable and modification time in `<settin
   and every path the tool declares as output must lie in a write root, every input in a read or write root; paths a
   tool does not declare are not checked, so it runs in the write root.
 - **Not offered.** Tools that acquire, record, stimulate or serve over the network (`mne_acq`, `mne_acq_bench`,
-  `mne_rt_server`) and the gateway itself: acquisition goes through MNE Scan, where agents act only with the operator's grant (D67).
-- **Licences.** An agent can never accept a licence for the user (D53): an `accept-license` argument is refused.
+  `mne_rt_server`) and the gateway itself: acquisition goes through MNE Scan, where agents act only with the operator's grant.
+- **Licences.** An agent cannot accept a licence for the user. The gateway refuses the `accept-license` argument.
 
 ## Resources
 
@@ -269,7 +269,7 @@ Subscribed resources are updated when the application pushes its status (at most
 
 ### Agent consent
 
-Four decisions say whether agents may act in an application, in this order (D67):
+To determine whether agents may act, the application checks these settings in order:
 
 | Decision | Where | Effect |
 |---|---|---|
@@ -290,15 +290,15 @@ Four decisions say whether agents may act in an application, in this order (D67)
 - **Operator only.** The commands of consent have the effect `consent`, which no agent ever has: an agent calling
   `app.grant_agents`, `app.revoke_agents`, `app.agents`, `control.grant`, `control.revoke` or `control.remember` is refused with
   `forbidden`, also after a grant.
-- **MNE Scan.** The remembered grant covers MNE Scan as every application, except stimulation: that needs the
-  operator's grant of the session (D67). The window's own endpoint (`mne_scan_window`, its `ui.*` commands) follows
+- **MNE Scan.** A remembered grant does not cover stimulation. The operator must grant permission for the current
+  session. The window's own endpoint (`mne_scan_window`, its `ui.*` commands) follows
   the service's grant, and `ui.invoke` counts a service command by the service's effects, so stimulation stays out
   there too. What agents may do there is below.
 - **Nothing outside the program.** With `MNE_CPP_OPEN_URLS=0` (every test, the workflow runs, the UI sweep) no command
   opens a web browser (`app.help`, MNE Scan's Help, never from its headless window), the file manager, a file dialog of the system or another
   application (MNE Inspect's handover); `app.help {"open": false}` only returns the address.
-- **Not even observing.** While the policy or the consent switch refuses agents, the control channel refuses an agent
-  every command, also those that only observe ("observing always, once agents are allowed at all", D67).
+- **Not even observing.** If either the policy or the consent switch disables agents, the control channel refuses
+  all agent commands, including those that only observe.
 - **For developers.** `mne/engine/agent_grant.h` has the levels (`AgentGrantLevel`), the query
   `AgentGrant::allows(effects)` and `read_agent_grant` / `write_remembered_grant`; `AgentGrant::kRememberedEffects`
   excludes `EffectStimulate`. The control channel (`ControlServer::agent_grant()`) applies them to every agent call.
@@ -373,8 +373,7 @@ mne_acquisition {"action": "record_stop"}
 
 ### Agents in MNE Scan
 
-Agents push the edge of brain recording with the operator (D67): automated, optimised recordings of human brain data.
-Their rights are graded; only the operator grants them, an agent never grants itself.
+Agents can automate parts of a recording. Only the operator can grant them permission to act.
 
 | With | An agent may |
 |---|---|

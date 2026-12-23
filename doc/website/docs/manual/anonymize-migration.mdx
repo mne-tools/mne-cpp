@@ -16,7 +16,7 @@ tool `mne_anonymize` keeps its options and its output. What changes:
 | The output file next to the input, or chosen by hand | Next to each input with a suffix, into a folder, or over the input after a confirmation |
 | Deleting the input after anonymizing (`-d`, `-f`) | On the command line only (`mne_anonymize -d -f`); the window can write over the input instead |
 | No log | A log of the files opened and written, with the SHA-256 of each file written |
-| Qt Widgets on the desktop, Qt for WebAssembly in the browser | Qt or SDL on the desktop, headless for scripts and agents; in the browser without Qt, on the SDL backend (`mne_anonymize_gui.html`, D51) |
+| Qt Widgets on the desktop, Qt for WebAssembly in the browser | Qt or SDL on the desktop, headless for scripts and agents; in the browser without Qt, on the SDL backend (`mne_anonymize_gui.html`) |
 | No scripting | Every action is an `anonymize.*` command: the palette, the control channel (`--headless --control`) and agents through `mne_mcp` run them |
 
 ## The command line
