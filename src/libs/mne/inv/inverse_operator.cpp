@@ -28,6 +28,7 @@
 #include "inverse_operator.h"
 
 #include <mne/math/kmeans.h>
+#include <mne/math/interop/eigen.h>
 
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
@@ -70,10 +71,10 @@ namespace
  */
 struct RegionMTOut
 {
-    Eigen::VectorXi roiIdx;    /**< Per-source cluster assignment indices. */
-    Eigen::MatrixXd ctrs;      /**< Cluster centroids (nClusters x features). */
-    Eigen::VectorXd sumd;      /**< Sum of distances to the assigned centroid. */
-    Eigen::MatrixXd D;         /**< Distance matrix (nSources x nClusters). */
+    mne::Vector<int> roiIdx;   /**< Per-source cluster assignment indices. */
+    mne::Matrix<double> ctrs;  /**< Cluster centroids (nClusters x features). */
+    mne::Vector<double> sumd;  /**< Sum of distances to the assigned centroid. */
+    mne::Matrix<double> D;     /**< Distance matrix (nSources x nClusters). */
     std::int32_t iLabelIdxOut; /**< Label index carried through from the input. */
 };
 
@@ -99,7 +100,7 @@ struct RegionMT
 
         RegionMTOut out;
         mne::KMeans kMeans(distMeasure, "sample", 5);
-        kMeans.calculate(matRoiMT, nClusters,
+        kMeans.calculate(interop::from_eigen(matRoiMT), nClusters,
                          out.roiIdx, out.ctrs, out.sumd, out.D);
         out.iLabelIdxOut = iLabelIdxIn;
         return out;
@@ -136,7 +137,7 @@ bool InverseOperator::assemble_kernel(const Label& label,
                                       const std::string& method,
                                       bool pick_normal,
                                       MatrixXd& K,
-                                      SparseMatrix<double>& noise_norm,
+                                      Eigen::SparseMatrix<double>& noise_norm,
                                       std::vector<std::vector<VertexIndex>>& vertno)
 {
     MatrixXd t_eigen_leads = eigen_leads.data;
@@ -163,7 +164,7 @@ bool InverseOperator::assemble_kernel(const Label& label,
             for (std::int32_t i = 0; i < src_sel.size(); ++i)
                 tripletList.push_back(T(i, i, noise_norm.coeff(src_sel[i], src_sel[i])));
 
-            noise_norm = SparseMatrix<double>(src_sel.size(), src_sel.size());
+            noise_norm = Eigen::SparseMatrix<double>(src_sel.size(), src_sel.size());
             noise_norm.setFromTriplets(tripletList.begin(), tripletList.end());
         }
 
@@ -219,7 +220,7 @@ bool InverseOperator::assemble_kernel(const Label& label,
     tripletList.reserve(reginv.rows());
     for (std::int32_t i = 0; i < reginv.rows(); ++i)
         tripletList.push_back(T(i, i, reginv(i, 0)));
-    SparseMatrix<double> t_reginv(reginv.rows(), reginv.rows());
+    Eigen::SparseMatrix<double> t_reginv(reginv.rows(), reginv.rows());
     t_reginv.setFromTriplets(tripletList.begin(), tripletList.end());
 
     MatrixXd trans = t_reginv * eigen_fields.data * whitener * proj;
@@ -243,14 +244,14 @@ bool InverseOperator::assemble_kernel(const Label& label,
         tripletList2.reserve(t_source_cov.rows());
         for (std::int32_t i = 0; i < t_source_cov.rows(); ++i)
             tripletList2.push_back(T(i, i, sqrt(t_source_cov(i, 0))));
-        SparseMatrix<double> t_sourceCov(t_source_cov.rows(), t_source_cov.rows());
+        Eigen::SparseMatrix<double> t_sourceCov(t_source_cov.rows(), t_source_cov.rows());
         t_sourceCov.setFromTriplets(tripletList2.begin(), tripletList2.end());
 
         K = t_sourceCov * t_eigen_leads * trans;
     }
 
     if (method == "MNE")
-        noise_norm = SparseMatrix<double>();
+        noise_norm = Eigen::SparseMatrix<double>();
 
     //store assembled kernel
     m_K = K;
@@ -422,13 +423,13 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
         //
         MatrixXd t_MT_partial;
 
-        std::int32_t nClusters = 0;
-        std::int32_t nSens = 0;
         std::vector<RegionMT>::const_iterator itIn;
         itIn = m_qListRegionMTIn.begin();
         for (auto itOut = res.cbegin(); itOut != res.cend(); ++itOut) {
-            nClusters = itOut->ctrs.rows();
-            nSens = itOut->ctrs.cols() / 3;
+            const auto centers = interop::to_eigen(itOut->ctrs.view());
+            const auto sourceCount = static_cast<std::int32_t>(itOut->roiIdx.size());
+            const Index nClusters = centers.rows();
+            const Index nSens = centers.cols() / 3;
             t_MT_partial = MatrixXd::Zero(nSens, nClusters * 3);
 
             //
@@ -436,19 +437,19 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
             //
             for (std::int32_t j = 0; j < nSens; ++j)
                 for (std::int32_t k = 0; k < nClusters; ++k)
-                    t_MT_partial.block(j, k * 3, 1, 3) = itOut->ctrs.block(k, j * 3, 1, 3);
+                    t_MT_partial.block(j, k * 3, 1, 3) = centers.block(k, j * 3, 1, 3);
 
             //
             // Get cluster indices and their distances to the centroid
             //
             for (std::int32_t j = 0; j < nClusters; ++j) {
-                VectorXi clusterIdcs = VectorXi::Zero(itOut->roiIdx.rows());
-                VectorXd clusterDistance = VectorXd::Zero(itOut->roiIdx.rows());
+                VectorXi clusterIdcs = VectorXi::Zero(sourceCount);
+                VectorXd clusterDistance = VectorXd::Zero(sourceCount);
                 std::int32_t nClusterIdcs = 0;
-                for (std::int32_t k = 0; k < itOut->roiIdx.rows(); ++k) {
+                for (std::int32_t k = 0; k < sourceCount; ++k) {
                     if (itOut->roiIdx[k] == j) {
                         clusterIdcs[nClusterIdcs] = itIn->idcs[k];
-                        clusterDistance[nClusterIdcs] = itOut->D(k, j);
+                        clusterDistance[nClusterIdcs] = itOut->D[k, j];
                         ++nClusterIdcs;
                     }
                 }
@@ -878,12 +879,12 @@ InverseOperator InverseOperator::prepare_inverse_operator(std::int32_t nAve, flo
         for (std::int32_t i = 0; i < noise_norm_new.size(); ++i)
             tripletList.push_back(T(i, i, noiseNormInv[i]));
 
-        inv.noisenorm = SparseMatrix<double>(noise_norm_new.size(), noise_norm_new.size());
+        inv.noisenorm = Eigen::SparseMatrix<double>(noise_norm_new.size(), noise_norm_new.size());
         inv.noisenorm.setFromTriplets(tripletList.begin(), tripletList.end());
 
         Log::info("[done]\n");
     } else {
-        inv.noisenorm = SparseMatrix<double>();
+        inv.noisenorm = Eigen::SparseMatrix<double>();
     }
 
     return inv;

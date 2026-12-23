@@ -68,13 +68,13 @@ points << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f, 0.0f, -0.
 const Sphere sphere = Sphere::fit_sphere(points);
 
 // Two groups of points, best of five k-means runs
-MatrixXd X(6, 2);
-X << 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 5.0, 5.0, 5.1, 5.0, 5.0, 5.1;
+const double coordinates[] = {0, 0.1, 0, 5, 5.1, 5, 0, 0, 0.1, 5, 5, 5.1}; // x column, then y
+MatrixView<const double> X(coordinates, 6, 2);
 KMeans kmeans(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
-VectorXi idx;
-MatrixXd centroids, distances;
-VectorXd sumD;
-kmeans.calculate(X, 2, idx, centroids, sumD, distances);
+mne::Vector<int> idx;
+mne::Matrix<double> centroids, distances;
+mne::Vector<double> sumD;
+const bool clustered = kmeans.calculate(X, 2, idx, centroids, sumD, distances);
 
 // The matrix as text that numpy.loadtxt reads
 write_matrix(tallPinv, "pinv.txt", "pseudo-inverse");

@@ -5,6 +5,7 @@
 #include "../common/mne_test.h"
 #include <Eigen/Dense>
 #include <mne/math/kmeans.h>
+#include <mne/math/interop/eigen.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -24,17 +25,22 @@ constexpr std::uint32_t kSeed = 42;
 class TestMathKMeans
 {
 private:
-    // Generate 2D blobs with known cluster centers
-    MatrixXd generateBlobs(int pointsPerCluster, int k)
+    static double sumDistances(VectorView<const double> values)
     {
-        MatrixXd data(pointsPerCluster * k, 2);
+        return std::accumulate(values.begin(), values.end(), 0.0);
+    }
+
+    // Generate 2D blobs with known cluster centers
+    mne::Matrix<double> generateBlobs(int pointsPerCluster, int k)
+    {
+        mne::Matrix<double> data(pointsPerCluster * k, 2);
         for (int c = 0; c < k; ++c) {
             double cx = c * 10.0; // well-separated centers
             double cy = c * 10.0;
             for (int i = 0; i < pointsPerCluster; ++i) {
                 int row = c * pointsPerCluster + i;
-                data(row, 0) = cx + 0.5 * (double(rand()) / RAND_MAX - 0.5);
-                data(row, 1) = cy + 0.5 * (double(rand()) / RAND_MAX - 0.5);
+                data[row, 0] = cx + 0.5 * (double(rand()) / RAND_MAX - 0.5);
+                data[row, 1] = cy + 0.5 * (double(rand()) / RAND_MAX - 0.5);
             }
         }
         return data;
@@ -50,39 +56,42 @@ public:
     {
         KMeans kmeans("sqeuclidean", "sample", 1, "singleton", true, 100);
         kmeans.seed(kSeed);
-        MatrixXd X = generateBlobs(20, 3);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        const auto X = generateBlobs(20, 3);
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
         bool ok = kmeans.calculate(X, 3, idx, C, sumD, D);
         MNE_VERIFY(ok);
         MNE_COMPARE(idx.size(), 60);
-        MNE_COMPARE(C.rows(), 3);
-        MNE_COMPARE(C.cols(), 2);
+        MNE_COMPARE(C.extent(0), 3);
+        MNE_COMPARE(C.extent(1), 2);
         MNE_COMPARE(sumD.size(), 3);
     }
 
     void testSquaredDistancesByCluster()
     {
         // Two interleaved pairs with midpoints (1, 1) and (8, 10), half-lengths 1 and 2.
-        MatrixXd points(4, 2);
-        points << 0, 1, 8, 8, 2, 1, 8, 12;
-        MatrixXd start(2, 2);
-        start << 8, 12, 0, 1;
+        const double data[] = {0, 8, 2, 8, 1, 8, 1, 12};
+        const MatrixView<const double> points(data, 4, 2);
+        mne::Matrix<double> start(2, 2);
+        start[0, 0] = 8;
+        start[0, 1] = 12;
+        start[1, 0] = 0;
+        start[1, 1] = 1;
         KMeans kmeans(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
         kmeans.seed(kSeed);
-        VectorXi labels;
-        MatrixXd centers, distances;
-        VectorXd sums;
+        mne::Vector<int> labels;
+        mne::Matrix<double> centers, distances;
+        mne::Vector<double> sums;
         for (bool fixed : {false, true}) {
             MNE_VERIFY(fixed ? kmeans.calculate(points, start, labels, centers, sums, distances)
                              : kmeans.calculate(points, 2, labels, centers, sums, distances));
             MNE_COMPARE(labels.size(), 4);
-            MNE_COMPARE(centers.rows(), 2);
-            MNE_COMPARE(centers.cols(), 2);
-            MNE_COMPARE(distances.rows(), 4);
-            MNE_COMPARE(distances.cols(), 2);
+            MNE_COMPARE(centers.extent(0), 2);
+            MNE_COMPARE(centers.extent(1), 2);
+            MNE_COMPARE(distances.extent(0), 4);
+            MNE_COMPARE(distances.extent(1), 2);
             MNE_COMPARE(sums.size(), 2);
             const int a = labels[0];
             const int b = labels[1];
@@ -92,34 +101,57 @@ public:
             }
             MNE_COMPARE(labels[2], a);
             MNE_COMPARE(labels[3], b);
-            MNE_COMPARE(centers(a, 0), 1.0);
-            MNE_COMPARE(centers(a, 1), 1.0);
-            MNE_COMPARE(centers(b, 0), 8.0);
-            MNE_COMPARE(centers(b, 1), 10.0);
+            MNE_COMPARE((centers[a, 0]), 1.0);
+            MNE_COMPARE((centers[a, 1]), 1.0);
+            MNE_COMPARE((centers[b, 0]), 8.0);
+            MNE_COMPARE((centers[b, 1]), 10.0);
             MNE_COMPARE(sums[a], 2.0);
             MNE_COMPARE(sums[b], 8.0);
             constexpr double toA[] = {1, 98, 1, 170};
             constexpr double toB[] = {145, 4, 117, 4};
             for (int i = 0; i < 4; ++i) {
-                MNE_COMPARE(distances(i, a), toA[i]);
-                MNE_COMPARE(distances(i, b), toB[i]);
+                MNE_COMPARE((distances[i, a]), toA[i]);
+                MNE_COMPARE((distances[i, b]), toB[i]);
             }
         }
+    }
+
+    void testInvalidViewsPreserveResults()
+    {
+        KMeans kmeans;
+        kmeans.seed(kSeed);
+        mne::Matrix<double> X(2, 1);
+        X[1, 0] = 4;
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
+        MNE_VERIFY(kmeans.calculate(X, 1, idx, C, sumD, D));
+
+        const mne::Matrix<double> noFeatures(2, 0);
+        MNE_VERIFY(!kmeans.calculate(noFeatures, 1, idx, C, sumD, D));
+        MNE_VERIFY(!kmeans.calculate(X, 1, idx, C, sumD, C));
+        X[1, 0] = std::numeric_limits<double>::quiet_NaN();
+        MNE_VERIFY(!kmeans.calculate(X, C, idx, C, sumD, D));
+        MNE_COMPARE(idx.size(), 2);
+        MNE_COMPARE(idx[1], 0);
+        MNE_COMPARE((C[0, 0]), 2.0);
+        MNE_COMPARE(sumD[0], 8.0);
+        MNE_COMPARE((D[1, 0]), 4.0);
     }
 
     void testCalculateCityblock()
     {
         KMeans kmeans("cityblock", "sample", 1, "singleton", true, 50);
         kmeans.seed(kSeed);
-        MatrixXd X = generateBlobs(15, 2);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        const auto X = generateBlobs(15, 2);
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
         bool ok = kmeans.calculate(X, 2, idx, C, sumD, D);
         MNE_VERIFY(ok);
         MNE_COMPARE(idx.size(), 30);
-        MNE_COMPARE(C.rows(), 2);
+        MNE_COMPARE(C.extent(0), 2);
     }
 
     void testCalculateCosine()
@@ -127,20 +159,16 @@ public:
         KMeans kmeans("cosine", "sample", 1, "singleton", true, 50);
         kmeans.seed(kSeed);
         // For cosine distance, use non-zero data
-        // Assign coefficient wise rather than from a fixed size RowVector3d.
-        // Assigning a Matrix<double,1,3> into a dynamically sized row block
-        // makes GCC unable to prove the destination has three columns and it
-        // reports a false -Warray-bounds inside Eigen.
-        MatrixXd X = MatrixXd::Zero(30, 3);
+        mne::Matrix<double> X(30, 3);
         for (int i = 0; i < 10; ++i) {
-            X(i, 0) = 1.0 + 0.1 * i;
-            X(10 + i, 1) = 1.0 + 0.1 * i;
-            X(20 + i, 2) = 1.0 + 0.1 * i;
+            X[i, 0] = 1.0 + 0.1 * i;
+            X[10 + i, 1] = 1.0 + 0.1 * i;
+            X[20 + i, 2] = 1.0 + 0.1 * i;
         }
 
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
         bool ok = kmeans.calculate(X, 3, idx, C, sumD, D);
         MNE_VERIFY(ok);
@@ -156,11 +184,11 @@ public:
         // Make first 10 rows different from last 10
         X.topRows(10) += MatrixXd::Constant(10, 5, 5.0);
 
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
-        bool ok = kmeans.calculate(X, 2, idx, C, sumD, D);
+        bool ok = kmeans.calculate(interop::from_eigen(X), 2, idx, C, sumD, D);
         MNE_VERIFY(ok);
         MNE_COMPARE(idx.size(), 20);
     }
@@ -169,10 +197,10 @@ public:
     {
         KMeans kmeans("sqeuclidean", "uniform", 1, "singleton", true, 50);
         kmeans.seed(kSeed);
-        MatrixXd X = generateBlobs(15, 3);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        const auto X = generateBlobs(15, 3);
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
         bool ok = kmeans.calculate(X, 3, idx, C, sumD, D);
         MNE_VERIFY(ok);
@@ -183,10 +211,10 @@ public:
     {
         KMeans kmeans("sqeuclidean", "sample", 1, "singleton", false, 50);
         kmeans.seed(kSeed);
-        MatrixXd X = generateBlobs(15, 2);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        const auto X = generateBlobs(15, 2);
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
         bool ok = kmeans.calculate(X, 2, idx, C, sumD, D);
         MNE_VERIFY(ok);
@@ -197,10 +225,10 @@ public:
     {
         KMeans kmeans("sqeuclidean", "sample", 3, "singleton", true, 50);
         kmeans.seed(kSeed);
-        MatrixXd X = generateBlobs(15, 3);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        const auto X = generateBlobs(15, 3);
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
         bool ok = kmeans.calculate(X, 3, idx, C, sumD, D);
         MNE_VERIFY(ok);
@@ -232,22 +260,22 @@ public:
         MNE_FETCH(unsigned, seed);
         MNE_FETCH(std::string, labels);
         // Four overlapping groups, so that the clusters depend on the starting centroids
-        MatrixXd X(200, 3);
+        mne::Matrix<double> X(200, 3);
         for (int i = 0; i < 200; ++i) {
             for (int j = 0; j < 3; ++j) {
-                X(i, j) = std::fmod(std::sin(1.3 * i + 0.7 * j) * 1000.0, 1.0) + (i % 4) * 0.35;
+                X[i, j] = std::fmod(std::sin(1.3 * i + 0.7 * j) * 1000.0, 1.0) + (i % 4) * 0.35;
             }
         }
         KMeans kmeans(distance, start, replicates);
         kmeans.seed(seed);
-        VectorXi idx;
-        MatrixXd C;
-        VectorXd sumD;
-        MatrixXd D;
+        mne::Vector<int> idx;
+        mne::Matrix<double> C;
+        mne::Vector<double> sumD;
+        mne::Matrix<double> D;
         MNE_VERIFY(kmeans.calculate(X, k, idx, C, sumD, D));
         std::string first;
         for (std::size_t i = 0; i < labels.size(); ++i) {
-            first += std::to_string(idx[static_cast<Eigen::Index>(i)]);
+            first += std::to_string(idx[i]);
         }
         MNE_COMPARE(first, labels);
     }
@@ -257,25 +285,25 @@ public:
         // 3 well-separated clusters
         KMeans kmeans("sqeuclidean", "sample", 100, "singleton", true, 100);
         kmeans.seed(kSeed);
-        MatrixXd X = generateBlobs(20, 3);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        const auto X = generateBlobs(20, 3);
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
         MNE_VERIFY(kmeans.calculate(X, 3, idx, C, sumD, D));
 
         // Verify all points in the same original cluster share the same label
-        int label0 = idx(0);
+        int label0 = idx[0];
         for (int i = 1; i < 20; ++i) {
-            MNE_COMPARE(idx(i), label0);
+            MNE_COMPARE(idx[i], label0);
         }
-        int label1 = idx(20);
+        int label1 = idx[20];
         for (int i = 21; i < 40; ++i) {
-            MNE_COMPARE(idx(i), label1);
+            MNE_COMPARE(idx[i], label1);
         }
-        int label2 = idx(40);
+        int label2 = idx[40];
         for (int i = 41; i < 60; ++i) {
-            MNE_COMPARE(idx(i), label2);
+            MNE_COMPARE(idx[i], label2);
         }
         MNE_VERIFY(label0 != label1);
         MNE_VERIFY(label0 != label2);
@@ -286,15 +314,15 @@ public:
     {
         KMeans kmeans("sqeuclidean", "sample", 1, "singleton", true, 50);
         kmeans.seed(kSeed);
-        MatrixXd X = generateBlobs(15, 3);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        const auto X = generateBlobs(15, 3);
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
         kmeans.calculate(X, 3, idx, C, sumD, D);
 
-        for (int i = 0; i < sumD.size(); ++i) {
-            MNE_VERIFY(sumD(i) >= 0.0);
+        for (std::size_t i = 0; i < sumD.size(); ++i) {
+            MNE_VERIFY(sumD[i] >= 0.0);
         }
     }
 
@@ -302,15 +330,15 @@ public:
     {
         KMeans kmeans;
         kmeans.seed(kSeed);
-        MatrixXd X = generateBlobs(10, 2);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        const auto X = generateBlobs(10, 2);
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
         kmeans.calculate(X, 2, idx, C, sumD, D);
 
-        MNE_COMPARE(D.rows(), 20); // total points
-        MNE_COMPARE(D.cols(), 2);  // k clusters
+        MNE_COMPARE(D.extent(0), 20); // total points
+        MNE_COMPARE(D.extent(1), 2);  // k clusters
     }
 
     void testSingleCluster()
@@ -318,27 +346,27 @@ public:
         KMeans kmeans;
         kmeans.seed(kSeed);
         MatrixXd X = MatrixXd::Random(20, 3);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
-        bool ok = kmeans.calculate(X, 1, idx, C, sumD, D);
+        bool ok = kmeans.calculate(interop::from_eigen(X), 1, idx, C, sumD, D);
         MNE_VERIFY(ok);
         // All points should be in cluster 0
-        for (int i = 0; i < idx.size(); ++i) {
-            MNE_COMPARE(idx(i), 0);
+        for (std::size_t i = 0; i < idx.size(); ++i) {
+            MNE_COMPARE(idx[i], 0);
         }
 
         // No clusters or more clusters than points are refused; 'cluster' start and a one-iteration
         // limit (batch phase stops early, online phase is skipped) still give a full assignment
-        MNE_VERIFY(!kmeans.calculate(X, 0, idx, C, sumD, D));
-        MNE_VERIFY(!kmeans.calculate(X, 21, idx, C, sumD, D));
+        MNE_VERIFY(!kmeans.calculate(interop::from_eigen(X), 0, idx, C, sumD, D));
+        MNE_VERIFY(!kmeans.calculate(interop::from_eigen(X), 21, idx, C, sumD, D));
         for (const auto& [start, maxit] : {std::pair{KMeansStart::Cluster, 100}, std::pair{KMeansStart::Sample, 1}}) {
             KMeans other(KMeansDistance::SquaredEuclidean, start, 2, KMeansEmptyAction::Singleton, true, maxit);
             other.seed(kSeed);
-            MNE_VERIFY(other.calculate(X, 3, idx, C, sumD, D));
+            MNE_VERIFY(other.calculate(interop::from_eigen(X), 3, idx, C, sumD, D));
             MNE_COMPARE(idx.size(), Index(20));
-            MNE_VERIFY(idx.minCoeff() >= 0 && idx.maxCoeff() < 3);
+            MNE_VERIFY(std::ranges::all_of(idx.view(), [](int label) { return label >= 0 && label < 3; }));
         }
     }
 
@@ -347,14 +375,14 @@ public:
         KMeans kmeans;
         kmeans.seed(kSeed);
         MatrixXd X = MatrixXd::Random(50, 10);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
 
-        bool ok = kmeans.calculate(X, 5, idx, C, sumD, D);
+        bool ok = kmeans.calculate(interop::from_eigen(X), 5, idx, C, sumD, D);
         MNE_VERIFY(ok);
-        MNE_COMPARE(C.rows(), 5);
-        MNE_COMPARE(C.cols(), 10);
+        MNE_COMPARE(C.extent(0), 5);
+        MNE_COMPARE(C.extent(1), 10);
     }
 
     void testEmptyactions_data()
@@ -377,18 +405,18 @@ public:
         MatrixXd start(3, 2);
         start << 0.0, 0.0, 0.0, 0.0, 10.0, 10.0;
         KMeans kmeans("sqeuclidean", "sample", 1, emptyact, online, 50);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
-        const bool ok = kmeans.calculate(X, start, idx, C, sumD, D);
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
+        const bool ok = kmeans.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D);
 
         // Only two distinct points can never fill three clusters, whatever the random seeds
-        VectorXi idxRandom;
-        MatrixXd CRandom, DRandom;
-        VectorXd sumDRandom;
+        mne::Vector<int> idxRandom;
+        mne::Matrix<double> CRandom, DRandom;
+        mne::Vector<double> sumDRandom;
         KMeans replicated("sqeuclidean", "sample", 3, emptyact, online, 50);
         replicated.seed(kSeed);
-        const bool okRandom = replicated.calculate(X, 3, idxRandom, CRandom, sumDRandom, DRandom);
+        const bool okRandom = replicated.calculate(interop::from_eigen(X), 3, idxRandom, CRandom, sumDRandom, DRandom);
 
         if (emptyact == "error") {
             MNE_VERIFY(!ok);
@@ -397,28 +425,28 @@ public:
         }
         MNE_VERIFY(ok);
         MNE_VERIFY(okRandom);
-        MNE_VERIFY(sumDRandom.allFinite());
+        MNE_VERIFY(std::ranges::all_of(sumDRandom.view(), [](double value) { return std::isfinite(value); }));
         MNE_COMPARE(idx.size(), 12);
-        MNE_COMPARE(D.rows(), 12);
-        MNE_COMPARE(D.cols(), 3);
+        MNE_COMPARE(D.extent(0), 12);
+        MNE_COMPARE(D.extent(1), 3);
         VectorXi expectedIdx(12);
         if (emptyact == "drop") {
             // The empty cluster is dropped: no centroid, no distances (MATLAB's NaN)
             expectedIdx << 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2;
-            MNE_VERIFY(!C.row(1).allFinite());
-            MNE_VERIFY(!D.col(1).allFinite());
+            MNE_VERIFY(!interop::to_eigen(C.view()).row(1).allFinite());
+            MNE_VERIFY(!interop::to_eigen(D.view()).col(1).allFinite());
         } else {
             // The point farthest from its centroid (the first, all are on theirs) becomes a singleton cluster
             expectedIdx << 1, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2;
-            MNE_VERIFY(C.allFinite());
-            MNE_VERIFY(D.allFinite());
+            MNE_VERIFY(interop::to_eigen(C.view()).allFinite());
+            MNE_VERIFY(interop::to_eigen(D.view()).allFinite());
         }
-        MNE_COMPARE(idx, expectedIdx);
+        MNE_VERIFY(std::ranges::equal(idx.view(), expectedIdx));
         for (int i = 0; i < 12; ++i) {
-            MNE_COMPARE((C.row(idx(i)) - X.row(i)).norm(), 0.0);
-            MNE_COMPARE(D(i, idx(i)), 0.0);
+            MNE_COMPARE((interop::to_eigen(C.view()).row(idx[i]) - X.row(i)).norm(), 0.0);
+            MNE_COMPARE((D[i, idx[i]]), 0.0);
         }
-        MNE_COMPARE(sumD, VectorXd::Zero(3).eval());
+        MNE_VERIFY(std::ranges::equal(sumD.view(), std::vector{0.0, 0.0, 0.0}));
     }
 
     void testExplicitStartMatchesLloyd()
@@ -430,38 +458,39 @@ public:
         MatrixXd start(3, 2);
         start << 0.0, 0.0, 1.0, 0.2, 0.4, 1.1;
         KMeans kmeans("sqeuclidean", "sample", 1, "error", false, 100);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
-        MNE_VERIFY(kmeans.calculate(X, start, idx, C, sumD, D));
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
+        MNE_VERIFY(kmeans.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D));
         VectorXi expectedIdx(12);
         expectedIdx << 0, 0, 0, 1, 1, 2, 1, 2, 2, 2, 1, 2;
         MatrixXd expectedC(3, 2);
         expectedC << 0.4666666666666668, 0.43333333333333357, 2.4, 1.975, 4.1, 3.8800000000000003;
-        MNE_COMPARE(idx, expectedIdx);
-        MNE_VERIFY((C - expectedC).cwiseAbs().maxCoeff() < 1e-12);
-        MNE_VERIFY(std::abs(sumD.sum() - 8.708833333333335) < 1e-12);
+        MNE_VERIFY(std::ranges::equal(idx.view(), expectedIdx));
+        MNE_VERIFY((interop::to_eigen(C.view()) - expectedC).cwiseAbs().maxCoeff() < 1e-12);
+        MNE_VERIFY(std::abs(sumDistances(sumD) - 8.708833333333335) < 1e-12);
 
         MatrixXd badStart(3, 3);
-        MNE_VERIFY(!kmeans.calculate(X, badStart, idx, C, sumD, D));
-        MNE_VERIFY(!kmeans.calculate(X.topRows(2), start, idx, C, sumD, D));
-        MNE_VERIFY(!kmeans.calculate(X, MatrixXd(0, 2), idx, C, sumD, D));
+        MNE_VERIFY(!kmeans.calculate(interop::from_eigen(X), interop::from_eigen(badStart), idx, C, sumD, D));
+        const MatrixXd tooFew = X.topRows(2);
+        MNE_VERIFY(!kmeans.calculate(interop::from_eigen(tooFew), interop::from_eigen(start), idx, C, sumD, D));
+        MNE_VERIFY(!kmeans.calculate(interop::from_eigen(X), MatrixView<const double>(nullptr, 0, 2), idx, C, sumD, D));
 
         // Unknown names fall back to sqeuclidean / sample / error, and zero replicates to one
         KMeans fallback("bogus", "bogus", 0, "bogus", false, 100);
-        MNE_VERIFY(fallback.calculate(X, start, idx, C, sumD, D));
-        MNE_COMPARE(idx, expectedIdx);
-        MNE_VERIFY((C - expectedC).cwiseAbs().maxCoeff() < 1e-12);
+        MNE_VERIFY(fallback.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D));
+        MNE_VERIFY(std::ranges::equal(idx.view(), expectedIdx));
+        MNE_VERIFY((interop::to_eigen(C.view()) - expectedC).cwiseAbs().maxCoeff() < 1e-12);
         MatrixXd twoPoints = MatrixXd::Zero(12, 2);
         twoPoints.bottomRows(6).setConstant(10.0);
         MatrixXd emptyingStart(3, 2);
         emptyingStart << 0.0, 0.0, 0.0, 0.0, 10.0, 10.0;
-        MNE_VERIFY(!fallback.calculate(twoPoints, emptyingStart, idx, C, sumD, D));
+        MNE_VERIFY(!fallback.calculate(interop::from_eigen(twoPoints), interop::from_eigen(emptyingStart), idx, C, sumD, D));
 
         // A 'cluster' start whose preliminary clustering empties a cluster fails every replicate under 'error'
         KMeans clusterStart("sqeuclidean", "cluster", 4, "error", false, 100);
         clusterStart.seed(kSeed);
-        MNE_VERIFY(!clusterStart.calculate(twoPoints, 3, idx, C, sumD, D));
+        MNE_VERIFY(!clusterStart.calculate(interop::from_eigen(twoPoints), 3, idx, C, sumD, D));
     }
 
     void testEmptiedDuringIterations_data()
@@ -498,28 +527,28 @@ public:
         MNE_FETCH(std::vector<int>, expectedIdx);
         MNE_FETCH(std::vector<double>, expectedC);
         MNE_FETCH(double, expectedSumD);
-        const MatrixXd X = Map<const VectorXd>(points.data(), static_cast<Eigen::Index>(points.size()));
-        const MatrixXd startC = Map<const VectorXd>(start.data(), static_cast<Eigen::Index>(start.size()));
+        const MatrixView<const double> X(points.data(), points.size(), 1);
+        const MatrixView<const double> startC(start.data(), start.size(), 1);
         KMeans kmeans("sqeuclidean", "sample", 1, emptyact, false, 100);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
         const bool ok = kmeans.calculate(X, startC, idx, C, sumD, D);
         MNE_COMPARE(ok, !expectedIdx.empty());
         if (!ok) {
             return;
         }
         for (std::size_t i = 0; i < points.size(); ++i) {
-            MNE_COMPARE(idx(static_cast<Eigen::Index>(i)), expectedIdx[i]);
+            MNE_COMPARE(idx[i], expectedIdx[i]);
         }
         for (std::size_t c = 0; c < start.size(); ++c) {
             if (std::isnan(expectedC[c])) {
-                MNE_VERIFY(std::isnan(C(static_cast<Eigen::Index>(c), 0)));
+                MNE_VERIFY(std::isnan(C[c, 0]));
             } else {
-                MNE_VERIFY(std::abs(C(static_cast<Eigen::Index>(c), 0) - expectedC[c]) < 1e-12);
+                MNE_VERIFY(std::abs(C[c, 0] - expectedC[c]) < 1e-12);
             }
         }
-        MNE_VERIFY(std::abs(sumD.sum() - expectedSumD) < 1e-12);
+        MNE_VERIFY(std::abs(sumDistances(sumD) - expectedSumD) < 1e-12);
     }
 
     void testOnlinePhaseAfterDrop()
@@ -531,12 +560,13 @@ public:
         MatrixXd start(4, 1);
         start << 15.0, 18.0, 5.0, 17.0;
         KMeans kmeans("sqeuclidean", "sample", 1, "drop", true, 100);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
-        MNE_VERIFY(kmeans.calculate(X, start, idx, C, sumD, D));
-        MNE_VERIFY(std::isnan(C(0, 0)));
-        const auto total = [&X](const VectorXi& labels) {
+        mne::Vector<int> assignments;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
+        MNE_VERIFY(kmeans.calculate(interop::from_eigen(X), interop::from_eigen(start), assignments, C, sumD, D));
+        MNE_VERIFY(std::isnan(C[0, 0]));
+        const Map<const VectorXi> idx(assignments.data_handle(), static_cast<Index>(assignments.size()));
+        const auto total = [&X](const Ref<const VectorXi>& labels) {
             double sum = 0.0;
             for (int c = 0; c < 4; ++c) {
                 const Array<bool, Dynamic, 1> in = labels.array() == c;
@@ -548,10 +578,10 @@ public:
             }
             return sum;
         };
-        MNE_VERIFY(std::abs(sumD.sum() - total(idx)) < 1e-12);
+        MNE_VERIFY(std::abs(sumDistances(sumD) - total(idx)) < 1e-12);
         for (int i = 0; i < 8; ++i) {
             for (int c = 1; c < 4; ++c) {
-                if (c == idx(i) || (idx.array() == idx(i)).count() < 2) {
+                if (c == idx[i] || (idx.array() == idx[i]).count() < 2) {
                     continue;
                 }
                 VectorXi moved = idx;
@@ -571,22 +601,22 @@ public:
         X << 0.0, 10.0, 16.0;
         MatrixXd start(2, 1);
         start << 5.0, 16.0;
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
         KMeans online("cityblock", "sample", 1, "error", true, 100);
-        MNE_VERIFY(online.calculate(X, start, idx, C, sumD, D));
-        MNE_COMPARE(idx, (VectorXi(3) << 0, 1, 1).finished());
-        MNE_COMPARE(C, (MatrixXd(2, 1) << 0.0, 13.0).finished());
-        MNE_COMPARE(sumD, (VectorXd(2) << 0.0, 6.0).finished());
-        MNE_COMPARE(D, (MatrixXd(3, 2) << 0.0, 13.0, 10.0, 3.0, 16.0, 3.0).finished());
+        MNE_VERIFY(online.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D));
+        MNE_VERIFY(std::ranges::equal(idx.view(), std::vector{0, 1, 1}));
+        MNE_COMPARE(interop::to_eigen(C.view()), (MatrixXd(2, 1) << 0.0, 13.0).finished());
+        MNE_VERIFY(std::ranges::equal(sumD.view(), std::vector{0.0, 6.0}));
+        MNE_COMPARE(interop::to_eigen(D.view()), (MatrixXd(3, 2) << 0.0, 13.0, 10.0, 3.0, 16.0, 3.0).finished());
 
         // Without the online phase the batch result stays
         KMeans batch("cityblock", "sample", 1, "error", false, 100);
-        MNE_VERIFY(batch.calculate(X, start, idx, C, sumD, D));
-        MNE_COMPARE(idx, (VectorXi(3) << 0, 0, 1).finished());
-        MNE_COMPARE(C, (MatrixXd(2, 1) << 5.0, 16.0).finished());
-        MNE_COMPARE(sumD.sum(), 10.0);
+        MNE_VERIFY(batch.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D));
+        MNE_VERIFY(std::ranges::equal(idx.view(), std::vector{0, 0, 1}));
+        MNE_COMPARE(interop::to_eigen(C.view()), (MatrixXd(2, 1) << 5.0, 16.0).finished());
+        MNE_COMPARE(sumDistances(sumD), 10.0);
     }
 
     void testHamming_data()
@@ -612,26 +642,26 @@ public:
         MatrixXd start(2, 6);
         start << X.row(2), X.row(6);
         KMeans kmeans("hamming", "sample", 1, "error", online, 100);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
-        MNE_VERIFY(kmeans.calculate(X, start, idx, C, sumD, D));
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
+        MNE_VERIFY(kmeans.calculate(interop::from_eigen(X), interop::from_eigen(start), idx, C, sumD, D));
         for (int i = 0; i < 8; ++i) {
-            MNE_COMPARE(idx(i), i < 4 ? 0 : 1);
+            MNE_COMPARE(idx[i], i < 4 ? 0 : 1);
         }
         MatrixXd expectedC(2, 6);
         expectedC << 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1;
-        MNE_COMPARE(C, expectedC);
-        MNE_COMPARE(D(1, 0), 1.0 / 6.0);
-        MNE_COMPARE(D(0, 1), 1.0);
-        MNE_COMPARE(sumD(0), 2.0 / 6.0);
-        MNE_COMPARE(sumD(1), 2.0 / 6.0);
+        MNE_COMPARE(interop::to_eigen(C.view()), expectedC);
+        MNE_COMPARE((D[1, 0]), 1.0 / 6.0);
+        MNE_COMPARE((D[0, 1]), 1.0);
+        MNE_COMPARE(sumD[0], 2.0 / 6.0);
+        MNE_COMPARE(sumD[1], 2.0 / 6.0);
 
         // Random sample starts reach the same partition with replicates
         KMeans replicated("hamming", "sample", 10, "drop", online, 100);
         replicated.seed(kSeed);
-        MNE_VERIFY(replicated.calculate(X, 2, idx, C, sumD, D));
-        MNE_COMPARE(sumD.sum(), 4.0 / 6.0);
+        MNE_VERIFY(replicated.calculate(interop::from_eigen(X), 2, idx, C, sumD, D));
+        MNE_COMPARE(sumDistances(sumD), 4.0 / 6.0);
     }
 
     void testClusterStart()
@@ -643,28 +673,28 @@ public:
         // whichever library draws them
         KMeans kmeans("sqeuclidean", "cluster", 20, "drop", true, 100);
         kmeans.seed(7);
-        MatrixXd X = generateBlobs(40, 3);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
+        const auto X = generateBlobs(40, 3);
+        mne::Vector<int> idx;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
         MNE_VERIFY(kmeans.calculate(X, 3, idx, C, sumD, D));
         for (int run = 0; run < 3; ++run) {
             KMeans again("sqeuclidean", "cluster", 20, "drop", true, 100);
             again.seed(7);
-            VectorXi idxAgain;
-            MatrixXd CAgain, DAgain;
-            VectorXd sumDAgain;
+            mne::Vector<int> idxAgain;
+            mne::Matrix<double> CAgain, DAgain;
+            mne::Vector<double> sumDAgain;
             MNE_VERIFY(again.calculate(X, 3, idxAgain, CAgain, sumDAgain, DAgain));
-            MNE_COMPARE(idxAgain, idx);
-            MNE_COMPARE(CAgain, C);
+            MNE_VERIFY(std::ranges::equal(idxAgain.view(), idx.view()));
+            MNE_COMPARE(interop::to_eigen(CAgain.view()), interop::to_eigen(C.view()));
         }
-        MNE_VERIFY(C.allFinite());
+        MNE_VERIFY(interop::to_eigen(C.view()).allFinite());
         for (int c = 0; c < 3; ++c) {
             for (int i = 1; i < 40; ++i) {
-                MNE_COMPARE(idx(c * 40 + i), idx(c * 40));
+                MNE_COMPARE(idx[c * 40 + i], idx[c * 40]);
             }
         }
-        MNE_VERIFY(idx(0) != idx(40) && idx(0) != idx(80) && idx(40) != idx(80));
+        MNE_VERIFY(idx[0] != idx[40] && idx[0] != idx[80] && idx[40] != idx[80]);
     }
 
     void testOnlineOptimumPerMetric_data()
@@ -694,10 +724,10 @@ public:
         }
         KMeans kmeans(distance, start, 3, "singleton", true, 100);
         kmeans.seed(kSeed);
-        VectorXi idx;
-        MatrixXd C, D;
-        VectorXd sumD;
-        const bool ok = kmeans.calculate(X, 3, idx, C, sumD, D);
+        mne::Vector<int> assignments;
+        mne::Matrix<double> C, D;
+        mne::Vector<double> sumD;
+        const bool ok = kmeans.calculate(interop::from_eigen(X), 3, assignments, C, sumD, D);
         if (hamming && start == "uniform") {
             // MATLAB refuses uniform seeds for Hamming distance
             MNE_VERIFY(!ok);
@@ -705,6 +735,7 @@ public:
         }
         MNE_VERIFY(ok);
 
+        const Map<const VectorXi> idx(assignments.data_handle(), static_cast<Index>(assignments.size()));
         // The metric on the rows kmeans clusters: cosine and correlation work on (centred) unit rows
         MatrixXd Xn = X;
         if (distance == "correlation")
@@ -712,7 +743,7 @@ public:
         if (distance == "cosine" || distance == "correlation")
             Xn.array().colwise() /= Xn.rowwise().norm().array();
         const bool median = distance == "cityblock" || hamming;
-        const auto centroid = [&](const VectorXi& labels, int c) {
+        const auto centroid = [&](const Ref<const VectorXi>& labels, int c) {
             std::vector<int> members;
             for (int i = 0; i < labels.size(); ++i) {
                 if (labels(i) == c)
@@ -735,7 +766,7 @@ public:
                 return (Xn.row(i) - c).cwiseAbs().sum() / (hamming ? Xn.cols() : 1);
             return 1.0 - Xn.row(i).dot(c) / c.norm();
         };
-        const auto total = [&](const VectorXi& labels) {
+        const auto total = [&](const Ref<const VectorXi>& labels) {
             double sum = 0.0;
             for (int c = 0; c < 3; ++c) {
                 const RowVectorXd centre = centroid(labels, c);
@@ -749,17 +780,17 @@ public:
 
         for (int c = 0; c < 3; ++c) {
             MNE_VERIFY((idx.array() == c).any());
-            MNE_VERIFY((C.row(c) - centroid(idx, c)).cwiseAbs().maxCoeff() < 1e-9);
+            MNE_VERIFY((interop::to_eigen(C.view()).row(c) - centroid(idx, c)).cwiseAbs().maxCoeff() < 1e-9);
             for (int i = 0; i < X.rows(); ++i)
-                MNE_VERIFY(std::abs(D(i, c) - std::max(0.0, dist(i, C.row(c)))) < 1e-9);
+                MNE_VERIFY(std::abs(D[i, c] - std::max(0.0, dist(i, interop::to_eigen(C.view()).row(c)))) < 1e-9);
         }
-        MNE_VERIFY(std::abs(sumD.sum() - total(idx)) < 1e-9);
+        MNE_VERIFY(std::abs(sumDistances(sumD) - total(idx)) < 1e-9);
         // No single point can be moved to another cluster for a lower total
         for (int i = 0; i < X.rows(); ++i) {
-            if ((idx.array() == idx(i)).count() < 2)
+            if ((idx.array() == idx[i]).count() < 2)
                 continue;
             for (int c = 0; c < 3; ++c) {
-                if (c == idx(i))
+                if (c == idx[i])
                     continue;
                 VectorXi moved = idx;
                 moved(i) = c;
@@ -769,4 +800,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMathKMeans, MNE_TEST(testCalculateSqEuclidean), MNE_TEST(testSquaredDistancesByCluster), MNE_TEST(testCalculateCityblock), MNE_TEST(testCalculateCosine), MNE_TEST(testCalculateCorrelation), MNE_TEST(testCalculateUniformStart), MNE_TEST(testCalculateOnlineFalse), MNE_TEST(testCalculateMultipleReplicates), MNE_TEST_DATA(testSameClustersOnEveryPlatform), MNE_TEST(testClusterAssignmentCorrectness), MNE_TEST(testSumDNonNegative), MNE_TEST(testDMatrixDimensions), MNE_TEST(testSingleCluster), MNE_TEST(testHighDimensional), MNE_TEST_DATA(testEmptyactions), MNE_TEST(testExplicitStartMatchesLloyd), MNE_TEST_DATA(testEmptiedDuringIterations), MNE_TEST(testOnlinePhaseAfterDrop), MNE_TEST(testOnlineCityblockLeavesSingleton), MNE_TEST_DATA(testHamming), MNE_TEST(testClusterStart), MNE_TEST_DATA(testOnlineOptimumPerMetric))
+MNE_TEST_MAIN(TestMathKMeans, MNE_TEST(testCalculateSqEuclidean), MNE_TEST(testSquaredDistancesByCluster), MNE_TEST(testInvalidViewsPreserveResults), MNE_TEST(testCalculateCityblock), MNE_TEST(testCalculateCosine), MNE_TEST(testCalculateCorrelation), MNE_TEST(testCalculateUniformStart), MNE_TEST(testCalculateOnlineFalse), MNE_TEST(testCalculateMultipleReplicates), MNE_TEST_DATA(testSameClustersOnEveryPlatform), MNE_TEST(testClusterAssignmentCorrectness), MNE_TEST(testSumDNonNegative), MNE_TEST(testDMatrixDimensions), MNE_TEST(testSingleCluster), MNE_TEST(testHighDimensional), MNE_TEST_DATA(testEmptyactions), MNE_TEST(testExplicitStartMatchesLloyd), MNE_TEST_DATA(testEmptiedDuringIterations), MNE_TEST(testOnlinePhaseAfterDrop), MNE_TEST(testOnlineCityblockLeavesSingleton), MNE_TEST_DATA(testHamming), MNE_TEST(testClusterStart), MNE_TEST_DATA(testOnlineOptimumPerMetric))

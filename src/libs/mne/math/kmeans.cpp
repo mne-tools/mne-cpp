@@ -33,6 +33,7 @@
 //=============================================================================================================
 
 #include "kmeans.h"
+#include "private/eigen_bridge.h"
 #include <mne/base/portable_random.h>
 
 //=============================================================================================================
@@ -40,6 +41,8 @@
 //=============================================================================================================
 
 #include <cmath>
+#include <limits>
+#include <utility>
 #include <algorithm>
 #include <numeric>
 #include <vector>
@@ -69,6 +72,40 @@ double nanMin(const Ref<const RowVectorXd>& row, int& col)
     return best;
 }
 
+// Scratch storage belongs to one call; only the generator advances between calls.
+struct KMeansWorkspace
+{
+    bool fit(MatrixView<const double> input, std::size_t clusters, MatrixView<const double> start,
+             mne::Vector<int>& labels, mne::Matrix<double>& centers, mne::Vector<double>& sums, mne::Matrix<double>& distances);
+    bool calculate(const Ref<const MatrixXd>& X_in, std::int32_t kClusters, VectorXi& idx, MatrixXd& C, VectorXd& sumD, MatrixXd& D,
+                   MatrixView<const double> start = {});
+    MatrixXd normalizedRows(const Ref<const MatrixXd>& X) const;
+    bool runReplicate(const MatrixXd& X, MatrixXd& C, VectorXi& idx, VectorXd& sumD, MatrixXd& D, std::int32_t rep);
+    MatrixXd distfun(const MatrixXd& X, const MatrixXd& C);
+    bool batchUpdate(const MatrixXd& X, MatrixXd& C, VectorXi& idx, bool& converged);
+    void gcentroids(const MatrixXd& X, const VectorXi& index, const VectorXi& clusts, MatrixXd& centroids, VectorXi& counts);
+    bool onlineUpdate(const MatrixXd& X, MatrixXd& C, VectorXi& idx);
+
+    KMeansDistance m_distance;
+    KMeansStart m_start;
+    std::int32_t m_iReps;
+    KMeansEmptyAction m_emptyact;
+    bool m_bOnline;
+    std::int32_t m_iMaxit;
+    std::mt19937& m_rng;
+
+    std::int32_t iter = 0;
+    std::int32_t k = 0;
+    std::int32_t n = 0;
+    std::int32_t p = 0;
+    MatrixXd Del{}; // Reassignment costs (n x k).
+    VectorXd d{};   // Distance of each point to its centroid.
+    VectorXi m{};   // Number of points per cluster.
+    double totsumD = 0;
+    double prevtotsumD = 0;
+    VectorXi previdx{};
+};
+
 } // namespace
 
 //=============================================================================================================
@@ -88,13 +125,6 @@ KMeans::KMeans(const std::string& distance,
 , m_iMaxit(maxit)
 , m_bOnline(online)
 , m_rng(std::random_device{}())
-, emptyErrCnt(0)
-, iter(0)
-, k(0)
-, n(0)
-, p(0)
-, totsumD(0)
-, prevtotsumD(0)
 {
 }
 
@@ -113,13 +143,6 @@ KMeans::KMeans(KMeansDistance distance,
 , m_iMaxit(maxit)
 , m_bOnline(online)
 , m_rng(std::random_device{}())
-, emptyErrCnt(0)
-, iter(0)
-, k(0)
-, n(0)
-, p(0)
-, totsumD(0)
-, prevtotsumD(0)
 {
 }
 
@@ -158,20 +181,74 @@ KMeansEmptyAction KMeans::emptyactFromString(const std::string& name)
 
 //=============================================================================================================
 
-bool KMeans::calculate(const MatrixXd& X_in,
-                       std::int32_t kClusters,
-                       VectorXi& idx,
-                       MatrixXd& C,
-                       VectorXd& sumD,
-                       MatrixXd& D)
+bool KMeans::calculate(MatrixView<const double> X, std::int32_t kClusters, mne::Vector<int>& idx,
+                       mne::Matrix<double>& C, mne::Vector<double>& sumD, mne::Matrix<double>& D)
 {
-    if (kClusters < 1 || X_in.rows() < kClusters)
-        return false;
+    KMeansWorkspace workspace{m_distance, m_start, m_iReps, m_emptyact, m_bOnline, m_iMaxit, m_rng};
+    return kClusters > 0 && workspace.fit(X, static_cast<std::size_t>(kClusters), {}, idx, C, sumD, D);
+}
 
+//=============================================================================================================
+
+bool KMeans::calculate(MatrixView<const double> X, MatrixView<const double> start, mne::Vector<int>& idx,
+                       mne::Matrix<double>& C, mne::Vector<double>& sumD, mne::Matrix<double>& D)
+{
+    KMeansWorkspace workspace{m_distance, m_start, m_iReps, m_emptyact, m_bOnline, m_iMaxit, m_rng};
+    return start.extent(1) == X.extent(1) && workspace.fit(X, start.extent(0), start, idx, C, sumD, D);
+}
+
+//=============================================================================================================
+
+bool KMeansWorkspace::fit(MatrixView<const double> input, std::size_t clusters, MatrixView<const double> start,
+                          mne::Vector<int>& labels, mne::Matrix<double>& centers, mne::Vector<double>& sums, mne::Matrix<double>& distances)
+{
+    const auto rows = input.extent(0);
+    const auto cols = input.extent(1);
+    // The kernel uses signed 32-bit loop indices. Check both dense work shapes before mapping or allocating.
+    constexpr auto maxElements = std::min<std::size_t>(std::numeric_limits<Index>::max(), std::numeric_limits<std::ptrdiff_t>::max() / sizeof(double));
+    if (clusters == 0 || clusters > rows || cols == 0 || !std::in_range<std::int32_t>(rows) || !std::in_range<std::int32_t>(cols) ||
+        rows > maxElements / std::max(cols, clusters) || &centers == &distances || !input.data_handle() ||
+        (start.extent(0) != 0 && !start.data_handle())) {
+        return false;
+    }
+
+    VectorXi idx;
+    MatrixXd C, D;
+    VectorXd sumD;
+    if (!calculate(mne::detail::as_eigen(input), static_cast<std::int32_t>(clusters), idx, C, sumD, D, start)) {
+        return false;
+    }
+
+    labels = mne::Vector<int>(rows);
+    centers = mne::Matrix<double>(clusters, cols);
+    sums = mne::Vector<double>(clusters);
+    distances = mne::Matrix<double>(rows, clusters);
+    std::copy_n(idx.data(), rows, labels.data_handle());
+    mne::detail::as_eigen(centers.view()) = C;
+    std::copy_n(sumD.data(), clusters, sums.data_handle());
+    mne::detail::as_eigen(distances.view()) = D;
+    return true;
+}
+
+//=============================================================================================================
+
+bool KMeansWorkspace::calculate(const Ref<const MatrixXd>& X_in,
+                                std::int32_t kClusters,
+                                VectorXi& idx,
+                                MatrixXd& C,
+                                VectorXd& sumD,
+                                MatrixXd& D,
+                                MatrixView<const double> start)
+{
     const MatrixXd X = normalizedRows(X_in);
     k = kClusters;
     n = static_cast<std::int32_t>(X.rows());
     p = static_cast<std::int32_t>(X.cols());
+
+    if (start.extent(0) != 0) {
+        C = normalizedRows(mne::detail::as_eigen(start));
+        return runReplicate(X, C, idx, sumD, D, 0);
+    }
 
     // Set up uniform initialization bounds if needed
     RowVectorXd Xmins, Xmaxs;
@@ -184,7 +261,7 @@ bool KMeans::calculate(const MatrixXd& X_in,
     }
 
     double totsumDBest = std::numeric_limits<double>::max();
-    emptyErrCnt = 0;
+    std::int32_t emptyErrCnt = 0;
 
     VectorXi idxBest;
     MatrixXd Cbest;
@@ -220,8 +297,8 @@ bool KMeans::calculate(const MatrixXd& X_in,
             MatrixXd Xsub(nSub, p);
             for (std::int32_t i = 0; i < nSub; ++i)
                 Xsub.row(i) = X.row(order[i]);
-            KMeans preliminary(m_distance, KMeansStart::Sample, 1, m_emptyact, m_bOnline, m_iMaxit);
-            preliminary.seed(static_cast<std::uint32_t>(m_rng()));
+            std::mt19937 subRng(static_cast<std::uint32_t>(m_rng()));
+            KMeansWorkspace preliminary{m_distance, KMeansStart::Sample, 1, m_emptyact, m_bOnline, m_iMaxit, subRng};
             VectorXi idxSub;
             VectorXd sumDSub;
             MatrixXd DSub;
@@ -254,38 +331,20 @@ bool KMeans::calculate(const MatrixXd& X_in,
         }
     }
 
-    idx = idxBest;
-    C = Cbest;
-    sumD = sumDBest;
-    D = Dbest;
+    if (idxBest.size() != n)
+        return false;
+
+    idx = std::move(idxBest);
+    C = std::move(Cbest);
+    sumD = std::move(sumDBest);
+    D = std::move(Dbest);
 
     return true;
 }
 
 //=============================================================================================================
 
-bool KMeans::calculate(const MatrixXd& X_in,
-                       const MatrixXd& start,
-                       VectorXi& idx,
-                       MatrixXd& C,
-                       VectorXd& sumD,
-                       MatrixXd& D)
-{
-    if (start.rows() < 1 || start.cols() != X_in.cols() || X_in.rows() < start.rows())
-        return false;
-
-    const MatrixXd X = normalizedRows(X_in);
-    k = static_cast<std::int32_t>(start.rows());
-    n = static_cast<std::int32_t>(X.rows());
-    p = static_cast<std::int32_t>(X.cols());
-    emptyErrCnt = 0;
-    C = normalizedRows(start);
-    return runReplicate(X, C, idx, sumD, D, 0);
-}
-
-//=============================================================================================================
-
-MatrixXd KMeans::normalizedRows(const MatrixXd& X) const
+MatrixXd KMeansWorkspace::normalizedRows(const Ref<const MatrixXd>& X) const
 {
     if (m_distance != KMeansDistance::Cosine && m_distance != KMeansDistance::Correlation)
         return X;
@@ -303,7 +362,7 @@ MatrixXd KMeans::normalizedRows(const MatrixXd& X) const
 
 //=============================================================================================================
 
-bool KMeans::runReplicate(const MatrixXd& X, MatrixXd& C, VectorXi& idx, VectorXd& sumD, MatrixXd& D, std::int32_t /*rep*/)
+bool KMeansWorkspace::runReplicate(const MatrixXd& X, MatrixXd& C, VectorXi& idx, VectorXd& sumD, MatrixXd& D, std::int32_t /*rep*/)
 {
     if (m_bOnline)
         Del = MatrixXd::Constant(n, k, std::numeric_limits<double>::quiet_NaN());
@@ -317,8 +376,11 @@ bool KMeans::runReplicate(const MatrixXd& X, MatrixXd& C, VectorXi& idx, VectorX
         d[i] = nanMin(D.row(i), idx[i]);
 
     m = VectorXi::Zero(k);
-    for (std::int32_t i = 0; i < n; ++i)
+    for (std::int32_t i = 0; i < n; ++i) {
+        if (idx[i] < 0) // No usable initial centroid for this point.
+            return false;
         ++m[idx[i]];
+    }
 
     // Phase 1: batch reassignments
     bool converged = false;
@@ -368,7 +430,7 @@ bool KMeans::runReplicate(const MatrixXd& X, MatrixXd& C, VectorXi& idx, VectorX
 
 //=============================================================================================================
 
-bool KMeans::batchUpdate(const MatrixXd& X, MatrixXd& C, VectorXi& idx, bool& converged)
+bool KMeansWorkspace::batchUpdate(const MatrixXd& X, MatrixXd& C, VectorXi& idx, bool& converged)
 {
     // Every point moved, every cluster will need an update.
     // Both indices are loop-local: a function-scope `i` was shadowed by every
@@ -525,7 +587,7 @@ bool KMeans::batchUpdate(const MatrixXd& X, MatrixXd& C, VectorXi& idx, bool& co
 
 //=============================================================================================================
 
-bool KMeans::onlineUpdate(const MatrixXd& X, MatrixXd& C, VectorXi& idx)
+bool KMeansWorkspace::onlineUpdate(const MatrixXd& X, MatrixXd& C, VectorXi& idx)
 {
     // On binary data the Hamming distance is the city-block distance over p, with the same median centroids
     const bool medianCentroids = m_distance == KMeansDistance::CityBlock || m_distance == KMeansDistance::Hamming;
@@ -746,7 +808,7 @@ bool KMeans::onlineUpdate(const MatrixXd& X, MatrixXd& C, VectorXi& idx)
 
 //=============================================================================================================
 
-MatrixXd KMeans::distfun(const MatrixXd& X, const MatrixXd& C)
+MatrixXd KMeansWorkspace::distfun(const MatrixXd& X, const MatrixXd& C)
 {
     const auto nclusts = static_cast<std::int32_t>(C.rows());
     MatrixXd D = MatrixXd::Zero(n, nclusts);
@@ -783,8 +845,8 @@ MatrixXd KMeans::distfun(const MatrixXd& X, const MatrixXd& C)
 
 //=============================================================================================================
 
-void KMeans::gcentroids(const MatrixXd& X, const VectorXi& index, const VectorXi& clusts,
-                        MatrixXd& centroids, VectorXi& counts)
+void KMeansWorkspace::gcentroids(const MatrixXd& X, const VectorXi& index, const VectorXi& clusts,
+                                 MatrixXd& centroids, VectorXi& counts)
 {
     const auto num = static_cast<std::int32_t>(clusts.rows());
     centroids = MatrixXd::Constant(num, p, std::numeric_limits<double>::quiet_NaN());

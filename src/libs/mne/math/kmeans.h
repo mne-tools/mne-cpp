@@ -36,20 +36,15 @@
  * Arthur & Vassilvitskii (2007) for the seeding intuition.
  */
 
-#ifndef KMEANS_H
-#define KMEANS_H
+#ifndef MATH_KMEANS_H
+#define MATH_KMEANS_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "math_global.h"
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include "matrix.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -58,7 +53,6 @@
 #include <random>
 #include <string>
 #include <cstdint>
-#include <memory>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -165,20 +159,21 @@ public:
      * Clusters input data X.
      *
      * @param[in] X          Input data (rows = points; cols = p dimensional space).
-     * @param[in] kClusters  Number of k clusters.
-     * @param[out] idx       The cluster indices to which cluster the input points belong to.
+     * @param[in] kClusters  Number of clusters, from 1 to the number of points.
+     * @param[out] idx       Zero-based cluster index for each point, in input order.
      * @param[out] C         Cluster centroids k x p.
-     * @param[out] sumD      Summation of the distances to the centroid within one cluster.
-     * @param[out] D         Cluster distances to the centroid.
+     * @param[out] sumD      Sum of distances to the assigned centroid for each cluster.
+     * @param[out] D         Point-to-centroid distances (n x k), in the same cluster order as C.
      *
-     * @return true if clustering succeeded, false otherwise.
+     * @return true on success. Invalid dimensions, aliased C and D, or failure of all replicates leave outputs unchanged.
+     * @since 3.0.0
      */
-    bool calculate(const Eigen::MatrixXd& X,
+    bool calculate(MatrixView<const double> X,
                    std::int32_t kClusters,
-                   Eigen::VectorXi& idx,
-                   Eigen::MatrixXd& C,
-                   Eigen::VectorXd& sumD,
-                   Eigen::MatrixXd& D);
+                   Vector<int>& idx,
+                   Matrix<double>& C,
+                   Vector<double>& sumD,
+                   Matrix<double>& D);
 
     //=========================================================================================================
     /**
@@ -186,109 +181,22 @@ public:
      *
      * @param[in] X          Input data (rows = points; cols = p dimensional space).
      * @param[in] start      Initial centroids k x p; k is the number of clusters.
-     * @param[out] idx       The cluster indices to which cluster the input points belong to.
+     * @param[out] idx       Zero-based cluster index for each point, in input order.
      * @param[out] C         Cluster centroids k x p.
-     * @param[out] sumD      Summation of the distances to the centroid within one cluster.
-     * @param[out] D         Cluster distances to the centroid.
+     * @param[out] sumD      Sum of distances to the assigned centroid for each cluster.
+     * @param[out] D         Point-to-centroid distances (n x k), in the same cluster order as C.
      *
-     * @return true if clustering succeeded, false otherwise.
+     * @return true on success. Invalid dimensions, aliased C and D, or failure of all replicates leave outputs unchanged.
+     * @since 3.0.0
      */
-    bool calculate(const Eigen::MatrixXd& X,
-                   const Eigen::MatrixXd& start,
-                   Eigen::VectorXi& idx,
-                   Eigen::MatrixXd& C,
-                   Eigen::VectorXd& sumD,
-                   Eigen::MatrixXd& D);
+    bool calculate(MatrixView<const double> X,
+                   MatrixView<const double> start,
+                   Vector<int>& idx,
+                   Matrix<double>& C,
+                   Vector<double>& sumD,
+                   Matrix<double>& D);
 
 private:
-    //=========================================================================================================
-    /**
-     * Normalizes rows the way the distance needs: unit length for cosine, centred unit length for correlation.
-     *
-     * @param[in] X  Rows to normalize.
-     *
-     * @return The normalized rows (X itself for the other distances).
-     */
-    Eigen::MatrixXd normalizedRows(const Eigen::MatrixXd& X) const;
-
-    //=========================================================================================================
-    /**
-     * Runs the batch and online phases of one replicate from the centroids in C.
-     *
-     * @param[in] X          Normalized input data.
-     * @param[in, out] C     Initial centroids in, final centroids out (empty clusters NaN).
-     * @param[out] idx       Cluster index of each point.
-     * @param[out] sumD      Within-cluster sums of distances.
-     * @param[out] D         Point-to-centroid distances (empty clusters NaN).
-     * @param[in] rep        Replicate number for messages.
-     *
-     * @return false if a cluster became empty and the empty action is Error.
-     */
-    bool runReplicate(const Eigen::MatrixXd& X,
-                      Eigen::MatrixXd& C,
-                      Eigen::VectorXi& idx,
-                      Eigen::VectorXd& sumD,
-                      Eigen::MatrixXd& D,
-                      std::int32_t rep);
-
-    //=========================================================================================================
-    /**
-     * Calculate point-to-cluster-centroid distances.
-     *
-     * @param[in] X  Input data (rows = points; cols = p dimensional space).
-     * @param[in] C  Cluster centroids.
-     *
-     * @return n x k distance matrix.
-     */
-    Eigen::MatrixXd distfun(const Eigen::MatrixXd& X,
-                            const Eigen::MatrixXd& C);
-
-    //=========================================================================================================
-    /**
-     * Batch-update step: reassign all points to nearest centroid and recompute centroids.
-     *
-     * @param[in] X           Input data.
-     * @param[in, out] C      Cluster centroids.
-     * @param[in, out] idx    Cluster indices for each point.
-     * @param[out] converged  Whether the reassignments converged.
-     *
-     * @return false if a cluster became empty and the empty action is Error.
-     */
-    bool batchUpdate(const Eigen::MatrixXd& X,
-                     Eigen::MatrixXd& C,
-                     Eigen::VectorXi& idx,
-                     bool& converged);
-
-    //=========================================================================================================
-    /**
-     * Compute centroids and point counts for the given clusters.
-     *
-     * @param[in] X          Input data.
-     * @param[in] index      Cluster index for each point.
-     * @param[in] clusts     Cluster labels to recompute.
-     * @param[out] centroids Recomputed centroids.
-     * @param[out] counts    Number of points per cluster.
-     */
-    void gcentroids(const Eigen::MatrixXd& X,
-                    const Eigen::VectorXi& index,
-                    const Eigen::VectorXi& clusts,
-                    Eigen::MatrixXd& centroids,
-                    Eigen::VectorXi& counts);
-
-    //=========================================================================================================
-    /**
-     * Online-update step: single-point reassignments to refine cluster assignments.
-     *
-     * @param[in] X          Input data.
-     * @param[in, out] C     Cluster centroids.
-     * @param[in, out] idx   Cluster indices for each point.
-     *
-     * @return true if converged, false otherwise.
-     */
-    bool onlineUpdate(const Eigen::MatrixXd& X,
-                      Eigen::MatrixXd& C,
-                      Eigen::VectorXi& idx);
-
     //=========================================================================================================
     /**
      * Maps a distance string name to the corresponding enum.
@@ -324,21 +232,7 @@ private:
     bool m_bOnline;               /**< Whether to perform online updates. */
 
     std::mt19937 m_rng; /**< Mersenne Twister random number generator. */
-
-    std::int32_t emptyErrCnt; /**< Empty-cluster error count. */
-    std::int32_t iter;        /**< Current iteration. */
-    std::int32_t k;           /**< Number of clusters. */
-    std::int32_t n;           /**< Number of data points. */
-    std::int32_t p;           /**< Dimensionality of the data space. */
-
-    Eigen::MatrixXd Del; /**< Reassignment cost matrix (n x k). */
-    Eigen::VectorXd d;   /**< Minimal distance of each point to its centroid. */
-    Eigen::VectorXi m;   /**< Number of points in each cluster. */
-
-    double totsumD;          /**< Total sum of distances for current assignment. */
-    double prevtotsumD;      /**< Total sum of distances from previous iteration. */
-    Eigen::VectorXi previdx; /**< Previous cluster indices. */
 };
 } // NAMESPACE
 
-#endif // KMEANS_H
+#endif // MATH_KMEANS_H

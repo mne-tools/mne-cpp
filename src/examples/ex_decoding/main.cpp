@@ -259,21 +259,24 @@ int main()
 
     //! [cluster_trials]
     // One row per trial, one log mean-square feature per channel. No labels or fitted spatial filters.
-    MatrixXd logPower(static_cast<Index>(cspEpochs.size()), mixing.rows());
-    for (Index i = 0; i < logPower.rows(); ++i) {
-        logPower.row(i) = cspEpochs[static_cast<std::size_t>(i)].array().square().rowwise().mean().log().transpose();
+    mne::Matrix<double> logPower(cspEpochs.size(), static_cast<std::size_t>(mixing.rows()));
+    for (std::size_t i = 0; i < cspEpochs.size(); ++i) {
+        const VectorXd features = cspEpochs[i].array().square().rowwise().mean().log();
+        for (Index channel = 0; channel < features.size(); ++channel) {
+            logPower[i, channel] = features[channel];
+        }
     }
     KMeans clustering(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
     clustering.seed(7);
-    VectorXi groups;
-    MatrixXd centroids, distances;
-    VectorXd sums;
+    mne::Vector<int> groups;
+    mne::Matrix<double> centroids, distances;
+    mne::Vector<double> sums;
     const bool clustered = clustering.calculate(logPower, 2, groups, centroids, sums, distances);
     //! [cluster_trials]
     // Cluster IDs have no intrinsic order. Compare the partition, not the numeric labels.
-    bool samePartition = clustered && groups.size() == classes.size();
-    for (Index i = 0; samePartition && i < groups.size(); ++i) {
-        samePartition = (groups(i) == groups(0)) == (classes(i) == classes(0));
+    bool samePartition = clustered && groups.size() == static_cast<std::size_t>(classes.size());
+    for (Index i = 0; samePartition && i < classes.size(); ++i) {
+        samePartition = (groups[i] == groups[0]) == (classes(i) == classes(0));
     }
     ok &= expect(samePartition, "K-means recovers both simulated conditions from unlabelled channel powers");
 

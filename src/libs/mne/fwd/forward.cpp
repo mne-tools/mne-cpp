@@ -39,6 +39,7 @@
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/math/linalg.h>
 #include <mne/math/kmeans.h>
+#include <mne/math/interop/eigen.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -86,10 +87,10 @@ bool check_matching_chnames(const StringList& chNamesA, const StringList& chName
  */
 struct RegionDataOut
 {
-    Eigen::VectorXi roiIdx; /**< Region cluster indices. */
-    Eigen::MatrixXd ctrs;   /**< Cluster centers. */
-    Eigen::VectorXd sumd;   /**< Sums of the distances to the centroid. */
-    Eigen::MatrixXd D;      /**< Distances to the centroid. */
+    mne::Vector<int> roiIdx;  /**< Region cluster indices. */
+    mne::Matrix<double> ctrs; /**< Cluster centers. */
+    mne::Vector<double> sumd; /**< Sums of the distances to the centroid. */
+    mne::Matrix<double> D;    /**< Distances to the centroid. */
 
     std::int32_t iLabelIdxOut; /**< Label ID. */
 };
@@ -124,29 +125,28 @@ struct RegionData
         mne::KMeans t_kMeans(t_sDistMeasure, "sample", 5);
         t_kMeans.seed(seed);
 
+        p_RegionDataOut.iLabelIdxOut = iLabelIdxIn;
+        const auto& gain = bUseWhitened ? matRoiGWhitened : matRoiG;
+        if (!t_kMeans.calculate(interop::from_eigen(gain), nClusters, p_RegionDataOut.roiIdx, p_RegionDataOut.ctrs, p_RegionDataOut.sumd, p_RegionDataOut.D)) {
+            return p_RegionDataOut;
+        }
+
         if (bUseWhitened) {
-            t_kMeans.calculate(this->matRoiGWhitened, this->nClusters, p_RegionDataOut.roiIdx, p_RegionDataOut.ctrs, p_RegionDataOut.sumd, p_RegionDataOut.D);
-
-            // Centroids of the original gain: all channels, not only those the whitener kept
-            Eigen::MatrixXd newCtrs = Eigen::MatrixXd::Zero(p_RegionDataOut.ctrs.rows(), this->matRoiG.cols());
-            for (std::int32_t c = 0; c < p_RegionDataOut.ctrs.rows(); ++c) {
+            // Keep the whitened assignments, but average all channels of the original gain.
+            p_RegionDataOut.ctrs = mne::Matrix<double>(p_RegionDataOut.ctrs.extent(0), static_cast<std::size_t>(matRoiG.cols()));
+            auto newCtrs = interop::to_eigen(p_RegionDataOut.ctrs.view());
+            for (std::int32_t c = 0; c < nClusters; ++c) {
                 std::int32_t num = 0;
-
-                for (std::int32_t idx = 0; idx < p_RegionDataOut.roiIdx.size(); ++idx) {
+                for (std::size_t idx = 0; idx < p_RegionDataOut.roiIdx.size(); ++idx) {
                     if (c == p_RegionDataOut.roiIdx[idx]) {
-                        newCtrs.row(c) += this->matRoiG.row(idx); //just take whitened to get indeces calculate centroids using the original matrix
+                        newCtrs.row(c) += matRoiG.row(static_cast<Index>(idx));
                         ++num;
                     }
                 }
-
                 if (num > 0)
                     newCtrs.row(c) /= num;
             }
-            p_RegionDataOut.ctrs = newCtrs; //Replace whitened with original
-        } else
-            t_kMeans.calculate(this->matRoiG, this->nClusters, p_RegionDataOut.roiIdx, p_RegionDataOut.ctrs, p_RegionDataOut.sumd, p_RegionDataOut.D);
-
-        p_RegionDataOut.iLabelIdxOut = this->iLabelIdxIn;
+        }
 
         return p_RegionDataOut;
     }
@@ -604,12 +604,12 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
         //
         MatrixXd t_G_partial;
 
-        std::int32_t nClusters;
-        std::int32_t nSens;
         auto itIn = regionDataIn.cbegin();
         for (auto itOut = res.cbegin(); itOut != res.cend(); ++itOut) {
-            nClusters = itOut->ctrs.rows();
-            nSens = itOut->ctrs.cols() / 3;
+            const auto centers = interop::to_eigen(itOut->ctrs.view());
+            const auto sourceCount = static_cast<std::int32_t>(itOut->roiIdx.size());
+            const Index nClusters = centers.rows();
+            const Index nSens = centers.cols() / 3;
             t_G_partial = MatrixXd::Zero(nSens, nClusters * 3);
 
             //
@@ -618,23 +618,23 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
             //ToDo change this use indeces found with whitened data
             for (std::int32_t j = 0; j < nSens; ++j)
                 for (std::int32_t k = 0; k < nClusters; ++k)
-                    t_G_partial.block(j, k * 3, 1, 3) = itOut->ctrs.block(k, j * 3, 1, 3);
+                    t_G_partial.block(j, k * 3, 1, 3) = centers.block(k, j * 3, 1, 3);
 
             //
             // Get cluster indizes and its distances to the centroid
             //
             for (std::int32_t j = 0; j < nClusters; ++j) {
-                VectorXi clusterIdcs = VectorXi::Zero(itOut->roiIdx.rows());
-                VectorXd clusterDistance = VectorXd::Zero(itOut->roiIdx.rows());
-                MatrixX3f clusterSource_rr = MatrixX3f::Zero(itOut->roiIdx.rows(), 3);
+                VectorXi clusterIdcs = VectorXi::Zero(sourceCount);
+                VectorXd clusterDistance = VectorXd::Zero(sourceCount);
+                MatrixX3f clusterSource_rr = MatrixX3f::Zero(sourceCount, 3);
                 std::int32_t nClusterIdcs = 0;
-                for (std::int32_t k = 0; k < itOut->roiIdx.rows(); ++k) {
+                for (std::int32_t k = 0; k < sourceCount; ++k) {
                     if (itOut->roiIdx[k] == j) {
                         clusterIdcs[nClusterIdcs] = itIn->idcs[k];
 
                         const std::int32_t hemiOffset = h == 0 ? 0 : this->src[0].nuse;
                         clusterSource_rr.row(nClusterIdcs) = this->source_rr.row(hemiOffset + itIn->idcs[k]);
-                        clusterDistance[nClusterIdcs] = itOut->D(k, j);
+                        clusterDistance[nClusterIdcs] = itOut->D[k, j];
                         ++nClusterIdcs;
                     }
                 }
@@ -1374,14 +1374,14 @@ Expected<Forward> Forward::read(const std::filesystem::path& path, const ReadOpt
             Log::info("\tChanging to fixed-orientation forward solution...");
 
             MatrixXd tmp = fwd.source_nn.transpose().cast<double>();
-            SparseMatrix<double> fix_rot = Linalg::make_block_diag(tmp, 1);
+            Eigen::SparseMatrix<double> fix_rot = Linalg::make_block_diag(tmp, 1);
             fwd.sol.data *= fix_rot;
             fwd.sol.ncol = fwd.nsource;
             fwd.source_ori = FIFFV_MNE_FIXED_ORI;
 
             if (!fwd.sol_grad.empty()) {
-                SparseMatrix<double> t_matKron;
-                SparseMatrix<double> t_eye(3, 3);
+                Eigen::SparseMatrix<double> t_matKron;
+                Eigen::SparseMatrix<double> t_eye(3, 3);
                 for (std::int32_t i = 0; i < 3; ++i)
                     t_eye.insert(i, i) = 1.0f;
                 t_matKron = kroneckerProduct(fix_rot, t_eye); //kron(fix_rot,eye(3));
@@ -1607,13 +1607,13 @@ void Forward::convert_to_surf_ori()
         nuse += src[k].nuse;
     }
     MatrixXd tmp = this->source_nn.transpose().cast<double>();
-    SparseMatrix<double> surf_rot = Linalg::make_block_diag(tmp, 3);
+    Eigen::SparseMatrix<double> surf_rot = Linalg::make_block_diag(tmp, 3);
 
     this->sol.data *= surf_rot;
 
     if (!this->sol_grad.empty()) {
-        SparseMatrix<double> t_matKron;
-        SparseMatrix<double> t_eye(3, 3);
+        Eigen::SparseMatrix<double> t_matKron;
+        Eigen::SparseMatrix<double> t_eye(3, 3);
         for (std::int32_t i = 0; i < 3; ++i)
             t_eye.insert(i, i) = 1.0f;
         t_matKron = kroneckerProduct(surf_rot, t_eye); //kron(surf_rot,eye(3));

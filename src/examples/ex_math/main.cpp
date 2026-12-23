@@ -345,16 +345,19 @@ int main()
                  std::format("Rosenbrock minimum (1, 1) after {} evaluations", evaluations));
 
     //! [kmeans_calculate]
-    MatrixXd X(6, 2); // two well separated groups of three points
-    X << 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 5.0, 5.0, 5.1, 5.0, 5.0, 5.1;
+    const double coordinates[] = {0, 0.1, 0, 5, 5.1, 5, 0, 0, 0.1, 5, 5, 5.1}; // x column, then y
+    MatrixView<const double> X(coordinates, 6, 2);
     KMeans kmeans(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5); // best of 5 replicates
-    VectorXi idx;
-    MatrixXd centroids, distances;
-    VectorXd sumD;
-    kmeans.calculate(X, 2, idx, centroids, sumD, distances);
+    mne::Vector<int> idx;
+    mne::Matrix<double> centroids, distances;
+    mne::Vector<double> sumD;
+    const bool clustered = kmeans.calculate(X, 2, idx, centroids, sumD, distances);
     //! [kmeans_calculate]
-    const bool grouped = idx(0) == idx(1) && idx(1) == idx(2) && idx(3) == idx(4) && idx(4) == idx(5) && idx(0) != idx(3);
-    const double lowCentroid = std::min(centroids(0, 0), centroids(1, 0));
+    if (!clustered) {
+        return EXIT_FAILURE;
+    }
+    const bool grouped = idx[0] == idx[1] && idx[1] == idx[2] && idx[3] == idx[4] && idx[4] == idx[5] && idx[0] != idx[3];
+    const double lowCentroid = std::min(centroids[0, 0], centroids[1, 0]);
     ok &= expect(grouped && std::fabs(lowCentroid - 0.1 / 3.0) < 1e-12, "KMeans finds both groups and their means");
 
     //! [warp_calculate]
@@ -436,12 +439,12 @@ int main()
           0.0, 0.0);
     Markers groupA{"cluster 1", blue, {}};
     Markers groupB{"cluster 2", orange, {}};
-    for (Index i = 0; i < X.rows(); ++i) {
-        (idx(i) == idx(0) ? groupA : groupB).points.emplace_back(X(i, 0), X(i, 1));
+    for (std::size_t i = 0; i < X.extent(0); ++i) {
+        (idx[i] == idx[0] ? groupA : groupB).points.emplace_back(X[i, 0], X[i, 1]);
     }
     Markers means{"centroids", red, {}, 6.0};
-    for (Index k = 0; k < centroids.rows(); ++k) {
-        means.points.emplace_back(centroids(k, 0), centroids(k, 1));
+    for (std::size_t k = 0; k < centroids.extent(0); ++k) {
+        means.points.emplace_back(centroids[k, 0], centroids[k, 1]);
     }
     place(fits, scatter_panel("KMeans, k = 2", "x", "y", {}, {groupA, groupB, means}, 440, 500, metrics, font), 440.0, 0.0);
     Markers sourceMarks{"source landmarks", gray, {}};
