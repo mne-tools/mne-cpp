@@ -16,6 +16,16 @@
   <a href="https://mne-cpp.github.io/dev/docs/api/">C++ API</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/mne-tools/mne-cpp/releases/latest"><img src="https://img.shields.io/badge/version-2.4.0-blue.svg" alt="Latest release: 2.4.0"></a>&nbsp;
+  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml/badge.svg" alt="Release"></a>&nbsp;
+  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml/badge.svg?branch=staging" alt="Staging"></a>
+  <br>
+  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml/badge.svg" alt="Static Analysis"></a>&nbsp;
+  <a href="https://codecov.io/gh/mne-tools/mne-cpp/tree/staging"><img src="https://codecov.io/gh/mne-tools/mne-cpp/branch/staging/graph/badge.svg" alt="Codecov"></a>&nbsp;
+  <a href="https://gitter.im/mne-tools/mne-cpp?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge"><img src="https://badges.gitter.im/mne-tools/mne-cpp.svg" alt="Gitter"></a>
+</p>
+
 **What happens in the first 100 milliseconds after a sound?** MNE-CPP lets you follow MEG and EEG signals as they arrive, isolate a response across trials and estimate where it arises in the brain.
 
 [![MNE Analyze showing an auditory response on the left cortex alongside MRI slices and MEG traces](doc/readme/analyze.png)](https://mne-cpp.github.io/dev/docs/manual/analyze/)
@@ -90,16 +100,6 @@ cmake --build build\developer-dynamic --parallel 2
 ## Contribute
 
 Bring a recording format, device driver or research question. Start with the [contribution guide](CONTRIBUTING.md), [compare methods with MNE-Python](https://mne-cpp.github.io/dev/docs/development/parity-matrix/) or [contact the team](https://mne-cpp.github.io/docs/overview#contact).
-
-<p align="center">
-  <a href="https://github.com/mne-tools/mne-cpp/releases/latest"><img src="https://img.shields.io/badge/version-2.4.0-blue.svg" alt="Latest release: 2.4.0"></a>&nbsp;
-  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/main.yml/badge.svg" alt="Release"></a>&nbsp;
-  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/staging.yml/badge.svg?branch=staging" alt="Staging"></a>
-  <br>
-  <a href="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml"><img src="https://github.com/mne-tools/mne-cpp/actions/workflows/static-analysis.yml/badge.svg" alt="Static Analysis"></a>&nbsp;
-  <a href="https://codecov.io/gh/mne-tools/mne-cpp/tree/staging"><img src="https://codecov.io/gh/mne-tools/mne-cpp/branch/staging/graph/badge.svg" alt="Codecov"></a>&nbsp;
-  <a href="https://gitter.im/mne-tools/mne-cpp?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge"><img src="https://badges.gitter.im/mne-tools/mne-cpp.svg" alt="Gitter"></a>
-</p>
 
 ## License and code signing
 
