@@ -26,6 +26,7 @@
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/info.h>
+#include <mne/dsp/filter/iir_design.h>
 #include <mne/engine/block_executor.h>
 #include <mne/engine/compiled_graph.h>
 #include <mne/engine/engine_api.h>
