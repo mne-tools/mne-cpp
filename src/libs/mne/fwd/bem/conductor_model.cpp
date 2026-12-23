@@ -2703,7 +2703,7 @@ int ConductorModel::compute_forward_meg(std::vector<std::unique_ptr<SourceSpace>
     int nmeg = coils->ncoil();   /* Number of channels */
     int nsource;                 /* Total number of sources */
     int nspace = static_cast<int>(spaces.size());
-    int k, p, q, off;
+    int k, p, off;
     StringList names; /* Channel names */
     void* client;
     std::unique_ptr<ForwardThreadArg> one_arg;
@@ -2821,8 +2821,8 @@ int ConductorModel::compute_forward_meg(std::vector<std::unique_ptr<SourceSpace>
             }
             mne::Log::info("{} processors. I will use one thread for each of the {} source spaces.", nproc, nspace);
         } else {
-            for (k = 0, off = 0, q = 0; k < nspace; k++) {
-                for (p = 0; p < 3; p++, q++) {
+            for (k = 0, off = 0; k < nspace; k++) {
+                for (p = 0; p < 3; p++) {
                     auto t_arg = ForwardThreadArg::create_meg_multi_thread_duplicate(*one_arg, !sphere);
                     t_arg->s = spaces[k].get();
                     t_arg->off = off;
@@ -2921,7 +2921,7 @@ int ConductorModel::compute_forward_eeg(std::vector<std::unique_ptr<SourceSpace>
     int nsource;               /* Total number of sources */
     int nspace = static_cast<int>(spaces.size());
     int neeg = els->ncoil(); /* Number of channels */
-    int k, p, q, off;
+    int k, p, off;
     StringList names; /* Channel names */
     void* client;
     std::unique_ptr<ForwardThreadArg> one_arg;
@@ -3013,8 +3013,8 @@ int ConductorModel::compute_forward_eeg(std::vector<std::unique_ptr<SourceSpace>
             }
             mne::Log::info("{} processors. I will use one thread for each of the {} source spaces.", nproc, nspace);
         } else {
-            for (k = 0, off = 0, q = 0; k < nspace; k++) {
-                for (p = 0; p < 3; p++, q++) {
+            for (k = 0, off = 0; k < nspace; k++) {
+                for (p = 0; p < 3; p++) {
                     auto t_arg = ForwardThreadArg::create_eeg_multi_thread_duplicate(*one_arg, !sphere);
                     t_arg->s = spaces[k].get();
                     t_arg->off = off;
