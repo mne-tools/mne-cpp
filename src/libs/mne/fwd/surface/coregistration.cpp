@@ -25,6 +25,7 @@
 #include "surface_projector.h"
 #include <mne/core/digitizer_data.h>
 #include <mne/core/dig_point.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/sphere.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/log.h>
@@ -412,10 +413,9 @@ void Coregistration::get_head_scale(mne::DigitizerData& dig,
                                     const Eigen::Matrix<float, 3, 3, Eigen::RowMajor>& mri_fid,
                                     Eigen::Vector3f& scales) const
 {
-    int k, ndig, nhead;
-    float simplex_size = 2e-2f;
-    Eigen::VectorXf r0(3);
-    float Rdig, Rscalp;
+    const float simplex_size = 2e-2f;
+    Vec3<float> r0{};
+    float Rdig = 0.0f, Rscalp = 0.0f;
 
     scales[0] = scales[1] = scales[2] = 1.0;
 
@@ -423,13 +423,15 @@ void Coregistration::get_head_scale(mne::DigitizerData& dig,
     Eigen::MatrixXf head_rr(m_head.np, 3);
 
     // Pick only the points with positive z
-    for (k = 0, ndig = 0; k < static_cast<int>(dig.points.size()); k++) {
+    int ndig = 0;
+    for (int k = 0; k < static_cast<int>(dig.points.size()); k++) {
         if (dig.points[k].r[2] > 0) {
             dig_rr.row(ndig++) = Eigen::Map<const Eigen::RowVector3f>(dig.points[k].r);
         }
     }
 
-    if (!mne::Sphere::fit_sphere_to_points(dig_rr.topRows(ndig), simplex_size, r0, Rdig)) {
+    dig_rr.conservativeResize(ndig, 3);
+    if (!mne::Sphere::fit_sphere_to_points(interop::from_eigen(dig_rr), simplex_size, r0, Rdig)) {
         return;
     }
 
@@ -441,14 +443,16 @@ void Coregistration::get_head_scale(mne::DigitizerData& dig,
     Eigen::Vector3f norm = LR.cross(LN);
     norm.normalize();
 
-    for (k = 0, nhead = 0; k < m_head.np; k++) {
+    int nhead = 0;
+    for (int k = 0; k < m_head.np; k++) {
         Eigen::Vector3f diff_vec = m_head.rr.row(k).transpose() - mri_fid.row(0).transpose();
         if (diff_vec.dot(norm) > 0) {
             head_rr.row(nhead++) = m_head.rr.row(k);
         }
     }
 
-    if (!mne::Sphere::fit_sphere_to_points(head_rr.topRows(nhead), simplex_size, r0, Rscalp)) {
+    head_rr.conservativeResize(nhead, 3);
+    if (!mne::Sphere::fit_sphere_to_points(interop::from_eigen(head_rr), simplex_size, r0, Rscalp)) {
         return;
     }
 

@@ -316,12 +316,15 @@ int main()
     ok &= expect(std::fabs(power - 2.0) < 0.05, std::format("Parseval: integrated PSD {:g} = variance 2", power));
 
     //! [sphere_fit]
-    MatrixX3f points(6, 3); // six points on a sphere of radius 0.09 around (0, 0, 0.04)
-    points << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f,
-        0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.0f, 0.0f, -0.05f;
-    Sphere sphere = Sphere::fit_sphere(points);
+    // Six points on a sphere of radius 0.09 around (0, 0, 0.04), by coordinate column.
+    const float xyz[] = {0.09f, -0.09f, 0, 0, 0, 0,
+                         0, 0, 0.09f, -0.09f, 0, 0,
+                         0.04f, 0.04f, 0.04f, 0.04f, 0.13f, -0.05f};
+    const MatrixView<const float> points(xyz, 6, 3);
+    const Sphere sphere = Sphere::fit_sphere(points);
     //! [sphere_fit]
-    ok &= expect((sphere.center() - Vector3f(0.0f, 0.0f, 0.04f)).norm() < 1e-5f && std::fabs(sphere.radius() - 0.09f) < 1e-5f,
+    const auto& center = sphere.center();
+    ok &= expect(std::hypot(center[0], center[1], center[2] - 0.04f) < 1e-5f && std::fabs(sphere.radius() - 0.09f) < 1e-5f,
                  std::format("sphere centre (0, 0, 0.04), radius {:g}", sphere.radius()));
 
     //! [simplex_minimize]
@@ -416,8 +419,8 @@ int main()
     const viz::Color orange{221, 132, 82};
     viz::DisplayList fits;
     // Oblique view (azimuth 30 deg), so that no two of the six points project onto each other; the sphere's outline is a circle
-    const auto project = [](const Vector3f& p) {
-        return Vector2d(1000.0 * (0.866 * p.x() + 0.5 * p.y()), 1000.0 * static_cast<double>(p.z()));
+    const auto project = [](const Vec3<float>& p) {
+        return Vector2d(1000.0 * (0.866 * p[0] + 0.5 * p[1]), 1000.0 * static_cast<double>(p[2]));
     };
     const auto outline = [](const Vector2d& centre, double radius) {
         std::vector<Vector2d> circle;
@@ -428,13 +431,13 @@ int main()
         return circle;
     };
     Markers measured{"points on the sphere", blue, {}};
-    for (Index i = 0; i < points.rows(); ++i) {
-        measured.points.push_back(project(points.row(i).transpose()));
+    for (std::size_t i = 0; i < points.extent(0); ++i) {
+        measured.points.push_back(project({points[i, 0], points[i, 1], points[i, 2]}));
     }
     place(fits,
           scatter_panel("Sphere::fit_sphere", "oblique horizontal (mm)", "z (mm)",
                         {{"fitted sphere", red, outline(project(sphere.center()), 1000.0 * static_cast<double>(sphere.radius()))},
-                         {"true sphere (radius 90 mm)", gray, outline(project(Vector3f(0.0f, 0.0f, 0.04f)), 90.0), viz::LineStyle::Dash}},
+                         {"true sphere (radius 90 mm)", gray, outline(project({0.0f, 0.0f, 0.04f}), 90.0), viz::LineStyle::Dash}},
                         {measured, {"fitted centre", red, {project(sphere.center())}, 3.0}}, 440, 500, metrics, font),
           0.0, 0.0);
     Markers groupA{"cluster 1", blue, {}};

@@ -13,14 +13,11 @@
  * @date     April 2016
  * @brief    Closed-form (Jennings) and Nelder–Mead implementations of sphere fitting.
  *
- * Implements the two static factories declared in @ref sphere.h. The
- * algebraic fit assembles the @c [2x 2y 2z 1] design matrix from the
- * @c n input points and solves the resulting @c (n×4) linear system
- * via @c Eigen::ColPivHouseholderQR; the sphere parameters fall out of
- * the solution vector in @c O(n) time and require no initial guess.
+ * The algebraic fit solves a 3×3 system of centred moments by LDLT
+ * and returns the root mean square distance to the fitted centre.
  *
- * The Nelder–Mead path builds a 4-vertex simplex in @c (cx, cy, cz, r)
- * space, hands the geometric residual
+ * The Nelder–Mead path builds a 4-vertex simplex in @c (cx, cy, cz)
+ * space, optimises the radius as the mean distance and hands the geometric residual
  * @f$\sum_i (\|\mathbf{p}_i - \mathbf{c}\| - r)^2@f$ to
  * @ref mne::SimplexAlgorithm::simplex_minimize and returns the
  * refined sphere. It is more robust than the algebraic fit on noisy
@@ -34,6 +31,7 @@
 
 #include "sphere.h"
 
+#include "private/eigen_bridge.h"
 #include "simplex_algorithm.h"
 
 //=============================================================================================================
@@ -46,7 +44,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <string>
+#include <algorithm>
+#include <cmath>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -56,60 +55,10 @@ using namespace mne;
 using namespace Eigen;
 
 //=============================================================================================================
-// DEFINE STATIC METHODS
-//=============================================================================================================
-
-namespace
-{
-
-/** Cost-function workspace of Sphere::fit_sphere_to_points: the n x 3 point cloud. */
-struct FitUser
-{
-    MatrixXf rr;
-};
-
-//=============================================================================================================
-/**
- * The simplex cost function: the spread of the point distances around a centre, with the radius optimised out.
- *
- * @param[in] r0     A simplex vertex to evaluate (sphere centre).
- * @param[in] user   The points.
- *
- * @return The cost of the given centre.
- */
-float fit_eval(const VectorXf& r0, const FitUser& user)
-{
-    const MatrixXf diff = user.rr.rowwise() - r0.transpose();
-    const VectorXf one = diff.rowwise().norm();
-
-    const float sum = one.sum();
-    const float sum2 = one.dot(one);
-
-    return sum2 - sum * sum / static_cast<float>(user.rr.rows());
-}
-
-//=============================================================================================================
-/**
- * The optimal radius for a given centre: the mean distance of the points.
- *
- * @param[in] r0     The centre.
- * @param[in] user   The points.
- *
- * @return The optimal radius.
- */
-float opt_rad(const VectorXf& r0, const FitUser& user)
-{
-    const MatrixXf diff = user.rr.rowwise() - r0.transpose();
-    return diff.rowwise().norm().mean();
-}
-
-} // namespace
-
-//=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-Sphere::Sphere(const Vector3f& center, float radius)
+Sphere::Sphere(const Vec3<float>& center, float radius)
 : m_center(center)
 , m_r(radius)
 {
@@ -117,8 +66,12 @@ Sphere::Sphere(const Vector3f& center, float radius)
 
 //=============================================================================================================
 
-Sphere Sphere::fit_sphere(const MatrixX3f& points)
+Sphere Sphere::fit_sphere(MatrixView<const float> input)
 {
+    if (input.extent(0) == 0 || input.extent(1) != 3) {
+        return Sphere({}, 0.0f);
+    }
+    const auto points = mne::detail::as_eigen(input);
     const VectorXf& x = points.col(0);
     const VectorXf& y = points.col(1);
     const VectorXf& z = points.col(2);
@@ -150,143 +103,84 @@ Sphere Sphere::fit_sphere(const MatrixX3f& points)
     tmp.col(1) = y.array() - center(1);
     tmp.col(2) = z.array() - center(2);
 
-    float r = sqrt(tmp.array().pow(2).rowwise().sum().mean());
+    const float r = std::sqrt(tmp.array().pow(2).rowwise().sum().mean());
 
-    return Sphere(center, r);
+    return Sphere({center[0], center[1], center[2]}, r);
 }
 
 //=============================================================================================================
 
-Sphere Sphere::fit_sphere_simplex(const MatrixX3f& points, double simplex_size)
+Sphere Sphere::fit_sphere_simplex(MatrixView<const float> points, double simplex_size)
 {
-    VectorXf center;
-    float R;
-    if (fit_sphere_to_points(points, static_cast<float>(simplex_size), center, R)) {
-        return Sphere(center, R);
-    }
-
-    return Sphere(Vector3f::Zero(), 0.0f);
+    Vec3<float> center{};
+    float radius = 0.0f;
+    fit_sphere_to_points(points, static_cast<float>(simplex_size), center, radius);
+    return Sphere(center, radius);
 }
 
 //=============================================================================================================
 
 bool Sphere::fit_sphere_to_points(float** rr, int np, float simplex_size, float* r0, float* R)
 {
-    if (np <= 0)
+    if (np <= 0 || !rr || !r0 || !R) {
         return false;
-
-    MatrixXf rr_eigen(np, 3);
-    VectorXf r0_eigen(3);
-    for (int k = 0; k < np; k++) {
-        rr_eigen(k, 0) = rr[k][0];
-        rr_eigen(k, 1) = rr[k][1];
-        rr_eigen(k, 2) = rr[k][2];
     }
 
-    r0_eigen(0) = r0[0];
-    r0_eigen(1) = r0[1];
-    r0_eigen(2) = r0[2];
+    mne::Matrix<float> points(static_cast<std::size_t>(np), 3);
+    for (int k = 0; k < np; ++k) {
+        if (!rr[k]) {
+            return false;
+        }
+        for (int axis = 0; axis < 3; ++axis) {
+            points[k, axis] = rr[k][axis];
+        }
+    }
 
-    bool state = mne::Sphere::fit_sphere_to_points(rr_eigen, simplex_size, r0_eigen, *R);
-
-    r0[0] = r0_eigen(0);
-    r0[1] = r0_eigen(1);
-    r0[2] = r0_eigen(2);
-
-    return state;
+    Vec3<float> center{};
+    if (!fit_sphere_to_points(points, simplex_size, center, *R)) {
+        return false;
+    }
+    std::copy(center.begin(), center.end(), r0);
+    return true;
 }
 
 //=============================================================================================================
 
-bool Sphere::fit_sphere_to_points(const MatrixXf& rr, float simplex_size, VectorXf& r0, float& R)
+bool Sphere::fit_sphere_to_points(MatrixView<const float> rr, float simplex_size, Vec3<float>& r0, float& R)
 {
-    //    int   np = rr.rows();
-
-    /*
-     * Find the optimal sphere origin
-     */
-    if (rr.rows() == 0) {
+    if (rr.extent(0) == 0 || rr.extent(1) != 3) {
         return false;
     }
 
-    FitUser user;
-    float ftol = 1e-5f;
-    int max_eval = 500;
-    int report_interval = -1;
-    int neval;
-    MatrixXf init_simplex;
-    VectorXf init_vals(4);
-
-    VectorXf cm(3);
-    float R0 = 0.1f;
-
-    user.rr = rr;
-
-    calculate_cm_ave_dist(rr, cm, R0); // [done]
-
-    init_simplex = make_initial_simplex(cm, simplex_size);
-
-    for (int k = 0; k < 4; k++) {
-        init_vals[k] = fit_eval(static_cast<VectorXf>(init_simplex.row(k)), user);
+    const auto points = mne::detail::as_eigen(rr);
+    const VectorXf centroid = points.colwise().mean();
+    MatrixXf simplex = MatrixXf::Zero(4, 3);
+    simplex.rowwise() += centroid.transpose();
+    for (int k = 0; k < 3; ++k) {
+        simplex(k + 1, k) += simplex_size;
     }
 
-    // Capture user data in type-safe lambda — no void* needed
-    auto cost = [&user](const VectorXf& x) -> float {
-        return fit_eval(x, user);
+    // Eliminate the radius analytically: at a given center it is the mean distance.
+    const auto cost = [&points](const VectorXf& center) {
+        const MatrixXf diff = points.rowwise() - center.transpose();
+        const VectorXf distances = diff.rowwise().norm();
+        const float sum = distances.sum();
+        const float sum2 = distances.dot(distances);
+        return sum2 - sum * sum / static_cast<float>(points.rows());
     };
+    VectorXf values(4);
+    for (int k = 0; k < 4; ++k) {
+        values[k] = cost(simplex.row(k));
+    }
 
-    //Start the minimization
-    if (!SimplexAlgorithm::simplex_minimize<float>(init_simplex,    /* The initial simplex */
-                                                   init_vals,       /* Function values at the vertices */
-                                                   ftol,            /* Relative convergence tolerance */
-                                                   0.0f,            /* No spatial convergence tolerance */
-                                                   cost,            /* The cost function (captures user data) */
-                                                   max_eval,        /* Maximum number of function evaluations */
-                                                   neval,           /* Number of function evaluations */
-                                                   report_interval, /* How often to report (-1 = no_reporting) */
-                                                   report_func))    /* The function to be called when reporting */
-    {
+    int evaluations = 0;
+    if (!SimplexAlgorithm::simplex_minimize<float>(simplex, values, 1e-5f, 0.0f, cost, 500, evaluations)) {
         return false;
     }
 
-    r0 = init_simplex.row(0);
-    R = opt_rad(r0, user);
-
+    const VectorXf center = simplex.row(0);
+    const MatrixXf diff = points.rowwise() - center.transpose();
+    R = diff.rowwise().norm().mean();
+    r0 = {center[0], center[1], center[2]};
     return true;
-}
-
-//=============================================================================================================
-
-bool Sphere::report_func(int /*loop*/, const VectorXf& /*fitpar*/, double /*fval_lo*/, double /*fval_hi*/, double /*par_diff*/)
-{
-    return true;
-}
-
-//=============================================================================================================
-
-void Sphere::calculate_cm_ave_dist(const MatrixXf& rr, VectorXf& cm, float& avep)
-{
-    cm = rr.colwise().mean();
-    MatrixXf diff = rr.rowwise() - cm.transpose();
-    avep = diff.rowwise().norm().mean();
-}
-
-//=============================================================================================================
-
-MatrixXf Sphere::make_initial_simplex(const VectorXf& pars, float size)
-{
-    /*
-     * Make the initial tetrahedron
-     */
-    const auto npar = static_cast<int>(pars.size());
-
-    MatrixXf simplex = MatrixXf::Zero(npar + 1, npar);
-
-    simplex.rowwise() += pars.transpose();
-
-    for (int k = 1; k < npar + 1; k++) {
-        simplex(k, k - 1) += size;
-    }
-
-    return simplex;
 }

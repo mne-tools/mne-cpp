@@ -75,12 +75,14 @@ std::optional<std::vector<Vector2d>> LayoutMaker::make_layout(std::span<const Ve
 
     Vector3d origin = Vector3d::Zero();
     if (options.fit_sphere) {
-        MatrixX3f points(static_cast<Index>(positions.size()), 3);
-        for (Index k = 0; k < points.rows(); ++k)
-            points.row(k) = positions[static_cast<std::size_t>(k)].cast<float>().transpose();
+        mne::Matrix<float> points(positions.size(), 3);
+        for (std::size_t k = 0; k < positions.size(); ++k) {
+            for (std::size_t axis = 0; axis < 3; ++axis)
+                points[k, axis] = static_cast<float>(positions[k][axis]);
+        }
         const Sphere sphere = Sphere::fit_sphere_simplex(points, 0.05);
         if (sphere.radius() > 0.0f) {
-            origin = sphere.center().cast<double>();
+            origin = Eigen::Map<const Vector3f>(sphere.center().data()).cast<double>();
             Log::info("Best-fitting sphere: origin ({}, {}, {}), radius {}", origin.x(), origin.y(), origin.z(), sphere.radius());
         } else {
             // As MNE-C mne_make_eeg_layout: a failed fit falls back to the origin

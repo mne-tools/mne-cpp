@@ -61,11 +61,12 @@ square << 4, 1, 2, 3;
 VectorXd singular;
 const double condition = Linalg::getConditionNumber(square, singular);
 
-// Fit a sphere to six points of a head shape
-MatrixX3f points(6, 3);
-points << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f, 0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.0f,
-    0.0f, -0.05f;
-const Sphere sphere = Sphere::fit_sphere(points);
+// Fit a sphere to six points of a head shape, stored by coordinate column
+const float xyz[] = {0.09f, -0.09f, 0, 0, 0, 0,
+                     0, 0, 0.09f, -0.09f, 0, 0,
+                     0.04f, 0.04f, 0.04f, 0.04f, 0.13f, -0.05f};
+const Sphere sphere = Sphere::fit_sphere(MatrixView<const float>(xyz, 6, 3));
+const Vec3<float> center = sphere.center(); // (0, 0, 0.04) m, radius 0.09 m
 
 // Two groups of points, best of five k-means runs
 const double coordinates[] = {0, 0.1, 0, 5, 5.1, 5, 0, 0, 0.1, 5, 5, 5.1}; // x column, then y
