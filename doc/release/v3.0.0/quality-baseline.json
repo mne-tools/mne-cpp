@@ -44,6 +44,7 @@
           "test_ml_ubm_probe",
           "test_scan_alpha",
           "test_scan_frames",
+          "test_scan_frames_things_eeg",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -61,6 +62,7 @@
           "test_ml_ubm_probe",
           "test_scan_alpha",
           "test_scan_frames",
+          "test_scan_frames_things_eeg",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -78,6 +80,7 @@
           "test_ml_ubm_probe",
           "test_scan_alpha",
           "test_scan_frames",
+          "test_scan_frames_things_eeg",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ]

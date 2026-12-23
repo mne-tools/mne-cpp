@@ -50,6 +50,7 @@
           "test_ml_ubm_probe",
           "test_scan_alpha",
           "test_scan_frames",
+          "test_scan_frames_things_eeg",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -145,6 +146,7 @@
           "test_ml_ubm_probe",
           "test_scan_alpha",
           "test_scan_frames",
+          "test_scan_frames_things_eeg",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -240,6 +242,7 @@
           "test_ml_ubm_probe",
           "test_scan_alpha",
           "test_scan_frames",
+          "test_scan_frames_things_eeg",
           "test_viz_sdl_browser",
           "test_viz_sdl_services"
         ],
@@ -11420,12 +11423,18 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_scan_frames"
+        "test_scan_frames",
+        "test_scan_frames_things_eeg"
       ],
+      "test_timeouts": {
+        "test_scan_frames": 30,
+        "test_scan_frames_things_eeg": 60
+      },
       "labels": [
+        "integration",
         "unit"
       ],
-      "timeout": 30,
+      "timeout": 60,
       "requirements": [],
       "gui": false,
       "qskip_sites": 0,

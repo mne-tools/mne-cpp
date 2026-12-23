@@ -4944,7 +4944,7 @@
       "test_scan_frames": {
         "tokens": 0,
         "by_category": {},
-        "files": 1,
+        "files": 2,
         "qt_files": 0,
         "qt_test": false,
         "modules": []
