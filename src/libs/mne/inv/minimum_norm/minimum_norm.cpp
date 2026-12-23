@@ -30,6 +30,7 @@
 #include <mne/inv/source_estimate.h>
 #include <mne/core/evoked.h>
 #include <mne/core/projection.h>
+#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -141,11 +142,10 @@ SourceEstimate MinimumNorm::calculateInverse(const MatrixXd& data, float tmin, f
 
         MatrixXd sol1(sol.rows() / 3, sol.cols());
         for (Eigen::Index i = 0; i < sol.cols(); ++i) {
-            VectorXd tmp = Linalg::combine_xyz(sol.col(i));
-            sol1.block(0, i, sol.rows() / 3, 1) = tmp.cwiseSqrt();
+            const auto squared = Linalg::combine_xyz({sol.col(i).data(), static_cast<std::size_t>(sol.rows())});
+            sol1.col(i) = Map<const VectorXd>(squared.data_handle(), static_cast<Index>(squared.size())).cwiseSqrt();
         }
-        sol.resize(sol1.rows(), sol1.cols());
-        sol = sol1;
+        sol = std::move(sol1);
     }
 
     if (m_bdSPM) {
@@ -417,7 +417,7 @@ void MinimumNorm::computeELoreta()
     // G R G^T, normalised: as (G R^{1/2}) (G R^{1/2})^T with a factor of R per source, a symmetric product of half the
     // work of G (R G^T), on all cores
     MatrixXd GB(G.rows(), G.cols());
-    auto computeGRGt = [&]() -> MatrixXd {
+    auto computeGRGt = [&]() {
         if (useScalar) {
             GB.noalias() = G * R_vec.cwiseMax(0.0).cwiseSqrt().asDiagonal();
         } else {
@@ -428,7 +428,8 @@ void MinimumNorm::computeELoreta()
                 GB.middleCols(s * 3, 3).noalias() = G.middleCols(s * 3, 3) * B;
             }
         }
-        MatrixXd GRGt = Linalg::parallel_gram(GB);
+        auto gram = Linalg::parallel_gram(interop::from_eigen(GB));
+        auto GRGt = interop::to_eigen(gram.view());
         // Normalize so trace(GRGt) / nNonZero = 1
         double trace = GRGt.trace();
         double norm = trace / static_cast<double>(nNonZero);
@@ -440,14 +441,14 @@ void MinimumNorm::computeELoreta()
                 for (auto& Rm : R_mat)
                     Rm /= norm;
         }
-        return GRGt;
+        return gram;
     };
 
-    MatrixXd GRGt = computeGRGt();
+    auto GRGt = computeGRGt();
 
     for (int kk = 0; kk < (reuse ? 0 : m_iELoretaMaxIter); ++kk) {
         // 1. Compute inverse of GRGt (stabilized eigendecomposition)
-        SelfAdjointEigenSolver<MatrixXd> eig(GRGt);
+        SelfAdjointEigenSolver<MatrixXd> eig(interop::to_eigen(GRGt.view()));
         VectorXd s = eig.eigenvalues().cwiseAbs();
         MatrixXd u = eig.eigenvectors();
 
@@ -480,9 +481,10 @@ void MinimumNorm::computeELoreta()
             R_old_mat = R_mat;
 
         // 2. Update R
+        const auto product = Linalg::parallel_product(interop::from_eigen(N), interop::from_eigen(G));
+        const auto NG = interop::to_eigen(product.view()); // (nChan, nDipoles)
         if (nOrient == 1) {
             // R_i = 1 / sqrt(sum_j(N * G)_ij * G_ij)
-            const MatrixXd NG = Linalg::parallel_product(N, G); // (nChan, nDipoles)
             for (int i = 0; i < nSrc; ++i) {
                 double val = (NG.col(i).array() * G.col(i).array()).sum();
                 R_vec(i) = (val > 1e-30) ? 1.0 / std::sqrt(val) : 1.0;
@@ -490,7 +492,6 @@ void MinimumNorm::computeELoreta()
         } else if (m_bELoretaForceEqual) {
             // For force_equal: compute M_s = G_s^T N G_s, then average eigenvalues of M_s^{-1/2}; N G for every source
             // in one product on all cores, then 3 x 3 blocks
-            const MatrixXd NG = Linalg::parallel_product(N, G);
             for (int s_idx = 0; s_idx < nSrc; ++s_idx) {
                 const Matrix3d M = G.middleCols(s_idx * 3, 3).transpose() * NG.middleCols(s_idx * 3, 3);
 
@@ -513,7 +514,6 @@ void MinimumNorm::computeELoreta()
             }
         } else {
             // Free orientation, independent: R_s = sqrtm(G_s^T N G_s)^{-1/2}; N G for every source in one product
-            const MatrixXd NG = Linalg::parallel_product(N, G);
             for (int s_idx = 0; s_idx < nSrc; ++s_idx) {
                 const Matrix3d M = G.middleCols(s_idx * 3, 3).transpose() * NG.middleCols(s_idx * 3, 3);
 
@@ -610,36 +610,35 @@ void MinimumNorm::computeELoreta()
     }
 
     // Compute weighted gain: A = G * R^{1/2}
-    MatrixXd A = G;
+    MatrixXd& A = GB;
     if (useScalar) {
         for (int i = 0; i < A.cols(); ++i) {
-            A.col(i) *= R_sqrt_vec(i);
+            A.col(i) = G.col(i) * R_sqrt_vec(i);
         }
     } else {
         for (int s_idx = 0; s_idx < nSrc; ++s_idx) {
-            MatrixXd Gs = G.middleCols(s_idx * 3, 3);
-            A.middleCols(s_idx * 3, 3) = Gs * R_sqrt_mat[s_idx];
+            A.middleCols(s_idx * 3, 3).noalias() = G.middleCols(s_idx * 3, 3) * R_sqrt_mat[s_idx];
         }
     }
 
     // SVD of A = G * R^{1/2}, shape (nChan, nSrc*nOrient)
     // A = U * Σ * V^T  →  U: (nChan, ncomp), V: (nSrc*nOrient, ncomp)
-    Linalg::ThinSvd svd = Linalg::thin_svd(A);
-    const VectorXd newSing = std::move(svd.singularValues); // (ncomp,)
-    const MatrixXd newU = std::move(svd.U);                 // (nChan, ncomp)
-    const MatrixXd newV = std::move(svd.V);                 // (nSrc*nOrient, ncomp)
+    const auto svd = Linalg::thin_svd(interop::from_eigen(A));
+    const Map<const VectorXd> newSing(svd.singularValues.data_handle(), static_cast<Index>(svd.singularValues.size()));
+    const auto newU = interop::to_eigen(svd.U.view());
+    const auto newV = interop::to_eigen(svd.V.view());
 
     // Build R^{1/2}-weighted eigen_leads: weightedLeads[i,:] = R_sqrt[i] * V[i,:]
-    MatrixXd weightedLeads = newV; // (nSrc*nOrient, ncomp)
+    MatrixXd& weightedLeads = inv.eigen_leads.data;
+    weightedLeads.resize(newV.rows(), newV.cols());
     if (useScalar) {
         for (int i = 0; i < weightedLeads.rows(); ++i) {
-            weightedLeads.row(i) *= R_sqrt_vec(i);
+            weightedLeads.row(i) = newV.row(i) * R_sqrt_vec(i);
         }
     } else {
         // For each source s: rows [s*3, s*3+3) = R_sqrt_mat[s] * V[s*3, s*3+3)
         for (int s_idx = 0; s_idx < nSrc; ++s_idx) {
-            MatrixXd Vs = newV.middleRows(s_idx * 3, 3); // (3, ncomp)
-            weightedLeads.middleRows(s_idx * 3, 3) = R_sqrt_mat[s_idx] * Vs;
+            weightedLeads.middleRows(s_idx * 3, 3).noalias() = R_sqrt_mat[s_idx] * newV.middleRows(s_idx * 3, 3);
         }
     }
 
@@ -649,7 +648,6 @@ void MinimumNorm::computeELoreta()
     inv.eigen_fields.nrow = static_cast<int>(newU.cols());
     inv.eigen_fields.ncol = static_cast<int>(newU.rows());
     inv.eigen_leads.ncol = static_cast<int>(weightedLeads.cols());
-    inv.eigen_leads.data = weightedLeads;
     inv.eigen_leads_weighted = true;
 
     // reginv = sing / (sing^2 + lambda2) for the first nNonZero components, zero beyond (mne-python _compute_reginv).

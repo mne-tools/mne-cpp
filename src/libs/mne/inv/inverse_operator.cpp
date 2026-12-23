@@ -510,28 +510,26 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
     else
         p_D = MatrixXd::Zero(p_outMT.cols(), totalNumOfClust * 3);
 
-    std::vector<VectorXi> t_vertnos;
+    std::vector<std::vector<int>> t_vertnos;
     for (const std::vector<VertexIndex>& vertices : src.get_vertno()) {
-        t_vertnos.push_back(index_values<VectorXi>(vertices));
+        t_vertnos.push_back(index_values<std::vector<int>>(vertices));
     }
 
     std::int32_t currentCluster = 0;
     for (std::int32_t h = 0; h < 2; ++h) {
-        int hemiOffset = h == 0 ? 0 : static_cast<int>(t_vertnos[0].size());
-        for (std::int32_t i = 0; i < std::ssize(t_qListMNEClusterInfo[h].clusterVertnos); ++i) {
-            VectorXi idx_sel;
-            Linalg::intersect(t_vertnos[h], index_values<VectorXi>(t_qListMNEClusterInfo[h].clusterVertnos[i]), idx_sel);
+        const int hemiOffset = h == 0 ? 0 : static_cast<int>(t_vertnos[0].size());
+        for (const auto& cluster : t_qListMNEClusterInfo[h].clusterVertnos) {
+            mne::Vector<int> sourceIndices;
+            Linalg::intersect(t_vertnos[h], index_values<std::vector<int>>(cluster), sourceIndices);
 
-            idx_sel.array() += hemiOffset;
-
-            double selectWeight = 1.0 / idx_sel.size();
+            const double selectWeight = 1.0 / sourceIndices.size();
             if (isFixedOrient()) {
-                for (std::int32_t j = 0; j < idx_sel.size(); ++j)
-                    p_D.col(currentCluster)[idx_sel(j)] = selectWeight;
+                for (const int source : sourceIndices.view())
+                    p_D.col(currentCluster)[hemiOffset + source] = selectWeight;
             } else {
                 std::int32_t clustOffset = currentCluster * 3;
-                for (std::int32_t j = 0; j < idx_sel.size(); ++j) {
-                    std::int32_t idx_sel_Offset = idx_sel(j) * 3;
+                for (const int source : sourceIndices.view()) {
+                    std::int32_t idx_sel_Offset = (hemiOffset + source) * 3;
                     //x
                     p_D(idx_sel_Offset, clustOffset) = selectWeight;
                     //y
@@ -675,7 +673,9 @@ InverseOperator InverseOperator::make_inverse_operator(const Info& info,
     // 9. Apply whitening to the forward computation matrix
     //
     Log::info("\tWhitening the forward solution.\n");
-    gain = Linalg::parallel_product(whitener, gain);
+    auto whitenedGain = Linalg::parallel_product(interop::from_eigen(whitener), interop::from_eigen(gain));
+    gain.resize(0, 0);
+    auto weightedGain = interop::to_eigen(whitenedGain.view());
 
     // 10. Exclude the source space points within the labels (not done)
 
@@ -688,34 +688,31 @@ InverseOperator InverseOperator::make_inverse_operator(const Info& info,
     Log::info("\tAdjusting source covariance matrix.\n");
     RowVectorXd source_std = p_source_cov.data.array().sqrt().transpose();
 
-    gain.array().rowwise() *= source_std.array();
+    weightedGain.array().rowwise() *= source_std.array();
 
-    double trace_GRGT = gain.squaredNorm();
+    double trace_GRGT = weightedGain.squaredNorm();
     double scaling_source_cov = static_cast<double>(n_nzero) / trace_GRGT;
 
     p_source_cov.data.array() *= scaling_source_cov;
 
-    gain.array() *= sqrt(scaling_source_cov);
+    weightedGain.array() *= sqrt(scaling_source_cov);
 
     //
     // 12. Decompose the combined matrix
     //
     Log::info("Computing SVD of whitened and weighted lead field matrix.\n");
     // Parallel tall-skinny QR followed by divide and conquer; singular values come in descending order
-    Linalg::ThinSvd svd = Linalg::thin_svd(gain);
-    VectorXd p_sing = std::move(svd.singularValues);
-    NamedMatrix p_eigen_fields(svd.U.cols(),
-                               svd.U.rows(),
-                               {},
-                               gain_info.ch_names,
-                               svd.U.transpose());
-
-    NamedMatrix p_eigen_leads(svd.V.rows(),
-                              svd.V.cols(),
-                              {},
-                              {},
-                              svd.V);
-    Log::info("\tlargest singular value = {:f}\n", p_sing.maxCoeff());
+    const auto svd = Linalg::thin_svd(whitenedGain);
+    inv.sing = Map<const VectorXd>(svd.singularValues.data_handle(), static_cast<Index>(svd.singularValues.size()));
+    inv.nchan = inv.sing.rows();
+    inv.eigen_fields.data = interop::to_eigen(svd.U.view()).transpose();
+    inv.eigen_fields.nrow = inv.eigen_fields.data.rows();
+    inv.eigen_fields.ncol = inv.eigen_fields.data.cols();
+    inv.eigen_fields.col_names = gain_info.ch_names;
+    inv.eigen_leads.data = interop::to_eigen(svd.V.view());
+    inv.eigen_leads.nrow = inv.eigen_leads.data.rows();
+    inv.eigen_leads.ncol = inv.eigen_leads.data.cols();
+    Log::info("\tlargest singular value = {:f}\n", inv.sing.maxCoeff());
     Log::info("\tscaling factor to adjust the trace = {:f}\n", trace_GRGT);
 
     std::int32_t p_nave = 1.0;
@@ -755,10 +752,6 @@ InverseOperator InverseOperator::make_inverse_operator(const Info& info,
     if (depth == 0)
         p_depth_prior = Covariance();
 
-    inv.eigen_fields = std::move(p_eigen_fields);
-    inv.eigen_leads = std::move(p_eigen_leads);
-    inv.sing = p_sing;
-    inv.nchan = p_sing.rows();
     inv.nave = p_nave;
     inv.depth_prior = std::move(p_depth_prior);
     // Fix the kind so I/O round-trips write FIFFV_MNE_SOURCE_COV.
@@ -883,23 +876,22 @@ InverseOperator InverseOperator::prepare_inverse_operator(std::int32_t nAve, flo
         //
         //   Compute the final result
         //
-        VectorXd noise_norm_new = noise_norm;
         if (inv.source_ori == FIFFV_MNE_FREE_ORI) {
             // For free orientations the variances at three consecutive entries
             // must be squared and summed, yielding one factor per source location.
-            VectorXd t = Linalg::combine_xyz(noise_norm.transpose());
-            noise_norm_new = t.cwiseSqrt();
+            const auto squared = Linalg::combine_xyz({noise_norm.data(), static_cast<std::size_t>(noise_norm.size())});
+            noise_norm = Map<const VectorXd>(squared.data_handle(), static_cast<Index>(squared.size())).cwiseSqrt();
         }
-        VectorXd vOnes = VectorXd::Ones(noise_norm_new.size());
-        VectorXd noiseNormInv = vOnes.cwiseQuotient(noise_norm_new.cwiseAbs());
+        VectorXd vOnes = VectorXd::Ones(noise_norm.size());
+        VectorXd noiseNormInv = vOnes.cwiseQuotient(noise_norm.cwiseAbs());
 
         typedef Eigen::Triplet<double> T;
         std::vector<T> tripletList;
-        tripletList.reserve(noise_norm_new.size());
-        for (std::int32_t i = 0; i < noise_norm_new.size(); ++i)
+        tripletList.reserve(noise_norm.size());
+        for (std::int32_t i = 0; i < noise_norm.size(); ++i)
             tripletList.push_back(T(i, i, noiseNormInv[i]));
 
-        inv.noisenorm = Eigen::SparseMatrix<double>(noise_norm_new.size(), noise_norm_new.size());
+        inv.noisenorm = Eigen::SparseMatrix<double>(noise_norm.size(), noise_norm.size());
         inv.noisenorm.setFromTriplets(tripletList.begin(), tripletList.end());
 
         Log::info("[done]\n");
