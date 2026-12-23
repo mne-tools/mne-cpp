@@ -23,7 +23,13 @@ set(SOURCES
     analyze_results.cpp
     analyze_schema.cpp
     analyze_session.cpp
+    analyze_ubm_probe.cpp
 )
+
+# In static builds mne_engine already links mne_ml. The shared SDK deliberately does not export the probe.
+if(BUILD_SHARED_LIBS)
+    list(APPEND SOURCES ../../../libs/mne/ml/decoding/universal_brain_probe.cpp)
+endif()
 
 set(HEADERS
     analyze_anatomy.h
@@ -40,6 +46,7 @@ set(HEADERS
     analyze_results.h
     analyze_schema.h
     analyze_session.h
+    analyze_ubm_probe.h
 )
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES} ${HEADERS})
