@@ -23,7 +23,13 @@ set(SOURCES
     analyze_results.cpp
     analyze_schema.cpp
     analyze_session.cpp
+    analyze_ubm_probe.cpp
 )
+
+# The shared SDK deliberately does not export the private probe.
+if(BUILD_SHARED_LIBS)
+    list(APPEND SOURCES ../../../libs/mne/ml/decoding/universal_brain_probe.cpp)
+endif()
 
 set(HEADERS
     analyze_anatomy.h
@@ -40,6 +46,7 @@ set(HEADERS
     analyze_results.h
     analyze_schema.h
     analyze_session.h
+    analyze_ubm_probe.h
 )
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES} ${HEADERS})
@@ -63,6 +70,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_core
     mne_base
     Eigen3::Eigen)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_math mne_ml)
 set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 if(NOT BUILD_SHARED_LIBS)

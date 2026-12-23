@@ -15,16 +15,30 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include "scan_alpha.h"
+#include "scan_alpha_replay.h"
+#include "scan_event_log.h"
+#include "scan_frame_correlation.h"
 #include "scan_frame_schedule.h"
+#include <mne/acq/clock_model.h>
+#include <mne/acq/sample_block.h>
+#include <mne/base/cycle_clock.h>
+#include <mne/base/string_utils.h>
+#include <mne/core/constants.h>
+#include <mne/core/info.h>
+#include <mne/engine/node_registry.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <array>
+#include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <variant>
 
 //=============================================================================================================
@@ -36,6 +50,8 @@ using namespace std::chrono_literals;
 
 namespace
 {
+using Correlation = ScanFrameCorrelation;
+using Kind = Correlation::Kind;
 using Schedule = ScanFrameSchedule;
 using Source = Schedule::Source;
 using Status = Schedule::Status;
@@ -123,6 +139,145 @@ public:
         MNE_COMPARE(next->event, event + 2);
     }
 
+    void correlateOnce()
+    {
+        ScanEventLog log;
+        ScanEvent entry;
+        entry.time = "2026-12-01T00:00:00.000Z";
+        entry.kind = "marker";
+        for (int k = 0; k < 3; ++k) {
+            entry.sample = sample + 10 * k;
+            log.append(entry);
+        }
+        const auto events = log.since(0);
+        MNE_COMPARE(events.size(), 3U);
+        for (int pass = 0; pass < 2; ++pass) {
+            Schedule schedule;
+            Correlation pending(2);
+            MNE_VERIFY(schedule.armByOperator(first, 10ms, 8ms));
+            const auto one = schedule.submit(first + 2ms, Source::Ready, {events[0].sequence, sample, Cue{7}});
+            const auto response = schedule.captureResponse(first + 8ms, 42, sample + 6);
+            MNE_VERIFY(response);
+            const auto two = schedule.submit(first + 10ms, Source::Ready, {events[1].sequence, sample + 10, Cue{7}});
+            const auto three = schedule.submit(first + 30ms, Source::Ready, {events[2].sequence, sample + 20, Cue{7}});
+            MNE_VERIFY(!pending.add(events[1], one, {"ref"}));
+            MNE_VERIFY(pending.add(events[0], one, {"ref", {}, 0.0, 12.5}));
+            MNE_VERIFY(!pending.add(events[0], one, {"ref"}));
+            MNE_VERIFY(pending.add(events[1], two, {"ref"}));
+            MNE_VERIFY(!pending.add(events[2], three, {"ref"}));
+
+            // Evidence for the first slot arrives after the second. Repeated codes are not identities.
+            MNE_VERIFY(pending.observe(two.event, Kind::Marker, {"lsl:b", 0ns, 1.0, {}, "second"}));
+            MNE_VERIFY(pending.observe(one.event, Kind::Marker, {"lsl:a", 123ns, 4.5, {}, "first"}));
+            MNE_VERIFY(!pending.observe(one.event, Kind::Marker, {"lsl:b", 3ns}));
+            MNE_VERIFY(pending.observe(one.event, Kind::Trigger, {"device", 500ns, 2.0, StreamEvent{9007199254740993ULL, 3, 7}}));
+            MNE_VERIFY(pending.observe(one.event, Kind::Presented, {"swap", 800ns, 17.0}));
+            MNE_VERIFY(pending.observe(one.event, Kind::Measured, {"sensor", 90ns, 6.0}));
+            MNE_VERIFY(!pending.observe(one.event, Kind::Measured, {"sensor", 91ns, 5.0}));
+            auto wrong = *response;
+            wrong.event = two.event;
+            MNE_VERIFY(!pending.respond(wrong));
+            MNE_VERIFY(pending.respond(*response, 8.25));
+            MNE_VERIFY(!pending.respond(*response, 99.0));
+
+            const auto a = pending.takeNext();
+            MNE_VERIFY(a && a->response && a->trigger && a->trigger->streamEvent && a->marker && a->presented && a->measured);
+            MNE_COMPARE(a->frame.event, events[0].sequence);
+            MNE_COMPARE(a->frame.sample, sample);
+            MNE_COMPARE(a->frame.status, Status::Late);
+            MNE_VERIFY(a->frame.requested == first && a->frame.submitted == first + 2ms);
+            MNE_VERIFY(a->timing.requestedUncertaintyNs == 0.0 && a->timing.submittedUncertaintyNs == 12.5);
+            MNE_VERIFY(a->response->frame == a->frame.index && a->response->event == one.event && a->response->frame_sample == sample);
+            MNE_VERIFY(a->response->sample == sample + 6 && a->response->code == 42 && a->response->captured == first + 8ms && a->responseUncertaintyNs == 8.25);
+            MNE_VERIFY(a->trigger->domain == "device" && a->trigger->time == 500ns && a->trigger->uncertaintyNs == 2.0);
+            MNE_VERIFY(a->trigger->streamEvent->sample == 9007199254740993ULL && a->trigger->streamEvent->code == 7 && a->trigger->streamEvent->duration == 3);
+            MNE_VERIFY(a->marker->domain == "lsl:a" && a->marker->time == 123ns && a->marker->label == "first" && a->marker->uncertaintyNs == 4.5);
+            MNE_VERIFY(a->presented->domain == "swap" && a->presented->time == 800ns && a->presented->uncertaintyNs == 17.0);
+            MNE_VERIFY(a->measured->domain == "sensor" && a->measured->time == 90ns && a->measured->uncertaintyNs == 6.0);
+            MNE_VERIFY(!pending.observe(one.event, Kind::Trigger, {"device", 501ns}));
+            MNE_VERIFY(!pending.respond(*response));
+            MNE_VERIFY(!pending.add(events[0], one, {"ref"}));
+            MNE_VERIFY(pending.add(events[2], three, {"ref"}));
+            const auto b = pending.takeNext();
+            MNE_VERIFY(b && b->frame.event == two.event && b->marker && b->marker->time == 0ns && b->marker->label == "second");
+            MNE_VERIFY(!b->trigger && !b->response && !b->responseUncertaintyNs && !b->presented && !b->measured && !b->estimatedSampleTime());
+            const auto c = pending.takeNext();
+            MNE_VERIFY(c && c->frame.status == Status::Missed && blank(c->frame) && c->frame.requested == first + 20ms && c->frame.submitted == first + 30ms);
+            MNE_VERIFY(!c->marker && !c->presented && !c->measured && !c->timing.submittedUncertaintyNs);
+            MNE_VERIFY(!pending.takeNext());
+            MNE_VERIFY(!pending.add(events[2], three, {"ref"}));
+        }
+    }
+
+    void sampleClockDiscontinuity()
+    {
+        ClockModel clock;
+        clock.sfreq = 1000;
+        clock.rateCorrection = 1.0001;
+        clock.anchorSample = sample - 10001;
+        clock.anchorHostNs = first.time_since_epoch().count() - 10000000000LL;
+        clock.pipelineDelayNs = 250000;
+        clock.uncertaintyNs = 27.5;
+        clock.source = ClockSource::Device;
+        Schedule schedule;
+        Correlation pending(3);
+        ScanEvent entry;
+        entry.sequence = event;
+        entry.sample = sample;
+        MNE_VERIFY(schedule.armByOperator(first, 10ms, 8ms));
+        MNE_VERIFY(pending.add(entry, schedule.submit(first, Source::Ready, cue), {"ref:1", clock}));
+        ++entry.sequence;
+        const auto gap = schedule.submit(first + 10ms, Source::Gap, {entry.sequence, sample, Cue{7}});
+        MNE_VERIFY(pending.add(entry, gap, {"ref:1", clock}));
+
+        // Restart with both sample and slot numbers reset. A new host anchor is not a continuation.
+        ++entry.sequence;
+        entry.sample = 0;
+        clock.anchorSample = 0;
+        clock.anchorHostNs = first.time_since_epoch().count() + 1000000000;
+        clock.uncertaintyNs = 500;
+        MNE_VERIFY(schedule.armByOperator(first + 1s, 10ms, 8ms));
+        const auto restarted = schedule.submit(first + 1s, Source::Ready, {entry.sequence, 0, Cue{7}});
+        MNE_VERIFY(pending.add(entry, restarted, {"ref:2", clock}));
+        MNE_VERIFY(pending.observe(event, Kind::Trigger, {"ref:1", {}, {}, StreamEvent{sample, 0, 7}}));
+        const auto a = pending.takeNext();
+        // 10001 samples / (1000 Hz * 1.0001) = 10 s, not 10.001 s; subtract the input pipeline delay.
+        MNE_VERIFY(a && a->estimatedSampleTime() == first - 250us && a->timing.sampleClock && a->timing.sampleClock->uncertaintyNs == 27.5);
+        MNE_VERIFY(a->frame.event == event && a->timing.referenceDomain == "ref:1" && a->trigger && !a->trigger->time && !a->trigger->uncertaintyNs);
+        const auto b = pending.takeNext();
+        MNE_VERIFY(b && b->frame.status == Status::Gap && !b->estimatedSampleTime() && !b->measured);
+        const auto c = pending.takeNext();
+        MNE_VERIFY(c && c->frame.index == 0 && c->frame.sample == 0 && c->timing.referenceDomain == "ref:2" && !c->trigger && !c->measured);
+        MNE_VERIFY(c->estimatedSampleTime() == first + 1s - 250us && c->timing.sampleClock && c->timing.sampleClock->uncertaintyNs == 500);
+    }
+
+    void invalidEvidence()
+    {
+        Correlation pending(1);
+        Schedule schedule;
+        ScanEvent entry;
+        entry.sequence = event;
+        entry.sample = sample + 1;
+        MNE_VERIFY(schedule.armByOperator(first, 10ms, 8ms));
+        const auto frame = schedule.submit(first, Source::Ready, cue);
+        MNE_VERIFY(!pending.add(entry, frame, {"ref"}));
+        entry.sample = sample;
+        MNE_VERIFY(!pending.add(entry, frame, {"ref", {}, -1.0}));
+        MNE_VERIFY(pending.add(entry, frame, {"ref", ClockModel{}}));
+        MNE_VERIFY(!pending.observe(event, Kind::Marker, {"", 1ns}));
+        MNE_VERIFY(!pending.observe(event, Kind::Measured, {"sensor"}));
+        MNE_VERIFY(!pending.observe(event, Kind::Measured, {"sensor", 1ns, std::numeric_limits<double>::quiet_NaN()}));
+        MNE_VERIFY(!pending.observe(event + 1, Kind::Trigger, {"device", 10ns}));
+        auto record = pending.takeNext();
+        MNE_VERIFY(record && record->timing.sampleClock && !record->estimatedSampleTime() && !record->measured && !record->marker);
+        auto& clock = *record->timing.sampleClock;
+        clock.sfreq = 1e-12;
+        MNE_VERIFY(!record->estimatedSampleTime());
+        clock.sfreq = 1000;
+        clock.anchorHostNs = std::numeric_limits<std::int64_t>::max();
+        MNE_VERIFY(!record->estimatedSampleTime());
+    }
+
     void faultsBlankUntilRearmed()
     {
         const auto check = [](Source source, const Request& request, Status expected) {
@@ -151,6 +306,165 @@ public:
         check(Source::Ready, {event, sample, {}}, Status::Invalid);
     }
 
+    void alphaGauge()
+    {
+        // Exactly one impulse per 100-sample window. All six positive alpha bins have magnitude A,
+        // so P = 12 A²/100². Baseline squared amplitudes 3,3,5,5 (µV²) have mean 4 and population SD 1.
+        constexpr std::array squared{3, 5, 1, 3, 4, 5, 7};
+        std::array<double, 650> eeg{};
+        for (std::size_t i = 0; i < squared.size(); ++i) {
+            eeg[25 + 100 * i] = 1e-6 * std::sqrt(squared[i]);
+        }
+        auto info = std::make_shared<Info>();
+        info->sfreq = 100;
+        info->nchan = 1;
+        info->ch_names = {"Oz"};
+        auto& channel = info->chs.emplace_back();
+        channel.ch_name = "Oz";
+        channel.kind = FIFFV_EEG_CH;
+        channel.unit = FIFF_UNIT_V;
+        std::atomic<bool> ended{false};
+        static std::uint64_t ticks = 0;
+        ticks = 0;
+        NodeRegistry nodes;
+        register_scan_alpha(nodes, ended, []() noexcept MNE_NONBLOCKING { return ticks; });
+        const auto sink = nodes.create("alpha_feedback", JSONObject{{"channel", "Oz"}});
+        MNE_VERIFY(sink);
+        const std::array inputs{SignalInfo{.channels = 1, .sfreq = 100.0, .info = info}};
+        MNE_VERIFY((*sink)->prepare(inputs, 25));
+        ScanEventLog log;
+        ScanEvent entry;
+        UtcTime replayTime{std::chrono::sys_days{2026y / 12 / 1}};
+        entry.time = format_iso8601(replayTime, true);
+        entry.kind = "session";
+        log.append(entry); // The event number isn't the result version or frame index.
+        entry.kind = "alpha";
+        const auto record = [&] {
+            const auto result = (*sink)->result_summary("alpha");
+            MNE_VERIFY(result);
+            entry.time = format_iso8601(replayTime, true);
+            entry.data = *result;
+            entry.sample = entry.data["sample"].to_integer(-1);
+            log.append(entry);
+        };
+        struct RecordedSlot
+        {
+            Schedule::Time decided;
+            Schedule::Time submitted;
+            ScanAlphaReplay::Capture response;
+        };
+        std::array<RecordedSlot, 16> slots{};
+        constexpr std::int64_t start = 9007199254740993LL;
+        const auto step = static_cast<std::uint64_t>(250e6 / CycleClock::ns_per_tick());
+        for (int i = 0; i < 650; i += 25) {
+            ticks += step;
+            replayTime += 250ms;
+            const auto decision = first - 5ms + (i / 25 - 10) * 250ms;
+            const std::array block{BlockView(eeg.data() + i, 1, 25, start + i, 100.0)};
+            MNE_VERIFY((*sink)->process(block, {}));
+            if (i >= 75) {
+                record();
+            }
+            if (i >= 250) {
+                const int index = i / 25 - 10;
+                slots[index] = {decision, decision + 5ms + (index % 2) * 2ms, {log.last(), decision + 25ms, 42, entry.sample + 2}};
+            }
+        }
+        const auto updates = log.since(1);
+        MNE_COMPARE(updates.size(), 23U);
+        constexpr std::array levels{0.0, 0.25, 0.5, 0.75, 1.0};
+        for (int pass = 0; pass < 2; ++pass) {
+            ScanAlphaReplay replay("eeg:1", "Oz");
+            MNE_VERIFY(!replay.submit(updates[7], first - 5ms, first));
+            MNE_VERIFY(replay.armByOperator(first - 250ms, 250ms, 10ms));
+            const auto calibrating = replay.submit(updates[6], first - 255ms, first - 250ms);
+            MNE_VERIFY(calibrating && blank(calibrating->frame));
+            MNE_VERIFY(!replay.submit(updates[7], first - 5ms, first));
+            MNE_VERIFY(replay.armByOperator(first, 250ms, 10ms));
+            for (int i = 0; i < 16; ++i) {
+                const auto& update = updates[7 + i];
+                const auto due = first + i * 250ms;
+                const auto sent = due + (i % 2) * 2ms;
+                const auto last = start + 274 + 25 * i;
+                const auto id = static_cast<std::uint64_t>(9 + i);
+                const auto& slot = slots[i];
+                const auto result = replay.submit(update, slot.decided, slot.submitted, slot.response);
+                MNE_VERIFY(result && result->response && !result->presented && !result->measured && !result->estimatedSampleTime());
+                const auto& frame = result->frame;
+                MNE_COMPARE(result->timing.referenceDomain, "eeg:1");
+                MNE_COMPARE(frame.event, id);
+                MNE_COMPARE(frame.sample, last);
+                MNE_COMPARE(update.data["version"].to_integer(), 8 + i);
+                MNE_VERIFY(frame.requested == due && frame.submitted == sent);
+                MNE_COMPARE(frame.status, i % 2 ? Status::Late : Status::OnTime);
+                const auto* gauge = std::get_if<Gauge>(&frame.visual);
+                MNE_VERIFY(gauge && gauge->decided == due - 5ms);
+                MNE_VERIFY(std::abs(gauge->level - levels[(i + 1) / 4]) < 1e-12);
+                const auto& reply = *result->response;
+                MNE_VERIFY(reply.event == id && reply.frame == static_cast<std::uint64_t>(i) && reply.frame_sample == last);
+                MNE_VERIFY(reply.code == 42 && reply.sample == last + 2 && reply.captured == due + 20ms);
+            }
+        }
+
+        ticks += 8 * step;
+        replayTime += 2s;
+        record();
+        ended = true;
+        record();
+        ended = false;
+        const double artifact = std::numeric_limits<double>::quiet_NaN();
+        const std::array rejected{BlockView(&artifact, 1, 1, start + 650, 100.0)};
+        MNE_VERIFY((*sink)->process(rejected, {}));
+        record();
+        for (int i = 0; i < 275; i += 25) {
+            ticks += step;
+            replayTime += 250ms;
+            const std::array block{BlockView(eeg.data() + i, 1, 25, start + 700 + i, 100.0)};
+            MNE_VERIFY((*sink)->process(block, {}));
+            if (i == 0 || i == 250) {
+                record(); // Gap, then a clean decision after recalibration.
+            }
+        }
+        const auto faults = log.since(updates.back().sequence);
+        MNE_COMPARE(faults.size(), 5U);
+        const auto check = [&](const ScanEvent& fault, Status expected, auto age) {
+            ScanAlphaReplay replay("eeg:1", "Oz");
+            MNE_VERIFY(replay.armByOperator(first, 250ms, 10ms));
+            const auto valid = replay.submit(updates[7], first, first);
+            MNE_VERIFY(valid && !blank(valid->frame));
+            const auto due = first + 250ms;
+            const auto rejectedFrame = replay.submit(fault, due - age, due, ScanAlphaReplay::Capture{fault.sequence, due + 1ms, 1, fault.sample});
+            MNE_VERIFY(rejectedFrame && blank(rejectedFrame->frame) && !rejectedFrame->response);
+            MNE_COMPARE(rejectedFrame->frame.status, expected);
+            MNE_COMPARE(rejectedFrame->frame.event, fault.sequence);
+            MNE_VERIFY(!replay.submit(faults.back(), first + 500ms, first + 500ms));
+            MNE_VERIFY(replay.armByOperator(first + 500ms, 250ms, 10ms));
+            const auto resumed = replay.submit(faults.back(), first + 500ms, first + 500ms, ScanAlphaReplay::Capture{fault.sequence, first + 501ms, 1, faults.back().sample});
+            MNE_VERIFY(resumed && !blank(resumed->frame) && !resumed->response);
+        };
+        check(faults[0], Status::Stale, 0ms);
+        check(faults[1], Status::Stopped, 0ms);
+        check(faults[2], Status::Invalid, 0ms);
+        check(faults[3], Status::Gap, 0ms);
+        check(updates[8], Status::Stale, 10ms + 1ns);
+        check(updates[9], Status::Gap, 0ms);
+        auto bad = updates[8];
+        bad.data = updates[7].data;
+        bad.sample = updates[7].sample;
+        check(bad, Status::Stale, 0ms);
+        bad = updates[8];
+        ++bad.sample;
+        check(bad, Status::Invalid, 0ms);
+        bad = updates[8];
+        bad.data["z_score"] = nullptr;
+        check(bad, Status::Invalid, 0ms);
+        bad.data["z_score"] = std::numeric_limits<double>::infinity();
+        check(bad, Status::Invalid, 0ms);
+        bad.data = {};
+        bad.sample = -1;
+        check(bad, Status::Lost, 0ms);
+    }
+
     void operatorAndStop()
     {
         Schedule schedule;
@@ -172,4 +486,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestScanFrames, MNE_TEST(replay), MNE_TEST(responses), MNE_TEST(faultsBlankUntilRearmed), MNE_TEST(operatorAndStop))
+MNE_TEST_MAIN(TestScanFrames, MNE_TEST(replay), MNE_TEST(responses), MNE_TEST(correlateOnce), MNE_TEST(sampleClockDiscontinuity), MNE_TEST(invalidEvidence), MNE_TEST(faultsBlankUntilRearmed), MNE_TEST(alphaGauge), MNE_TEST(operatorAndStop))

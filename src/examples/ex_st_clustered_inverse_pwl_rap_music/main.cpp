@@ -13,7 +13,7 @@
  * @brief    Localize dipole pairs window by window with Powell RAP-MUSIC on a clustered forward solution, on simulated
  *           MEG data whose sources are known.
  *
- * The ground truth comes by construction (D54): two sources are simulated through the MEG part of the oct-6 forward
+ * To test localization against known positions, simulate two sources through the MEG part of the oct-6 forward
  * solution of the MNE sample data (fixed orientation along the cortical normal, mne::simulate_stc_from_waveforms and
  * mne::simulate_evoked), one on the transverse temporal gyrus (primary auditory cortex) of each hemisphere, at the
  * source vertex nearest the centre of the aparc label:

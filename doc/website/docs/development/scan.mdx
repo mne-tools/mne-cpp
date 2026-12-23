@@ -31,11 +31,37 @@ Anonymize use as well ([Library Architecture](library-architecture.mdx#the-share
   registered so that setups, the window and agents find it.
 - **[Add a device](scan-acq.mdx)**: a source of `mne_acq` with its simulator, and a preset for MNE Scan.
 
+## Headless frame replay
+
+`ScanFrameCorrelation` joins one `ScanFrameSchedule` result per `ScanEventLog` sequence in log order.
+Pass the reference sample domain and, when available, that slot's input `ClockModel` to `add()`.
+`estimatedSampleTime()` applies the model's rate correction and input delay. Its uncertainty stays with the
+snapshot. The method returns no estimate for a source gap or loss. Supply a fresh snapshot after a restart;
+the correlator never carries a clock forward.
+
+Requested, submitted (including blanks) and response capture times are host steady-clock values with
+separate optional uncertainties in nanoseconds. Attach `captureResponse()` results with `respond()` and
+external trigger, LSL marker, presentation or measurement evidence with `observe()`. Each reading keeps
+its own clock domain, uncertainty and any original stream sample. No observation is inferred from host time.
+
+Evidence can arrive out of order while its event is pending. The first valid reading of each kind wins.
+When the window is full, `add()` refuses the next frame: drain with `takeNext()` and retry. Draining closes
+the oldest event even if evidence is missing. Later arrivals cannot reopen it or attach to a reused frame
+index. This replay path does not operate a display or a device.
+
+Run `test_scan_frames alphaGauge` to replay simulated EEG through Scan's `alpha_feedback` node and
+`ScanAlphaReplay`. After explicit `armByOperator()`, each event carries the original `alpha` summary
+in `data` and the inclusive last window sample. The operator gauge maps z-scores −2, 0 and +2 to
+0, 0.5 and 1, clipping beyond those limits. A blank is **not** level zero. Calibration, invalid or
+stale results, missing updates, source loss (empty `data`) and stop blank and disarm the simulation.
+Decision, submission and response times are replay inputs, not measurements of participant display timing.
+
 ## Tests
 
 | Test | Covers |
 |---|---|
 | `test_scan_session` | The session and its registry: presets, setups, recording, parameters, control channel |
+| `test_scan_frames` | Headless alpha gauge replay, scheduling, response windows and single delivery of correlated events across drift, gaps and missing or late evidence |
 | `test_scan_headless` | `mne_scan --headless` as a process: setups, recording, JSON output, the service |
 | `test_scan_window` | The window on a live service in both themes and hosts, every modality, `ui.*` commands |
 | `test_engine_scan_nodes` | The processing nodes: parameters, allocation-free processing (also under RealtimeSanitizer) |

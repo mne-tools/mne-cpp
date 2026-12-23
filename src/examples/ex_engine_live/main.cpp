@@ -23,7 +23,7 @@
  *
  * The registry also holds an application command, the operations of the OperationRegistry and the controls of a
  * synthetic amplifier; --registry-json writes it as JSON, which CI validates (scripts/validate_command_registry.py).
- * Finally a volume stream shows the geometry a stream carries into the engine (D38), and the parts of the acquisition
+ * Finally, a volume stream illustrates how geometry reaches the engine. The example also shows the acquisition
  * service (mne_scan --headless): a display ring in named shared memory read through its name, the registry served over
  * the control channel to an agent that observes until it is granted to act, and a RecordingOutput that records to
  * FIFF with an annotation. Exits non-zero on any mismatch.
@@ -396,8 +396,8 @@ int main(int argc, char* argv[])
     }
 
     //! [engine_live_agent_grant]
-    // What agents may do (D67): the operator grants for the session, or remembers the grant for the application; a
-    // remembered grant never covers stimulation, and the administrator's policy or the consent switch refuses all
+    // Operators can grant access for one session or remember it for the application. A remembered grant never
+    // covers stimulation. Administrative policy or the consent switch can block all agent access.
     AgentGrant remembered{.refused = false, .remembered = true, .session = SessionGrant::None};
     AgentGrant session{.refused = false, .remembered = false, .session = SessionGrant::Granted};
     AgentGrant policyRefused{.refused = true, .remembered = true, .session = SessionGrant::Granted};

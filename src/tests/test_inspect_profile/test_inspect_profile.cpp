@@ -226,6 +226,7 @@ void TestInspectProfile::registryIsReadOnly()
     // Commands that write or analyse are not there and answer with why, as the control channel does
     for (const auto& [id, code] : std::vector<std::pair<std::string, std::string>>{{"analyze.project.write", "read_only"},
                                                                                    {"analyze.dipoles.save", "read_only"},
+                                                                                   {"analyze.ubm.probe", "read_only"},
                                                                                    {"app.save", "read_only"},
                                                                                    {"analyze.movie.export", "unknown_command"},
                                                                                    {"analyze.inverse.make", "read_only"},
@@ -242,6 +243,7 @@ void TestInspectProfile::registryIsReadOnly()
     AnalyzeSession analyzeSession;
     const AnalyzeCommands analyzeCommands(analyze, analyzeSession);
     MNE_VERIFY(analyze.registry().find("analyze.project.write"));
+    MNE_VERIFY(analyze.registry().find("analyze.ubm.probe"));
     MNE_VERIFY(analyze.registry().find("analyze.step"));
     MNE_VERIFY(!analyze.registry().find("inspect.handover.analyze"));
 }

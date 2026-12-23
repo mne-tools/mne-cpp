@@ -7,10 +7,10 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    A minimal application on the shared frame of mne_viz (D49, D50): three commands of its own next to the
- *           common ones, undo and redo, a session document, the window in Qt or SDL, headless with the control
- *           channel and the registry as JSON. With MNE_CPP_FIGURE_DIR set it writes a screenshot of its window
- *           through the frame instead of opening it.
+ * @brief    Build a small Qt or SDL application with three custom commands, undo and redo, and a session document.
+ *
+ * Run the same commands headlessly through the control channel and inspect the command registry as JSON.
+ * Set MNE_CPP_FIGURE_DIR to save a screenshot instead of opening the window.
  */
 
 //=============================================================================================================
@@ -308,8 +308,8 @@ int main(int argc, char* argv[])
         //! [screenshot_usage]
 
         //! [window_layout_usage]
-        // The window management (D57): the tiles a step shows, what a person changes in it, the inspector mode; the
-        // ui.tiles.*, ui.layout.reset, ui.inspector.mode and ui.sidebar.toggle commands do the same, undoably
+        // Choose the tiles and inspector mode for each step. The ui.tiles.*, ui.layout.reset, ui.inspector.mode
+        // and ui.sidebar.toggle commands let the user change the layout and undo those changes.
         viz::WindowLayout& layout = frame.window_layout();
         viz::StepLayout signalStep;
         signalStep.step = "signal";

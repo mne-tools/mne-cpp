@@ -88,6 +88,44 @@ public:
         return true;
     }
 
+    /** Frozen scoring parameters only, without calibration scatter or pending trials. @since 3.0.0 */
+    struct Discriminant
+    {
+        Vector<double> origin;  /**< Mean of the reference class. */
+        Matrix<double> weights; /**< One column per non-reference class. */
+        Vector<double> bias;    /**< Intercepts relative to the reference (bias[0] = 0). */
+
+        /** Write log odds relative to class zero. Return the winning index (first on ties) or -1. @since 3.0.0 */
+        [[nodiscard]] int predict(Trial trial, std::span<double> scores) const noexcept MNE_NONBLOCKING
+        {
+            if (scores.size() < 2 || scores.size() != bias.size() || weights.extent(0) != origin.size() || weights.extent(1) != scores.size() - 1 || !usable(trial, origin.size())) {
+                return -1;
+            }
+            std::size_t best = 0;
+            scores[0] = 0.0;
+            for (std::size_t k = 1; k < scores.size(); ++k) {
+                double score = bias[k];
+                for (std::size_t i = 0; i < trial.features.size(); ++i) {
+                    score += (trial.features[i] - origin[i]) * weights[i, k - 1];
+                }
+                if (!std::isfinite(score)) {
+                    return -1;
+                }
+                scores[k] = score;
+                if (score > scores[best]) {
+                    best = k;
+                }
+            }
+            return static_cast<int>(best);
+        }
+    };
+
+    /** Copy the discriminant to score independently of subsequent updates. @since 3.0.0 */
+    [[nodiscard]] Discriminant discriminant() const
+    {
+        return m_state.discriminant;
+    }
+
     /**
      * Write log odds relative to class zero into one non-overlapping score per class. Return the winning
      * class (lowest index on ties), or -1 on failure, in which case the scores must be ignored.
@@ -95,26 +133,7 @@ public:
      */
     [[nodiscard]] int predict(Trial trial, std::span<double> scores) const noexcept MNE_NONBLOCKING
     {
-        const auto& classes = m_state.classes;
-        if (classes.empty() || scores.size() != classes.size() || !usable(trial, classes.front().mean.size())) {
-            return -1;
-        }
-        std::size_t best = 0;
-        scores[0] = 0.0;
-        for (std::size_t k = 1; k < classes.size(); ++k) {
-            double score = m_state.bias[k];
-            for (std::size_t i = 0; i < trial.features.size(); ++i) {
-                score += (trial.features[i] - classes.front().mean[i]) * m_state.weights[i, k - 1];
-            }
-            if (!std::isfinite(score)) {
-                return -1;
-            }
-            scores[k] = score;
-            if (score > scores[best]) {
-                best = k;
-            }
-        }
-        return static_cast<int>(best);
+        return m_state.discriminant.predict(trial, scores);
     }
 
     /**
@@ -216,8 +235,7 @@ private:
     struct State
     {
         std::vector<ClassStats> classes;
-        Matrix<double> weights;
-        Vector<double> bias;
+        Discriminant discriminant;
 
         bool solve(double shrinkage)
         {
@@ -263,6 +281,8 @@ private:
                 return false;
             }
             const auto upper = lower.transpose();
+            auto& [origin, weights, bias] = discriminant;
+            origin = classes.front().mean;
             weights = Matrix<double>(n, columns);
             if (!triangular_matrix_matrix_left_solve(upper.view(), upper_triangle, explicit_diagonal, intermediate.view(), weights.view())) {
                 return false;

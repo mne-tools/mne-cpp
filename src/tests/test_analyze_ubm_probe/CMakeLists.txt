@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+cmake_minimum_required(VERSION 3.14)
+project(test_analyze_ubm_probe LANGUAGES CXX)
+
+mne_add_test(${PROJECT_NAME} LABELS unit TIMEOUT 60 REQUIRES_TARGETS mne_analyze_core)
+if(MNE_TEST_SKIPPED)
+    return()
+endif()
+
+add_executable(${PROJECT_NAME} test_analyze_ubm_probe.cpp)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_analyze_core)

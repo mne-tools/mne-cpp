@@ -96,6 +96,7 @@ viz::ApplicationDescription analyze_application_description();
  * | analyze.dipoles.fit | Fits dipoles to evoked responses over a window, as mne.fit_dipole (a job; undoable) |
  * | analyze.dipoles.list, .inspect, .select | The dipoles with their place in the head and the MRI; one in detail; selects one (undoable) |
  * | analyze.dipoles.save, .load | Writes and reads .dip and .bdip files (loading is undoable) |
+ * | analyze.ubm.probe | Fits a probe on supplied embeddings, evaluates later events and exports the frozen probe |
  * | analyze.pick | Picks a vertex: label, position in the MRI, value |
  * | analyze.view.* | Surface, hemisphere, preset, time, thresholds, colour map, layers, condition, crosshair (undoable) |
  * | analyze.status, analyze.view.state | The session's state |

@@ -101,6 +101,7 @@ add_subdirectory(test_viz_application)
 # MNE Analyze (D55), also without Qt: its core against MNE-Python, its window and its control channel
 add_subdirectory(test_analyze_core)
 add_subdirectory(test_analyze_dipoles)
+add_subdirectory(test_analyze_ubm_probe)
 add_subdirectory(test_analyze_view)
 add_subdirectory(test_analyze_headless)
 add_subdirectory(test_analyze_window)
@@ -501,6 +502,7 @@ add_subdirectory(test_dsp_universal_brain_preprocessor)
 add_subdirectory(test_dsp_universal_brain_python)
 add_subdirectory(test_ml_ubm_encoder)
 add_subdirectory(test_ml_ubm_encoder_python)
+add_subdirectory(test_ml_ubm_probe)
 add_subdirectory(test_dsp_display_preprocessing)
 
 # Coverage boost tests

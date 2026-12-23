@@ -59,6 +59,12 @@ ScanFrameSchedule::Status ScanFrameSchedule::classify(Time now, Source source, c
     if (source == Source::Gap) {
         return Status::Gap;
     }
+    if (source == Source::Stale) {
+        return Status::Stale;
+    }
+    if (source == Source::Stopped) {
+        return Status::Stopped;
+    }
     if (source != Source::Ready || request.event == 0 || request.sample < 0 || request.sample < m_frame.sample) {
         return Status::Invalid;
     }

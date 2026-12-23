@@ -574,6 +574,9 @@
       "test_analyze_headless": {
         "qt_free": true
       },
+      "test_analyze_ubm_probe": {
+        "qt_free": true
+      },
       "test_analyze_view": {
         "qt_free": true
       },
@@ -1347,6 +1350,9 @@
         "qt_free": true
       },
       "test_ml_ubm_encoder_python": {
+        "qt_free": true
+      },
+      "test_ml_ubm_probe": {
         "qt_free": true
       },
       "test_mna_bids": {
