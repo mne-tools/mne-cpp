@@ -129,16 +129,50 @@ std::vector<StepLayout> step_layouts()
             step("dipoles", {"brain", "mri", "dipoles"}, "brain")};
 }
 
-/** @return What the viewer shows, all in its one step: the File contents tile beside the views of what is open, and the
- *  tiles of the profile's extension, the first of them in front. */
-std::vector<StepLayout> viewer_layouts(const std::vector<std::string>& extension)
+/** @return The viewer's one step. A content-based base already has the right tab in front. */
+std::vector<StepLayout> viewer_layouts(const std::vector<std::string>& extension, bool explicitLayout)
 {
     StepLayout layout;
     layout.step = "data";
     layout.tiles = {"files", "brain", "inspect", "raw", "mri", "evoked", "dipoles"};
     layout.tiles.insert(layout.tiles.end(), extension.begin(), extension.end());
-    layout.active = extension.empty() ? std::string("files") : extension.front();
+    if (explicitLayout) {
+        layout.active = extension.empty() ? std::string("files") : extension.front();
+    }
     return {layout};
+}
+
+/** Keep every viewer tab reachable. Split off only views with data alongside a primary view. */
+TileLayout viewer_layout(const std::vector<std::string>& extension, std::string primary, bool mri, bool evoked, bool dipoles)
+{
+    TileLayout layout;
+    for (const std::string& id : extension) {
+        layout.add_tile(id);
+    }
+    for (const char* id : {"raw", "files", "brain", "inspect", "mri", "evoked", "dipoles", "labels"}) {
+        layout.add_tile(id);
+    }
+    layout.hide("labels"); // As in the viewer step
+    const bool sideMri = mri && !primary.empty();
+    if (sideMri) {
+        layout.move_tile("mri", primary, DockSide::Right);
+    } else if (mri) {
+        primary = "mri";
+    }
+    if (evoked || dipoles) {
+        const std::string response = evoked ? "evoked" : "dipoles";
+        if (primary.empty()) {
+            primary = response;
+        } else {
+            layout.move_tile(response, sideMri ? "mri" : primary, sideMri ? DockSide::Bottom : DockSide::Right);
+            if (evoked && dipoles) {
+                layout.move_tile("dipoles", "evoked", DockSide::Center);
+                layout.activate("evoked");
+            }
+        }
+    }
+    layout.activate(primary.empty() ? "files" : primary);
+    return layout;
 }
 
 /** @return The steps a job of a command belongs to: its panel shows it. */
@@ -462,7 +496,7 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
             extensionTiles.push_back(tile.id);
         }
     }
-    frame.window_layout().set_steps(m_profile.cookbook ? step_layouts() : viewer_layouts(extensionTiles));
+    frame.window_layout().set_steps(m_profile.cookbook ? step_layouts() : viewer_layouts(extensionTiles, !m_profile.layout.empty()));
     if (std::optional<TileLayout> layout = TileLayout::from_json(m_profile.layout.empty() ? std::string(kLayout) : m_profile.layout)) {
         frame.window_layout().set_base(std::move(*layout));
     }
@@ -752,7 +786,7 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
         case AnalyzeSession::Change::Subject:
         case AnalyzeSession::Change::Files:
             tell_subject_notes();
-            show_tiles(has_content());
+            show_tiles(has_content(), true);
             m_mriFigure->refresh();
             m_evokedFigure->refresh();
             m_dipoleFigure->refresh();
@@ -911,8 +945,56 @@ void AnalyzeWindow::refresh()
 
 //=============================================================================================================
 
-void AnalyzeWindow::show_tiles(bool shown)
+void AnalyzeWindow::update_viewer_layout()
 {
+    if (m_profile.cookbook || !m_profile.layout.empty()) {
+        return;
+    }
+    std::vector<std::string> extension;
+    if (m_profile.extension != nullptr) {
+        for (const WorkbenchTile& tile : m_profile.extension->tiles()) {
+            extension.push_back(tile.id);
+        }
+    }
+    std::string primary;
+    if (!m_session.subject().empty()) {
+        primary = "brain";
+    } else if (m_session.files().empty() && !extension.empty()) {
+        primary = extension.front();
+    }
+    for (const AnalyzeSession::File& file : m_session.files()) {
+        const std::string_view view = analyze_view_of(file.content->kind);
+        if (view == "raw" || view == "brain" || view == "inspect") {
+            primary = view;
+        }
+    }
+    const bool dipoles = m_session.dipoles() != nullptr || m_session.latest(AnalyzeFileKind::Dipoles) != nullptr;
+    TileLayout next = viewer_layout(extension, primary, m_session.mri() != nullptr, m_session.latest(AnalyzeFileKind::Evoked) != nullptr, dipoles);
+    if (const AnalyzeSession::File* selected = m_session.file(m_session.selected_file())) {
+        next.activate(std::string(analyze_view_of(selected->content->kind)));
+    }
+    WindowLayout& window = m_frame.window_layout();
+    // Focus follows file selection and comparison. A different arrangement (including view.layout) is the person's.
+    bool follow = false;
+    if (m_tilesShown && window.base()) {
+        const TileLayout& current = m_frame.workspace().layout();
+        TileLayout previous = *window.base();
+        previous.activate(current.focused_tile());
+        follow = previous.to_json() == current.to_json();
+    }
+    window.set_base(std::move(next));
+    if (follow) {
+        window.apply();
+    }
+}
+
+//=============================================================================================================
+
+void AnalyzeWindow::show_tiles(bool shown, bool filesChanged)
+{
+    if (shown && (!m_tilesShown || filesChanged)) {
+        update_viewer_layout();
+    }
     if (shown == m_tilesShown) {
         return;
     }

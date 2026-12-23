@@ -1213,6 +1213,8 @@ void TestInspectLibrary::libraryWindowOfAFolder()
     viz::ApplicationFrame frame(application, viz::ApplicationFrame::Options{});
     view = std::make_unique<InspectLibraryView>(frame, application, session);
     AnalyzeWindowProfile profile = inspect_window_profile();
+    profile.layout.clear(); // Use the browser's viewer default instead of the explicit desktop arrangement.
+    profile.find_subject = false;
     profile.extension = view.get();
     window = std::make_unique<AnalyzeWindow>(frame, application, analyze, profile);
     const auto pump = [&application]() {
@@ -1240,6 +1242,10 @@ void TestInspectLibrary::libraryWindowOfAFolder()
     MNE_COMPARE(named->session, std::string("02"));
     MNE_COMPARE(named->task, std::string("rest"));
     MNE_COMPARE(named->run, std::string("01"));
+    const viz::TileLayout& layout = frame.workspace().layout();
+    MNE_COMPARE(layout.focused_tile(), std::string("library"));
+    MNE_VERIFY(layout.stack_of("library") == layout.tiles());
+    MNE_VERIFY(layout.contains("compare") && layout.contains("files"));
     // The grid while the previews are computed, and the comparison tile before anything is compared
     MNE_VERIFY(drawn("library"));
     MNE_VERIFY(drawn("compare"));
@@ -1271,6 +1277,7 @@ void TestInspectLibrary::libraryWindowOfAFolder()
     // Two files without previews compared side by side
     MNE_VERIFY(application.run("inspect.library.compare", JSONObject{{"a", broken}, {"b", covariance}}).has_value());
     pump();
+    MNE_COMPARE(layout.focused_tile(), std::string("compare"));
     MNE_VERIFY(drawn("compare"));
 
     // The filters of the rail's panel: a sampling rate, bad channels and stars become one inspect.library.list, and
@@ -1305,6 +1312,26 @@ void TestInspectLibrary::libraryWindowOfAFolder()
     MNE_COMPARE((*application.run("inspect.library.list", JSONObject{{"session", "ses-02"}}))["listed"].to_int(), 1);
     MNE_COMPARE(session.filter().session, std::string("02"));
     MNE_COMPARE((*application.run("inspect.library.list", JSONObject{{"sfreq", 300.307}}))["listed"].to_int(), 1);
+
+    MNE_VERIFY(frame.drop_files({folder / path_from_utf8(raw)}));
+    MNE_COMPARE(layout.focused_tile(), std::string("raw"));
+    MNE_VERIFY(layout.stack_of("raw") == layout.tiles());
+    MNE_VERIFY(layout.contains("files") && layout.contains("mri") && layout.contains("evoked"));
+    MNE_VERIFY(frame.drop_files({test_data("mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")}));
+    MNE_COMPARE(layout.focused_tile(), std::string("evoked"));
+    MNE_VERIFY(layout.stack_of("evoked") != layout.stack_of("raw"));
+    MNE_VERIFY(layout.stack_of("mri") == layout.stack_of("raw"));
+    MNE_VERIFY(application.run("analyze.file.close", JSONObject{{"id", analyze.selected_file()}}).has_value());
+    MNE_VERIFY(layout.stack_of("raw") == layout.tiles());
+
+    // A manual split survives a change of content. Reset uses the new default, not the old recording.
+    MNE_VERIFY(frame.workspace().focus_tile("files"));
+    MNE_VERIFY(frame.workspace().move_tile("files", "raw", viz::DockSide::Left));
+    MNE_VERIFY(application.run("analyze.file.close", JSONObject{{"id", analyze.selected_file()}}).has_value());
+    MNE_VERIFY(layout.stack_of("files") != layout.stack_of("library"));
+    frame.reset_layout();
+    MNE_COMPARE(layout.focused_tile(), std::string("library"));
+    MNE_VERIFY(layout.stack_of("library") == layout.tiles());
     MNE_VERIFY(application.run("inspect.library.close").has_value());
 }
 

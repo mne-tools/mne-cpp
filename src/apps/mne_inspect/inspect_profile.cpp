@@ -140,13 +140,13 @@ AnalyzeWindowProfile mne::inspect_window_profile()
         profile.summary = "A quick look at every file MNE reads in the view that suits it, read-only, handed over to MNE Analyze or MNE Browse.";
         profile.find_subject = true;
         profile.file_actions = {"inspect.handover.analyze", "inspect.handover.browse"};
-    }
-    // The library and the comparison in front of the views of the files opened from it
-    profile.layout = R"({"version": 1, "focus": "library", "maximised": "", "detached": [],
+        // Desktop opens groups of files beside their subject. The browser uses the viewer's content-based layout.
+        profile.layout = R"({"version": 1, "focus": "library", "maximised": "", "detached": [],
  "root": {"split": "horizontal", "weights": [0.12, 0.66, 0.22], "children": [
    {"tabs": ["files"], "active": 0},
    {"tabs": ["library", "compare", "brain", "inspect", "raw"], "active": 0},
    {"split": "vertical", "weights": [0.52, 0.48], "children": [{"tabs": ["mri"], "active": 0}, {"tabs": ["evoked", "labels", "dipoles"], "active": 0}]}]}})";
+    }
     return profile;
 }
 

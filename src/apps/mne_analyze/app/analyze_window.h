@@ -149,7 +149,7 @@ struct AnalyzeWindowProfile
     bool find_subject = false;                   /**< Whether a file opened while no subject is open also opens the subject it lies beside (analyze_subject_beside()). */
     std::vector<std::string> file_actions{};     /**< Registry commands offered under the opened files, e.g. handing them over to another application. */
     AnalyzeWindowExtension* extension = nullptr; /**< What the application adds to the window; it outlives the window. @since 3.0.0 */
-    std::string layout{};                        /**< The arrangement of every tile as TileLayout JSON, the extension's too; empty for MNE Analyze's. @since 3.0.0 */
+    std::string layout{};                        /**< Explicit TileLayout JSON; empty for the cookbook's steps or the viewer's content-based arrangement. @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -297,7 +297,8 @@ private:
     void apply_theme(const viz::Theme& theme);
     void run(const std::string& id, const JSONObject& params = {});
     void open_sample_data();
-    void show_tiles(bool shown);
+    void show_tiles(bool shown, bool filesChanged = false);
+    void update_viewer_layout();
     [[nodiscard]] bool has_content() const;
     void update_scene_tiles();
     void open_raw();
