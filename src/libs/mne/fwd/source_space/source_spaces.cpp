@@ -364,12 +364,13 @@ std::vector<std::vector<VertexIndex>> SourceSpaces::label_src_vertno_sel(const L
     }
     // The label's vertices among the sources of its hemisphere; the sources of the right one follow the left ones
     const auto hemi = static_cast<std::size_t>(p_label.hemi);
-    VectorXi selection;
-    const VectorXi selected = Linalg::intersect(index_values<VectorXi>(this->m_sourceSpaces[hemi]->vertno), p_label.vertices, selection);
+    const auto vertices = index_values<std::vector<int>>(m_sourceSpaces[hemi]->vertno);
+    mne::Vector<int> selection;
+    const auto selected = Linalg::intersect(vertices, {p_label.vertices.data(), static_cast<std::size_t>(p_label.vertices.size())}, selection);
     vertno[hemi] = make_indices<VertexIndex>(selected);
     const int offset = p_label.hemi == 1 ? static_cast<int>(this->m_sourceSpaces[0]->vertno.size()) : 0;
-    src_sel.reserve(static_cast<std::size_t>(selection.size()));
-    for (const int source : selection) {
+    src_sel.reserve(selection.size());
+    for (const int source : selection.view()) {
         src_sel.emplace_back(source + offset);
     }
     return vertno;
@@ -387,34 +388,28 @@ SourceSpaces SourceSpaces::pick_regions(const std::vector<Label>& p_qListLabels)
         auto* selHemi = dynamic_cast<SourceSpaceHemisphere*>(&srcSpace);
         auto* origHemi = dynamic_cast<const SourceSpaceHemisphere*>(&origSpace);
 
-        VectorXi selVertices;
-
-        //get vertices indeces for new selection
-        std::int32_t iSize = 0;
+        const auto vertices = index_values<std::vector<int>>(origSpace.vertno);
+        std::vector<int> selectedSources;
         for (const auto& label : p_qListLabels) {
             if (label.hemi == h) {
-                VectorXi currentSelection;
-
-                Linalg::intersect(index_values<VectorXi>(origSpace.vertno), label.vertices, currentSelection);
-
-                selVertices.conservativeResize(iSize + currentSelection.size());
-                selVertices.block(iSize, 0, currentSelection.size(), 1) = currentSelection;
-                iSize = selVertices.size();
+                mne::Vector<int> currentSelection;
+                Linalg::intersect(vertices, {label.vertices.data(), static_cast<std::size_t>(label.vertices.size())}, currentSelection);
+                const auto sources = currentSelection.view();
+                selectedSources.insert(selectedSources.end(), sources.begin(), sources.end());
             }
         }
 
-        Linalg::sort(selVertices, false);
+        Linalg::sort<int>(selectedSources, false);
 
-        VectorXi newVertno(selVertices.size());
-
+        std::vector<int> newVertno(selectedSources.size());
         srcSpace.inuse = VectorXi::Zero(srcSpace.np);
 
-        for (std::int32_t i = 0; i < selVertices.size(); ++i) {
-            newVertno[i] = origSpace.vertno[static_cast<std::size_t>(selVertices[i])].value();
+        for (std::size_t i = 0; i < selectedSources.size(); ++i) {
+            newVertno[i] = vertices[static_cast<std::size_t>(selectedSources[i])];
             srcSpace.inuse[newVertno[i]] = 1;
         }
 
-        srcSpace.nuse = selVertices.size();
+        srcSpace.nuse = static_cast<int>(selectedSources.size());
         srcSpace.vertno = make_indices<VertexIndex>(newVertno);
 
         //
@@ -422,12 +417,12 @@ SourceSpaces SourceSpaces::pick_regions(const std::vector<Label>& p_qListLabels)
         //
         VectorXi idx_select = VectorXi::Zero(origSpace.use_itris.rows());
         for (std::int32_t i = 0; i < 3; ++i) {
-            VectorXi tri_dim = origSpace.use_itris.col(i);
-            VectorXi idx_dim;
-            Linalg::intersect(tri_dim, newVertno, idx_dim);
+            const VectorXi tri_dim = origSpace.use_itris.col(i);
+            mne::Vector<int> idx_dim;
+            Linalg::intersect({tri_dim.data(), static_cast<std::size_t>(tri_dim.size())}, newVertno, idx_dim);
 
-            for (std::int32_t j = 0; j < idx_dim.size(); ++j)
-                idx_select[idx_dim[j]] = 1;
+            for (const int triangle : idx_dim.view())
+                idx_select[triangle] = 1;
         }
 
         std::int32_t countSel = 0;
@@ -462,9 +457,9 @@ SourceSpaces SourceSpaces::pick_regions(const std::vector<Label>& p_qListLabels)
             selHemi->use_tri_area = use_tri_area_new;
             // patch_inds is indexed by used source, so it must follow the selection
             if (origHemi && origHemi->patch_inds.size() == origSpace.nuse) {
-                selHemi->patch_inds.resize(selVertices.size());
-                for (std::int32_t i = 0; i < selVertices.size(); ++i)
-                    selHemi->patch_inds[i] = origHemi->patch_inds[selVertices[i]];
+                selHemi->patch_inds.resize(srcSpace.nuse);
+                for (std::size_t i = 0; i < selectedSources.size(); ++i)
+                    selHemi->patch_inds[i] = origHemi->patch_inds[selectedSources[i]];
             }
         }
     }

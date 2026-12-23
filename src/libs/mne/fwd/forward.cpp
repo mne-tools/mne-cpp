@@ -743,28 +743,23 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
     else
         p_D = MatrixXd::Zero(this->sol.data.cols(), totalNumOfClust * 3);
 
-    std::vector<VectorXi> t_vertnos;
-    for (const std::vector<VertexIndex>& vertices : this->src.get_vertno()) {
-        t_vertnos.push_back(index_values<VectorXi>(vertices));
-    }
-
     std::int32_t currentCluster = 0;
     for (std::int32_t h = 0; h < 2; ++h) {
-        int hemiOffset = h == 0 ? 0 : static_cast<int>(t_vertnos[0].size());
-        for (std::int32_t i = 0; i < std::ssize(p_fwdOut.src.hemisphereAt(h)->cluster_info.clusterVertnos); ++i) {
-            VectorXi idx_sel;
-            Linalg::intersect(t_vertnos[h], index_values<VectorXi>(p_fwdOut.src.hemisphereAt(h)->cluster_info.clusterVertnos[i]), idx_sel);
+        const auto vertices = index_values<std::vector<int>>(this->src[h].vertno);
+        const int hemiOffset = h == 0 ? 0 : static_cast<int>(this->src[0].vertno.size());
+        for (const auto& cluster : p_fwdOut.src.hemisphereAt(h)->cluster_info.clusterVertnos) {
+            const auto clusterVertices = index_values<std::vector<int>>(cluster);
+            mne::Vector<int> sources;
+            Linalg::intersect(vertices, clusterVertices, sources);
 
-            idx_sel.array() += hemiOffset;
-
-            double selectWeight = 1.0 / idx_sel.size();
+            const double selectWeight = 1.0 / sources.size();
             if (this->isFixedOrient()) {
-                for (std::int32_t j = 0; j < idx_sel.size(); ++j)
-                    p_D.col(currentCluster)[idx_sel(j)] = selectWeight;
+                for (const int source : sources.view())
+                    p_D.col(currentCluster)[hemiOffset + source] = selectWeight;
             } else {
                 std::int32_t clustOffset = currentCluster * 3;
-                for (std::int32_t j = 0; j < idx_sel.size(); ++j) {
-                    std::int32_t idx_sel_Offset = idx_sel(j) * 3;
+                for (const int source : sources.view()) {
+                    std::int32_t idx_sel_Offset = (hemiOffset + source) * 3;
                     //x
                     p_D(idx_sel_Offset, clustOffset) = selectWeight;
                     //y
@@ -880,7 +875,7 @@ Covariance Forward::compute_depth_prior(const MatrixXd& Gain, const Info& gain_i
     VectorXd w = d.cwiseInverse();
     VectorXd ws = w;
     VectorXd wpp;
-    Linalg::sort<double>(ws, false);
+    Linalg::sort<double>({ws.data(), static_cast<std::size_t>(ws.size())}, false);
     double weight_limit = pow(limit, 2);
     if (!limit_depth_chs) {
         // match old mne-python behavor
@@ -1071,7 +1066,7 @@ Forward Forward::pick_regions(const std::vector<Label>& p_qListLabels) const
         iSize = static_cast<std::int32_t>(selVertices.size());
     }
 
-    Linalg::sort(selVertices, false);
+    Linalg::sort<int>({selVertices.data(), static_cast<std::size_t>(selVertices.size())}, false);
 
     Forward selectedFwd(*this);
 
@@ -1399,7 +1394,8 @@ Expected<Forward> Forward::read(const std::filesystem::path& path, const ReadOpt
             Log::info("\tChanging to fixed-orientation forward solution...");
 
             MatrixXd tmp = fwd.source_nn.transpose().cast<double>();
-            Eigen::SparseMatrix<double> fix_rot = Linalg::make_block_diag(tmp, 1);
+            const auto fixedRotation = Linalg::make_block_diag(interop::from_eigen(tmp), 1);
+            const auto fix_rot = interop::to_eigen(fixedRotation);
             fwd.sol.data *= fix_rot;
             fwd.sol.ncol = fwd.nsource;
             fwd.source_ori = FIFFV_MNE_FIXED_ORI;
@@ -1619,7 +1615,7 @@ void Forward::convert_to_surf_ori()
             //Sort singular values and singular vectors
             VectorXf t_s = t_svd.singularValues();
             MatrixXf U = t_svd.matrixU();
-            Linalg::sort<float>(t_s, U);
+            Linalg::sort<float>({t_s.data(), static_cast<std::size_t>(t_s.size())}, interop::from_eigen(U));
 
             //
             //  Make sure that ez is in the direction of nn
@@ -1632,7 +1628,8 @@ void Forward::convert_to_surf_ori()
         nuse += src[k].nuse;
     }
     MatrixXd tmp = this->source_nn.transpose().cast<double>();
-    Eigen::SparseMatrix<double> surf_rot = Linalg::make_block_diag(tmp, 3);
+    const auto surfaceRotation = Linalg::make_block_diag(interop::from_eigen(tmp), 3);
+    const auto surf_rot = interop::to_eigen(surfaceRotation);
 
     this->sol.data *= surf_rot;
 
