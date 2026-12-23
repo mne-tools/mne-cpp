@@ -25,7 +25,6 @@
 #include "surface_projector.h"
 #include <mne/core/digitizer_data.h>
 #include <mne/core/dig_point.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/sphere.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/log.h>
@@ -419,8 +418,8 @@ void Coregistration::get_head_scale(mne::DigitizerData& dig,
 
     scales[0] = scales[1] = scales[2] = 1.0;
 
-    Eigen::MatrixXf dig_rr(static_cast<int>(dig.points.size()), 3);
-    Eigen::MatrixXf head_rr(m_head.np, 3);
+    Eigen::Matrix<float, Eigen::Dynamic, 3, Eigen::ColMajor> dig_rr(static_cast<int>(dig.points.size()), 3);
+    Eigen::Matrix<float, Eigen::Dynamic, 3, Eigen::ColMajor> head_rr(m_head.np, 3);
 
     // Pick only the points with positive z
     int ndig = 0;
@@ -431,7 +430,7 @@ void Coregistration::get_head_scale(mne::DigitizerData& dig,
     }
 
     dig_rr.conservativeResize(ndig, 3);
-    if (!mne::Sphere::fit_sphere_to_points(interop::from_eigen(dig_rr), simplex_size, r0, Rdig)) {
+    if (!mne::Sphere::fit_sphere_to_points(MatrixView<const float>(dig_rr.data(), dig_rr.rows(), 3), simplex_size, r0, Rdig)) {
         return;
     }
 
@@ -452,7 +451,7 @@ void Coregistration::get_head_scale(mne::DigitizerData& dig,
     }
 
     head_rr.conservativeResize(nhead, 3);
-    if (!mne::Sphere::fit_sphere_to_points(interop::from_eigen(head_rr), simplex_size, r0, Rscalp)) {
+    if (!mne::Sphere::fit_sphere_to_points(MatrixView<const float>(head_rr.data(), head_rr.rows(), 3), simplex_size, r0, Rscalp)) {
         return;
     }
 

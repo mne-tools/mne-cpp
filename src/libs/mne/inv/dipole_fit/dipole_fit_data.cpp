@@ -47,7 +47,6 @@
 #include <mne/fwd/surface/mesh_surface.h>
 #include <mne/fwd/compute/forward_compensator.h>
 #include <mne/math/simplex_algorithm.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/sphere.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -219,8 +218,8 @@ int DipoleFitData::setup_forward_model(DipoleFitData* d, const std::vector<Compe
             const float simplex_size = 2e-2f;
             float R = 0.0f;
             Vec3<float> r0_vec{};
-            const MatrixX3f points = inner_skull->rr; // Pack the row-major surface into contiguous columns.
-            if (!mne::Sphere::fit_sphere_to_points(interop::from_eigen(points), simplex_size, r0_vec, R))
+            const Eigen::Matrix<float, Dynamic, 3, ColMajor> points = inner_skull->rr; // Pack the row-major surface into contiguous columns.
+            if (!mne::Sphere::fit_sphere_to_points(MatrixView<const float>(points.data(), points.rows(), 3), simplex_size, r0_vec, R))
                 return FAIL;
             d->r0 = Eigen::Map<const Vector3f>(r0_vec.data());
 
@@ -1302,7 +1301,8 @@ bool DipoleFitData::fit_one(DipoleFitData* fit,
     const auto minimize = [&](MatrixXf& simplex, float relativeTolerance, float spatialTolerance) {
         for (int p = 0; p < 4; ++p)
             vals[p] = fit_eval(simplex.row(p), fit);
-        return mne::SimplexAlgorithm::simplex_minimize<float>(interop::from_eigen(simplex), {vals.data(), 4}, relativeTolerance,
+        static_assert(!MatrixXf::IsRowMajor);
+        return mne::SimplexAlgorithm::simplex_minimize<float>(MatrixView<float>(simplex.data(), simplex.rows(), simplex.cols()), {vals.data(), 4}, relativeTolerance,
                                                               spatialTolerance, cost, max_eval, neval, report_interval, dipole_report_func);
     };
 

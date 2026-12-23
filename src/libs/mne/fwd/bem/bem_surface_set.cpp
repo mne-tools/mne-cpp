@@ -28,7 +28,6 @@
 #include "bem_surface_set.h"
 
 #include <mne/base/log.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/warp.h>
 #include <mne/base/string_utils.h>
 
@@ -218,11 +217,11 @@ void BEMSurfaceSet::warp(MatrixView<const float> source, MatrixView<const float>
     vertices.reserve(m_surfaces.size());
     for (const BEMSurface& surface : m_surfaces) {
         auto& points = vertices.emplace_back(static_cast<std::size_t>(surface.rr.rows()), 3);
-        interop::to_eigen(points.view()) = surface.rr;
+        Eigen::Map<Eigen::Matrix<float, Dynamic, 3, ColMajor>>(points.data_handle(), surface.rr.rows(), 3) = surface.rr;
     }
     Warp().calculate(source, destination, vertices);
     for (std::size_t i = 0; i < m_surfaces.size(); ++i) {
-        m_surfaces[i].rr = interop::to_eigen(vertices[i].view());
+        m_surfaces[i].rr = Eigen::Map<const Eigen::Matrix<float, Dynamic, 3, ColMajor>>(vertices[i].data_handle(), static_cast<Index>(vertices[i].extent(0)), 3);
     }
 }
 

@@ -30,7 +30,6 @@
 
 #include "hpi_fit.h"
 #include "hpi_sensor_set.h"
-#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -200,8 +199,9 @@ HPIDipoleFitter::FitError HPIDipoleFitter::dipfitError(const Eigen::MatrixXd& ma
     //matLf = sensors.tra * matLf;
 
     // Compute lead field for a magnetic dipole in infinite vacuum
-    const auto inverse = Linalg::pinv(interop::from_eigen(matLf));
-    e.moment = interop::to_eigen(inverse.view()) * matData;
+    static_assert(!Eigen::MatrixXd::IsRowMajor);
+    const auto inverse = Linalg::pinv(MatrixView<const double>(matLf.data(), matLf.rows(), matLf.cols()));
+    e.moment = Eigen::Map<const Eigen::MatrixXd>(inverse.data_handle(), static_cast<Eigen::Index>(inverse.extent(0)), static_cast<Eigen::Index>(inverse.extent(1))) * matData;
 
     //matDif = matData - matLf * e.moment;
     matDif = matData - matProjectors * matLf * e.moment;

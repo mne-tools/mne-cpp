@@ -26,7 +26,6 @@
 
 #include "hpi_model_parameters.h"
 #include <mne/base/log.h>
-#include <mne/math/interop/eigen.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -114,8 +113,9 @@ void HPISignalModel::computeInverseBasicModel()
         matSimsig.col(i) = sin(2 * std::numbers::pi * m_modelParameters.vecHpiFreqs()[i] * vecTime.array());
         matSimsig.col(i + iNumCoils) = cos(2 * std::numbers::pi * m_modelParameters.vecHpiFreqs()[i] * vecTime.array());
     }
-    const auto inverse = Linalg::pinv(interop::from_eigen(matSimsig));
-    m_matInverseSignalModel = interop::to_eigen(inverse.view());
+    static_assert(!Eigen::MatrixXd::IsRowMajor);
+    const auto inverse = Linalg::pinv(MatrixView<const double>(matSimsig.data(), matSimsig.rows(), matSimsig.cols()));
+    m_matInverseSignalModel = Eigen::Map<const Eigen::MatrixXd>(inverse.data_handle(), static_cast<Eigen::Index>(inverse.extent(0)), static_cast<Eigen::Index>(inverse.extent(1)));
 }
 
 //=============================================================================================================
@@ -138,6 +138,7 @@ void HPISignalModel::computeInverseAdvancedModel()
     }
     matSimsig.col(iNumCoils * 4) = RowVectorXd::LinSpaced(m_iCurrentModelCols, -0.5, 0.5);
     matSimsig.col(iNumCoils * 4 + 1).fill(1);
-    const auto inverse = Linalg::pinv(interop::from_eigen(matSimsig));
-    m_matInverseSignalModel = interop::to_eigen(inverse.view()).topRows(iNumCoils * 2);
+    static_assert(!Eigen::MatrixXd::IsRowMajor);
+    const auto inverse = Linalg::pinv(MatrixView<const double>(matSimsig.data(), matSimsig.rows(), matSimsig.cols()));
+    m_matInverseSignalModel = Eigen::Map<const Eigen::MatrixXd>(inverse.data_handle(), static_cast<Eigen::Index>(inverse.extent(0)), static_cast<Eigen::Index>(inverse.extent(1))).topRows(iNumCoils * 2);
 }
