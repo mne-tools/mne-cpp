@@ -16,6 +16,7 @@
 
 #include "mne_math.h"
 
+#include "linalg.h"
 #include "private/eigen_bridge.h"
 #ifdef MNE_USE_LAPACK
 #include <Eigen/src/misc/lapacke.h>
@@ -35,6 +36,7 @@
 #include <complex>
 #include <cstddef>
 #include <limits>
+#include <numeric>
 #include <stdexcept>
 #include <type_traits>
 #include <vector>
@@ -405,7 +407,71 @@ bool cholesky(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> l)
 #endif
     return true;
 }
+namespace
+{
+// Condition and rank diagnostics on wide lead fields need only the spectrum, not either matrix of vectors.
+Vector<double> singular_values(MatrixView<const double> a)
+{
+    const auto k = std::min(a.extent(0), a.extent(1));
+    if (k == 0) {
+        return {};
+    }
+    if (!std::in_range<int>(a.extent(0)) || !std::in_range<int>(a.extent(1)) || !as_eigen(a).allFinite()) {
+        throw std::invalid_argument("Invalid matrix for singular value computation");
+    }
+    Vector<double> values(k);
+#ifdef MNE_USE_LAPACK
+    Dense<double> input = as_eigen(a);
+    char job = 'N';
+    int rows = static_cast<int>(a.extent(0)), cols = static_cast<int>(a.extent(1)), one = 1;
+    double unusedU = 0.0, unusedVt = 0.0;
+    const bool ok = with_workspace<double>([&](double* work, int* length, int* status) {
+        LAPACK_dgesvd(&job, &job, &rows, &cols, input.data(), &rows, values.data_handle(), &unusedU, &one, &unusedVt, &one, work, length, status);
+    });
+    if (!ok || !std::ranges::all_of(values.view(), [](double value) { return std::isfinite(value); })) {
+        throw std::runtime_error("Singular value computation failed");
+    }
+#else
+    const Eigen::JacobiSVD<Dense<double>> solver(as_eigen(a));
+    if (solver.info() != Eigen::Success || !solver.singularValues().allFinite()) {
+        throw std::runtime_error("Singular value computation failed");
+    }
+    std::copy_n(solver.singularValues().data(), k, values.data_handle());
+#endif
+    return values;
+}
+} // namespace
 } // namespace linalg
+
+double Linalg::getConditionNumber(MatrixView<const double> A, Vector<double>& s)
+{
+    s = linalg::singular_values(A);
+    if (s.size() == 0 || s[0] == 0.0) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    const double smallest = s[s.size() - 1];
+    return smallest == 0.0 ? std::numeric_limits<double>::infinity() : s[0] / smallest;
+}
+
+double Linalg::getConditionSlope(MatrixView<const double> A, Vector<double>& s)
+{
+    s = linalg::singular_values(A);
+    if (s.size() == 0 || s[0] == 0.0) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    const double sum = std::accumulate(s.view().begin(), s.view().end(), 0.0);
+    return s[0] / (sum / static_cast<double>(s.size()));
+}
+
+std::int32_t Linalg::rank(MatrixView<const double> A, double tol)
+{
+    const auto s = linalg::singular_values(A);
+    if (s.size() == 0) {
+        return 0;
+    }
+    const double threshold = tol * s[0];
+    return static_cast<std::int32_t>(std::ranges::count_if(s.view(), [threshold](double value) { return value > threshold; }));
+}
 
 // Instantiate the class as a unit: MSVC cannot match the constrained members individually (C3190).
 #define MNE_INSTANTIATE_MATH(T)                                                                                                                                                                           \

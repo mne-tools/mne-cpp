@@ -9,7 +9,7 @@
  * @date     November 2026
  * @brief    Access header of mne_math, linear algebra, numerics and geometry, in a single include.
  *
- * mne_math holds the numerical building blocks the other libraries share: linear algebra and numerics on Eigen types,
+ * mne_math holds the numerical building blocks the other libraries share: linear algebra and numerics on native views,
  * k-means, the simplex optimizer, sphere fitting, thin-plate warping, multitaper spectra and MATLAB and matrix files.
  */
 

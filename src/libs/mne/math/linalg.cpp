@@ -7,22 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Jacobi-SVD condition metrics, block-diagonal sparse builder and xyz reduction.
- *
- * Implements the static helpers declared in @ref linalg.h. Conditioning
- * is derived from the singular values returned by
- * @c Eigen::JacobiSVD: the classical condition number is
- * @f$\kappa = \sigma_{max}/\sigma_{min}@f$, while the condition slope is
- * the least-squares slope of the log-singular-value spectrum, which is
- * a more informative diagnostic for the rapidly decaying spectra typical
- * of MEG/EEG gain matrices.
- *
- * The block-diagonal builder walks each dense input block once and emits
- * an @c Eigen::SparseMatrix via @c setFromTriplets, giving a single
- * @c O(\\sum nnz_k log nnz_k) construction even for the thousands of 3x3
- * blocks produced by free-orientation source spaces. @c combine_xyz
- * collapses a row of free-orientation components into per-source
- * squared magnitudes by reusing the same block-diagonal layout.
+ * @brief    Dense products, thin SVD, whitening, sparse block assembly and source reductions.
  */
 
 //=============================================================================================================
@@ -39,14 +24,15 @@
 // EIGEN INCLUDES
 //=============================================================================================================
 
-#include <Eigen/Eigen>
+#include <Eigen/Core>
+#include <Eigen/QR>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
-#include <cstdio>
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -63,22 +49,17 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-VectorXd Linalg::combine_xyz(const VectorXd& vec)
+mne::Vector<double> Linalg::combine_xyz(VectorView<const double> vec)
 {
     if (vec.size() % 3 != 0) {
-        return VectorXd();
+        return {};
     }
-
-    MatrixXd tmp = MatrixXd(vec.transpose());
-    Eigen::SparseMatrix<double> s = make_block_diag(tmp, 3);
-
-    Eigen::SparseMatrix<double> sC = s * s.transpose();
-    VectorXd comb(sC.rows());
-
-    for (std::int32_t i = 0; i < sC.rows(); ++i)
-        comb[i] = sC.coeff(i, i);
-
-    return comb;
+    mne::Vector<double> result(vec.size() / 3);
+    for (std::size_t i = 0; i < result.size(); ++i) {
+        const double x = vec[3 * i], y = vec[3 * i + 1], z = vec[3 * i + 2];
+        result[i] = x * x + y * y + z * z;
+    }
+    return result;
 }
 
 //=============================================================================================================
@@ -89,23 +70,21 @@ namespace
 // Blocks the parallel routines split their work into; independent of the core count, so that results are reproducible
 constexpr Index kBlocks = 8;
 
-Linalg::ThinSvd direct_svd(const MatrixXd& a)
+Linalg::ThinSvd direct_svd(MatrixView<const double> a)
 {
-    Linalg::ThinSvd result;
-    const Index k = std::min(a.rows(), a.cols());
-    result.U.resize(a.rows(), k);
-    result.V.resize(k, a.cols());
-    result.singularValues.resize(k);
-    if (k && !linalg::svd(interop::from_eigen(a), interop::from_eigen(result.U), {result.singularValues.data(), static_cast<std::size_t>(k)}, interop::from_eigen(result.V))) {
+    const auto k = std::min(a.extent(0), a.extent(1));
+    Linalg::ThinSvd result{mne::Vector<double>(k), mne::Matrix<double>(a.extent(0), k), mne::Matrix<double>(k, a.extent(1))};
+    if (k && !linalg::svd(a, result.U.view(), result.singularValues.view(), result.V.view())) {
         throw std::runtime_error("Thin singular value decomposition failed");
     }
-    result.V.transposeInPlace();
+    result.V = result.V.transpose();
     return result;
 }
 
 // Thin SVD of a matrix with at least as many rows as columns
-Linalg::ThinSvd thin_svd_tall(const MatrixXd& A)
+Linalg::ThinSvd thin_svd_tall(MatrixView<const double> input)
 {
+    const auto A = detail::as_eigen(input);
     const Index m = A.rows();
     const Index n = A.cols();
     ThreadPool& pool = ThreadPool::global();
@@ -114,7 +93,7 @@ Linalg::ThinSvd thin_svd_tall(const MatrixXd& A)
     const Index blocks = std::min<Index>(kBlocks, n > 0 ? m / (2 * n) : 1);
 
     if (blocks < 2 || m * n < 1000000) {
-        return direct_svd(A);
+        return direct_svd(input);
     }
 
     std::vector<Index> starts(static_cast<std::size_t>(blocks) + 1);
@@ -132,11 +111,11 @@ Linalg::ThinSvd thin_svd_tall(const MatrixXd& A)
 
     const HouseholderQR<MatrixXd> top(stacked);
     const MatrixXd R = top.matrixQR().topRows(n).triangularView<Upper>();
-    Linalg::ThinSvd result = direct_svd(R);
+    Linalg::ThinSvd result = direct_svd(interop::from_eigen(R));
 
     // The columns of W are independent, so the reduction's orthogonal factor is applied block by block in parallel
     MatrixXd W = MatrixXd::Zero(blocks * n, n);
-    W.topRows(n) = result.U;
+    W.topRows(n) = detail::as_eigen(result.U.view());
     pool.parallel_for(0, static_cast<std::size_t>(blocks), [&](std::size_t b) {
         const Index first = static_cast<Index>(b) * n / blocks;
         const Index last = (static_cast<Index>(b) + 1) * n / blocks;
@@ -144,13 +123,13 @@ Linalg::ThinSvd thin_svd_tall(const MatrixXd& A)
         columns.applyOnTheLeft(top.householderQ());
     });
 
-    result.U.resize(m, n);
+    result.U = mne::Matrix<double>(input.extent(0), input.extent(1));
     pool.parallel_for(0, static_cast<std::size_t>(blocks), [&](std::size_t b) {
         const Index rows = starts[b + 1] - starts[b];
         MatrixXd Y = MatrixXd::Zero(rows, n);
         Y.topRows(n) = W.middleRows(static_cast<Index>(b) * n, n);
         Y.applyOnTheLeft(local[b].householderQ());
-        result.U.middleRows(starts[b], rows) = Y;
+        detail::as_eigen(result.U.view()).middleRows(starts[b], rows) = Y;
     });
     return result;
 }
@@ -184,19 +163,21 @@ mne::Matrix<double> Linalg::pinv(MatrixView<const double> a)
 
 //=============================================================================================================
 
-Linalg::ThinSvd Linalg::thin_svd(const MatrixXd& A)
+Linalg::ThinSvd Linalg::thin_svd(MatrixView<const double> A)
 {
-    if (A.rows() >= A.cols())
+    if (A.extent(0) >= A.extent(1))
         return thin_svd_tall(A);
-    ThinSvd transposed = thin_svd_tall(A.transpose());
+    const MatrixXd tall = detail::as_eigen(A).transpose();
+    ThinSvd transposed = thin_svd_tall(interop::from_eigen(tall));
     std::swap(transposed.U, transposed.V);
     return transposed;
 }
 
 //=============================================================================================================
 
-MatrixXd Linalg::parallel_gram(const MatrixXd& A)
+mne::Matrix<double> Linalg::parallel_gram(MatrixView<const double> input)
 {
+    const auto A = detail::as_eigen(input);
     const Index n = A.rows();
     // Below a few million multiply-adds the hand-over costs more than it saves
     const Index blocks = n * n * A.cols() < 8000000 ? 1 : std::min<Index>(kBlocks, A.cols());
@@ -215,156 +196,108 @@ MatrixXd Linalg::parallel_gram(const MatrixXd& A)
     for (std::size_t b = 1; b < partial.size(); ++b) {
         sum.triangularView<Lower>() += partial[b];
     }
-    return sum.selfadjointView<Lower>();
+    mne::Matrix<double> result(input.extent(0), input.extent(0));
+    detail::as_eigen(result.view()) = sum.selfadjointView<Lower>();
+    return result;
 }
 
 //=============================================================================================================
 
-MatrixXd Linalg::parallel_product(const MatrixXd& A, const MatrixXd& B)
+mne::Matrix<double> Linalg::parallel_product(MatrixView<const double> left, MatrixView<const double> right)
 {
+    if (left.extent(1) != right.extent(0)) {
+        throw std::invalid_argument("Incompatible product dimensions");
+    }
+    const auto A = detail::as_eigen(left);
+    const auto B = detail::as_eigen(right);
+    mne::Matrix<double> product(left.extent(0), right.extent(1));
+    auto C = detail::as_eigen(product.view());
     ThreadPool& pool = ThreadPool::global();
     // Below a few million multiply-adds the hand-over costs more than it saves
     const Index blocks = A.rows() * A.cols() * B.cols() < 4000000
         ? 1
         : std::min<Index>(kBlocks, B.cols());
-    if (blocks < 2)
-        return A * B;
-    MatrixXd C(A.rows(), B.cols());
+    if (blocks < 2) {
+        C.noalias() = A * B;
+        return product;
+    }
     pool.parallel_for(0, static_cast<std::size_t>(blocks), [&](std::size_t b) {
         const Index first = static_cast<Index>(b) * B.cols() / blocks;
         const Index last = (static_cast<Index>(b) + 1) * B.cols() / blocks;
         C.middleCols(first, last - first).noalias() = A * B.middleCols(first, last - first);
     });
-    return C;
+    return product;
 }
 
 //=============================================================================================================
 
-double Linalg::getConditionNumber(const MatrixXd& A,
-                                  VectorXd& s)
+void Linalg::get_whitener(MatrixView<const double> A, bool pca, const std::string& /*ch_type*/, mne::Vector<double>& eig, mne::Matrix<double>& eigvec)
 {
-    JacobiSVD<MatrixXd> svd(A);
-    s = svd.singularValues();
-
-    double c = s.maxCoeff() / s.minCoeff();
-
-    return c;
-}
-
-//=============================================================================================================
-
-double Linalg::getConditionSlope(const MatrixXd& A,
-                                 VectorXd& s)
-{
-    JacobiSVD<MatrixXd> svd(A);
-    s = svd.singularValues();
-
-    double c = s.maxCoeff() / s.mean();
-
-    return c;
-}
-
-//=============================================================================================================
-
-void Linalg::get_whitener(MatrixXd& A,
-                          bool pca,
-                          const std::string& /*ch_type*/,
-                          VectorXd& eig,
-                          MatrixXd& eigvec)
-{
-    // Eigenvalues come in ascending order; for a symmetric matrix they are the singular values up to sign
-    eig.resize(A.rows());
-    eigvec.resize(A.rows(), A.rows());
-    if (!linalg::eigh(interop::from_eigen(A), {eig.data(), static_cast<std::size_t>(eig.size())}, interop::from_eigen(eigvec))) {
+    const auto n = A.extent(0);
+    mne::Matrix<double> columns(n, n);
+    mne::Vector<double> values(n);
+    if (!linalg::eigh(A, values.view(), columns.view())) {
         throw std::runtime_error("Covariance eigendecomposition failed");
     }
-    eigvec.transposeInPlace();
-
-    const double threshold = 1e-8 * eig.cwiseAbs().maxCoeff();
-    const auto rnk = static_cast<std::int32_t>((eig.array().abs() > threshold).count());
-    eig.head(eig.size() - rnk).setZero();
-
-    if (pca) {
-        eigvec = eigvec.bottomRows(rnk).eval(); // eval: resizing eigvec frees the rows being read
+    const double threshold = 1e-8 * std::max(std::abs(values[0]), std::abs(values[n - 1]));
+    const auto retained = static_cast<std::size_t>(std::ranges::count_if(values.view(), [threshold](double x) { return std::abs(x) > threshold; }));
+    std::fill_n(values.data_handle(), n - retained, 0.0);
+    const auto rows = pca ? retained : n;
+    eigvec = mne::Matrix<double>(rows, n);
+    if (rows) {
+        detail::as_eigen(eigvec.view()) = detail::as_eigen(columns.view()).rightCols(static_cast<Index>(rows)).transpose();
     }
+    eig = std::move(values);
 }
 
 //=============================================================================================================
 
-VectorXi Linalg::intersect(const VectorXi& v1,
-                           const VectorXi& v2,
-                           VectorXi& idx_sel)
+mne::Vector<int> Linalg::intersect(VectorView<const int> v1, VectorView<const int> v2, mne::Vector<int>& idx_sel)
 {
-    std::vector<int> tmp;
-
-    std::vector<std::pair<int, int>> t_vecIntIdxValue;
-
-    for (std::int32_t i = 0; i < v1.size(); ++i)
-        tmp.push_back(v1[i]);
-
-    std::vector<int>::iterator it;
-    for (std::int32_t i = 0; i < v2.size(); ++i) {
-        it = std::search(tmp.begin(), tmp.end(), &v2[i], &v2[i] + 1);
-        if (it != tmp.end())
-            t_vecIntIdxValue.push_back(std::pair<int, int>(v2[i], static_cast<int>(it - tmp.begin())));
+    if (!std::in_range<int>(v1.size())) {
+        throw std::length_error("Intersection indices exceed the supported range");
     }
-
-    std::sort(t_vecIntIdxValue.begin(), t_vecIntIdxValue.end(), Linalg::compareIdxValuePairSmallerThan<int>);
-
-    VectorXi p_res(t_vecIntIdxValue.size());
-    idx_sel = VectorXi(t_vecIntIdxValue.size());
-
-    for (std::uint32_t i = 0; i < t_vecIntIdxValue.size(); ++i) {
-        p_res[i] = t_vecIntIdxValue[i].first;
-        idx_sel[i] = t_vecIntIdxValue[i].second;
+    std::vector<IdxIntValue> matches;
+    for (const int value : v2) {
+        const auto it = std::ranges::find(v1, value);
+        if (it != v1.end()) {
+            matches.emplace_back(value, static_cast<int>(it - v1.begin()));
+        }
     }
-
-    return p_res;
+    std::ranges::sort(matches, {}, &IdxIntValue::second);
+    mne::Vector<int> result(matches.size());
+    idx_sel = mne::Vector<int>(matches.size());
+    for (std::size_t i = 0; i < matches.size(); ++i) {
+        result[i] = matches[i].first;
+        idx_sel[i] = matches[i].second;
+    }
+    return result;
 }
 
 //=============================================================================================================
 
-Eigen::SparseMatrix<double> Linalg::make_block_diag(const MatrixXd& A,
-                                                    std::int32_t n)
+mne::SparseMatrix<double> Linalg::make_block_diag(MatrixView<const double> A, std::int32_t n)
 {
-    const auto ma = static_cast<std::int32_t>(A.rows());
-    const auto na = static_cast<std::int32_t>(A.cols());
-    float bdn = static_cast<float>(na) / n;
-
-    if (bdn != std::floor(bdn)) {
-        return Eigen::SparseMatrix<double>();
+    const auto rows = A.extent(0), cols = A.extent(1);
+    if (n <= 0 || cols % static_cast<std::size_t>(n) != 0 || cols == 0) {
+        return {0, {}, {}, {0}};
     }
-
-    typedef Eigen::Triplet<double> T;
-    std::vector<T> tripletList;
-    tripletList.reserve(static_cast<size_t>(bdn * ma * n));
-
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(bdn); ++i) {
-        std::int32_t current_col = i * n;
-        std::int32_t current_row = i * ma;
-
-        for (std::int32_t r = 0; r < ma; ++r)
-            for (std::int32_t c = 0; c < n; ++c)
-                tripletList.push_back(T(r + current_row, c + current_col, A(r, c + current_col)));
+    constexpr std::size_t limit = std::numeric_limits<int>::max();
+    if (cols > limit || rows > limit / cols) {
+        throw std::length_error("Block diagonal exceeds the CSC index range");
     }
-
-    Eigen::SparseMatrix<double> bd(static_cast<int>(std::floor(ma * bdn + 0.5f)), na);
-    bd.setFromTriplets(tripletList.begin(), tripletList.end());
-
-    return bd;
-}
-
-//=============================================================================================================
-
-std::int32_t Linalg::rank(const MatrixXd& A,
-                          double tol)
-{
-    JacobiSVD<MatrixXd> t_svdA(A);
-    VectorXd s = t_svdA.singularValues();
-    double t_dMax = s.maxCoeff();
-    t_dMax *= tol;
-    std::int32_t sum = 0;
-    for (std::int32_t i = 0; i < s.size(); ++i)
-        sum += s[i] > t_dMax ? 1 : 0;
-    return sum;
+    const auto width = static_cast<std::size_t>(n);
+    // The column-major values are already in CSC order, including explicitly stored zeros.
+    std::vector<double> values(A.size());
+    std::vector<int> indices(A.size()), starts(cols + 1);
+    for (std::size_t c = 0; c < cols; ++c) {
+        const auto offset = rows * (c / width);
+        starts[c] = static_cast<int>(rows * c);
+        for (std::size_t r = 0; r < rows; ++r) {
+            values[c * rows + r] = A[r, c];
+            indices[c * rows + r] = static_cast<int>(offset + r);
+        }
+    }
+    starts.back() = static_cast<int>(A.size());
+    return {rows * (cols / width), std::move(values), std::move(indices), std::move(starts)};
 }

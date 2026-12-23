@@ -279,10 +279,9 @@ int main()
     const double tall[]{1, 3, 5, 2, 4, 6};                                   // 3 x 2, columns stored consecutively
     const auto inverse = Linalg::pinv(MatrixView<const double>(tall, 3, 2)); // Moore-Penrose, 2 x 3
 
-    MatrixXd square(2, 2);
-    square << 4, 1, 2, 3;
-    VectorXd singular;
-    const double condition = Linalg::getConditionNumber(square, singular); // s_max / s_min
+    const double square[]{4, 2, 1, 3};
+    mne::Vector<double> singular;
+    const double condition = Linalg::getConditionNumber(MatrixView<const double>(square, 2, 2), singular); // s_max / s_min
     //! [linalg_usage]
     ok &= expectValues(interop::to_eigen(inverse.view()), {-1.3333333333333324, 1.0833333333333326, -0.3333333333333325, 0.33333333333333265, 0.6666666666666657, -0.41666666666666596}, 1e-12, "pinv = numpy.linalg.pinv");
     ok &= expect(std::fabs(condition - 2.6180339887498945) < 1e-12, std::format("condition number {:g} = numpy.linalg.cond", condition));
