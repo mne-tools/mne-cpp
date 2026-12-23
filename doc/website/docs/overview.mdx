@@ -4,6 +4,10 @@ sidebar_label: "Overview"
 sidebar_position: 1
 ---
 
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+export const AppIcon = ({src}) => <img src={useBaseUrl(src)} width="40" height="40" alt="" />;
+
 # MNE-CPP
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.593102.svg)](https://doi.org/10.5281/zenodo.593102)
@@ -20,13 +24,13 @@ MNE-CPP is an open-source, cross-platform C++ framework for real-time and offlin
 
 | | Application | What you can do |
 |---|---|---|
-| <img src="/img/icon_mne_launcher_256x256.png" width="40" alt="" /> | [**MNE Launcher**](manual/launcher.mdx) | Install, update and launch applications, tools and models. |
-| <img src="/img/icon_mne_digitize_256x256.png" width="40" alt="" /> | [**MNE Digitize**](manual/digitize.mdx) | Capture electrode positions, head shape and anatomical landmarks. |
-| <img src="/img/icon_mne_scan_256x256.png" width="40" alt="" /> | [**MNE Scan**](manual/scan.mdx) | Record or replay data and follow evoked responses in real time. |
-| <img src="/img/icon_mne-browse_256x256.png" width="40" alt="" /> | [**MNE Browse**](manual/browse-raw.mdx) | Review traces, mark artifacts and average trials by condition. |
-| <img src="/img/icon_mne-analyze_256x256.png" width="40" alt="" /> | [**MNE Analyze**](manual/analyze.mdx) | Align sensors with MRI, estimate cortical sources and fit dipoles. |
-| <img src="/img/icon_mne_inspect_256x256.png" width="40" alt="" /> | [**MNE Inspect**](manual/inspect.mdx) | Preview recordings, anatomy and results side by side without editing them. |
-| <img src="/img/icon_mne_anonymize_256x256.png" width="40" alt="" /> | [**MNE Anonymize**](manual/anonymize.mdx) | Remove personal information from FIFF files. |
+| <AppIcon src="/img/icon_mne_launcher_256x256.png" /> | [**MNE Launcher**](manual/launcher.mdx) | Install, update and launch applications, tools and models. |
+| <AppIcon src="/img/icon_mne_digitize_256x256.png" /> | [**MNE Digitize**](manual/digitize.mdx) | Capture electrode positions, head shape and anatomical landmarks. |
+| <AppIcon src="/img/icon_mne_scan_256x256.png" /> | [**MNE Scan**](manual/scan.mdx) | Record or replay data and follow evoked responses in real time. |
+| <AppIcon src="/img/icon_mne-browse_256x256.png" /> | [**MNE Browse**](manual/browse-raw.mdx) | Review traces, mark artifacts and average trials by condition. |
+| <AppIcon src="/img/icon_mne-analyze_256x256.png" /> | [**MNE Analyze**](manual/analyze.mdx) | Align sensors with MRI, estimate cortical sources and fit dipoles. |
+| <AppIcon src="/img/icon_mne_inspect_256x256.png" /> | [**MNE Inspect**](manual/inspect.mdx) | Preview recordings, anatomy and results side by side without editing them. |
+| <AppIcon src="/img/icon_mne_anonymize_256x256.png" /> | [**MNE Anonymize**](manual/anonymize.mdx) | Remove personal information from FIFF files. |
 
 In 3.0, [MNE Analyze Studio](manual/analyze-studio.mdx) workflows move to the [automation engine](development/automation-architecture.mdx).
 The [MNE Dipole Fit](manual/dipole-fit.mdx) window moves to [Dipoles in Analyze](manual/analyze.mdx#dipoles); the `mne_dipole_fit` command remains available.
