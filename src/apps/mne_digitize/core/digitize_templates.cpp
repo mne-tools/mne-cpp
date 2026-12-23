@@ -116,6 +116,8 @@ Expected<DigitizeHeadSurface> read_scalp(const std::filesystem::path& path)
         DigitizeHeadSurface head;
         head.vertices = surface.rr;
         head.triangles = surface.itris;
+        // Only the template loader supplies fiducials after reading the scalp.
+        head.fiducials.fill(Vector3d::Constant(std::nan("")));
         return head;
     }
     return fail(ErrorCode::NotFound, "{} holds no head surface", utf8_from_path(path));
@@ -287,9 +289,6 @@ Expected<DigitizeHeadSurface> mne::subject_head_surface(const std::filesystem::p
     head->source = utf8_from_path(surface);
     head->is_template = false;
     head->mri_to_head = headToMri->invtrans.cast<double>();
-    for (Vector3d& fiducial : head->fiducials) {
-        fiducial = Vector3d::Constant(std::nan(""));
-    }
     return head;
 }
 
