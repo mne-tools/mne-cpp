@@ -25,7 +25,7 @@
 #     signing evidence. They start only once every UI build (Qt backend)
 #     configuration compiled, so a broken build never replaces the last good
 #     dev_build; failing tests do not block them but fail the run.
-# A failing nightly opens an issue, which closes when a nightly passes again.
+# A failing nightly opens an issue where enabled, otherwise it reports in the job summary.
 #
 # Coverage is uploaded to Codecov and checked against the floor and the
 # regression tolerance of scripts/quality/coverage_policy.json.
@@ -684,13 +684,23 @@ jobs:
       issues: write
 
     steps:
-    - name: Open, update or close the nightly failure issue
+    - name: Report nightly status in the issue tracker or job summary
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
         FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
+        has_issues=$(gh api "repos/$GH_REPO" --jq .has_issues)
+        if [ "$has_issues" = false ]; then
+          result=passed
+          if [ "$FAILED" = true ]; then
+            result=failed
+            echo "::warning::Nightly staging failed; issues are disabled on $GH_REPO. See $RUN_URL"
+          fi
+          echo "Nightly staging [$result]($RUN_URL). Issues are disabled on $GH_REPO." >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
         title="Nightly staging build failed"
         number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
           --jq "map(select(.title == \"$title\")) | .[0].number // empty")
