@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Tests of the causal streaming kernels of mne_dsp and of flushing denormals (T14.5).
+ * @brief    Causal streaming kernels of mne_dsp, including alpha feedback, and flushing denormals (T14.5, T32.1).
  *
  * Each streaming kernel equals its block-free reference for any split into blocks: FIRStreamFilter (direct
  * bit-identical, FFT overlap-add within 1e-12) against fir_filter_causal(), RecursiveCovariance within 1e-12 against
@@ -23,6 +23,7 @@
 #include "../common/mne_test.h"
 #include "../common/allocation_counter.h"
 #include <mne/base/denormal_flush.h>
+#include <mne/dsp/alpha_feedback_p.h>
 #include <mne/dsp/filter/fir_filter.h>
 #include <mne/dsp/filter/fir_stream_filter.h>
 #include <mne/dsp/filter/iir_filter.h>
@@ -47,8 +48,11 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <limits>
 #include <numbers>
 #include <random>
+#include <span>
+#include <stdexcept>
 #include <vector>
 #include <algorithm>
 
@@ -162,6 +166,9 @@ class TestDspStreamingKernels
 {
 public:
     void initTestCase();
+    void alphaPowerAndTiming();
+    void alphaCleanHistory();
+    void alphaBlanksOnInvalidInput();
     void minimumPhaseEqualsScipy();
     void minimumPhaseKeepsMagnitudeAndShortensDelay();
     void firDirectIsBitIdentical();
@@ -178,6 +185,163 @@ public:
 void TestDspStreamingKernels::initTestCase()
 {
     mne_test::install_malloc_hook();
+}
+
+//=============================================================================================================
+
+void TestDspStreamingKernels::alphaPowerAndTiming()
+{
+    using Alpha = mne::detail::AlphaFeedback;
+    constexpr std::int64_t first = 5000000023;
+    std::array<double, 533> samples{};
+    for (std::size_t i = 0; i < samples.size(); ++i) {
+        const double t = static_cast<double>(i) / 100.0;
+        const double phase = 2.0 * std::numbers::pi * t;
+        samples[i] = 1e-6 * (15.0 + (2.0 + t) * std::sin(10.25 * phase) + std::cos(7.75 * phase) + 3.0 * std::sin(20.0 * phase));
+    }
+    // MNE-Python 1.13.2 psd_array_welch(samples, 100, fmin=8, fmax=13, n_fft=200, n_overlap=163,
+    // window='boxcar', average=None, remove_dc=True): sum bins * 0.5 Hz. z uses the last three windows
+    // ending before this one starts (indices 0..2 for hop 8 and 1..3 for hop 9), numpy.std(ddof=0).
+    constexpr std::array<double, 10> powers{
+        4.689189751460544e-12, 5.938685945680804e-12, 7.389042782919457e-12, 8.868217791383645e-12, 1.0400429578342988e-11,
+        1.211824894445632e-11, 1.3601120085065623e-11, 1.541450772314997e-11, 1.7314492357977898e-11, 1.9106045178818803e-11};
+    constexpr std::array<double, 2> scores{10.250706412572493, 9.788828474401507};
+    std::array<Alpha::Update, 10> reference{};
+    Alpha kernel(100.0, 200, 37, 3, 100e-6, Alpha::Baseline::Sliding);
+    for (const std::size_t block : {533U, 1U, 16U, 37U, 113U}) {
+        std::array<Alpha::Update, 10> updates{};
+        std::size_t count = 0;
+        mne_test::AllocationScope scope;
+        kernel.reset();
+        for (std::size_t i = 0; i < samples.size(); i += block) {
+            const auto part = std::span(samples).subspan(i, std::min(block, samples.size() - i));
+            kernel.process(first + static_cast<std::int64_t>(i), part, [&](Alpha::Update update) noexcept MNE_NONBLOCKING {
+                if (count < updates.size()) {
+                    updates[count] = update;
+                }
+                ++count;
+            });
+        }
+        const auto allocations = scope.stop();
+        MNE_COMPARE(allocations, std::uint64_t{0});
+        MNE_COMPARE(count, powers.size());
+        if (block == samples.size()) {
+            reference = updates;
+        }
+        MNE_VERIFY(updates == reference);
+        for (std::size_t i = 0; i < count; ++i) {
+            MNE_COMPARE(updates[i].sample, first + 199 + 37 * static_cast<std::int64_t>(i));
+            MNE_VERIFY(std::abs(updates[i].power / powers[i] - 1.0) < 1e-12);
+            MNE_COMPARE(updates[i].zScore.has_value(), i >= 8);
+            if (i >= 8) {
+                MNE_VERIFY(std::abs(*updates[i].zScore - scores[i - 8]) < 1e-11);
+            }
+        }
+    }
+}
+
+//=============================================================================================================
+
+void TestDspStreamingKernels::alphaCleanHistory()
+{
+    using Alpha = mne::detail::AlphaFeedback;
+    // 8 and 13 Hz are included, 20 Hz is excluded. A single spike spoils the second calibration candidate.
+    constexpr std::array<double, 8> amplitudes{1, 9, 2, 3, 3, 3, 1, 2};
+    constexpr std::array<double, 8> frequencies{8, 10, 13, 20, 10, 10, 10, 10};
+    for (const auto mode : {Alpha::Baseline::Frozen, Alpha::Baseline::Sliding}) {
+        Alpha kernel(128.0, 128, 128, 2, 100e-6, mode);
+        std::array<Alpha::Update, 8> results{};
+        for (std::size_t i = 0; i < results.size(); ++i) {
+            std::array<double, 128> tone{};
+            for (std::size_t k = 0; k < tone.size(); ++k) {
+                tone[k] = amplitudes[i] * 1e-6 * std::sin(2.0 * std::numbers::pi * frequencies[i] * static_cast<double>(k) / 128.0);
+            }
+            if (i == 1) {
+                tone.back() = -101e-6;
+            }
+            kernel.process(static_cast<std::int64_t>(128 * i), tone, [&](Alpha::Update update) noexcept MNE_NONBLOCKING { results[i] = update; });
+            if (i != 1) {
+                const double expected = i == 3 ? 0.0 : 0.5e-12 * amplitudes[i] * amplitudes[i];
+                MNE_VERIFY(std::abs(results[i].power - expected) < 1e-24);
+            }
+        }
+        MNE_COMPARE(results[0].status, Alpha::Status::Calibrating);
+        MNE_COMPARE(results[1].status, Alpha::Status::Rejected);
+        MNE_COMPARE(results[2].status, Alpha::Status::Calibrating);
+        MNE_VERIFY(!results[0].zScore && !results[1].zScore && !results[2].zScore);
+        MNE_VERIFY(results[3].zScore && std::abs(*results[3].zScore + 5.0 / 3.0) < 1e-12);
+        if (mode == Alpha::Baseline::Sliding) {
+            MNE_VERIFY(results[4].zScore && std::abs(*results[4].zScore - 3.5) < 1e-12);
+            MNE_COMPARE(results[6].status, Alpha::Status::ZeroVariance);
+            MNE_VERIFY(!results[6].zScore);
+            MNE_VERIFY(results[7].zScore && std::abs(*results[7].zScore + 0.25) < 1e-12);
+        } else {
+            MNE_VERIFY(results[4].zScore && std::abs(*results[4].zScore - 13.0 / 3.0) < 1e-12);
+            MNE_VERIFY(results[6].zScore && std::abs(*results[6].zScore + 1.0) < 1e-12);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void TestDspStreamingKernels::alphaBlanksOnInvalidInput()
+{
+    using Alpha = mne::detail::AlphaFeedback;
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, Alpha(26.0, 100, 10, 2, 1.0));
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, Alpha(100.0, 100, 0, 2, 1.0));
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, Alpha(100.0, 100, 10, 1, 1.0));
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, Alpha(100.0, 2, 1, 2, 1.0));
+
+    // Do not learn a spurious variance from roundoff in out-of-band tones or admit a flatline.
+    Alpha silent(100.0, 100, 100, 2, 100e-6);
+    std::array<double, 400> noAlpha{};
+    for (std::size_t k = 0; k < 300; ++k) {
+        noAlpha[k] = 1e-6 * std::sin(2.0 * std::numbers::pi * static_cast<double>(k) / 5.0);
+    }
+    Alpha::Update last{};
+    auto capture = [&](Alpha::Update update) noexcept MNE_NONBLOCKING {
+        last = update;
+    };
+    silent.process(0, std::span(noAlpha).first(300), capture);
+    MNE_VERIFY(last.status == Alpha::Status::ZeroVariance && !last.zScore);
+    silent.process(300, std::span(noAlpha).last(100), capture);
+    MNE_VERIFY(last.status == Alpha::Status::Rejected && !last.zScore);
+
+    for (const double bad : {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(), 101e-6}) {
+        Alpha kernel(100.0, 100, 50, 2, 100e-6);
+        std::array<double, 400> samples{};
+        for (std::size_t k = 0; k < samples.size(); ++k) {
+            const double t = static_cast<double>(k) / 100.0;
+            samples[k] = 1e-6 * (1.0 + t) * std::sin(2.0 * std::numbers::pi * 10.0 * t);
+        }
+        samples[253] = bad;
+        std::array<Alpha::Update, 12> updates{};
+        std::size_t count = 0;
+        auto sink = [&](Alpha::Update update) noexcept MNE_NONBLOCKING {
+            if (count < updates.size()) {
+                updates[count] = update;
+            }
+            ++count;
+        };
+        mne_test::AllocationScope scope;
+        kernel.process(0, samples, sink);
+        kernel.process(410, std::span(samples).first(200), sink);
+        const auto allocations = scope.stop();
+        MNE_COMPARE(allocations, std::uint64_t{0});
+        MNE_COMPARE(count, updates.size());
+        MNE_VERIFY(updates[3].zScore && updates[3].sample == 249);
+        MNE_VERIFY(updates[4].sample == 253 && updates[5].sample == 299 && updates[6].sample == 349);
+        for (int i = 4; i <= 6; ++i) {
+            MNE_COMPARE(updates[i].status, Alpha::Status::Rejected);
+            MNE_VERIFY(!updates[i].zScore && updates[i].power == 0.0);
+        }
+        MNE_VERIFY(updates[7].zScore && updates[7].sample == 399);
+        MNE_VERIFY(updates[8].status == Alpha::Status::Gap && updates[8].sample == 410 && !updates[8].zScore);
+        for (int i = 9; i <= 11; ++i) {
+            MNE_VERIFY(updates[i].status == Alpha::Status::Calibrating && !updates[i].zScore);
+            MNE_COMPARE(updates[i].sample, 509 + 50 * (i - 9));
+        }
+    }
 }
 
 //=============================================================================================================
@@ -470,4 +634,4 @@ void TestDspStreamingKernels::denormalsFlushedInIirTail()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspStreamingKernels, MNE_TEST(minimumPhaseEqualsScipy), MNE_TEST(minimumPhaseKeepsMagnitudeAndShortensDelay), MNE_TEST(firDirectIsBitIdentical), MNE_TEST(firOverlapAddEqualsReference), MNE_TEST(firRejectsWhatItWasNotPreparedFor), MNE_TEST(recursiveCovarianceEqualsReference), MNE_TEST(recursiveCovarianceOfPickedRows), MNE_TEST(rankOneUpdatesEqualRecomputation), MNE_TEST(denormalsFlushedInIirTail))
+MNE_TEST_MAIN(TestDspStreamingKernels, MNE_TEST(alphaPowerAndTiming), MNE_TEST(alphaCleanHistory), MNE_TEST(alphaBlanksOnInvalidInput), MNE_TEST(minimumPhaseEqualsScipy), MNE_TEST(minimumPhaseKeepsMagnitudeAndShortensDelay), MNE_TEST(firDirectIsBitIdentical), MNE_TEST(firOverlapAddEqualsReference), MNE_TEST(firRejectsWhatItWasNotPreparedFor), MNE_TEST(recursiveCovarianceEqualsReference), MNE_TEST(recursiveCovarianceOfPickedRows), MNE_TEST(rankOneUpdatesEqualRecomputation), MNE_TEST(denormalsFlushedInIirTail))
