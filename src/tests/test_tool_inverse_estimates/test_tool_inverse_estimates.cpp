@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November, 2026
- * @brief    Tests mne_compute_raw_inverse, mne_make_movie, mne_map_data and mne_smooth against MNE-Python.
+ * @brief    Tests raw inverse estimates, mapping, smoothing and STC file operations against MNE-Python and closed forms.
  *
  *           The tools run as subprocesses on the sample data of mne-cpp-test-data with the inverse operator
  *           mne_inverse_operator makes with its default options. Their source estimates, label time courses and
@@ -26,6 +26,8 @@
 #include <mne/base/json.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/base/string_utils.h>
@@ -223,6 +225,7 @@ private:
         // The tools run without SUBJECTS_DIR (the child inherits this environment)
         mne::test::unset_environment("SUBJECTS_DIR");
         mne::ProcessOptions options;
+        options.working_dir = m_scratch.path(); // Relative STC paths in averaging descriptions, even if the parent path has spaces.
         options.timeout = std::chrono::milliseconds(timeoutMs);
         const mne::ProcessResult process = mne::test::run_process_merged(mne::path_from_utf8(toolPath(tool)), args, options);
         Result result;
@@ -238,6 +241,14 @@ private:
     std::string scratch(const std::string& name) const
     {
         return mne::utf8_from_path(m_scratch.file_path(name));
+    }
+
+    bool writeEstimate(const std::string& name, std::string_view samples) const
+    {
+        if (!mne::test::write_file(scratch(name + ".csv"), samples))
+            return false;
+        const auto estimate = SourceEstimate::read_csv(m_scratch.file_path(name + ".csv"));
+        return !estimate.empty() && estimate.write(m_scratch.file_path(name + ".stc"));
     }
 
     /** Compares a label time course file ("time value" lines) with an oracle label mean. */
@@ -269,6 +280,11 @@ public:
 
     void testMapDataMatchesPython();
     void testMapDataRejectsBadInput();
+
+    void testAverageEstimates();
+    void testProcessStcScaling();
+    void testUniformStcEmptySelection();
+    void testVolumeOverlay();
 
     void testSmoothMatchesOracle();
     void testSmoothRejectsBadInput();
@@ -309,10 +325,11 @@ void TestToolInverseEstimates::initTestCase()
 void TestToolInverseEstimates::testRawInverseRawDataMatchesPython()
 {
     // MNE, normal component, nave 1 (apply_inverse_raw pick_ori="normal") and dSPM with --nave 4
-    const std::string raw = fixture("sample_audvis_crop_raw.fif");
-    for (const auto& [name, args] : {std::pair{"raw_mne_normal", mne::StringList{"--picknormalcomp"}}, std::pair{"raw_dspm_nave4", mne::StringList{"--spm", "--nave", "4"}}}) {
-        const std::string out = scratch(name);
-        const Result result = run("mne_compute_raw_inverse", mne::StringList{"--in", raw, "--inv", m_sInvFile, "--snr", "3", "--out", out + "-lh.stc"} + args);
+    // Without --out, the pair belongs next to the raw input. Keep that input in scratch.
+    const std::string raw = scratch("short_raw.fif");
+    MNE_VERIFY(mne::test::copy_file(fixture("sample_audvis_crop_raw.fif"), raw));
+    for (const auto& [name, out, args] : {std::tuple{"raw_mne_normal", scratch("normal"), mne::StringList{"--picknormalcomp", "--out", scratch("normal-lh.stc")}}, std::tuple{"raw_dspm_nave4", scratch("short_raw-spm"), mne::StringList{"--spm", "--nave", "4"}}}) {
+        const Result result = run("mne_compute_raw_inverse", mne::StringList{"--in", raw, "--inv", m_sInvFile, "--snr", "3"} + args);
         MNE_VERIFY2(result.exitCode == 0, result.output);
         const SourceEstimate lh = readStc(out + "-lh.stc");
         const SourceEstimate rh = readStc(out + "-rh.stc");
@@ -419,6 +436,14 @@ void TestToolInverseEstimates::testRawInverseRejectsBadInput()
     const Result result = run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--set", "7", "--out", scratch("none")});
     MNE_COMPARE(result.exitCode, 1);
     MNE_VERIFY(result.output.contains("out of range"));
+    // An unwritable left hemisphere must fail the pair, not proceed to the right hemisphere.
+    const std::string prefix = scratch("rejected");
+    MNE_VERIFY(std::filesystem::create_directory(mne::path_from_utf8(prefix + "-lh.stc")));
+    const auto failed = run("mne_compute_raw_inverse", {"--in", fixture("sample_audvis_crop_raw.fif"), "--inv", m_sInvFile, "--out", prefix});
+    MNE_VERIFY2(failed.exitCode == 1 && failed.output.contains("rejected-lh.stc"), failed.output);
+    MNE_VERIFY(std::filesystem::is_directory(mne::path_from_utf8(prefix + "-lh.stc")));
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(prefix + "-rh.stc")));
+
     // A label directory without labels
     MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(scratch("nolabels"))));
     MNE_COMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--set", "0", "--labeldir", scratch("nolabels"), "--out", scratch("none")}).exitCode, 1);
@@ -575,11 +600,153 @@ void TestToolInverseEstimates::testMapDataRejectsBadInput()
     MNE_COMPARE(run("mne_map_data", {"--from", scratch("missing-ave.fif"), "--to", target, "--fwd", m_sFwdFile, "--out", out}).exitCode, 1);
     MNE_COMPARE(run("mne_map_data", {"--from", m_sAveFile, "--to", scratch("missing.fif"), "--fwd", m_sFwdFile, "--out", out}).exitCode, 1);
     MNE_COMPARE(run("mne_map_data", {"--from", m_sAveFile, "--to", target, "--fwd", scratch("missing-fwd.fif"), "--out", out}).exitCode, 1);
+    // A readable FIFF file without measurement info is not a usable target.
+    const auto noInfo = run("mne_map_data", {"--from", m_sAveFile, "--to", m_sTestData + "MEG/sample/sample_audvis-cov.fif", "--fwd", m_sFwdFile, "--out", out});
+    MNE_VERIFY2(noInfo.exitCode == 1 && noInfo.output.contains("measurement info"), noInfo.output);
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
+
+    // The eight-source forward cannot be applied to the sample's oct-6 inverse.
+    const auto mismatch = run("mne_map_data", {"--from", m_sAveFile, "--to", target, "--fwd", fixture("../../test_tool_forward_surface/data/fwd_a-fwd.fif"), "--inv", m_sInvFile, "--out", out});
+    MNE_VERIFY2(mismatch.exitCode == 1 && mismatch.output.contains("sources of the inverse"), mismatch.output);
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
+
+    // A source evoked with only a single sensor cannot supply the inverse channels.
+    auto evoked = read_evoked(mne::path_from_utf8(m_sAveFile), 0, {}, false);
+    MNE_VERIFY(evoked && !evoked->info.ch_names.empty());
+    EvokedSet subset;
+    subset.evoked.push_back(evoked->pick_channels({evoked->info.ch_names.front()}));
+    subset.info = subset.evoked.front().info;
+    subset.info.projs.clear();
+    MNE_COMPARE(subset.info.nchan, 1);
+    const std::string from = scratch("one-channel-ave.fif");
+    MNE_VERIFY(write_evokeds(mne::path_from_utf8(from), subset));
+    const auto missing = run("mne_map_data", {"--from", from, "--to", target, "--fwd", m_sFwdFile, "--inv", m_sInvFile, "--out", out});
+    MNE_VERIFY2(missing.exitCode == 1 && missing.output.contains("inverse-operator channels"), missing.output);
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
+
     // The target measurement info lacks the EEG channels of the forward solution
     const Result result = run("mne_map_data", {"--from", m_sAveFile, "--to", m_sTestData + "MEG/sample/test_hpiFit_raw.fif", "--fwd", m_sFwdFile, "--inv", m_sInvFile, "--out", out});
     MNE_COMPARE(result.exitCode, 1);
     MNE_VERIFY(result.output.contains("has no channel"));
     MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
+}
+
+//=============================================================================================================
+
+void TestToolInverseEstimates::testAverageEstimates()
+{
+    if (!std::filesystem::exists(mne::path_from_utf8(toolPath("mne_average_estimates"))))
+        MNE_SKIP("mne_average_estimates not built");
+
+    MNE_VERIFY(writeEstimate("a", "time,79,81\n-0.1,2,-4\n0,6,8\n"));
+    MNE_VERIFY(writeEstimate("b", "time,79,81\n-0.1,6,4\n0,-2,0\n"));
+    MNE_VERIFY(writeEstimate("short", "time,79,81\n-0.1,2,-4\n"));
+    const auto average = [this](const std::string& out) {
+        return run("mne_average_estimates", {"--desc", "weights.txt", "--out", out});
+    };
+    const auto reject = [&](std::string_view description, std::string_view diagnostic) {
+        MNE_VERIFY(mne::test::write_file(scratch("weights.txt"), description));
+        const auto result = average("rejected.stc");
+        MNE_VERIFY2(result.exitCode == 1 && result.output.contains(diagnostic), result.output);
+        MNE_VERIFY(!std::filesystem::exists(m_scratch.file_path("rejected.stc")));
+    };
+    reject("# no estimates\n\n", "no entries");
+    reject("1 a.stc\n2\n", "line 2");
+    reject("bad a.stc\n", "weight");
+    reject("1 a.stc\n1 missing.stc\n", "missing.stc");
+    reject("1 a.stc\n1 short.stc\n", "dimension");
+    reject("1 a.stc\n-1 b.stc\n", "zero");
+
+    MNE_VERIFY(mne::test::write_file(scratch("weights.txt"), "# (a + 3b) / 4\n1 a.stc\n3 b.stc\n"));
+    const auto result = average("mean.stc");
+    MNE_VERIFY2(result.exitCode == 0, result.output);
+    const auto mean = readStc(scratch("mean.stc"));
+    MNE_VERIFY(mean.vertices == std::vector<VertexIndex>({VertexIndex(79), VertexIndex(81)}));
+    MNE_COMPARE(mean.data.rows(), 2);
+    MNE_COMPARE(mean.data.cols(), 2);
+    MNE_COMPARE(mean.tmin, -0.1f);
+    MNE_COMPARE(mean.tstep, 0.1f);
+    MNE_COMPARE(mean.data(0, 0), 5.0);
+    MNE_COMPARE(mean.data(1, 0), 2.0);
+    MNE_COMPARE(mean.data(0, 1), 0.0);
+    MNE_COMPARE(mean.data(1, 1), 2.0);
+}
+
+//=============================================================================================================
+
+void TestToolInverseEstimates::testProcessStcScaling()
+{
+    if (!std::filesystem::exists(mne::path_from_utf8(toolPath("mne_process_stc"))))
+        MNE_SKIP("mne_process_stc not built");
+
+    MNE_VERIFY(writeEstimate("scale", "time,79,81\n0,-4,2\n"));
+    const mne::StringList base{"--in", "scale.stc"};
+    const auto noOutput = run("mne_process_stc", base);
+    MNE_VERIFY2(noOutput.exitCode == 1 && noOutput.output.contains("--outasc"), noOutput.output);
+    for (const char* option : {"--scaleby", "--scaleto"}) {
+        const auto bad = run("mne_process_stc", base + mne::StringList{option, "invalid", "--out", "invalid.stc", "--outasc", "invalid.txt"});
+        MNE_VERIFY2(bad.exitCode == 1 && bad.output.contains(option), bad.output);
+        MNE_VERIFY(!std::filesystem::exists(m_scratch.file_path("invalid.stc")));
+        MNE_VERIFY(!std::filesystem::exists(m_scratch.file_path("invalid.txt")));
+    }
+
+    // Zeroing before normalization must not introduce NaNs or drop vertices.
+    const auto result = run("mne_process_stc", base + mne::StringList{"--scaleby", "0", "--scaleto", "5", "--out", "zero.stc"});
+    MNE_VERIFY2(result.exitCode == 0 && result.output.contains("maximum is zero"), result.output);
+    const auto zero = readStc(scratch("zero.stc"));
+    MNE_VERIFY(zero.vertices == std::vector<VertexIndex>({VertexIndex(79), VertexIndex(81)}));
+    MNE_COMPARE(zero.data.cols(), 1);
+    MNE_COMPARE(zero.data(0, 0), 0.0);
+    MNE_COMPARE(zero.data(1, 0), 0.0);
+}
+
+//=============================================================================================================
+
+void TestToolInverseEstimates::testUniformStcEmptySelection()
+{
+    if (!std::filesystem::exists(mne::path_from_utf8(toolPath("mne_make_uniform_stc"))))
+        MNE_SKIP("mne_make_uniform_stc not built");
+
+    // Keep the MRI grid intact but deselect every source.
+    auto spaces = SourceSpaces::read(mne::path_from_utf8(fixture("../../test_fwd_source_space_ops_python/data/sample-vol25-src.fif")), false);
+    MNE_VERIFY(spaces && spaces->size() == 1);
+    auto& grid = (*spaces)[0];
+    MNE_VERIFY(grid.nuse > 0);
+    std::ranges::fill(grid.inuse, 0);
+    grid.rearrange_source_space();
+    MNE_VERIFY(spaces->write(m_scratch.file_path("inactive-src.fif")));
+    const auto result = run("mne_make_uniform_stc", {"--src", "inactive-src.fif", "--out", "inactive.stc"});
+    MNE_VERIFY2(result.exitCode == 1 && result.output.contains("in-use vertices"), result.output);
+    MNE_VERIFY(!std::filesystem::exists(m_scratch.file_path("inactive.stc")));
+}
+
+//=============================================================================================================
+
+void TestToolInverseEstimates::testVolumeOverlay()
+{
+    if (!std::filesystem::exists(mne::path_from_utf8(toolPath("mne_volume_data2mri"))))
+        MNE_SKIP("mne_volume_data2mri not built");
+
+    const mne::StringList base{"--src", fixture("../../test_fwd_source_space_ops_python/data/sample-vol25-src.fif")};
+    MNE_VERIFY(writeEstimate("volume", "time,79,81\n0,-2.5,3.25\n0.01,0,0\n"));
+    const auto estimate = readStc(scratch("volume.stc"));
+    MNE_VERIFY(estimate.write_w(m_scratch.file_path("volume.w")));
+    const auto result = run("mne_volume_data2mri", base + mne::StringList{"--w", "volume.w", "--out", "overlay.txt"});
+    MNE_VERIFY2(result.exitCode == 0, result.output);
+    // MRI coordinates in metres for these grid vertices, from MNE-Python 1.13.2 read_source_spaces.
+    const std::vector<std::vector<double>> expected{{79, -0.025, -0.05, -0.025, -2.5}, {81, 0.025, -0.05, -0.025, 3.25}};
+    MNE_VERIFY(numberLines(scratch("overlay.txt")) == expected);
+
+    const auto reject = [&](const mne::StringList& args, std::string_view diagnostic) {
+        const auto failed = run("mne_volume_data2mri", base + args + mne::StringList{"--out", "rejected.txt"});
+        MNE_VERIFY2(failed.exitCode == 1 && failed.output.contains(diagnostic), failed.output);
+        MNE_VERIFY(!std::filesystem::exists(m_scratch.file_path("rejected.txt")));
+    };
+    reject({}, "--stc");
+    reject({"--w", "missing.w"}, "missing.w");
+    reject({"--stc", "missing.stc"}, "missing.stc");
+    reject({"--stc", "volume.stc", "--tpoint", "2"}, "out of range");
+    reject({"--stc", "volume.stc", "--tpoint", "1"}, "No matching");
 }
 
 //=============================================================================================================
@@ -626,4 +793,4 @@ void TestToolInverseEstimates::testSmoothRejectsBadInput()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolInverseEstimates, MNE_TEST(testRawInverseRawDataMatchesPython), MNE_TEST(testRawInverseEvokedMatchesPython), MNE_TEST(testRawInverseLabelsMatchPython), MNE_TEST(testRawInverseLabelDirMatchesPython), MNE_TEST(testRawInverseRejectsBadInput), MNE_TEST(testMakeMovieLabelsMatchPython), MNE_TEST(testMakeMovieFrames), MNE_TEST(testMakeMovieRejectsBadInput), MNE_TEST(testMapDataMatchesPython), MNE_TEST(testMapDataRejectsBadInput), MNE_TEST(testSmoothMatchesOracle), MNE_TEST(testSmoothRejectsBadInput))
+MNE_TEST_MAIN(TestToolInverseEstimates, MNE_TEST(testRawInverseRawDataMatchesPython), MNE_TEST(testRawInverseEvokedMatchesPython), MNE_TEST(testRawInverseLabelsMatchPython), MNE_TEST(testRawInverseLabelDirMatchesPython), MNE_TEST(testRawInverseRejectsBadInput), MNE_TEST(testMakeMovieLabelsMatchPython), MNE_TEST(testMakeMovieFrames), MNE_TEST(testMakeMovieRejectsBadInput), MNE_TEST(testMapDataMatchesPython), MNE_TEST(testMapDataRejectsBadInput), MNE_TEST(testAverageEstimates), MNE_TEST(testProcessStcScaling), MNE_TEST(testUniformStcEmptySelection), MNE_TEST(testVolumeOverlay), MNE_TEST(testSmoothMatchesOracle), MNE_TEST(testSmoothRejectsBadInput))
