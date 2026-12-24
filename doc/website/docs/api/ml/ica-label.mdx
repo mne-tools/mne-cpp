@@ -21,14 +21,16 @@ Minimal include: `#include <mne/ml/decoding/ica_label.h>`
 class mne::ICALabel
 ```
 
-Labels of [`ICA`](/docs/api/dsp/ica) components against EOG/ECG references and a muscle spectral heuristic.
+Labels of [`ICA`](/docs/api/dsp/ica) components against EOG/ECG references and a muscle activity heuristic.
 
-`classify` walks the rows of the source matrix and applies, in order, the EOG correlation test, the ECG correlation test and the high-frequency muscle test; the first one whose score exceeds its threshold wins, otherwise the component is labelled `Brain`. The thresholds default to the canonical 0.3 used by the MNE-Python helpers and can be tightened or loosened per call. The returned [`ICALabel`](/docs/api/ml/ica-label) holds, per component, the winning `ICAComponentLabel` and a confidence score in $[0, 1]$ derived from the underlying statistic (for EOG/ECG: the maximum absolute Pearson correlation with the reference traces; for muscle: the fraction of high-frequency power), as mne_icalabel.label_components returns the labels and their probabilities. `artifactComponents` returns the indices of the rejected components in the order expected by the [`ICA`](/docs/api/dsp/ica) reconstruction code, making it a one-liner to wire automatic cleaning into a real-time pipeline.
+A reference wins if its absolute correlation reaches its threshold and is at least as large as both other scores. Ties favour EOG over ECG. Otherwise a muscle score of at least 0.7 gives `Muscle`. Remaining components receive `Brain` with confidence one minus the largest score. `artifactComponents` returns the rejected indices in component order.
 
 The two scoring primitives — `maxAbsCorrelation` and `muscleScore` — are exposed publicly so an interactive viewer can display the per-component evidence behind each decision and let the user override the label without having to recompute the [`ICA`](/docs/api/dsp/ica) itself.
 
 ```cpp title="src/examples/ex_decoding/main.cpp"
-const ICALabel labels = ICALabel::classify(icaSources, eog, ecg, kSFreq);
+const ICALabel labels = ICALabel::classify(MatrixView<const double>(icaSources.data(), 4, n),
+                                           MatrixView<const double>(eog.data(), 1, n),
+                                           MatrixView<const double>(ecg.data(), 1, n), kSFreq);
 const std::vector<int> reject = labels.artifactComponents(); // indices to drop before back-projection
 for (std::size_t k = 0; k < labels.size(); ++k) {
     std::println("component {} {} confidence {:g}", k, ICALabel::labelToString(labels.labels()[k]), labels.confidences()[k]);
@@ -77,18 +79,20 @@ Extract indices of artifact components (EOG, ECG, muscle).
 
 ### classify(matSources, matEog, matEcg, dSFreq, dEogThresh, dEcgThresh)
 
-Classify each [`ICA`](/docs/api/dsp/ica) component using reference signals and spectral heuristics.
+Classify each [`ICA`](/docs/api/dsp/ica) component using reference signals and second differences.
+
+All views are column-major. Empty or length-mismatched references contribute zero.
 
 **Parameters:**
 
-- **matSources** : *const Eigen::MatrixXd &*
+- **matSources** : *MatrixView&lt; const double &gt;*
   [`ICA`](/docs/api/dsp/ica) sources (n_components x n_samples).
 
-- **matEog** : *const Eigen::MatrixXd &*
-  EOG reference channels (n_eog x n_samples). Can be empty.
+- **matEog** : *MatrixView&lt; const double &gt;*
+  EOG reference channels (n_eog x n_samples).
 
-- **matEcg** : *const Eigen::MatrixXd &*
-  ECG reference channels (n_ecg x n_samples). Can be empty.
+- **matEcg** : *MatrixView&lt; const double &gt;*
+  ECG reference channels (n_ecg x n_samples).
 
 - **dSFreq** : *double*
   Sampling frequency in Hz.
@@ -126,35 +130,35 @@ Compute the maximum absolute Pearson correlation between a source and reference 
 
 **Parameters:**
 
-- **source** : *const Eigen::VectorXd &*
+- **source** : *VectorView&lt; const double &gt;*
   Source time course (n_samples).
 
-- **matRef** : *const Eigen::MatrixXd &*
+- **matRef** : *MatrixView&lt; const double &gt;*
   Reference channels (n_ref x n_samples).
 
 **Returns:**
 
-- *double* — Maximum |r| across reference channels.
+- *double* — Maximum absolute correlation, or zero for mismatched lengths or no usable pairs.
 
 ---
 
 ### muscleScore(source, dSFreq)
 
-Compute a simple spectral power ratio heuristic for muscle artifact detection.
+Divide the mean squared second difference by six times the sample variance.
 
-Muscle artifacts typically have high power above 30 Hz.
+This measures roughness relative to white noise, not power in a fixed band.
 
 **Parameters:**
 
-- **source** : *const Eigen::VectorXd &*
+- **source** : *VectorView&lt; const double &gt;*
   Source time course (n_samples).
 
 - **dSFreq** : *double*
-  Sampling frequency in Hz.
+  Sampling frequency in Hz. A nonpositive value disables scoring.
 
 **Returns:**
 
-- *double* — Ratio of high-frequency to total power (0 = no muscle, 1 = all muscle).
+- *double* — Roughness capped at one, or zero for a constant or too short signal.
 
 ---
 
@@ -171,7 +175,9 @@ Muscle artifacts typically have high power above 30 Hz.
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
 ````cpp title="src/examples/ex_decoding/main.cpp, line 394"
-const ICALabel labels = ICALabel::classify(icaSources, eog, ecg, kSFreq);
+const ICALabel labels = ICALabel::classify(MatrixView<const double>(icaSources.data(), 4, n),
+                                           MatrixView<const double>(eog.data(), 1, n),
+                                           MatrixView<const double>(ecg.data(), 1, n), kSFreq);
 const std::vector<int> reject = labels.artifactComponents(); // indices to drop before back-projection
 for (std::size_t k = 0; k < labels.size(); ++k) {
     std::println("component {} {} confidence {:g}", k, ICALabel::labelToString(labels.labels()[k]), labels.confidences()[k]);

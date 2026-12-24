@@ -17,11 +17,11 @@ Minimal include: `#include <mne/mri/kspace_reconstruction.h>`
 class mne::KSpaceReconstruction
 ```
 
-Reconstructs a 2-D image from Cartesian k-space as the lines arrive: each line is transformed along the readout by a 1-D inverse Fourier transform (a radix-2 FFT for a power-of-two matrix, a DFT on precomputed twiddles otherwise) and added, with the phase of its phase-encode step, to every row of the image of its coil.
+Reconstructs a 2-D image from Cartesian k-space as the lines arrive: each line is transformed along the readout by a 1-D inverse Fourier transform (a radix-2 FFT for power-of-two readouts of at least two samples, a DFT on precomputed twiddles otherwise) and added, with the phase of its phase-encode step, to every row of the image of its coil.
 
 After the last line the image is the full centred inverse DFT, image(y, x) = 1 / (nx ny) sum_ky sum_kx K(ky, kx) exp(i 2 pi ((kx - nx/2)(x - nx/2) / nx + (ky - ny/2)(y - ny/2) / ny)),
 
-so pixel (y, x) lies at ((x - nx/2), (y - ny/2)) times the voxel size. A line costs O(nx log nx + nx ny) per coil; the constructor allocates everything, `add_line()` and the readers allocate nothing. Coils are combined as the root of the sum of squares.
+so pixel [y, x] lies at ((x - nx/2), (y - ny/2)) times the voxel size. The halves are exact, including half-integer centres on odd axes. A line costs O(nx log nx + nx ny) per coil with the FFT or O(nx² + nx ny) with the DFT; the constructor allocates everything, `add_line()` and the readers allocate nothing. Coils are combined as the root of the sum of squares.
 
 Line-by-line Cartesian k-space reconstruction: per-line inverse FFT along the readout, incremental image update.
 
@@ -30,18 +30,20 @@ KSpaceReconstruction reconstruction(kMatrix, kMatrix);
 std::vector<std::complex<double>> line(kMatrix);
 for (std::size_t tr = 0; tr < kTRs; ++tr) {
     auto view = reader.acquire(kMatrix, 10s, kMatrix);
-    if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data(), decoder.rows(), kMatrix)).ok()) {
+    if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data_handle(), decoder.rows(), kMatrix)).ok()) {
         return {};
     }
     static_cast<void>(reader.release(*view));
-    for (Index s = 0; s < kMatrix; ++s) {
-        line[static_cast<std::size_t>(s)] = {rows(0, s), rows(1, s)};
+    for (std::size_t s = 0; s < kMatrix; ++s) {
+        line[s] = {rows[0, s], rows[1, s]};
     }
-    const auto ky = static_cast<Index>(std::llround(rows(3, 0) + 0.5 * kMatrix));
-    reconstruction.add_line(ky, 0, line);
+    const auto ky = static_cast<std::ptrdiff_t>(std::llround(rows[3, 0] + 0.5 * kMatrix));
+    if (!reconstruction.add_line(ky, 0, line)) {
+        return {};
+    }
     reconstruction.finish_line();
 }
-MatrixXd magnitude(kMatrix, kMatrix);
+Matrix<double> magnitude(kMatrix, kMatrix);
 reconstruction.magnitude(magnitude);
 ```
 
@@ -61,13 +63,13 @@ Allocates the twiddles, the line buffer and the images.
 
 **Parameters:**
 
-- **nx** : *Eigen::Index*
+- **nx** : *std::ptrdiff_t*
   Readout samples per line (columns of the image).
 
-- **ny** : *Eigen::Index*
+- **ny** : *std::ptrdiff_t*
   Phase-encode lines (rows of the image).
 
-- **coils** : *Eigen::Index*
+- **coils** : *std::ptrdiff_t*
   Receive coils.
 
 ---
@@ -76,7 +78,7 @@ Allocates the twiddles, the line buffer and the images.
 
 **Returns:**
 
-- *Eigen::Index* — Readout samples per line.
+- *std::ptrdiff_t* — Readout samples per line.
 
 ---
 
@@ -84,7 +86,7 @@ Allocates the twiddles, the line buffer and the images.
 
 **Returns:**
 
-- *Eigen::Index* — Phase-encode lines.
+- *std::ptrdiff_t* — Phase-encode lines.
 
 ---
 
@@ -92,7 +94,7 @@ Allocates the twiddles, the line buffer and the images.
 
 **Returns:**
 
-- *Eigen::Index* — Receive coils.
+- *std::ptrdiff_t* — Receive coils.
 
 ---
 
@@ -108,7 +110,7 @@ Allocates the twiddles, the line buffer and the images.
 
 **Returns:**
 
-- *Eigen::Index* — Lines added since the last `reset()`, a repeated line counted again.
+- *std::ptrdiff_t* — Lines added since the last `reset()`, a repeated line counted again.
 
 ---
 
@@ -124,10 +126,10 @@ Adds one line of one coil.
 
 **Parameters:**
 
-- **line** : *Eigen::Index*
+- **line** : *std::ptrdiff_t*
   Phase-encode index, 0 to ny - 1 (ky = line - ny/2).
 
-- **coil** : *Eigen::Index*
+- **coil** : *std::ptrdiff_t*
   Coil, 0 to coils - 1.
 
 - **samples** : *std::span&lt; const std::complex&lt; double &gt; &gt;*
@@ -149,12 +151,16 @@ Counts a line of every coil as added; call once after `add_line()` for each coil
 
 **Parameters:**
 
-- **coil** : *Eigen::Index*
+- **coil** : *std::ptrdiff_t*
   Coil.
 
 **Returns:**
 
-- *const Eigen::MatrixXcd &* — The complex image of `coil`, ny rows by nx columns.
+- *MatrixView&lt; const std::complex&lt; double &gt; &gt;* — A borrowed, column-major view of `coil`, ny rows by nx columns, or an empty view for an invalid coil. It reflects subsequent updates and `reset()`; do not retain it beyond reassignment or destruction.
+
+---
+
+### image(coil)
 
 ---
 
@@ -164,8 +170,8 @@ Writes the magnitude of the coil-combined image (root of the sum of squares) int
 
 **Parameters:**
 
-- **out** : *Eigen::Ref&lt; Eigen::MatrixXd &gt;*
-  ny by nx, allocated by the caller.
+- **out** : *MatrixView&lt; double &gt;*
+  Column-major storage allocated by the caller, unchanged unless its shape is ny by nx.
 
 ---
 
@@ -181,18 +187,18 @@ Writes the magnitude of the coil-combined image (root of the sum of squares) int
 
 Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
 
-````cpp title="src/examples/ex_acq_mri/main.cpp, line 128"
-MatrixXd rows(static_cast<Index>(decoder.rows()), kMatrix);
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 126"
+Matrix<double> rows(decoder.rows(), kMatrix);
 KSpaceReconstruction reconstruction(kMatrix, kMatrix);
 std::vector<std::complex<double>> line(kMatrix);
 for (std::size_t tr = 0; tr < kTRs; ++tr) {
     auto view = reader.acquire(kMatrix, 10s, kMatrix);
-    if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data(), decoder.rows(), kMatrix)).ok()) {
+    if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data_handle(), decoder.rows(), kMatrix)).ok()) {
         return {};
     }
     static_cast<void>(reader.release(*view));
-    for (Index s = 0; s < kMatrix; ++s) {
-        line[static_cast<std::size_t>(s)] = {rows(0, s), rows(1, s)};
+    for (std::size_t s = 0; s < kMatrix; ++s) {
+        line[s] = {rows[0, s], rows[1, s]};
     }
 ````
 

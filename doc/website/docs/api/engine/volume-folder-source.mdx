@@ -258,7 +258,7 @@ Starts watching the folder and waits for its first volume, whose shape, voxel si
 
 Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
 
-````cpp title="src/examples/ex_acq_mri/main.cpp, line 313"
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 325"
 // The folder the scanner exports into: every new volume one sample of a volume signal, at 1 / TR
 VolumeFolderSource::Settings settings;
 settings.folder = folder;

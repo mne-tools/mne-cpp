@@ -25,7 +25,7 @@ Decodes k-space blocks with [`MRReadoutHeader`](/docs/api/acq/mr-readout-header)
 
 ```cpp title="src/examples/ex_acq_mri/main.cpp"
 // Every readout as rows: real and imaginary part of the coil, then kx, ky, kz in cycles per field of view, ...
-MatrixXd rows(static_cast<Index>(decoder.rows()), kMatrix);
+Matrix<double> rows(decoder.rows(), kMatrix);
 ```
 
 ---
@@ -116,17 +116,17 @@ after a gap.
 
 Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
 
-````cpp title="src/examples/ex_acq_mri/main.cpp, line 123"
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 121"
 /** Reconstructs the readouts of @p reader without the engine: decoded into rows, then line by line. */
-MatrixXd reconstruct_directly(StreamReader& reader, MRReadoutDecoder& decoder)
+Matrix<double> reconstruct_directly(StreamReader& reader, MRReadoutDecoder& decoder)
 {
     // Every readout as rows: real and imaginary part of the coil, then kx, ky, kz in cycles per field of view, ...
-    MatrixXd rows(static_cast<Index>(decoder.rows()), kMatrix);
+    Matrix<double> rows(decoder.rows(), kMatrix);
     KSpaceReconstruction reconstruction(kMatrix, kMatrix);
     std::vector<std::complex<double>> line(kMatrix);
     for (std::size_t tr = 0; tr < kTRs; ++tr) {
         auto view = reader.acquire(kMatrix, 10s, kMatrix);
-        if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data(), decoder.rows(), kMatrix)).ok()) {
+        if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data_handle(), decoder.rows(), kMatrix)).ok()) {
             return {};
 ````
 

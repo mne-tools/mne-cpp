@@ -7,7 +7,7 @@ sidebar_position: 5
 
 # Class Members
 
-Index of 10362 public class members (functions, variables, typedefs, enums) across all documented classes.
+Index of 10363 public class members (functions, variables, typedefs, enums) across all documented classes.
 
 **Jump to:** [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [Q](#q) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [X](#x) · [Y](#y) · [Z](#z)
 
@@ -1118,7 +1118,7 @@ Index of 10362 public class members (functions, variables, typedefs, enums) acro
 - **clamp** `[var]` in [UniversalBrainSettings](/docs/api/dsp/universal-brain-settings) — Robust-scaled values are clipped to +/- clamp.
 - **clamp_scroll_sample** `[fn]` in [TraceView](/docs/api/viz/trace-view)
 - **class_marks** `[fn]` in [SplinePlot](/docs/api/viz/spline-plot)
-- **classify** `[fn]` in [ICALabel](/docs/api/ml/ica-label) — Classify each [`ICA`](/docs/api/dsp/ica) component using reference signals and spectral heuristics.
+- **classify** `[fn]` in [ICALabel](/docs/api/ml/ica-label) — Classify each [`ICA`](/docs/api/dsp/ica) component using reference signals and second differences.
 - **classMean** `[fn]` in [RiemannianMDM](/docs/api/ml/riemannian-mdm)
 - **classMean** `[fn]` in [RiemannianMDM](/docs/api/ml/riemannian-mdm)
 - **className** `[fn]` in [MATLABValue](/docs/api/io/matlab-value)
@@ -3869,6 +3869,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **image** `[fn]` in [ImagePlot](/docs/api/viz/image-plot)
 - **image** `[var]` in [ImageShape](/docs/api/viz/image-shape) — Pixels.
 - **image** `[fn]` in [KSpaceReconstruction](/docs/api/mri/k-space-reconstruction)
+- **image** `[fn]` in [KSpaceReconstruction](/docs/api/mri/k-space-reconstruction)
 - **image** `[var]` in [MRIImageFrame](/docs/api/engine/mri-image-frame) — Complex image of the first coil, ny by nx.
 - **image** `[fn]` in [MRISliceObject](/docs/api/viz/mri-slice-object)
 - **image_orientation** `[var]` in [DICOMImage](/docs/api/io/dicom-image) — (0020,0037) Image Orientation (Patient): row and column direction cosines.
@@ -5162,7 +5163,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **multitaper** `[fn]` in [Spectrum](/docs/api/dsp/spectrum) — Compute the multitaper PSD of every channel of a data matrix, as mne.time_frequency.psd_array_multitaper.
 - **Multitaper** `[fn]` in [Multitaper](/docs/api/math/multitaper)
 - **multitaperSlidingWindow** `[fn]` in [AverageTFR](/docs/api/dsp/average-tfr) — Compute a sliding-window multitaper `TFR` for every channel of a data matrix: the multitaper PSD of consecutive overlapping windows.
-- **muscleScore** `[fn]` in [ICALabel](/docs/api/ml/ica-label) — Compute a simple spectral power ratio heuristic for muscle artifact detection.
+- **muscleScore** `[fn]` in [ICALabel](/docs/api/ml/ica-label) — Divide the mean squared second difference by six times the sample variance.
 - **MUSICDipole** `[fn]` in [MUSICDipole](/docs/api/inv/music-dipole-template) — Default constructor.
 - **muted_text** `[var]` in [Theme](/docs/api/viz/theme) — Section titles, units and secondary text.
 - **MVARModel** `[fn]` in [MVARModel](/docs/api/connectivity/mvar-model) — Constructs a default [`MVARModel`](/docs/api/connectivity/mvar-model) object.
@@ -6917,7 +6918,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **rejected** `[fn]` in [EvokedStream](/docs/api/engine/evoked-stream)
 - **rejected_blocks** `[fn]` in [SourceEstimateStream](/docs/api/engine/source-estimate-stream)
 - **rejectMarked** `[fn]` in [Epochs](/docs/api/core/epochs) — The epochs that are not marked for rejection.
-- **RejectMask** `[type]` in [MultipleComparisonCorrection](/docs/api/stats/multiple-comparison-correction) — Hypotheses rejected by a correction, same shape as the p-values.
+- **RejectMask** `[type]` in [MultipleComparisonCorrection](/docs/api/stats/multiple-comparison-correction) — One byte per hypothesis in input order: 1 for rejection, 0 otherwise.
 - **rejectReasons** `[var]` in [EpochData](/docs/api/core/epoch-data) — Why it is to be rejected: the channels over their peak-to-peak limit, as an entry of `mne.Epochs.drop_log`.
 - **rel_rad** `[var]` in [EEGSphereLayer](/docs/api/fwd/eeg-sphere-layer) — Relative rads.
 - **release** `[fn]` in [AverageLayoutFigure](/docs/api/viz/average-layout-figure) — The left button went up after `press()` took the press.

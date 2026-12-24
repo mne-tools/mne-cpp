@@ -232,30 +232,30 @@ The Ledoit-Wolf estimator computes the optimal linear shrinkage coefficient anal
 
 ## MultipleComparisonCorrection
 
-Multiple comparison correction methods:
+Pass all hypotheses in one family as a `std::span<const double>`. Each method returns a `std::vector<double>` in input order. For a channel-by-time map, retain the original shape and storage order to locate each result. Bonferroni and FDR can also fill a `RejectMask`, one byte per input (1 means reject).
 
 ```cpp
 #include <mne/stats/stats.h>
 
-Eigen::MatrixXd pvals = result.matPval;
-
-// Bonferroni: corrected_p = min(p × n, 1.0)
-auto bonf = mne::MultipleComparisonCorrection::bonferroni(pvals);
-
-// Holm-Bonferroni step-down
-auto holm = mne::MultipleComparisonCorrection::holmBonferroni(pvals);
-
-// FDR (Benjamini-Hochberg)
-auto fdr = mne::MultipleComparisonCorrection::fdr(pvals, 0.05);
+// Two channels, four times per channel, time varying fastest.
+constexpr double pvals[] = {0.01, 0.04, 0.03, 0.2, 0.005, 0.5, 0.04, 0.9};
+using Correction = mne::MultipleComparisonCorrection;
+const auto bonf = Correction::bonferroni(pvals);
+const auto holm = Correction::holmBonferroni(pvals);
+Correction::RejectMask reject;
+const auto fdr = Correction::fdr(pvals, 0.05, Correction::FdrMethod::Independent, &reject);
+// Only indices 0 and 4 are rejected: time zero in both channels.
 ```
 
 ### Methods
 
 | Method | Description |
 |---|---|
-| `bonferroni(pValues)` | Bonferroni correction: $p_{\text{corr}} = \min(p \times n, 1)$ |
-| `holmBonferroni(pValues)` | Holm-Bonferroni step-down correction |
-| `fdr(pValues, alpha)` | False Discovery Rate (Benjamini-Hochberg) correction |
+| `bonferroni(pValues, alpha, reject)` | $p_{\text{corr}} = \min(p \times n, 1)$; reject when the corrected value is strictly below $\alpha$. |
+| `holmBonferroni(pValues)` | Holm-Bonferroni step-down correction for family-wise error. |
+| `fdr(pValues, alpha, method, reject)` | Benjamini-Hochberg (`Independent`, default) or Benjamini-Yekutieli (`NegativelyCorrelated`, arbitrary dependence). Reject through the last rank strictly below its threshold. |
+
+The default `alpha` is 0.05. It affects decisions, not adjusted values. Empty input produces empty outputs. Non-finite p-values or significance levels and values outside [0, 1] raise `std::invalid_argument`.
 
 ---
 

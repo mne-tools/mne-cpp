@@ -54,7 +54,7 @@ const ErpFractionalArea p1Median = compute_erp_fractional_area_latency(erp, 0.5,
 
 Statistics library on small literal data sets with known answers.
 
-````cpp title="src/examples/ex_stats/main.cpp, line 244"
+````cpp title="src/examples/ex_stats/main.cpp, line 246"
 const ErpPeak n1 = compute_erp_peak(erp, {}, ErpPeakMode::Negative).value().front();
 const ErpArea p1Area = compute_erp_area(erp, early, ErpAreaMode::Positive).value().front();
 const ErpFractionalPeak p1Half = compute_erp_fractional_peak_latency(erp, 0.5, early).value().front();

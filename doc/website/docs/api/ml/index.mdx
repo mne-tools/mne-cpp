@@ -37,7 +37,7 @@ Dependencies: `mne_base`, `mne_math`, `mne_pybridge` (except on WebAssembly), Ei
 | `CSP` | `ml/decoding/csp.h` | Common Spatial Patterns (`mne.decoding.CSP`) |
 | `SPoC` | `ml/decoding/spoc.h` | Source Power Comodulation (`mne.decoding.SPoC`) |
 | `SSD` | `ml/decoding/ssd.h` | Spatio-Spectral Decomposition (`mne.decoding.SSD`) |
-| `ICALabel`, `ICAComponentLabel` | `ml/decoding/ica_label.h` | ICA component labelling: a label and a confidence per component (`mne_icalabel.label_components`) |
+| `ICALabel`, `ICAComponentLabel` | `ml/decoding/ica_label.h` | ICA component labelling from EOG/ECG correlations and a second-difference score. These scores are not probabilities from a trained ICLabel model. |
 | `RobustScaler` | `ml/robust_scaler.h` | Median and interquartile range per channel (`sklearn.preprocessing.RobustScaler`) |
 | `UniversalBrainEncoder` (opt-in header) | `ml/universal_brain_encoder.h` | The encoder of the Universal Brain Model on any inference backend, window by window |
 | `ModelManifest`, `ManifestModel`, `ManifestVariant`, `ModelLicence`, `TensorSchema`, `ParityReference`, `model_variants` | `ml/model_manifest.h` (opt-in) | The manifest of a model bundle (`mne-cpp.model-manifest/1`) |

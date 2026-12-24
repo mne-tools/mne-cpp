@@ -25,7 +25,7 @@ Segment header of one MR readout: encoding counters, flags, directions and the d
 
 ```cpp title="src/examples/ex_acq_mri/main.cpp"
 // Every readout as rows: real and imaginary part of the coil, then kx, ky, kz in cycles per field of view, ...
-MatrixXd rows(static_cast<Index>(decoder.rows()), kMatrix);
+Matrix<double> rows(decoder.rows(), kMatrix);
 ```
 
 ---

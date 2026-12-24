@@ -211,23 +211,23 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.simulation.simulate_stc / simulate_evoked` | `Simulate` | equivalent | `test_dsp_simulate` | 1e-15 to 1e-10 |
 | `mne.source_space.read_source_spaces` | `SourceSpace::read` | equivalent | `test_fwd_source_space_python` | 0.001 |
 | `mne.source_space.setup_volume_source_space` | `mne_volume_source_space (CLI)` | equivalent | `test_fwd_source_space_ops_python` | 1e-06 to 1e-05 |
-| `mne.spatial_src_adjacency` | `Adjacency::fromSourceSpace` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.spatial_tris_adjacency` | `Adjacency` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.spatio_temporal_src_adjacency` | `Adjacency::fromSourceSpaceTemporal` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.spatio_temporal_tris_adjacency` | `Adjacency` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.bonferroni_correction` | `mne::MultipleComparisonCorrection::bonferroni` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.combine_adjacency` | `Adjacency` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.combine_adjacency` | `mne::Adjacency::combine` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.f_oneway` | `ClusterPermutationTest f-test` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.fdr_correction` | `mne::MultipleComparisonCorrection::fdr` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.permutation_cluster_1samp_test` | `ClusterPermutationTest::oneSamplePermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.permutation_cluster_test` | `ClusterPermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.permutation_cluster_test` | `ClusterPermutationTest::fTestPermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.permutation_t_test` | `mne::TTest::permutation` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.spatio_temporal_cluster_1samp_test` | `ClusterPermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.spatio_temporal_cluster_test` | `ClusterPermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.ttest_1samp_no_p` | `ClusterPermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
-| `mne.stats.ttest_ind_no_p` | `ClusterPermutationTest t-test` | equivalent | `test_stats_cluster_permutation_test` | 1e-10 to 0.05 |
+| `mne.spatial_src_adjacency` | `Adjacency::fromSourceSpace` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.spatial_tris_adjacency` | `Adjacency` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.spatio_temporal_src_adjacency` | `Adjacency::fromSourceSpaceTemporal` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.spatio_temporal_tris_adjacency` | `Adjacency` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.bonferroni_correction` | `mne::MultipleComparisonCorrection::bonferroni` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.combine_adjacency` | `Adjacency` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.combine_adjacency` | `mne::Adjacency::combine` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.f_oneway` | `ClusterPermutationTest f-test` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.fdr_correction` | `mne::MultipleComparisonCorrection::fdr` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.permutation_cluster_1samp_test` | `ClusterPermutationTest::oneSamplePermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.permutation_cluster_test` | `ClusterPermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.permutation_cluster_test` | `ClusterPermutationTest::fTestPermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.permutation_t_test` | `mne::TTest::permutation` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.spatio_temporal_cluster_1samp_test` | `ClusterPermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.spatio_temporal_cluster_test` | `ClusterPermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.ttest_1samp_no_p` | `ClusterPermutationTest` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
+| `mne.stats.ttest_ind_no_p` | `ClusterPermutationTest t-test` | equivalent | `test_stats_cluster_permutation_test` | 1e-14 to 0.05 |
 | `mne.time_frequency.EpochsSpectrum` | `EpochsSpectrum, read_spectrum(), write_spectrum()` | equivalent | `test_dsp_tfr_io_python` | 1e-12 |
 | `mne.time_frequency.EpochsTFR` | `EpochsTFR, read_tfrs(), write_tfr()` | equivalent | `test_dsp_tfr_io_python` | 1e-12 |
 | `mne.time_frequency.dpss_windows` | `mne::DPSS::compute` | equivalent | `test_dsp_multitaper` | 1e-06 |

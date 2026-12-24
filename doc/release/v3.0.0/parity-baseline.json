@@ -1058,7 +1058,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "classes",
@@ -1068,7 +1068,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "classes",
@@ -1255,7 +1255,7 @@
       "equivalence": null,
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "classes",
@@ -1274,7 +1274,7 @@
       "equivalence": null,
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "classes",
@@ -4047,7 +4047,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4057,7 +4057,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4067,7 +4067,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4077,7 +4077,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4096,7 +4096,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4106,7 +4106,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4116,7 +4116,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4126,7 +4126,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4136,7 +4136,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4146,7 +4146,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4156,7 +4156,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4166,7 +4166,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4176,7 +4176,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4186,7 +4186,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",
@@ -4196,7 +4196,7 @@
       "equivalence": "equivalent",
       "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-10 to 0.05"
+      "tolerance": "1e-14 to 0.05"
     },
     {
       "source": "parity",

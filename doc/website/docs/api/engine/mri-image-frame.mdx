@@ -19,6 +19,8 @@ struct mne::MRIImageFrame
 
 An image reconstructed from k-space: magnitude and complex image, which image of the stream and how complete.
 
+Both matrices own their pixels in column-major order. Index them as [y, x], with the phase-encode coordinate first and the readout coordinate second. A frame read by latest() is independent of subsequent publications.
+
 ```cpp title="src/examples/ex_acq_mri/main.cpp"
 // k-space as the engine sees it: coils and trajectory as rows; the node publishes the image after every line
 const StreamSource::Settings gating{.gating = true, .low_latency = false};
@@ -46,7 +48,7 @@ const std::vector<double> played = read_doubles(*sequence, kTRs, 8);
 if (reconstruction->latest(frame) == 0 || !frame.complete || played.size() != kTRs * 8) {
     return result;
 }
-result.image = frame.magnitude;
+result.image = std::move(frame.magnitude);
 result.direct = reconstruct_directly(*readouts, decoder);
 for (std::size_t tr = 0; tr < kTRs; ++tr) {
     result.flip.push_back(played[tr * 8]);

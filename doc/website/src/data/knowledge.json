@@ -89,7 +89,8 @@
         "viz",
         "engine",
         "mri",
-        "io"
+        "io",
+        "math"
       ],
       "tasks": [
         "real-time",

@@ -74,7 +74,7 @@ Allocates the reconstruction, the line buffer and the latest-value slot.
 - **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
   One k-space signal (`SignalGeometryKind::KSpace`) of 2 rows per coil plus trajectory_rows.
 
-- **max_samples** : *Eigen::Index*
+- **max_samples** : *std::ptrdiff_t*
   Most samples per block.
 
 **Returns:**

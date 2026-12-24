@@ -176,21 +176,21 @@ BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWrit
 
 Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
 
-````cpp title="src/examples/ex_acq_mri/main.cpp, line 330"
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 342"
 const SignalGeometry& geometry = (*source)->geometry();
-const auto voxels = static_cast<Index>(geometry.voxel_count());
-MatrixXd volume(voxels, 1);
-const std::vector<BlockWriteView> outputs{BlockWriteView(volume.data(), voxels, 1, 0, 1.0 / (*source)->repetition_time())};
-VectorXd task = VectorXd::Zero(voxels);
-VectorXd rest = VectorXd::Zero(voxels);
+const std::size_t voxels = geometry.voxel_count();
+std::vector<double> volume(voxels);
+const std::vector<BlockWriteView> outputs{BlockWriteView(volume.data(), static_cast<std::ptrdiff_t>(voxels), 1, 0, 1.0 / (*source)->repetition_time())};
+std::vector<double> task(voxels);
+std::vector<double> rest(voxels);
 int delivered = 0;
 std::vector<double> times;
 while ((*source)->acquire(5s) && (*source)->process({}, outputs)) {
-    (task_block(delivered) ? task : rest) += volume.col(0) / (kFmriVolumes / 2.0);
+    auto& average = task_block(delivered) ? task : rest;
+    for (std::size_t i = 0; i < voxels; ++i) {
+        average[i] += volume[i] / (kFmriVolumes / 2.0);
+    }
     times.push_back((*source)->volume_record(static_cast<std::uint64_t>(delivered))->acquisition_time.value_or(0.0));
-    ++delivered;
-}
-scanner.join();
 ````
 
 ### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
