@@ -217,6 +217,21 @@ class WorkflowContracts(unittest.TestCase):
         for step in checks:
             self.assertIn("if: ${{ !cancelled() }}", step)
 
+    def test_headless_builds_have_independent_runner_budgets(self) -> None:
+        workflow = (WORKFLOWS / "_reusable-qt-free.yml").read_text(encoding="utf-8")
+        # The shared and static builds alone exhausted one runner's three-hour budget.
+        groups = {
+            "NoUI": ("scripts/ci/embedded", "scripts/ci/qt_free_sdk.sh"),
+            "Static": ("-DBUILD_SHARED_LIBS=OFF", "check_static_size.py --binary", "path: static-size.json"),
+            "Realtime": ("-fsanitize=realtime", "fetch-depth: 0", "scripts/ci/acq_bench/compare.py", "path: acq-bench.json"),
+        }
+        for name, checks in groups.items():
+            with self.subTest(job=name):
+                job = _job(workflow, name)
+                self.assertNotRegex(job, r"(?m)^    needs:")
+                for check in checks:
+                    self.assertIn(check, job)
+
     def test_configurations_are_named_by_what_they_build(self) -> None:
         # D65: the jobs of the CI pipeline say what they build, with readable OS names
         names = {

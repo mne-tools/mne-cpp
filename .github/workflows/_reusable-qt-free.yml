@@ -3,9 +3,9 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # ---------------------------------------------------------------------------
-# Reusable workflow: No UI - everything without a UI toolkit, on one Linux runner (group "No UI" of _reusable-ci.yml).
-# Neither Qt nor SDL3 is downloaded (the UI builds are _reusable-tests.yml and _reusable-ui-sdl.yml, D65); each check
-# is one step and runs even when an earlier one failed, so a run reports all of them:
+# Reusable workflow: No UI - three independent Linux jobs, without Qt or SDL3.
+# Each full SDK build can take 90 minutes. Keep shared, static and real-time checks on separate runners
+# so they do not share a three-hour timeout. Benchmark both revisions on the same runner.
 #
 # Embedded (D21, AC-T2.1-4): mne_base, mne_network and mne_acq build and test without exceptions and RTTI
 #   (scripts/ci/embedded).
@@ -55,25 +55,25 @@ jobs:
     timeout-minutes: 180
 
     steps:
-    - name: Clone repository
+    - &checkout
+      name: Clone repository
       uses: actions/checkout@v7
-      with:
-        # AcqBench checks out the base commit
-        fetch-depth: 0
 
-    - name: Use GCC 16.1 with native mdspan
+    - &gcc
+      name: Use GCC 16.1 with native mdspan
       run: bash scripts/ci/gcc16.sh
 
-    # ex_engine and ex_engine_setup replay a recording of the test data (REQUIRES_DATA); the real-time tests replay
-    # recordings too
-    - name: Clone mne-cpp test data
+    - &test-data
+      name: Clone mne-cpp test data
       run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
 
-    - name: Load external dependency versions
+    - &versions
+      name: Load external dependency versions
       shell: bash
       run: ./scripts/ci/load_external_deps.sh
 
-    - name: Download Eigen
+    - &eigen
+      name: Download Eigen
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
@@ -94,6 +94,18 @@ jobs:
       run: |
         ./scripts/ci/qt_free_sdk.sh "$RUNNER_TEMP/qt-free" -DMNE_WARNINGS_AS_ERRORS=ON -DUSE_ONNXRUNTIME=OFF
         rm -rf "$RUNNER_TEMP/qt-free"
+
+  Static:
+    name: No UI static (linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+    - *checkout
+    - *gcc
+    - *test-data
+    - *versions
+    - *eigen
 
     - name: Static build, its tests and the size of the minimal static acquisition program (G15)
       if: ${{ !cancelled() }}
@@ -122,6 +134,21 @@ jobs:
         name: static-size
         path: static-size.json
         if-no-files-found: ignore
+
+  Realtime:
+    name: No UI real-time and AcqBench (linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+    - name: Clone repository with the AcqBench base commit
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - *gcc
+    - *test-data
+    - *versions
+    - *eigen
 
     - name: Real-time standard under Clang's function effect analysis and RealtimeSanitizer (T14.2)
       if: ${{ !cancelled() }}

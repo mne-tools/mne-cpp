@@ -13,7 +13,7 @@
 #   UI build (SDL backend)   linux, macos, windows: no Qt (MNE_BUILD_QT=OFF) and the pinned SDL3, the applications on
 #                            the sdl backend; the SDL, viz and application tests and the backend conformance test,
 #                            GPU frames on Metal (macos) and WARP (windows) (_reusable-ui-sdl.yml)
-#   No UI (linux)            neither Qt nor SDL: the embedded build, the Qt-free SDK, the static build, the
+#   No UI (linux)            parallel jobs without Qt or SDL: embedded and shared SDK, static SDK and size,
 #                            real-time standard and AcqBench (_reusable-qt-free.yml)
 #   Sanitizers               mne_acq under ThreadSanitizer and Address/UB sanitizers (_reusable-sanitizers.yml)
 #   Browser & Docs           WebAssembly (SDL backend) with the Playwright smoke test; Docs build: the screenshots,

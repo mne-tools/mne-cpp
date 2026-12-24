@@ -424,7 +424,7 @@ embedded targets, 3.0 adds:
   `test_acq_minimal_program`: it registers `fiff://` and `brainamp://`, records
   `synthetic://` to FIFF, replays the file, reads a simulated BrainAmp, and checks
   that `DeviceRegistry` lists exactly the schemes it registered. The static build of
-  the CI job No UI (linux) builds and tests the Qt-free tree statically and fails when the stripped
+  the CI job `No UI static (linux)` builds and tests the Qt-free tree statically and fails when the stripped
   program grows beyond its ceiling in `scripts/quality/static_size_policy.json` plus
   headroom (`check_static_size.py`); it was 679 KiB on macOS (arm64) when the check
   was introduced.
