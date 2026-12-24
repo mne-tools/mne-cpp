@@ -569,8 +569,7 @@ void TestVizBrainSceneIntegration::brainSceneTree_objects()
     MNE_COMPARE(tree.count(), 0);
 
     // One point of each kind: a category node each, the points counted together
-    std::vector<mne::DigPoint> points;
-    const auto point = [&points](int kind, int ident, float x, float y, float z) {
+    const auto point = [](int kind, int ident, float x, float y, float z) {
         mne::DigPoint dig;
         dig.kind = kind;
         dig.ident = ident;
@@ -578,20 +577,21 @@ void TestVizBrainSceneIntegration::brainSceneTree_objects()
         dig.r[0] = x;
         dig.r[1] = y;
         dig.r[2] = z;
-        points.push_back(dig);
+        return dig;
     };
-    point(FIFFV_POINT_CARDINAL, FIFFV_POINT_NASION, 0.0f, 0.08f, 0.0f);
-    point(FIFFV_POINT_CARDINAL, FIFFV_POINT_LPA, -0.07f, 0.0f, 0.0f);
-    point(FIFFV_POINT_HPI, 1, 0.01f, 0.01f, 0.06f);
-    point(FIFFV_POINT_EEG, 1, 0.02f, 0.02f, 0.07f);
-    point(FIFFV_POINT_EXTRA, 1, 0.03f, 0.03f, 0.05f);
+    const auto nasion = point(FIFFV_POINT_CARDINAL, FIFFV_POINT_NASION, 0.0f, 0.08f, 0.0f);
+    const auto lpa = point(FIFFV_POINT_CARDINAL, FIFFV_POINT_LPA, -0.07f, 0.0f, 0.0f);
+    const auto hpi = point(FIFFV_POINT_HPI, 1, 0.01f, 0.01f, 0.06f);
+    const auto eeg = point(FIFFV_POINT_EEG, 1, 0.02f, 0.02f, 0.07f);
+    const auto extra = point(FIFFV_POINT_EXTRA, 1, 0.03f, 0.03f, 0.05f);
+    const std::vector<mne::DigPoint> points{nasion, lpa, hpi, eeg, extra};
     // Points of another frame than head or MRI, or of two frames, are not placed
-    std::vector<mne::DigPoint> mixed = points;
-    mixed.back().coord_frame = FIFFV_COORD_MRI;
-    MNE_VERIFY(!tree.addDigitizerData(mixed).has_value());
-    mixed.assign(1, points.front());
-    mixed.front().coord_frame = FIFFV_COORD_DEVICE;
-    MNE_VERIFY(!tree.addDigitizerData(mixed).has_value());
+    auto mriPoint = extra;
+    mriPoint.coord_frame = FIFFV_COORD_MRI;
+    MNE_VERIFY(!tree.addDigitizerData({nasion, lpa, hpi, eeg, mriPoint}).has_value());
+    auto devicePoint = nasion;
+    devicePoint.coord_frame = FIFFV_COORD_DEVICE;
+    MNE_VERIFY(!tree.addDigitizerData({devicePoint}).has_value());
     MNE_COMPARE(tree.count(), 0);
     MNE_VERIFY(tree.addDigitizerData(points).value() >= 0);
     const std::vector<int> categories = nodesOf(tree, BrainSceneTree::Kind::Digitizer);
