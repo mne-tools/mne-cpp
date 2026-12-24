@@ -777,9 +777,6 @@ int EEGSphereModel::fwd_eeg_spherepot_coil(const Eigen::Vector3f& rd, const Eige
 // fwd_eeg_sphere_models.c
 bool EEGSphereModel::fwd_setup_eeg_sphere_model(float rad, bool fit_berg_scherg, int nFit)
 {
-    int nTerms = 200;
-    float rv;
-
     /*
      * Scale the relative radiuses
      */
@@ -787,12 +784,14 @@ bool EEGSphereModel::fwd_setup_eeg_sphere_model(float rad, bool fit_berg_scherg,
         this->layers[k].rad = rad * this->layers[k].rel_rad;
 
     if (fit_berg_scherg) {
-        if (this->fwd_eeg_fit_berg_scherg(nTerms, nFit, rv)) {
-            Log::info("Equiv. model fitting -> RV = {:g} %", 100 * rv);
-            for (int k = 0; k < nFit; k++)
-                Log::info("mu{} = {:g}\tlambda{} = {:g}", k + 1, this->mu[k], k + 1, this->layers[this->nlayer() - 1].sigma * this->lambda[k]);
-        } else
+        constexpr int nTerms = 200;
+        float rv = 0.0f;
+        if (!this->fwd_eeg_fit_berg_scherg(nTerms, nFit, rv)) {
             return false;
+        }
+        Log::info("Equiv. model fitting -> RV = {:g} %", 100 * rv);
+        for (int k = 0; k < nFit; k++)
+            Log::info("mu{} = {:g}\tlambda{} = {:g}", k + 1, this->mu[k], k + 1, this->layers[this->nlayer() - 1].sigma * this->lambda[k]);
     }
 
     Log::info("Defined EEG sphere model with rad = {:7.2f} mm", 1000.0 * rad);
