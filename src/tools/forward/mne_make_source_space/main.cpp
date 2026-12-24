@@ -554,8 +554,10 @@ int main(int argc, char* argv[])
 
     auto pStream = FIFFStream::start_file(srcPath);
     pStream->start_block(FIFFB_MNE);
-    for (SourceSpaceHemisphere& hemisphere : hemispheres) {
+    for (const SourceSpaceHemisphere& hemisphere : hemispheres) {
+        pStream->start_block(FIFFB_MNE_SOURCE_SPACE);
         hemisphere.writeToStream(*pStream);
+        pStream->end_block(FIFFB_MNE_SOURCE_SPACE);
     }
     pStream->end_block(FIFFB_MNE);
     pStream->end_file();

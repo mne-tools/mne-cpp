@@ -33,8 +33,6 @@
 #include "../common/test_files.h"
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_tag.h>
 #include <mne/fwd/bem/conductor_model.h>
 #include <mne/fs/label.h>
 #include <mne/fs/freesurfer_surface.h>
@@ -523,28 +521,27 @@ void TestToolForwardSurface::testSurfaceSpacing()
     // Greedy Euclidean separation >= 33 mm in the original ico-3 vertex order,
     // independently computed in mm on the two translated ellipsoids.
     constexpr std::array selected = {0, 2, 4, 6, 9, 33, 138, 242, 566};
-    mne::FIFFStream stream(fsPath(subjects + "/tiny/bem/tiny-spacing-33-src.fif"));
-    MNE_VERIFY2(stream.open(), m_sLastOutput);
-    std::vector<int> hemispheres;
-    int masks = 0;
-    for (const auto& entry : stream.dir()) {
-        if (entry.kind != FIFF_MNE_SOURCE_SPACE_ID && entry.kind != FIFF_MNE_SOURCE_SPACE_SELECTION)
-            continue;
-        const auto tag = stream.read_tag(entry.pos);
-        MNE_VERIFY(tag && tag->to_int());
-        if (entry.kind == FIFF_MNE_SOURCE_SPACE_ID) {
-            MNE_COMPARE(tag->size(), sizeof(std::int32_t));
-            hemispheres.push_back(*tag->to_int());
-        } else {
-            MNE_COMPARE(tag->size(), 642 * sizeof(std::int32_t));
-            ++masks;
-            MNE_COMPARE(std::ssize(hemispheres), masks);
-            for (int i = 0; i < 642; ++i)
-                MNE_COMPARE(tag->to_int()[i], std::ranges::binary_search(selected, i) ? 1 : 0);
+    const auto spaces = mne::SourceSpaces::read(fsPath(subjects + "/tiny/bem/tiny-spacing-33-src.fif"), false);
+    MNE_VERIFY2(spaces.has_value(), spaces.error().what());
+    MNE_COMPARE(spaces->size(), 2);
+    for (int h = 0; h < 2; ++h) {
+        const auto& space = (*spaces)[h];
+        MNE_COMPARE(space.id, h == 0 ? FIFFV_MNE_SURF_LEFT_HEMI : FIFFV_MNE_SURF_RIGHT_HEMI);
+        MNE_COMPARE(space.type, FIFFV_MNE_SPACE_SURFACE);
+        MNE_COMPARE(space.coord_frame, FIFFV_COORD_MRI);
+        MNE_COMPARE(space.np, 642);
+        MNE_COMPARE(space.nuse, selected.size());
+        MNE_COMPARE(space.vertno.size(), selected.size());
+        for (std::size_t i = 0; i < selected.size(); ++i)
+            MNE_COMPARE(space.vertno[i].value(), selected[i]);
+        const auto surface = mne::FreeSurferSurface::read_geometry(fsPath(subjects + (h == 0 ? "/tiny/surf/lh.white" : "/tiny/surf/rh.white")));
+        MNE_VERIFY(surface && surface->rr_mm.rows() == space.np);
+        for (int i = 0; i < space.np; ++i) {
+            MNE_COMPARE(space.inuse(i), std::ranges::binary_search(selected, i) ? 1 : 0);
+            for (int axis = 0; axis < 3; ++axis)
+                MNE_VERIFY(std::abs(space.rr(i, axis) - 1e-3 * surface->rr_mm(i, axis)) < 1e-8);
         }
     }
-    MNE_COMPARE(masks, 2);
-    MNE_VERIFY(hemispheres == (std::vector<int>{FIFFV_MNE_SURF_LEFT_HEMI, FIFFV_MNE_SURF_RIGHT_HEMI}));
 }
 
 //=============================================================================================================

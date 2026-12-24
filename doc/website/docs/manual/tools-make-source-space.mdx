@@ -33,4 +33,4 @@ mne_make_source_space [options]
 
 ## Description
 
-This tool generates source spaces for MEG/EEG source localization. It can create surface-based or volumetric source spaces, supports morphing to other subjects, and allows exclusion of specific labels. The output is a FIFF source space file compatible with MNE-CPP and MNE-Python.
+The output FIFF file contains one source-space block per hemisphere, left then right. Each block stores the original surface vertices in MRI coordinates (meters) and a mask selecting the active vertices. Read both hemispheres with `mne::SourceSpaces::read` or MNE-Python's `mne.read_source_spaces`.
