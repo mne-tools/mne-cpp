@@ -2764,7 +2764,7 @@
       ],
       "example_mode": "run",
       "status": "done",
-      "notes": "ICA label classification — neuroscience-specific, stays in decoding",
+      "notes": "Deterministic EOG/ECG correlations and a second-difference heuristic, not a trained ICLabel model or its probabilities.",
       "documented": true,
       "sidebar_position": 9,
       "guide": null,

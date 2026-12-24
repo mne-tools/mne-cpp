@@ -15,13 +15,8 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include <mne/math/matrix.h>
 #include <mne/ml/decoding/ica_label.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -39,7 +34,6 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 
@@ -60,9 +54,9 @@ public:
     void cleanupTestCase();
 
 private:
-    MatrixXd m_sources;
-    MatrixXd m_eogRef;
-    MatrixXd m_ecgRef;
+    Matrix<double> m_sources;
+    Matrix<double> m_eogRef;
+    Matrix<double> m_ecgRef;
     double m_sFreq;
 };
 
@@ -71,7 +65,7 @@ private:
 void TestICALabel::initTestCase()
 {
     m_sFreq = 250.0;
-    int nSamples = 500;
+    constexpr std::size_t nSamples = 500;
 
     std::mt19937 gen(42);
     std::normal_distribution<double> noise(0.0, 0.1);
@@ -79,25 +73,17 @@ void TestICALabel::initTestCase()
     // Component 0: brain-like (10 Hz alpha)
     // Component 1: EOG-like (correlated with EOG ref)
     // Component 2: ECG-like (correlated with ECG ref)
-    m_sources = MatrixXd(3, nSamples);
+    m_sources = Matrix<double>(3, nSamples);
+    m_eogRef = Matrix<double>(1, nSamples);
+    m_ecgRef = Matrix<double>(1, nSamples);
 
-    // EOG reference signal
-    m_eogRef = MatrixXd(1, nSamples);
-    // ECG reference signal
-    m_ecgRef = MatrixXd(1, nSamples);
-
-    for (int t = 0; t < nSamples; ++t) {
-        double time = static_cast<double>(t) / m_sFreq;
-        // Brain component: 10 Hz sine
-        m_sources(0, t) = std::sin(2.0 * std::numbers::pi * 10.0 * time) + noise(gen);
-        // EOG reference
-        m_eogRef(0, t) = std::sin(2.0 * std::numbers::pi * 0.5 * time) + noise(gen) * 0.1;
-        // EOG-like component (highly correlated)
-        m_sources(1, t) = m_eogRef(0, t) * 2.0 + noise(gen) * 0.05;
-        // ECG reference
-        m_ecgRef(0, t) = std::sin(2.0 * std::numbers::pi * 1.2 * time) + noise(gen) * 0.1;
-        // ECG-like component
-        m_sources(2, t) = m_ecgRef(0, t) * 1.5 + noise(gen) * 0.05;
+    for (std::size_t t = 0; t < nSamples; ++t) {
+        const double time = static_cast<double>(t) / m_sFreq;
+        m_sources[0, t] = std::sin(2.0 * std::numbers::pi * 10.0 * time) + noise(gen);
+        m_eogRef[0, t] = std::sin(2.0 * std::numbers::pi * 0.5 * time) + noise(gen) * 0.1;
+        m_sources[1, t] = m_eogRef[0, t] * 2.0 + noise(gen) * 0.05;
+        m_ecgRef[0, t] = std::sin(2.0 * std::numbers::pi * 1.2 * time) + noise(gen) * 0.1;
+        m_sources[2, t] = m_ecgRef[0, t] * 1.5 + noise(gen) * 0.05;
     }
 }
 
@@ -105,8 +91,7 @@ void TestICALabel::initTestCase()
 
 void TestICALabel::testEmptyInput()
 {
-    MatrixXd empty;
-    const ICALabel labels = ICALabel::classify(empty, m_eogRef, m_ecgRef, m_sFreq);
+    const ICALabel labels = ICALabel::classify({}, m_eogRef, m_ecgRef, m_sFreq);
     MNE_COMPARE(labels.size(), std::size_t(0));
     MNE_VERIFY(labels.artifactComponents().empty());
 }
@@ -159,17 +144,15 @@ void TestICALabel::testArtifactComponents()
 
 void TestICALabel::testMaxAbsCorrelation()
 {
-    VectorXd a(100), b(100);
-    for (int i = 0; i < 100; ++i) {
-        a[i] = std::sin(2.0 * std::numbers::pi * i / 100.0);
-        b[i] = a[i] * 2.0 + 0.01;
-    }
-
-    MatrixXd ref(1, 100);
-    ref.row(0) = b.transpose();
-
-    double corr = ICALabel::maxAbsCorrelation(a, ref);
-    MNE_VERIFY2(corr > 0.99, std::format("Correlation {} < 0.99", corr));
+    const double source[]{1, 2, 3, 4};
+    // Column-major: a constant channel and a negatively correlated step.
+    const double values[]{7, 1, 7, 1, 7, 0, 7, 0};
+    const MatrixView<const double> ref(values, 2, 4);
+    const double corr = ICALabel::maxAbsCorrelation(source, ref);
+    MNE_VERIFY(std::abs(corr - 2.0 / std::sqrt(5.0)) < 1e-14);
+    MNE_COMPARE(ICALabel::maxAbsCorrelation(source, MatrixView<const double>(values, 2, 3)), 0.0);
+    const std::vector<double> constant(2000, 0.1);
+    MNE_COMPARE(ICALabel::maxAbsCorrelation(constant, MatrixView<const double>(constant.data(), 1, constant.size())), 0.0);
 }
 
 //=============================================================================================================
@@ -177,12 +160,15 @@ void TestICALabel::testMaxAbsCorrelation()
 void TestICALabel::testMuscleScore()
 {
     // Low-frequency signal should have low muscle score
-    VectorXd lowFreq(500);
+    std::vector<double> lowFreq(500);
     for (int i = 0; i < 500; ++i)
         lowFreq[i] = std::sin(2.0 * std::numbers::pi * 5.0 * i / 250.0);
 
     double score = ICALabel::muscleScore(lowFreq, 250.0);
     MNE_VERIFY2(score < 0.5, std::format("Muscle score {} >= 0.5 for low freq", score));
+    // Sample variance 4/3, mean squared second difference 4.
+    const double pulse[]{0, 2, 2, 0};
+    MNE_VERIFY(std::abs(ICALabel::muscleScore(pulse, 250.0) - 0.5) < 1e-14);
 }
 
 //=============================================================================================================
@@ -200,8 +186,7 @@ void TestICALabel::testLabelToString()
 
 void TestICALabel::testNoReferences()
 {
-    MatrixXd emptyRef;
-    const ICALabel labels = ICALabel::classify(m_sources, emptyRef, emptyRef, m_sFreq);
+    const ICALabel labels = ICALabel::classify(m_sources, {}, {}, m_sFreq);
 
     // Without references, all should be brain or other (no EOG/ECG detection possible)
     for (const ICAComponentLabel label : labels.labels()) {
@@ -215,18 +200,20 @@ void TestICALabel::testNoReferences()
 void TestICALabel::testMultipleArtifacts()
 {
     // Create data with 2 EOG components
-    MatrixXd sources(4, 500);
-    for (int t = 0; t < 500; ++t) {
+    Matrix<double> sources(4, 500);
+    for (std::size_t t = 0; t < 500; ++t) {
         double time = static_cast<double>(t) / m_sFreq;
-        sources(0, t) = std::sin(2.0 * std::numbers::pi * 10.0 * time); // brain
-        sources(1, t) = m_eogRef(0, t) * 3.0;                           // EOG 1
-        sources(2, t) = m_eogRef(0, t) * -2.5;                          // EOG 2 (anti-correlated)
-        sources(3, t) = m_ecgRef(0, t) * 2.0;                           // ECG
+        sources[0, t] = std::sin(2.0 * std::numbers::pi * 10.0 * time); // brain
+        sources[1, t] = m_eogRef[0, t] * 3.0;                           // EOG 1
+        sources[2, t] = m_eogRef[0, t] * -2.5;                          // EOG 2 (anti-correlated)
+        sources[3, t] = m_ecgRef[0, t] * 2.0;                           // ECG
     }
 
     const ICALabel labels = ICALabel::classify(sources, m_eogRef, m_ecgRef, m_sFreq);
     const std::vector<int> artifacts = labels.artifactComponents();
-    MNE_VERIFY(artifacts.size() >= 2u);
+    MNE_COMPARE(artifacts, std::vector<int>({1, 2, 3}));
+    MNE_COMPARE(labels.labels()[2], ICAComponentLabel::Eog);
+    MNE_VERIFY(std::abs(labels.confidences()[2] - 1.0) < 1e-14);
 }
 
 //=============================================================================================================

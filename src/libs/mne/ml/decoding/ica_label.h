@@ -18,14 +18,11 @@
  * module replaces it with a deterministic, reference-driven
  * classifier that is fast enough to run in the GUI on every fit.
  *
- * The strategy is the same as the classic correlation-with-references
- * approach used in @c mne.preprocessing.ICA.find_bads_eog /
- * @c find_bads_ecg: for each component the maximum absolute Pearson
- * correlation with the (possibly multi-channel) EOG and ECG reference
- * traces is computed and compared against per-modality thresholds. A
- * spectral heuristic estimating the fraction of power above 30 Hz is
- * additionally used to flag muscle components, which dominate the
- * high-frequency end of the EEG spectrum. The output is an
+ * Each component is scored by its maximum absolute Pearson correlation
+ * with the EOG and ECG references and by a second-difference heuristic
+ * for muscle activity. These are deterministic scores, not probabilities
+ * from a trained model or measurements of power above a fixed frequency.
+ * The output is an
  * @ref mne::ICALabel holding the assigned
  * @ref mne::ICAComponentLabel "ICAComponentLabel" and a confidence score in @f$[0, 1]@f$ per
  * component that the higher-level workflow can threshold or visualise.
@@ -41,12 +38,7 @@
 //=============================================================================================================
 
 #include <mne/ml/ml_global.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -67,12 +59,9 @@ namespace mne
 /**
  * @brief Categorical label assigned to a single ICA component.
  *
- * Spans the four artefact families that account for essentially all
- * non-brain variance in scalp M/EEG — ocular, cardiac and muscular —
- * plus a generic @c Other bucket for components that fail every
- * specific check (line noise, channel pops, residual sensor jumps).
- * @c Brain is the default and means "keep this component in the
- * reconstruction".
+ * The classifier flags ocular, cardiac and muscle artefacts. Its default
+ * @c Brain means "keep this component", not proof of a neural origin.
+ * @c Other is reserved for externally assigned labels.
  */
 enum class ICAComponentLabel
 {
@@ -85,23 +74,13 @@ enum class ICAComponentLabel
 
 //=============================================================================================================
 /**
- * @brief Labels of ICA components against EOG/ECG references and a muscle spectral heuristic.
+ * @brief Labels of ICA components against EOG/ECG references and a muscle activity heuristic.
  *
- * @ref classify walks the rows of the source matrix and applies, in
- * order, the EOG correlation test, the ECG correlation test and the
- * high-frequency muscle test; the first one whose score exceeds its
- * threshold wins, otherwise the component is labelled @c Brain. The
- * thresholds default to the canonical 0.3 used by the MNE-Python
- * helpers and can be tightened or loosened per call. The returned
- * ICALabel holds, per component, the winning @ref ICAComponentLabel and
- * a confidence score in @f$[0, 1]@f$ derived from the underlying
- * statistic (for EOG/ECG: the maximum absolute Pearson correlation with
- * the reference traces; for muscle: the fraction of high-frequency
- * power), as mne_icalabel.label_components returns the labels and their
- * probabilities. @ref artifactComponents returns the indices of the
- * rejected components in the order expected by the ICA reconstruction
- * code, making it a one-liner to wire automatic cleaning into a
- * real-time pipeline.
+ * A reference wins if its absolute correlation reaches its threshold and
+ * is at least as large as both other scores. Ties favour EOG over ECG.
+ * Otherwise a muscle score of at least 0.7 gives @c Muscle. Remaining
+ * components receive @c Brain with confidence one minus the largest score.
+ * @ref artifactComponents returns the rejected indices in component order.
  *
  * The two scoring primitives — @ref maxAbsCorrelation and
  * @ref muscleScore — are exposed publicly so an interactive viewer can
@@ -115,11 +94,12 @@ class MLSHARED_EXPORT ICALabel
 public:
     //=========================================================================================================
     /**
-     * Classify each ICA component using reference signals and spectral heuristics.
+     * Classify each ICA component using reference signals and second differences.
+     * All views are column-major. Empty or length-mismatched references contribute zero.
      *
      * @param[in] matSources   ICA sources (n_components x n_samples).
-     * @param[in] matEog       EOG reference channels (n_eog x n_samples). Can be empty.
-     * @param[in] matEcg       ECG reference channels (n_ecg x n_samples). Can be empty.
+     * @param[in] matEog       EOG reference channels (n_eog x n_samples).
+     * @param[in] matEcg       ECG reference channels (n_ecg x n_samples).
      * @param[in] dSFreq       Sampling frequency in Hz.
      * @param[in] dEogThresh   Correlation threshold for EOG classification (default 0.3).
      * @param[in] dEcgThresh   Correlation threshold for ECG classification (default 0.3).
@@ -128,9 +108,9 @@ public:
      *
      * @since 3.0.0
      */
-    static ICALabel classify(const Eigen::MatrixXd& matSources,
-                             const Eigen::MatrixXd& matEog,
-                             const Eigen::MatrixXd& matEcg,
+    static ICALabel classify(MatrixView<const double> matSources,
+                             MatrixView<const double> matEog,
+                             MatrixView<const double> matEcg,
                              double dSFreq,
                              double dEogThresh = 0.3,
                              double dEcgThresh = 0.3);
@@ -197,22 +177,23 @@ public:
      * @param[in] source   Source time course (n_samples).
      * @param[in] matRef   Reference channels (n_ref x n_samples).
      *
-     * @return Maximum |r| across reference channels.
+     * @return Maximum absolute correlation, or zero for mismatched lengths or no usable pairs.
+     * @since 3.0.0
      */
-    static double maxAbsCorrelation(const Eigen::VectorXd& source,
-                                    const Eigen::MatrixXd& matRef);
+    static double maxAbsCorrelation(VectorView<const double> source, MatrixView<const double> matRef);
 
     //=========================================================================================================
     /**
-     * Compute a simple spectral power ratio heuristic for muscle artifact detection.
-     * Muscle artifacts typically have high power above 30 Hz.
+     * Divide the mean squared second difference by six times the sample variance.
+     * This measures roughness relative to white noise, not power in a fixed band.
      *
      * @param[in] source   Source time course (n_samples).
-     * @param[in] dSFreq   Sampling frequency in Hz.
+     * @param[in] dSFreq   Sampling frequency in Hz. A nonpositive value disables scoring.
      *
-     * @return Ratio of high-frequency to total power (0 = no muscle, 1 = all muscle).
+     * @return Roughness capped at one, or zero for a constant or too short signal.
+     * @since 3.0.0
      */
-    static double muscleScore(const Eigen::VectorXd& source, double dSFreq);
+    static double muscleScore(VectorView<const double> source, double dSFreq);
 
 private:
     std::vector<ICAComponentLabel> m_labels; /**< The label of each component. */

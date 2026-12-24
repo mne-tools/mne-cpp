@@ -12,8 +12,7 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_base
     mne_ml
-    mne_pybridge
-    Eigen3::Eigen
+    mne_math
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES

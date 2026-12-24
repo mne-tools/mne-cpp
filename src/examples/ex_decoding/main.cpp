@@ -391,7 +391,9 @@ int main()
     }
 
     //! [ica_label_classify]
-    const ICALabel labels = ICALabel::classify(icaSources, eog, ecg, kSFreq);
+    const ICALabel labels = ICALabel::classify(MatrixView<const double>(icaSources.data(), 4, n),
+                                               MatrixView<const double>(eog.data(), 1, n),
+                                               MatrixView<const double>(ecg.data(), 1, n), kSFreq);
     const std::vector<int> reject = labels.artifactComponents(); // indices to drop before back-projection
     for (std::size_t k = 0; k < labels.size(); ++k) {
         std::println("component {} {} confidence {:g}", k, ICALabel::labelToString(labels.labels()[k]), labels.confidences()[k]);
