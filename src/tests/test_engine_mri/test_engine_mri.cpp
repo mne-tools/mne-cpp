@@ -189,6 +189,7 @@ public:
     void kernelCombinesCoils();
     void nodeReconstructsBlochsim();
     void nodeChecksTrajectory();
+    void nodeLocalizesPointSource();
     void nodeIsAllocationFree();
     void closedLoopOnTheEngine();
     void registryCreatesNodes();
@@ -371,6 +372,38 @@ void TestEngineMRI::nodeChecksTrajectory()
 
 //=============================================================================================================
 
+void TestEngineMRI::nodeLocalizesPointSource()
+{
+    // A point at [1, nx - 2] gives separable phase ramps with constant amplitude across k-space.
+    for (const auto& [nx, ny] : {std::pair{7, 5}, std::pair{8, 5}, std::pair{7, 6}, std::pair{8, 6}}) {
+        const std::complex<double> amplitude(3.0, -4.0);
+        const auto ramp = [](int k, int position, int n) {
+            return std::polar(1.0, -2.0 * std::numbers::pi * (k - 0.5 * n) * (position - 0.5 * n) / n);
+        };
+        std::vector<std::complex<double>> kspace;
+        for (int line = 0; line < ny; ++line) {
+            for (int sample = 0; sample < nx; ++sample) {
+                kspace.push_back(amplitude * ramp(line, 1, ny) * ramp(sample, nx - 2, nx));
+            }
+        }
+        MRIReconstructionStream node;
+        const auto rows = kspace_rows(kspace, nx, ny);
+        MNE_VERIFY(node.prepare(std::array{kspace_signal(nx, ny)}, nx * ny).has_value());
+        const BlockView block(rows.data_handle(), 2 + MRIReconstructionStream::trajectory_rows, nx * ny, 0, nx * 100.0);
+        MNE_VERIFY(node.process(std::array{block}, {}).has_value());
+        MNE_COMPARE(node.trajectory_check().lines_verified, static_cast<std::uint64_t>(ny));
+        MRIImageFrame frame;
+        MNE_COMPARE(node.latest(frame), static_cast<std::uint64_t>(ny));
+        Matrix<std::complex<double>> expected(static_cast<std::size_t>(ny), static_cast<std::size_t>(nx));
+        expected[1, static_cast<std::size_t>(nx - 2)] = amplitude;
+        check_image(frame.image, frame.magnitude, expected, 1e-12);
+        const std::span pixels(frame.magnitude.data_handle(), frame.magnitude.size());
+        MNE_COMPARE(std::ranges::max_element(pixels) - pixels.begin(), 1 + (nx - 2) * ny);
+    }
+}
+
+//=============================================================================================================
+
 void TestEngineMRI::nodeIsAllocationFree()
 {
     std::vector<std::complex<double>> kspace(32 * 32, std::complex<double>(1.0, 0.5));
@@ -543,4 +576,4 @@ void TestEngineMRI::feedbackChecksItsStreamsAndParameters()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestEngineMRI, MNE_TEST(kernelMatchesInverseDFT), MNE_TEST(kernelCombinesCoils), MNE_TEST(nodeReconstructsBlochsim), MNE_TEST(nodeChecksTrajectory), MNE_TEST(nodeIsAllocationFree), MNE_TEST(closedLoopOnTheEngine), MNE_TEST(registryCreatesNodes), MNE_TEST(feedbackChecksItsStreamsAndParameters))
+MNE_TEST_MAIN(TestEngineMRI, MNE_TEST(kernelMatchesInverseDFT), MNE_TEST(kernelCombinesCoils), MNE_TEST(nodeReconstructsBlochsim), MNE_TEST(nodeChecksTrajectory), MNE_TEST(nodeLocalizesPointSource), MNE_TEST(nodeIsAllocationFree), MNE_TEST(closedLoopOnTheEngine), MNE_TEST(registryCreatesNodes), MNE_TEST(feedbackChecksItsStreamsAndParameters))

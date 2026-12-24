@@ -28,6 +28,13 @@ and head poses prospective motion corrections, sent back to the sequence through
 [`ex_acq_mri`](../examples/acq/ex_acq_mri.mdx) and [`ex_mri_closed_loop`](../examples/acq/ex_mri_closed_loop.mdx)
 show the same physics without the window.
 
+The reconstructed image has `ny` rows along the phase-encode axis and `nx` columns along the readout axis.
+`KSpaceReconstruction::image()` returns a read-only view of one coil, indexed as `[y, x]`. The view follows
+line updates and resets. `magnitude()` writes the root of the sum of squared coil magnitudes into a caller-owned
+`Matrix<double>(ny, nx)`. The stream publishes an independent `MRIImageFrame` with this magnitude and the complex
+image of the first coil. The inverse transform scales by `1 / (nx * ny)` and centres each axis at half its length,
+without rounding on odd axes.
+
 ## Real-time fMRI
 
 `volume_folder_source` watches the folder into which an MR scanner exports the volumes of a real-time fMRI run and

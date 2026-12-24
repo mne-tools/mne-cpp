@@ -167,14 +167,17 @@ BlockResult MRIReconstructionStream::collect(const BlockView& block) noexcept MN
             start_line();
         }
         const double kx = trajectory[RowKx];
-        const auto x = static_cast<std::ptrdiff_t>(std::llround(kx + 0.5 * static_cast<double>(nx)));
+        const double sampleX = kx + 0.5 * static_cast<double>(nx);
+        const double sampleY = trajectory[RowKy] + 0.5 * static_cast<double>(m_reconstruction.ny());
+        const auto x = static_cast<std::ptrdiff_t>(std::llround(sampleX));
         if (x >= 0 && x < nx) {
             for (std::ptrdiff_t c = 0; c < m_coils; ++c) {
                 m_line[static_cast<std::size_t>(c * nx + x)] = {column[2 * c], column[2 * c + 1]};
             }
             ++m_lineSamples;
         }
-        const double error = std::max({std::abs(kx - std::round(kx)), std::abs(trajectory[RowKy] - std::round(trajectory[RowKy])),
+        // Grid indices are integral even when the centred k coordinates are half-integral.
+        const double error = std::max({std::abs(sampleX - std::round(sampleX)), std::abs(sampleY - std::round(sampleY)),
                                        std::abs(trajectory[RowMeasuredKx] - kx), std::abs(trajectory[RowMeasuredKy] - trajectory[RowKy]),
                                        std::abs(trajectory[RowMeasuredKz] - trajectory[RowKz])});
         m_lineError = std::max(m_lineError, error);
