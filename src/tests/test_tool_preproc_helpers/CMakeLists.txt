@@ -31,8 +31,11 @@ foreach(CLI_TOOL IN ITEMS
     mne_create_comp_data
     mne_dacq_annotator
     mne_fix_stim14
+    mne_insert_4D_comp
     mne_make_derivations
+    mne_mark_bad_channels
     mne_process_raw
+    mne_rename_channels
     mne_toggle_skips
 )
     if(TARGET ${CLI_TOOL})

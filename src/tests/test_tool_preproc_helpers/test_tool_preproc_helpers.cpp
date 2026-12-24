@@ -142,6 +142,9 @@ public:
     void testProcessRawCompensation();
     void testCompensateDataMatchesMnePython();
     void testCompensateDataErrors();
+    void testInsert4DCompInvalidReference();
+    void testMarkAndClearBadChannels();
+    void testRenameChannelsReversedAndInvalidAliases();
     void testChangeBaselinesMatchesApplyBaseline();
     void testDacqAnnotatorStimChannelMatchesFindEvents();
     void testDacqAnnotatorEditsEvents();
@@ -1136,6 +1139,104 @@ void TestToolPreprocHelpers::testCompensateDataErrors()
     MNE_COMPARE(runTool("mne_compensate_data", {"--in", mne::utf8_from_path(m_tmpDir.file_path("missing_raw.fif")), "--out", out, "--grade", "1"}), 1);
     // There is no compensation of the grade 7
     MNE_COMPARE(runTool("mne_compensate_data", {"--in", ctfPath(3), "--out", out, "--grade", "7"}), 1);
+
+    // An interrupted recording has compensation metadata and a first sample but no buffers.
+    const auto empty = m_tmpDir.file_path("no_buffers_raw.fif");
+    auto input = read_raw_fif(ctfPath(3));
+    MNE_VERIFY(input);
+    auto stream = FIFFStream::start_writing_raw(empty, input->info, input->cals);
+    MNE_VERIFY(stream);
+    stream->write_int(FIFF_FIRST_SAMPLE, &input->first_samp);
+    stream->finish_writing_raw();
+    std::string output;
+    MNE_COMPARE(runTool("mne_compensate_data", {"--in", mne::utf8_from_path(empty), "--out", out, "--grade", "0"}, &output), 1);
+    MNE_VERIFY2(output.contains("Cannot read raw data segment"), output);
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
+
+    const auto blocked = m_tmpDir.file_path("missing/comp_raw.fif");
+    MNE_COMPARE(runTool("mne_compensate_data", {"--in", ctfPath(3), "--out", mne::utf8_from_path(blocked), "--grade", "0"}, &output), 1);
+    MNE_VERIFY2(output.contains("Cannot open output file") && output.contains("comp_raw.fif"), output);
+    MNE_VERIFY(!std::filesystem::exists(blocked));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testInsert4DCompInvalidReference()
+{
+    const std::string ref = mne::utf8_from_path(m_tmpDir.file_path("reference.txt"));
+    const auto out = m_tmpDir.file_path("merged_raw.fif");
+    const StringList args{"--in", ctfPath(0), "--ref", ref, "--out", mne::utf8_from_path(out)};
+    std::string output;
+    MNE_COMPARE(runTool("mne_insert_4D_comp", args, &output), 1);
+    MNE_VERIFY2(output.contains("Cannot open reference data file") && output.contains("reference.txt"), output);
+    MNE_VERIFY(!std::filesystem::exists(out));
+
+    // Neither overflow nor underflow to zero is a usable float sample.
+    MNE_VERIFY(writeText(ref, "# Reference channels (T)\nN/A 1e50 1e-50\n"));
+    MNE_COMPARE(runTool("mne_insert_4D_comp", args, &output), 1);
+    MNE_VERIFY2(output.contains("No data in reference file"), output);
+    MNE_VERIFY(!std::filesystem::exists(out));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testMarkAndClearBadChannels()
+{
+    const std::string raw = copyFixture("run1_raw.fif", "marked_raw.fif");
+    const std::string list = mne::utf8_from_path(m_tmpDir.file_path("channels.bad"));
+    const StringList args{"--fif", raw, "--bad", list};
+    MNE_VERIFY(writeText(list, "EEG 002\n"));
+    std::string output;
+    const auto missing = m_tmpDir.file_path("absent_raw.fif");
+    MNE_COMPARE(runTool("mne_mark_bad_channels", {"--fif", mne::utf8_from_path(missing), "--bad", list}, &output), 1);
+    MNE_VERIFY2(output.contains("Cannot read FIFF file") && output.contains("absent_raw.fif"), output);
+    MNE_VERIFY(!std::filesystem::exists(missing));
+
+    MNE_COMPARE(runTool("mne_mark_bad_channels", args), 0);
+    const auto marked = read_raw_fif(raw);
+    MNE_VERIFY(marked);
+    MNE_COMPARE(marked->info.bads, StringList{"EEG 002"});
+    const auto before = fileBytes(raw);
+    MNE_VERIFY(writeText(list, "EEG 003\nEEG 999\n"));
+    MNE_COMPARE(runTool("mne_mark_bad_channels", args, &output), 1);
+    MNE_VERIFY2(output.contains("there is no channel called EEG 999"), output);
+    MNE_COMPARE(fileBytes(raw), before);
+
+    MNE_VERIFY(writeText(list, "# All channels recovered\n"));
+    MNE_COMPARE(runTool("mne_mark_bad_channels", args, &output), 0);
+    MNE_VERIFY2(output.contains("Bad channel list is empty"), output);
+    const auto cleared = read_raw_fif(raw);
+    MNE_VERIFY(cleared && cleared->info.bads.empty());
+    MNE_COMPARE(rawSamples(*cleared), rawSamples(read_raw_fif(dataPath("run1_raw.fif")).value()));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testRenameChannelsReversedAndInvalidAliases()
+{
+    const std::string raw = copyFixture("run1_raw.fif", "renamed_raw.fif");
+    const std::string aliases = mne::utf8_from_path(m_tmpDir.file_path("channels.alias"));
+    const StringList args{"--fif", raw, "--alias", aliases};
+    const auto before = fileBytes(raw);
+    std::string output;
+    // A bad second line must not leave the first rename in the file.
+    for (const auto& [line, message] : {std::pair{"EEG 002", "should contain a colon"},
+                                        std::pair{"EEG 002:EOG:EOG", "Cannot interpret new kind"},
+                                        std::pair{"EEG 002:", "Destination name missing"}}) {
+        MNE_VERIFY(writeText(aliases, std::format("EEG 001:Cz\n{}\n", line)));
+        MNE_COMPARE(runTool("mne_rename_channels", args, &output), 1);
+        MNE_VERIFY2(output.contains(message), output);
+        MNE_COMPARE(fileBytes(raw), before);
+    }
+
+    MNE_VERIFY(writeText(aliases, std::format("Breathing:EEG 002:{}\n", FIFFV_RESP_CH)));
+    MNE_COMPARE(runTool("mne_rename_channels", {"--fif", raw, "--alias", aliases, "--reverse"}, &output), 0);
+    MNE_VERIFY2(output.contains("EEG 002 -> Breathing (EEG -> RESP)"), output);
+    const auto renamed = read_raw_fif(raw);
+    MNE_VERIFY(renamed && renamed->info.chs.size() == 5);
+    MNE_COMPARE(renamed->info.chs[1].ch_name, std::string("Breathing"));
+    MNE_COMPARE(renamed->info.chs[1].kind, FIFFV_RESP_CH);
+    MNE_COMPARE(rawSamples(*renamed), rawSamples(read_raw_fif(dataPath("run1_raw.fif")).value()));
 }
 
 //=============================================================================================================
@@ -1177,6 +1278,13 @@ void TestToolPreprocHelpers::testDacqAnnotatorStimChannelMatchesFindEvents()
     const std::string meas = copyFixture("run1_raw.fif", "annotated_raw.fif");
     MNE_COMPARE(runTool("mne_dacq_annotator", {"--meas", meas, "--stim-ch", "STI 014"}), 0);
     compareEvents(readTextEvents(mne::utf8_from_path(m_tmpDir.file_path("annotated_raw.eve"))), oracleEvents(m_oracle["run1_events"]));
+
+    // A threshold beyond double range is above every pulse and replaces the previous events with an empty list.
+    std::string output;
+    MNE_COMPARE(runTool("mne_dacq_annotator", {"--meas", meas, "--stim-ch", "STI 014", "--thresh", "1e400", "--out", out}, &output), 0);
+    MNE_VERIFY2(output.contains("Found 0 events"), output);
+    MNE_VERIFY(fileBytes(out).starts_with("# MNE event file"));
+    MNE_COMPARE(readTextEvents(out).rows(), 0);
 }
 
 //=============================================================================================================
@@ -1378,6 +1486,19 @@ void TestToolPreprocHelpers::testAddToMeasInfoErrors()
     MNE_COMPARE(runTool("mne_add_to_meas_info", {"--add", empty, "--dest", dest}, &output), 0);
     MNE_VERIFY2(output.contains("No tags to add"), output);
     MNE_COMPARE(fileBytes(dest), before);
+
+    // The last tag header is intact but its payload is short. Even the preceding description must not be added.
+    const auto damaged = m_tmpDir.file_path("interrupted.fif");
+    auto source = FIFFStream::start_file(damaged);
+    MNE_VERIFY(source);
+    source->write_string(FIFF_DESCRIPTION, "incomplete acquisition");
+    const fiff_int_t project = 42;
+    source->write_int(FIFF_PROJ_ID, &project, 1, FIFFV_NEXT_NONE);
+    source->close();
+    std::filesystem::resize_file(damaged, std::filesystem::file_size(damaged) - 1);
+    MNE_COMPARE(runTool("mne_add_to_meas_info", {"--add", mne::utf8_from_path(damaged), "--dest", dest}, &output), 1);
+    MNE_VERIFY2(output.contains("Cannot read a tag of") && output.contains("interrupted.fif"), output);
+    MNE_COMPARE(fileBytes(dest), before);
 }
 
 //=============================================================================================================
@@ -1469,4 +1590,4 @@ void TestToolPreprocHelpers::cleanupTestCase()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolPreprocHelpers, MNE_TEST(testReadSensorPositionsBasic), MNE_TEST(testReadSensorPositionsComments), MNE_TEST(testReadSensorPositionsMmToMeters), MNE_TEST(testProcrustesIdentity), MNE_TEST(testProcrustesTranslation), MNE_TEST(testProcrustesRotation), MNE_TEST(testProcrustesOrthogonal), MNE_TEST(testReadRefDataBasic), MNE_TEST(testReadRefDataDimensions), MNE_TEST(testReadRefDataComments), MNE_TEST(testExplainKindMEG), MNE_TEST(testExplainKindEEG), MNE_TEST(testExplainKindEOG), MNE_TEST(testExplainKindEMG), MNE_TEST(testExplainKindECG), MNE_TEST(testExplainKindMISC), MNE_TEST(testExplainKindSTIM), MNE_TEST(testExplainKindUnknown), MNE_TEST(testReadAliasesBasic), MNE_TEST(testReadAliasesReverse), MNE_TEST(testReadAliasesWithKind), MNE_TEST(testReadAliasesTruncation), MNE_TEST(testReadAliasesComments), MNE_TEST(testReadBadChannelListBasic), MNE_TEST(testReadBadChannelListComments), MNE_TEST(testReadBadChannelListEmpty), MNE_TEST(testReadAsciiMatrixBasic), MNE_TEST(testReadAsciiMatrixNames), MNE_TEST(testReadAsciiMatrixValues), MNE_TEST(testProcessRawAveragesCovAndEvents), MNE_TEST(testProcessRawEventFilesAndDecimation), MNE_TEST(testProcessRawProjections), MNE_TEST(testProcessRawOptionsAndErrors), MNE_TEST(testProcessRawCompensation), MNE_TEST(testCompensateDataMatchesMnePython), MNE_TEST(testCompensateDataErrors), MNE_TEST(testChangeBaselinesMatchesApplyBaseline), MNE_TEST(testDacqAnnotatorStimChannelMatchesFindEvents), MNE_TEST(testDacqAnnotatorEditsEvents), MNE_TEST(testDacqAnnotatorErrors), MNE_TEST(testFixStim14KeepsLowBits), MNE_TEST(testFixStim14Errors), MNE_TEST(testToggleSkipsMatchesMnePython), MNE_TEST(testAddToMeasInfoInsertsIntoMeasInfo), MNE_TEST(testAddToMeasInfoErrors), MNE_TEST(testMakeDerivationsMatchesMneC), MNE_TEST(testCreateCompDataMatchesMneC), MNE_TEST(testCreateCompDataErrors))
+MNE_TEST_MAIN(TestToolPreprocHelpers, MNE_TEST(testReadSensorPositionsBasic), MNE_TEST(testReadSensorPositionsComments), MNE_TEST(testReadSensorPositionsMmToMeters), MNE_TEST(testProcrustesIdentity), MNE_TEST(testProcrustesTranslation), MNE_TEST(testProcrustesRotation), MNE_TEST(testProcrustesOrthogonal), MNE_TEST(testReadRefDataBasic), MNE_TEST(testReadRefDataDimensions), MNE_TEST(testReadRefDataComments), MNE_TEST(testExplainKindMEG), MNE_TEST(testExplainKindEEG), MNE_TEST(testExplainKindEOG), MNE_TEST(testExplainKindEMG), MNE_TEST(testExplainKindECG), MNE_TEST(testExplainKindMISC), MNE_TEST(testExplainKindSTIM), MNE_TEST(testExplainKindUnknown), MNE_TEST(testReadAliasesBasic), MNE_TEST(testReadAliasesReverse), MNE_TEST(testReadAliasesWithKind), MNE_TEST(testReadAliasesTruncation), MNE_TEST(testReadAliasesComments), MNE_TEST(testReadBadChannelListBasic), MNE_TEST(testReadBadChannelListComments), MNE_TEST(testReadBadChannelListEmpty), MNE_TEST(testReadAsciiMatrixBasic), MNE_TEST(testReadAsciiMatrixNames), MNE_TEST(testReadAsciiMatrixValues), MNE_TEST(testProcessRawAveragesCovAndEvents), MNE_TEST(testProcessRawEventFilesAndDecimation), MNE_TEST(testProcessRawProjections), MNE_TEST(testProcessRawOptionsAndErrors), MNE_TEST(testProcessRawCompensation), MNE_TEST(testCompensateDataMatchesMnePython), MNE_TEST(testCompensateDataErrors), MNE_TEST(testInsert4DCompInvalidReference), MNE_TEST(testMarkAndClearBadChannels), MNE_TEST(testRenameChannelsReversedAndInvalidAliases), MNE_TEST(testChangeBaselinesMatchesApplyBaseline), MNE_TEST(testDacqAnnotatorStimChannelMatchesFindEvents), MNE_TEST(testDacqAnnotatorEditsEvents), MNE_TEST(testDacqAnnotatorErrors), MNE_TEST(testFixStim14KeepsLowBits), MNE_TEST(testFixStim14Errors), MNE_TEST(testToggleSkipsMatchesMnePython), MNE_TEST(testAddToMeasInfoInsertsIntoMeasInfo), MNE_TEST(testAddToMeasInfoErrors), MNE_TEST(testMakeDerivationsMatchesMneC), MNE_TEST(testCreateCompDataMatchesMneC), MNE_TEST(testCreateCompDataErrors))
