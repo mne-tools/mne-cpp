@@ -30,6 +30,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/forward.h>
 #include <mne/fwd/surface/morph_map.h>
@@ -47,7 +48,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <fstream>
 #include <utility>
@@ -138,6 +141,9 @@ public:
     void testMakeMorphMaps();
     void testMorphLabels();
     void testVolumeSourceSpace();
+    void testVolumeWriteFailures();
+    void testEegLayout();
+    void testAnnotationLabels();
     void testForwardSolution();
     void testForwardSolutionOptions();
     void testAverageForward();
@@ -174,6 +180,7 @@ std::string TestToolForwardSurface::tool(const std::string& name) const
 int TestToolForwardSurface::run(const std::string& name, const mne::StringList& args, const ToolEnvironment& env)
 {
     mne::ProcessOptions options;
+    options.working_dir = m_tempDir.path();
     options.environment = env.set;
     options.removed_environment = env.removed;
     options.timeout = std::chrono::milliseconds(60000);
@@ -367,6 +374,127 @@ void TestToolForwardSurface::testVolumeSourceSpace()
 
 //=============================================================================================================
 
+void TestToolForwardSurface::testVolumeWriteFailures()
+{
+    const std::string out = mne::utf8_from_path(m_tempDir.file_path("empty-src.fif"));
+    const mne::StringList args = {"--bem", dataFile("vol_bem.fif"), "--out", out};
+    // The inner skull extends to 103.5 mm in +z but less than 95 mm on every other side.
+    // A negative 95 mm step leaves an empty z interval; it must not yield a usable source space.
+    MNE_COMPARE(run("mne_volume_source_space", args + mne::StringList{"--grid", "-95"}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Cannot write the source space to " + out), m_sLastOutput);
+    MNE_VERIFY(!m_sLastOutput.contains("Written volume source space"));
+    if (std::filesystem::exists(fsPath(out))) {
+        MNE_VERIFY(!mne::SourceSpaces::read(fsPath(out), false).has_value());
+        MNE_VERIFY(std::filesystem::remove(fsPath(out)));
+    }
+
+#ifndef _WIN32
+    // A write-only file allows the initial output probe but not the FIFF writer's read/write open.
+    MNE_VERIFY(mne::test::write_file(out, ""));
+    std::filesystem::permissions(fsPath(out), std::filesystem::perms::owner_write);
+    if (!std::ifstream(fsPath(out))) { // Privileged processes can still read it.
+        MNE_COMPARE(run("mne_volume_source_space", args + mne::StringList{"--grid", "20"}), 1);
+        MNE_VERIFY2(m_sLastOutput.contains("Cannot write output file: " + out), m_sLastOutput);
+        MNE_COMPARE(std::filesystem::file_size(fsPath(out)), 0u);
+    }
+#endif
+}
+
+//=============================================================================================================
+
+void TestToolForwardSurface::testEegLayout()
+{
+    if (tool("mne_make_eeg_layout").empty())
+        MNE_SKIP("mne_make_eeg_layout not built");
+    const std::string out = mne::utf8_from_path(m_tempDir.file_path("electrodes.lout"));
+    const std::string meg = dataFile("../../test_fwd_ctf_comp_python/data/ctf_grade0_raw.fif");
+    MNE_COMPARE(run("mne_make_eeg_layout", {"--fif", meg, "--out", out}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("No EEG channels found"), m_sLastOutput);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
+
+    const mne::StringList args = {"--fif", dataFile("fwd_meas.fif"), "--width", "6.5", "--height", "3.5", "--out"};
+    MNE_COMPARE(run("mne_make_eeg_layout", args + mne::StringList{out + "/blocked.lout"}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Cannot open output file"), m_sLastOutput);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
+    MNE_COMPARE(run("mne_make_eeg_layout", args + mne::StringList{out}), 0);
+    // MNE-Python 1.13.2 read_info: centre only EEG positions, scale the horizontal unit
+    // directions by the polar angles, then map each axis independently onto [5, 95].
+    std::ifstream layout(fsPath(out));
+    const std::array<std::pair<double, double>, 6> projected = {{{14.152487, 95}, {5, 73.944265}, {70.749189, 62.674956}, {65.943070, 33.112293}, {95, 15.580511}, {93.938407, 5}}};
+    int index = 0;
+    for (const auto& [expectedX, expectedY] : projected) {
+        int number = 0, channel = 0;
+        double x = 0, y = 0, width = 0, height = 0;
+        std::string kind;
+        MNE_VERIFY(layout >> number >> x >> y >> width >> height >> kind >> channel);
+        MNE_COMPARE(number, index + 1);
+        MNE_COMPARE(kind, std::string("EEG"));
+        MNE_COMPARE(channel, 10 * index + 1);
+        // The layout stores hundredths; allow half a step plus float projection error.
+        MNE_VERIFY(std::abs(x - expectedX) < 0.0051);
+        MNE_VERIFY(std::abs(y - expectedY) < 0.0051);
+        MNE_COMPARE(width, 6.5);
+        MNE_COMPARE(height, 3.5);
+        ++index;
+    }
+    MNE_VERIFY((layout >> std::ws).eof());
+}
+
+//=============================================================================================================
+
+void TestToolForwardSurface::testAnnotationLabels()
+{
+    if (tool("mne_annot2labels").empty())
+        MNE_SKIP("mne_annot2labels not built");
+    const std::string subjects = mne::utf8_from_path(m_tempDir.file_path("annot"));
+    const std::string labels = subjects + "/tiny/label";
+    const mne::StringList args = {"--subject", "tiny", "--hemi", "lh"};
+    MNE_COMPARE(run("mne_annot2labels", args, {{}, {"SUBJECTS_DIR"}}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("--subjects_dir or $SUBJECTS_DIR is required"), m_sLastOutput);
+
+    const std::string tiny = dataFile("../../test_tool_screenshot_regression/data/subjects/tiny");
+    MNE_VERIFY(copyTree(tiny + "/surf", subjects + "/tiny/surf"));
+    const ToolEnvironment env = {{{"SUBJECTS_DIR", subjects}}, {}};
+    MNE_COMPARE(run("mne_annot2labels", args, env), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Cannot read annotation") && m_sLastOutput.contains("lh.aparc.annot"), m_sLastOutput);
+    MNE_VERIFY(std::filesystem::is_empty(fsPath(labels)));
+    MNE_VERIFY(mne::test::copy_file(tiny + "/label/lh.aparc.annot", labels + "/lh.aparc.annot"));
+    MNE_COMPARE(run("mne_annot2labels", args, env), 0);
+    // MNE-Python's four y/z quadrants partition the 642 vertices of the left ico-3.
+    const auto surface = mne::FreeSurferSurface::read_geometry(fsPath(tiny + "/surf/lh.white"));
+    MNE_VERIFY(surface && surface->rr.rows() == 642);
+    std::array<bool, 642> seen{};
+    int files = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(fsPath(labels))) {
+        if (entry.path().extension() != ".label")
+            continue;
+        ++files;
+        const std::string name = mne::utf8_from_path(entry.path().filename());
+        MNE_VERIFY(name.ends_with("-lh.label"));
+        std::ifstream label(entry.path());
+        std::string comment;
+        std::getline(label, comment);
+        int count = 0;
+        MNE_VERIFY(label >> count && count > 0);
+        for (int i = 0; i < count; ++i) {
+            std::size_t vertex = 0;
+            double x = 0, y = 0, z = 0, value = 0;
+            MNE_VERIFY(label >> vertex >> x >> y >> z >> value);
+            MNE_VERIFY(vertex < seen.size() && !seen[vertex]);
+            seen[vertex] = true;
+            const bool anterior = surface->rr(vertex, 1) >= 0;
+            const bool superior = surface->rr(vertex, 2) >= 0;
+            MNE_VERIFY(x < 0 && (y >= 0) == anterior && (z >= 0) == superior);
+            MNE_VERIFY(name.starts_with(superior ? (anterior ? "frontal" : "parietal") : (anterior ? "temporal" : "occipital")));
+        }
+        MNE_VERIFY((label >> std::ws).eof());
+    }
+    MNE_COMPARE(files, 4);
+    MNE_VERIFY(std::ranges::all_of(seen, [](bool present) { return present; }));
+}
+
+//=============================================================================================================
+
 void TestToolForwardSurface::compareForward(const std::string& made, const std::string& reference, bool fixed)
 {
     auto fwd = mne::Forward::read(fsPath(made));
@@ -499,4 +627,4 @@ void TestToolForwardSurface::testAverageForward()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolForwardSurface, MNE_TEST(testFitSphere), MNE_TEST(testFitSphereErrors), MNE_TEST(testMakeMorphMaps), MNE_TEST(testMorphLabels), MNE_TEST(testVolumeSourceSpace), MNE_TEST(testForwardSolution), MNE_TEST(testForwardSolutionOptions), MNE_TEST(testAverageForward))
+MNE_TEST_MAIN(TestToolForwardSurface, MNE_TEST(testFitSphere), MNE_TEST(testFitSphereErrors), MNE_TEST(testMakeMorphMaps), MNE_TEST(testMorphLabels), MNE_TEST(testVolumeSourceSpace), MNE_TEST(testVolumeWriteFailures), MNE_TEST(testEegLayout), MNE_TEST(testAnnotationLabels), MNE_TEST(testForwardSolution), MNE_TEST(testForwardSolutionOptions), MNE_TEST(testAverageForward))

@@ -35,6 +35,13 @@ foreach(tool IN LISTS TOOLS)
     endif()
 endforeach()
 
+# Disabling one of these tools must not disable the original parity cases.
+foreach(tool IN ITEMS mne_annot2labels mne_make_eeg_layout)
+    if(TARGET ${tool})
+        add_dependencies(${PROJECT_NAME} ${tool})
+    endif()
+endforeach()
+
 target_compile_definitions(${PROJECT_NAME} PRIVATE DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
