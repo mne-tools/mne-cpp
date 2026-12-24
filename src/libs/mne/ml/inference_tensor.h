@@ -97,7 +97,11 @@ public:
      * @since 3.0.0
      */
     explicit InferenceTensor(MatrixView<const float> mat);
-    /** @overload @since 3.0.0 */
+    /**
+     * Copy a double matrix into row-major float32 storage without changing its shape.
+     * @param[in] mat Source matrix in column-major order.
+     * @since 3.0.0
+     */
     explicit InferenceTensor(MatrixView<const double> mat);
 
     //=========================================================================================================
@@ -186,7 +190,10 @@ public:
      * @since 3.0.0
      */
     [[nodiscard]] RowMajorView<float> matrix() &;
-    /** @overload @since 3.0.0 */
+    /**
+     * @return A read-only view of the row-major buffer of this 2-D tensor.
+     * @since 3.0.0
+     */
     [[nodiscard]] RowMajorView<const float> matrix() const&;
     RowMajorView<const float> matrix() const&& = delete;
 
