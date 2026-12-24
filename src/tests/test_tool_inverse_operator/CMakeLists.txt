@@ -32,6 +32,12 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   MACOSX_BUNDLE FALSE
 )
 
+foreach(tool IN ITEMS mne_compute_cmne mne_label_ssp mne_sensitivity_map)
+    if(TARGET ${tool})
+        add_dependencies(${PROJECT_NAME} ${tool})
+    endif()
+endforeach()
+
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration parity

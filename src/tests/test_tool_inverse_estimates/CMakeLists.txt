@@ -32,6 +32,12 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   MACOSX_BUNDLE FALSE
 )
 
+foreach(tool IN ITEMS mne_average_estimates mne_make_uniform_stc mne_process_stc mne_volume_data2mri)
+    if(TARGET ${tool})
+        add_dependencies(${PROJECT_NAME} ${tool})
+    endif()
+endforeach()
+
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration parity
