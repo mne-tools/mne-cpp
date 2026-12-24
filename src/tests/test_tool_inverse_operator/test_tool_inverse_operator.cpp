@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     April, 2026
- * @brief    Tests mne_inverse_operator, mne_compute_mne and mne_inverse_pipeline against MNE-Python and MNE-C.
+ * @brief    Tests inverse operators and estimates against MNE-Python and MNE-C, and validates CMNE, SSP and sensitivity requests.
  *
  *           The tools run as subprocesses on the sample data of mne-cpp-test-data. Their operators and source
  *           estimates are compared with mne.minimum_norm (data/inverse_oracle.json, written by
@@ -52,6 +52,7 @@
 #include <iterator>
 #include <limits>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 #include <format>
@@ -355,6 +356,9 @@ public:
     void testComputeMnePostProcessing();
     void testComputeMneDefaultNames();
     void testComputeMneRejectsBadInput();
+    void testCmneModeRequirements();
+    void testLabelSspRejectsInvalidSelection();
+    void testSensitivityMapRejectsBadOutputOrMethod();
 
     void testPipelineMatchesPython();
     void testPipelineRejectsInvalidProjects();
@@ -441,6 +445,13 @@ void TestToolInverseOperator::testInverseOperatorRejectsBadInput()
     const Result result = run("mne_inverse_operator", {"--fwd", m_sFwdFile, "--noisecov", scratch("missing-cov.fif"), "--meg"});
     MNE_COMPARE(result.exitCode, 1);
     MNE_VERIFY(result.output.contains("Could not read noise covariance"));
+
+    // An otherwise valid operator must not be reported as saved when its destination cannot be opened.
+    const std::string out = scratch("missing/test-inv.fif");
+    const Result write = run("mne_inverse_operator", {"--fwd", fixture("../../test_tool_forward_surface/data/fwd_a-fwd.fif"), "--noisecov", m_sCovFile, "--meg", "--nodepth", "--inv", out});
+    MNE_VERIFY2(write.exitCode == 1, write.output);
+    MNE_VERIFY2(write.output.contains("test-inv.fif") && mne::to_lower(write.output).contains("cannot write"), write.output);
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
 }
 
 //=============================================================================================================
@@ -610,16 +621,46 @@ void TestToolInverseOperator::testComputeMnePostProcessing()
     // The signed normal component of dSPM is the reference; it matches MNE-Python
     const mne::StringList base = {"--meas", m_sAveFile, "--tmin", "80", "--tmax", "120", "--method", "dSPM", "--picknormalcomp"};
     StcPair reference;
-    MNE_VERIFY(computeMne("normal", base + mne::StringList{"--SIcurrents", "--label", m_sTestData + "subjects/sample/label/lh.V1.label", "--labeltag", "tbt", "--labeltimebytime"}, reference));
+    const std::string label = m_sTestData + "subjects/sample/label/lh.V1.label";
+    MNE_VERIFY(computeMne("normal", base + mne::StringList{"--SIcurrents", "--label", label, "--labeltag", "tbt", "--labeltimebytime", "--labelcoords"}, reference));
     const double error = stcError(reference, m_oracle["stc"]["dspm_normal"]);
     MNE_VERIFY2(error < kStcTolerance, std::format("relative error {}", error));
     const Index nTimes = reference.lh.data.cols();
 
-    // Time-by-time label layout: one row per time point (ms), one column per label source
-    const std::vector<mne::StringList> rows = dataLines(scratch("normal-tbt-lh.label"));
-    MNE_COMPARE(static_cast<Index>(rows.size()), nTimes);
+    // Time-by-time columns follow label order, skipping vertices outside the source space.
+    // Compare the coordinates directly with FreeSurfer's millimetres, not the in-memory metres.
+    const auto rows = dataLines(scratch("normal-tbt-lh.label"), true);
+    MNE_COMPARE(std::ssize(rows), nTimes + 4);
+    std::ifstream input(mne::path_from_utf8(label));
+    std::string comment;
+    std::getline(input, comment);
+    int count = 0;
+    MNE_VERIFY(input >> count);
+    std::size_t column = 1;
+    for (int i = 0; i < count; ++i) {
+        int vertex = 0;
+        std::array<double, 3> mm{};
+        double weight = 0.0;
+        MNE_VERIFY(input >> vertex >> mm[0] >> mm[1] >> mm[2] >> weight);
+        const auto source = reference.row(0, vertex);
+        if (source < 0)
+            continue;
+        for (const auto& row : rows)
+            MNE_VERIFY(column < row.size());
+        MNE_VERIFY(mne::to_int(rows[0][column]) == vertex);
+        for (std::size_t axis = 0; axis < mm.size(); ++axis)
+            MNE_VERIFY(std::abs(mne::to_double(rows[axis + 1][column]).value_or(NAN) - mm[axis]) < 1e-4);
+        for (Index t = 0; t < nTimes; ++t) {
+            const double expected = reference.lh.data(source, t);
+            MNE_VERIFY(std::abs(mne::to_double(rows[4 + t][column]).value_or(NAN) - expected) <= 1e-6 * std::abs(expected) + 1e-12);
+        }
+        ++column;
+    }
+    MNE_VERIFY(column > 1);
+    for (const auto& row : rows)
+        MNE_COMPARE(row.size(), column);
     for (Index t = 0; t < nTimes; ++t)
-        MNE_VERIFY(std::abs(mne::to_double(rows[static_cast<std::size_t>(t)][0]).value_or(0.0) - 1000.0 * (reference.lh.tmin + static_cast<double>(t) * reference.lh.tstep)) < 1e-3);
+        MNE_VERIFY(std::abs(mne::to_double(rows[4 + t][0]).value_or(NAN) - 1000.0 * (reference.lh.tmin + static_cast<double>(t) * reference.lh.tstep)) < 1e-3);
     const auto collapsed = [&reference, nTimes](int hemi, Index row, int mode) {
         const RowVectorXd x = (hemi == 0 ? reference.lh.data : reference.rh.data).row(row);
         if (mode == 1)
@@ -701,6 +742,80 @@ void TestToolInverseOperator::testComputeMneRejectsBadInput()
 }
 
 //=============================================================================================================
+
+void TestToolInverseOperator::testCmneModeRequirements()
+{
+    if (!std::filesystem::exists(mne::path_from_utf8(toolPath("mne_compute_cmne"))))
+        MNE_SKIP("mne_compute_cmne not built");
+
+    // Reject incomplete requests before loading data, starting Python or creating a replacement model.
+    const mne::StringList inputs{"--fwd", m_sFwdFile, "--cov", m_sCovFile};
+    const auto compute = run("mne_compute_cmne", inputs + mne::StringList{"--evoked", m_sAveFile});
+    MNE_VERIFY2(compute.exitCode == 1 && compute.output.contains("--out"), compute.output);
+
+    const auto training = inputs + mne::StringList{"--epochs", scratch("epochs.fif"), "--python", scratch("unused-python")};
+    const auto train = run("mne_compute_cmne", training + mne::StringList{"--mode", "train", "--onnx-out", ""});
+    MNE_VERIFY2(train.exitCode == 1 && train.output.contains("--onnx-out"), train.output);
+
+    const std::string model = scratch("updated.onnx");
+    const auto finetune = training + mne::StringList{"--mode", "finetune", "--onnx-out", model};
+    const auto unspecified = run("mne_compute_cmne", finetune);
+    MNE_VERIFY2(unspecified.exitCode == 1 && unspecified.output.contains("--finetune"), unspecified.output);
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(model)));
+    const auto missing = run("mne_compute_cmne", finetune + mne::StringList{"--finetune", scratch("missing.onnx")});
+    MNE_VERIFY2(missing.exitCode == 1 && missing.output.contains("missing.onnx"), missing.output);
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(model)));
+}
+
+//=============================================================================================================
+
+void TestToolInverseOperator::testLabelSspRejectsInvalidSelection()
+{
+    if (!std::filesystem::exists(mne::path_from_utf8(toolPath("mne_label_ssp"))))
+        MNE_SKIP("mne_label_ssp not built");
+
+    // The eight-source fixture has vertices 0..7. The label coordinates are in millimetres.
+    const std::string valid = scratch("point.label");
+    const std::string empty = scratch("empty.label");
+    const std::string absent = scratch("absent.label");
+    MNE_VERIFY(mne::test::write_file(valid, "#!ascii label\n1\n1 20 10 60 0\n"));
+    MNE_VERIFY(mne::test::write_file(empty, "#!ascii label\n0\n"));
+    MNE_VERIFY(mne::test::write_file(absent, "#!ascii label\n1\n8 0 0 0 0\n"));
+    const std::string out = scratch("rejected-proj.fif");
+    const mne::StringList base{"--fwd", fixture("../../test_tool_forward_surface/data/fwd_a-fwd.fif"), "--out", out};
+    const auto reject = [&](const mne::StringList& args, std::string_view diagnostic) {
+        const auto result = run("mne_label_ssp", base + args);
+        MNE_VERIFY2(result.exitCode == 1 && result.output.contains(diagnostic), result.output);
+        MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
+    };
+    reject({}, "--label");
+    reject({"--label", valid, "--ncomp", "0"}, "--ncomp");
+    reject({"--label", empty}, "no vertices");
+    reject({"--label", absent}, "No projectors");
+    // Do not save a partial set if a subsequent label cannot be read.
+    reject({"--label", valid, "--label", scratch("missing.label")}, "missing.label");
+}
+
+//=============================================================================================================
+
+void TestToolInverseOperator::testSensitivityMapRejectsBadOutputOrMethod()
+{
+    if (!std::filesystem::exists(mne::path_from_utf8(toolPath("mne_sensitivity_map"))))
+        MNE_SKIP("mne_sensitivity_map not built");
+
+    const std::string fwd = fixture("../../test_tool_forward_surface/data/fwd_a-fwd.fif");
+    const auto missing = run("mne_sensitivity_map", {"--fwd", fwd});
+    MNE_VERIFY2(missing.exitCode == 1 && missing.output.contains("--out"), missing.output);
+    const std::string out = scratch("sensitivity.txt");
+    const auto unknown = run("mne_sensitivity_map", {"--fwd", fwd, "--method", "unsupported", "--out", out});
+    MNE_VERIFY2(unknown.exitCode == 1 && unknown.output.contains("unsupported"), unknown.output);
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
+    const auto blocked = run("mne_sensitivity_map", {"--fwd", fwd, "--method", "svd", "--out", scratch("missing/map.txt")});
+    MNE_VERIFY2(blocked.exitCode == 1 && blocked.output.contains("map.txt"), blocked.output);
+    MNE_VERIFY(!std::filesystem::exists(m_scratch.file_path("missing/map.txt")));
+}
+
+//=============================================================================================================
 // mne_inverse_pipeline
 //=============================================================================================================
 
@@ -773,4 +888,4 @@ void TestToolInverseOperator::testPipelineRejectsInvalidProjects()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolInverseOperator, MNE_TEST(testInverseOperatorMatchesPython), MNE_TEST(testInverseOperatorVariantsMatchPython), MNE_TEST(testInverseOperatorRejectsBadInput), MNE_TEST(testInverseOperatorMatchesMneC), MNE_TEST_DATA(testComputeMneMatchesPython), MNE_TEST(testComputeMneTextOutputs), MNE_TEST(testComputeMnePostProcessing), MNE_TEST(testComputeMneDefaultNames), MNE_TEST(testComputeMneRejectsBadInput), MNE_TEST(testPipelineMatchesPython), MNE_TEST(testPipelineRejectsInvalidProjects))
+MNE_TEST_MAIN(TestToolInverseOperator, MNE_TEST(testInverseOperatorMatchesPython), MNE_TEST(testInverseOperatorVariantsMatchPython), MNE_TEST(testInverseOperatorRejectsBadInput), MNE_TEST(testInverseOperatorMatchesMneC), MNE_TEST_DATA(testComputeMneMatchesPython), MNE_TEST(testComputeMneTextOutputs), MNE_TEST(testComputeMnePostProcessing), MNE_TEST(testComputeMneDefaultNames), MNE_TEST(testComputeMneRejectsBadInput), MNE_TEST(testCmneModeRequirements), MNE_TEST(testLabelSspRejectsInvalidSelection), MNE_TEST(testSensitivityMapRejectsBadOutputOrMethod), MNE_TEST(testPipelineMatchesPython), MNE_TEST(testPipelineRejectsInvalidProjects))
