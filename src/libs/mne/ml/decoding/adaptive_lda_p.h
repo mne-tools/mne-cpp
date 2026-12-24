@@ -281,7 +281,7 @@ private:
             if (!cholesky(covariance.view(), lower.view()) || !triangular_matrix_matrix_left_solve(lower.view(), lower_triangle, explicit_diagonal, differences.view(), intermediate.view())) {
                 return false;
             }
-            const auto upper = lower.transpose();
+            const auto upper = lower.T();
             auto& [origin, weights, bias] = discriminant;
             origin = classes.front().mean;
             weights = Matrix<double>(n, columns);

@@ -18,12 +18,6 @@
 #include <mne/math/linalg_kernels.h>
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -38,12 +32,14 @@
 namespace
 {
 
-using Eigen::MatrixXd;
-using mne::MatrixView;
 using Dense = mne::Matrix<double>;
 using View = mne::MatrixView<const double>;
 
-static_assert(!MatrixXd::IsRowMajor);
+struct Spectrum
+{
+    mne::Vector<double> values;
+    Dense vectors;
+};
 
 // Reject numerically zero pivots relative to each channel's variance, not to an absolute power threshold.
 Dense factor(View matrix)
@@ -86,58 +82,80 @@ Dense checked_trial(View trial, std::size_t channels)
     return matrix;
 }
 
-// Round-off from two triangular solves or a spectral product need not be exactly symmetric.
-std::pair<Eigen::VectorXd, MatrixXd> symmetric_spectrum(const MatrixXd& matrix)
+// Remove round-off asymmetry without allocating a second matrix.
+void symmetrize(Dense& matrix)
 {
-    const MatrixXd symmetric = 0.5 * matrix + 0.5 * matrix.transpose();
-    Eigen::VectorXd values(matrix.rows());
-    MatrixXd vectors(matrix.rows(), matrix.cols());
-    const auto n = static_cast<std::size_t>(matrix.rows());
-    if (!mne::linalg::eigh(View(symmetric.data(), n, n), {values.data(), n}, MatrixView<double>(vectors.data(), n, n))) {
+    for (std::size_t j = 0; j < matrix.extent(1); ++j) {
+        for (std::size_t i = j + 1; i < matrix.extent(0); ++i) {
+            matrix[i, j] = matrix[j, i] = std::midpoint(matrix[i, j], matrix[j, i]);
+        }
+    }
+}
+
+Spectrum symmetric_spectrum(Dense matrix)
+{
+    symmetrize(matrix);
+    const auto n = matrix.extent(0);
+    mne::Vector<double> values(n);
+    Dense vectors(n, n);
+    if (!mne::linalg::eigh(matrix.view(), values.view(), vectors.view())) {
         throw std::runtime_error("RiemannianMDM: symmetric eigensolver failed");
     }
     return {std::move(values), std::move(vectors)};
 }
 
-// With G = L L^T, L^-1 is a whitening transform. It differs from G^-1/2 only by an orthogonal factor.
-MatrixXd relative_log(View lower, View trial)
+// B diag(d) B^T: scale the columns instead of materializing a dense diagonal matrix.
+Dense spectral_product(Dense basis, mne::VectorView<const double> diagonal)
 {
-    using namespace mne::linalg;
-    const auto n = static_cast<Eigen::Index>(lower.extent(0));
-    MatrixXd left(n, n), whitened(n, n);
-    if (!triangular_matrix_matrix_left_solve(lower, lower_triangle, explicit_diagonal, trial, MatrixView<double>(left.data(), n, n))) {
-        throw std::runtime_error("RiemannianMDM: left whitening solve failed");
-    }
-    left.transposeInPlace();
-    if (!triangular_matrix_matrix_left_solve(lower, lower_triangle, explicit_diagonal, View(left.data(), n, n), MatrixView<double>(whitened.data(), n, n)) ||
-        !whitened.allFinite()) {
-        throw std::runtime_error("RiemannianMDM: right whitening solve failed");
-    }
-    const auto [values, vectors] = symmetric_spectrum(whitened);
-    if (values.minCoeff() <= 0.0) {
-        throw std::runtime_error("RiemannianMDM: cannot resolve positive relative eigenvalues");
-    }
-    return vectors * values.array().log().matrix().asDiagonal() * vectors.transpose();
-}
-
-Dense advance_mean(View lower, const MatrixXd& tangent, double step)
-{
-    const auto [values, vectors] = symmetric_spectrum(tangent);
-    MatrixXd basis(vectors.rows(), vectors.cols());
-    if (!mne::linalg::matrix_product(lower, View(vectors.data(), vectors.rows(), vectors.cols()), MatrixView<double>(basis.data(), basis.rows(), basis.cols()))) {
-        throw std::runtime_error("RiemannianMDM: incompatible tangent basis");
-    }
-    const MatrixXd moved = basis * (step * values.array()).exp().matrix().asDiagonal() * basis.transpose();
-    Dense result(lower.extent(0), lower.extent(1));
-    for (Eigen::Index j = 0; j < moved.cols(); ++j) {
-        for (Eigen::Index i = j; i < moved.rows(); ++i) {
-            const double value = 0.5 * moved(i, j) + 0.5 * moved(j, i);
-            if (!std::isfinite(value)) {
-                throw std::runtime_error("RiemannianMDM: exponential map overflow");
-            }
-            result[i, j] = result[j, i] = value;
+    const auto transposed = basis.T();
+    for (std::size_t j = 0; j < basis.extent(1); ++j) {
+        for (std::size_t i = 0; i < basis.extent(0); ++i) {
+            basis[i, j] *= diagonal[j];
         }
     }
+    return basis * transposed;
+}
+
+// With G = L L^T, whiten the trial on both sides using solves, not an explicit inverse.
+Spectrum relative_log_spectrum(View lower, View trial)
+{
+    using namespace mne::linalg;
+    const auto n = lower.extent(0);
+    Dense whitened(n, n);
+    if (!triangular_matrix_matrix_left_solve(lower, lower_triangle, explicit_diagonal, trial, whitened.view())) {
+        throw std::runtime_error("RiemannianMDM: left whitening solve failed");
+    }
+    const auto transposed = whitened.T();
+    if (!triangular_matrix_matrix_left_solve(lower, lower_triangle, explicit_diagonal, transposed.view(), whitened.view())) {
+        throw std::runtime_error("RiemannianMDM: right whitening solve failed");
+    }
+    auto spectrum = symmetric_spectrum(std::move(whitened));
+    for (double& value : spectrum.values.view()) {
+        if (!(value > 0.0)) {
+            throw std::runtime_error("RiemannianMDM: cannot resolve positive relative eigenvalues");
+        }
+        value = std::log(value);
+    }
+    return spectrum;
+}
+
+Dense relative_log(View lower, View trial)
+{
+    auto [values, vectors] = relative_log_spectrum(lower, trial);
+    return spectral_product(std::move(vectors), values.view());
+}
+
+Dense advance_mean(const Dense& lower, const Dense& tangent, double step)
+{
+    auto [values, vectors] = symmetric_spectrum(tangent);
+    for (double& value : values.view()) {
+        value = std::exp(step * value);
+    }
+    auto result = spectral_product(lower * vectors, values.view());
+    if (!std::ranges::all_of(std::span(result.data_handle(), result.size()), [](double value) { return std::isfinite(value); })) {
+        throw std::runtime_error("RiemannianMDM: exponential map overflow");
+    }
+    symmetrize(result);
     return result;
 }
 
@@ -150,13 +168,13 @@ Dense class_mean(const std::vector<Dense>& trials)
     // for widely dispersed covariances; never publish an unconverged iterate.
     Dense candidate = trials.front();
     Dense acceptedFactor;
-    MatrixXd direction;
+    Dense direction;
     double residual = std::numeric_limits<double>::infinity();
     double step = 1.0;
     for (int iteration = 0; iteration < 128; ++iteration) {
         Dense lower = factor(candidate.view());
-        const auto n = static_cast<Eigen::Index>(candidate.extent(0));
-        MatrixXd tangent = MatrixXd::Zero(n, n);
+        const auto n = candidate.extent(0);
+        Dense tangent(n, n);
         for (const Dense& trial : trials) {
             tangent += relative_log(lower.view(), trial.view());
         }
@@ -175,7 +193,7 @@ Dense class_mean(const std::vector<Dense>& trials)
         } else {
             step *= 0.5;
         }
-        candidate = advance_mean(acceptedFactor.view(), direction, step);
+        candidate = advance_mean(acceptedFactor, direction, step);
     }
     throw std::runtime_error("RiemannianMDM: class mean did not converge");
 }
@@ -214,7 +232,9 @@ std::map<int, double> RiemannianMDM::distances(MatrixView<const double> covarian
     std::map<int, double> result;
     for (const auto& [label, mean] : m_mapMeans) {
         const Dense lower = factor(mean.view());
-        result.emplace(label, relative_log(lower.view(), trial.view()).norm());
+        // Orthogonal eigenvectors preserve the Frobenius norm. No matrix reconstruction is needed.
+        const auto spectrum = relative_log_spectrum(lower.view(), trial.view());
+        result.emplace(label, spectrum.values.norm());
     }
     return result;
 }
@@ -249,7 +269,7 @@ void RiemannianMDM::updateSupervised(MatrixView<const double> covariance, int tr
     }
     if (step < 1.0) {
         const Dense lower = factor(prototype);
-        trial = advance_mean(lower.view(), relative_log(lower.view(), trial.view()), step);
+        trial = advance_mean(lower, relative_log(lower.view(), trial.view()), step);
         factor(trial.view());
     }
     m_mapMeans.at(trueLabel) = std::move(trial);

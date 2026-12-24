@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include <array>
+#include <cmath>
 #include <complex>
 #include <concepts>
 #include <cstddef>
@@ -190,9 +191,11 @@ public:
      * @since 3.0.0
      */
     [[nodiscard]] MATHSHARED_EXPORT Matrix transpose() const requires ArithmeticScalar<Scalar>;
-    /** Non-conjugating transpose, as in X.T() * X. @since 3.0.0 */
+    /** @return Frobenius norm, scaled to avoid overflow and underflow of intermediate squares. @since 3.0.0 */
+    [[nodiscard]] MATHSHARED_EXPORT decltype(std::abs(Scalar{})) norm() const requires ArithmeticScalar<Scalar>;
+    /** @return Non-conjugating transpose, as in `X.T() * X`. @since 3.0.0 */
     [[nodiscard]] MATHSHARED_EXPORT Matrix T() const requires ArithmeticScalar<Scalar>;
-    /** Hermitian (conjugate) transpose, as in X.H() * X. @since 3.0.0 */
+    /** @return Hermitian (conjugate) transpose, as in `X.H() * X`. @since 3.0.0 */
     [[nodiscard]] MATHSHARED_EXPORT Matrix H() const requires ArithmeticScalar<Scalar>;
     /**
      * Allocating offline arithmetic. Incompatible dimensions throw std::invalid_argument.
@@ -214,17 +217,37 @@ public:
      * @since 3.0.0
      */
     [[nodiscard]] MATHSHARED_EXPORT Matrix operator*(const Matrix& rhs) const requires ArithmeticScalar<Scalar>;
-    /** Multiply by a column vector with one entry per column. @since 3.0.0 */
+    /**
+     * @param[in] rhs Vector with one entry per matrix column.
+     * @return Matrix-vector product with one entry per row.
+     * @since 3.0.0
+     */
     [[nodiscard]] MATHSHARED_EXPORT Vector<Scalar> operator*(const Vector<Scalar>& rhs) const requires ArithmeticScalar<Scalar>;
-    /** Return a negated copy. @since 3.0.0 */
+    /** @return A negated copy of this matrix. @since 3.0.0 */
     [[nodiscard]] MATHSHARED_EXPORT Matrix operator-() const requires ArithmeticScalar<Scalar>;
-    /** Add a matrix of the same shape in place. @since 3.0.0 */
+    /**
+     * @param[in] rhs Matrix of the same shape to add.
+     * @return This matrix after addition.
+     * @since 3.0.0
+     */
     MATHSHARED_EXPORT Matrix& operator+=(const Matrix& rhs) requires ArithmeticScalar<Scalar>;
-    /** Subtract a matrix of the same shape in place. @since 3.0.0 */
+    /**
+     * @param[in] rhs Matrix of the same shape to subtract.
+     * @return This matrix after subtraction.
+     * @since 3.0.0
+     */
     MATHSHARED_EXPORT Matrix& operator-=(const Matrix& rhs) requires ArithmeticScalar<Scalar>;
-    /** Scale in place. @since 3.0.0 */
+    /**
+     * @param[in] factor Scalar multiplier.
+     * @return This matrix after scaling.
+     * @since 3.0.0
+     */
     MATHSHARED_EXPORT Matrix& operator*=(Scalar factor) requires ArithmeticScalar<Scalar>;
-    /** Divide in place. A zero divisor throws std::domain_error before any change. @since 3.0.0 */
+    /**
+     * @param[in] divisor Nonzero scalar. Zero throws std::domain_error before any change.
+     * @return This matrix after division.
+     * @since 3.0.0
+     */
     MATHSHARED_EXPORT Matrix& operator/=(Scalar divisor) requires ArithmeticScalar<Scalar>;
 
 private:
@@ -238,6 +261,7 @@ private:
  *
  * Use `y - A * x` for a residual or `x -= rate * gradient` for a step. Vector addition and
  * subtraction require equal lengths. Scalar multiplication works on either side.
+ *
  * @snippet ex_math/main.cpp native_dense
  * @since 3.0.0
  */
@@ -289,41 +313,97 @@ public:
         return m_values[i];
     }
 
-    /** Return the sum of equal-length vectors. @since 3.0.0 */
+    /** @return Euclidean norm, scaled to avoid overflow and underflow of intermediate squares. @since 3.0.0 */
+    [[nodiscard]] MATHSHARED_EXPORT decltype(std::abs(T{})) norm() const requires ArithmeticScalar<T>;
+    /**
+     * @param[in] rhs Vector of the same length.
+     * @return Element-wise sum.
+     * @since 3.0.0
+     */
     [[nodiscard]] MATHSHARED_EXPORT Vector operator+(const Vector& rhs) const requires ArithmeticScalar<T>;
-    /** Return the difference of equal-length vectors. @since 3.0.0 */
+    /**
+     * @param[in] rhs Vector of the same length.
+     * @return Element-wise difference.
+     * @since 3.0.0
+     */
     [[nodiscard]] MATHSHARED_EXPORT Vector operator-(const Vector& rhs) const requires ArithmeticScalar<T>;
-    /** Return a negated copy. @since 3.0.0 */
+    /** @return A negated copy of this vector. @since 3.0.0 */
     [[nodiscard]] MATHSHARED_EXPORT Vector operator-() const requires ArithmeticScalar<T>;
-    /** Add a vector of the same length in place. @since 3.0.0 */
+    /**
+     * @param[in] rhs Vector of the same length to add.
+     * @return This vector after addition.
+     * @since 3.0.0
+     */
     MATHSHARED_EXPORT Vector& operator+=(const Vector& rhs) requires ArithmeticScalar<T>;
-    /** Subtract a vector of the same length in place. @since 3.0.0 */
+    /**
+     * @param[in] rhs Vector of the same length to subtract.
+     * @return This vector after subtraction.
+     * @since 3.0.0
+     */
     MATHSHARED_EXPORT Vector& operator-=(const Vector& rhs) requires ArithmeticScalar<T>;
-    /** Scale in place. @since 3.0.0 */
+    /**
+     * @param[in] factor Scalar multiplier.
+     * @return This vector after scaling.
+     * @since 3.0.0
+     */
     MATHSHARED_EXPORT Vector& operator*=(T factor) requires ArithmeticScalar<T>;
-    /** Divide in place. A zero divisor throws std::domain_error before any change. @since 3.0.0 */
+    /**
+     * @param[in] divisor Nonzero scalar. Zero throws std::domain_error before any change.
+     * @return This vector after division.
+     * @since 3.0.0
+     */
     MATHSHARED_EXPORT Vector& operator/=(T divisor) requires ArithmeticScalar<T>;
 
 private:
     std::vector<T, detail::NumericAllocator<T>> m_values;
 };
 
-/** Scale a matrix, reusing temporary storage. @since 3.0.0 */
+/**
+ * @param[in] matrix Input matrix.
+ * @param[in] factor Scalar multiplier.
+ * @return Scaled matrix, reusing temporary storage.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar S>
 [[nodiscard]] MATHSHARED_EXPORT Matrix<S> operator*(Matrix<S> matrix, std::type_identity_t<S> factor);
-/** Scale a matrix from the left. @since 3.0.0 */
+/**
+ * @param[in] factor Scalar multiplier.
+ * @param[in] matrix Input matrix.
+ * @return Scaled matrix.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar S>
 [[nodiscard]] MATHSHARED_EXPORT Matrix<S> operator*(std::type_identity_t<S> factor, Matrix<S> matrix);
-/** Divide a matrix by a nonzero scalar. @since 3.0.0 */
+/**
+ * @param[in] matrix Input matrix.
+ * @param[in] divisor Nonzero scalar. Zero throws std::domain_error.
+ * @return Matrix of quotients.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar S>
 [[nodiscard]] MATHSHARED_EXPORT Matrix<S> operator/(Matrix<S> matrix, std::type_identity_t<S> divisor);
-/** Scale a vector, reusing temporary storage. @since 3.0.0 */
+/**
+ * @param[in] vector Input vector.
+ * @param[in] factor Scalar multiplier.
+ * @return Scaled vector, reusing temporary storage.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar S>
 [[nodiscard]] MATHSHARED_EXPORT Vector<S> operator*(Vector<S> vector, std::type_identity_t<S> factor);
-/** Scale a vector from the left. @since 3.0.0 */
+/**
+ * @param[in] factor Scalar multiplier.
+ * @param[in] vector Input vector.
+ * @return Scaled vector.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar S>
 [[nodiscard]] MATHSHARED_EXPORT Vector<S> operator*(std::type_identity_t<S> factor, Vector<S> vector);
-/** Divide a vector by a nonzero scalar. @since 3.0.0 */
+/**
+ * @param[in] vector Input vector.
+ * @param[in] divisor Nonzero scalar. Zero throws std::domain_error.
+ * @return Vector of quotients.
+ * @since 3.0.0
+ */
 template<ArithmeticScalar S>
 [[nodiscard]] MATHSHARED_EXPORT Vector<S> operator/(Vector<S> vector, std::type_identity_t<S> divisor);
 

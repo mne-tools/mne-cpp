@@ -279,6 +279,7 @@ public:
         observed[1] = 1;
         const auto residual = observed - x * weights;
         MNE_VERIFY(residual[0] == 4 && residual[1] == 3);
+        MNE_COMPARE(residual.norm(), 5.0);
         auto step = -0.5 * (x.T() * residual);
         MNE_VERIFY(step[0] == 5 && step[1] == -1.5 && step[2] == -3.5);
         const auto midpoint = (weights + (weights - step)) / 2;
@@ -317,6 +318,10 @@ public:
         MNE_VERIFY((gram[0, 1] == C(2, 1) && gram[1, 0] == C(2, -1)));
         const auto rotated = (C{0, 1} * x) / 2;
         MNE_VERIFY((rotated[1, 0] == C(-1, 0.5) && x[1, 0] == C(1, 2)));
+        MNE_VERIFY(std::abs(x.norm() - std::sqrt(6.0)) < 1e-14);
+        for (const double scale : {1e-200, 1e200}) {
+            MNE_VERIFY(std::abs((x * scale).norm() / scale - std::sqrt(6.0)) < 1e-14);
+        }
     }
 
     template<typename T>

@@ -22,6 +22,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cmath>
 #include <complex>
 #include <cstddef>
 #include <limits>
@@ -88,6 +89,18 @@ requires(ArithmeticScalar<Scalar> || std::same_as<Scalar, int>)
     Matrix result(m_columns, m_rows);
     as_eigen(result.view()) = as_eigen(view()).transpose();
     return result;
+}
+
+template<typename Scalar>
+requires(ArithmeticScalar<Scalar> || std::same_as<Scalar, int>) decltype(std::abs(Scalar{})) Matrix<Scalar>::norm() const requires ArithmeticScalar<Scalar>
+{
+    return as_eigen(view()).stableNorm();
+}
+
+template<typename Scalar>
+requires(ArithmeticScalar<Scalar> || std::same_as<Scalar, int>) decltype(std::abs(Scalar{})) Vector<Scalar>::norm() const requires ArithmeticScalar<Scalar>
+{
+    return as_eigen(MatrixView<const Scalar>(data_handle(), size(), 1)).stableNorm();
 }
 
 template<typename Scalar>

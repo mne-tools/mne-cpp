@@ -38,6 +38,7 @@ Here `n` is the number of samples, at least two. The equivalent NumPy expression
 | Matrix or matrix–vector product | `A * B`, `A * x` | `A @ B`, `A @ x` |
 | Transpose without conjugation | `A.T()` or `A.transpose()` | `A.T` |
 | Conjugate transpose | `A.H()` | `A.conj().T` |
+| Frobenius or Euclidean norm | `A.norm()`, `x.norm()` | `np.linalg.norm(A)`, `np.linalg.norm(x)` |
 | Scale or divide by a scalar | `2 * A`, `A * 2`, `A / 2` | Same |
 | Residual | `y - A * x` | `y - A @ x` |
 | Update a vector | `x -= rate * gradient` | Same |

@@ -122,7 +122,7 @@
       "mne_fwd": 30,
       "mne_inv": 47,
       "mne_io": 32,
-      "mne_ml": 4,
+      "mne_ml": 3,
       "mne_mri": 7,
       "mne_stats": 7,
       "mne_viz": 46,

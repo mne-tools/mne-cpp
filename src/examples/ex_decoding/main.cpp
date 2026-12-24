@@ -68,6 +68,20 @@ constexpr double kPi = 3.14159265358979323846;
 constexpr double kSFreq = 200.0;
 
 //=============================================================================================================
+
+mne::Matrix<double> centered_epoch(const MatrixXd& epoch)
+{
+    const VectorXd means = epoch.rowwise().mean();
+    mne::Matrix<double> centered(static_cast<std::size_t>(epoch.rows()), static_cast<std::size_t>(epoch.cols()));
+    for (Index t = 0; t < epoch.cols(); ++t) {
+        for (Index ch = 0; ch < epoch.rows(); ++ch) {
+            centered[ch, t] = epoch(ch, t) - means[ch];
+        }
+    }
+    return centered;
+}
+
+//=============================================================================================================
 /**
  * Standard normal deviate from the raw mt19937 stream via Box-Muller, identical on every standard library.
  */
@@ -296,14 +310,15 @@ int main()
 
     // Classify the last two trials before using their cue labels for supervised adaptation.
     //! [riemannian_mdm]
-    std::vector<MatrixXd> covariances(cspEpochs.size());
+    std::vector<mne::Matrix<double>> covariances;
     std::vector<MatrixView<const double>> trials;
-    for (std::size_t i = 0; i < cspEpochs.size(); ++i) {
-        const MatrixXd& epoch = cspEpochs[i];
-        const MatrixXd centered = epoch.colwise() - epoch.rowwise().mean();
-        covariances[i] = centered * centered.transpose() / static_cast<double>(epoch.cols() - 1);
-        const auto channels = static_cast<std::size_t>(epoch.rows());
-        trials.emplace_back(covariances[i].data(), channels, channels);
+    covariances.reserve(cspEpochs.size());
+    trials.reserve(cspEpochs.size());
+    for (const auto& epoch : cspEpochs) {
+        const auto X = centered_epoch(epoch);
+        const double n = static_cast<double>(epoch.cols());
+        covariances.push_back(X * X.T() / (n - 1));
+        trials.push_back(covariances.back().view());
     }
     RiemannianMDM baseline;
     baseline.fit(std::span(trials).first(38), {classes.data(), 38});
