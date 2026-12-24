@@ -24,10 +24,9 @@
  * tool without a row fails the test. A few representative successful file
  * operations are exercised as well.
  *
- * Message text is deliberately not asserted on. Wording changes for good
- * reasons and a test that pins it down turns every improvement to an error
- * message into a test failure. The exit status and the presence of a
- * diagnostic are the parts other programs depend on.
+ * Check the exit status and the presence of a diagnostic, not its wording.
+ * When a command lacks just one required option, check that the diagnostic
+ * names that option rather than reporting an unrelated file error.
  */
 
 //=============================================================================================================
@@ -340,6 +339,8 @@ public:
     void unknownOptionFails();
     void missingRequiredInputFails_data();
     void missingRequiredInputFails();
+    void missingOptionReportedBeforeFileAccess_data();
+    void missingOptionReportedBeforeFileAccess();
     void nonexistentInputFileFails_data();
     void nonexistentInputFileFails();
     void invalidListSourceSpaceInputs();
@@ -717,6 +718,51 @@ void TestToolExitCodes::missingRequiredInputFails()
 
 //=============================================================================================================
 
+void TestToolExitCodes::missingOptionReportedBeforeFileAccess_data()
+{
+    mne::test::add_column<std::string>("tool");
+    mne::test::add_column<mne::StringList>("arguments");
+    mne::test::add_column<std::string>("notApplicable");
+    mne::test::add_column<std::string>("option");
+
+    const auto missing = [](const std::string& tool, const std::string& option, const mne::StringList& arguments) {
+        mne::test::new_row(tool + " " + option) << tool << arguments << std::string() << option;
+    };
+    missing("mne_brain_vision2fiff", "--out", {"--vhdr", m_sMissingFile});
+    missing("mne_convert_ncov", "--meas", {"--ncov", m_sMissingFile, "--cov", m_sMissingOutFile});
+    missing("mne_eximia2fiff", "--out", {"--nxe", m_sMissingFile});
+    missing("mne_make_scalp_surfaces", "--out", {"--bem", m_sMissingFile});
+    missing("mne_add_triggers", "--trg", {"--raw", m_sMissingFile, "--out", m_sMissingOutFile});
+    missing("mne_add_triggers", "--out", {"--raw", m_sMissingFile, "--trg", m_sMissingFile});
+    missing("mne_change_nave", "--nave", {"--meas", m_sMissingFile, "--out", m_sMissingOutFile});
+    missing("mne_change_nave", "--out", {"--meas", m_sMissingFile, "--nave", "1"});
+    missing("mne_copy_processing_history", "--to", {"--from", m_sMissingFile});
+    missing("mne_cov2proj", "--out", {"--cov", m_sMissingFile});
+    missing("mne_add_patch_info", "--out", {"--src", m_sMissingFile});
+}
+
+//=============================================================================================================
+
+void TestToolExitCodes::missingOptionReportedBeforeFileAccess()
+{
+    const ContractTool resolved = resolveContractTool();
+    if (!resolved.skip.empty()) {
+        MNE_SKIP(resolved.skip);
+    }
+    MNE_VERIFY2(!resolved.path.empty(), resolved.failure);
+    MNE_FETCH(mne::StringList, arguments);
+    MNE_FETCH(std::string, option);
+
+    clearMissingPaths();
+    const ToolRun run = runToolCaptured(resolved.path, arguments);
+    MNE_VERIFY2(run.failedCleanly(), run.describe());
+    MNE_VERIFY2(run.stdErr.contains(option), ("expected a diagnostic naming " + option + "; " + run.describe()));
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(m_sMissingFile)));
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(m_sMissingOutFile)));
+}
+
+//=============================================================================================================
+
 void TestToolExitCodes::nonexistentInputFileFails_data()
 {
     addContractRows(Check::NonexistentInput);
@@ -889,4 +935,4 @@ void TestToolExitCodes::validFiffFileOperations()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolExitCodes, MNE_TEST(everyToolHasContractRow), MNE_TEST_DATA(helpNamesTool), MNE_TEST_DATA(versionReportsRelease), MNE_TEST_DATA(unknownOptionFails), MNE_TEST_DATA(missingRequiredInputFails), MNE_TEST_DATA(nonexistentInputFileFails), MNE_TEST(invalidListSourceSpaceInputs), MNE_TEST(invalidCmneModes), MNE_TEST(validFiffFileOperations))
+MNE_TEST_MAIN(TestToolExitCodes, MNE_TEST(everyToolHasContractRow), MNE_TEST_DATA(helpNamesTool), MNE_TEST_DATA(versionReportsRelease), MNE_TEST_DATA(unknownOptionFails), MNE_TEST_DATA(missingRequiredInputFails), MNE_TEST_DATA(missingOptionReportedBeforeFileAccess), MNE_TEST_DATA(nonexistentInputFileFails), MNE_TEST(invalidListSourceSpaceInputs), MNE_TEST(invalidCmneModes), MNE_TEST(validFiffFileOperations))
