@@ -34,6 +34,7 @@
 #include <optional>
 #include <span>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -105,30 +106,31 @@ struct NumericAllocator
 
     bool operator==(const NumericAllocator&) const noexcept = default;
 };
+
+MATHSHARED_EXPORT void validate_csc(std::size_t rows, std::size_t count, std::span<const int> indices, std::span<const int> starts);
 } // namespace detail
+
+template<typename T>
+requires(ArithmeticScalar<T> || std::same_as<T, int>) class Vector;
 
 /**
  * @brief Owning, value-initialized matrix.
  *
  * Borrow views only from lvalues; reassignment invalidates them.
+ * For offline formulas, `A * B` is matrix multiplication and `A * x` applies A to a vector.
+ * `A.T()` transposes; `A.H()` also conjugates. Scalar multiplication works on either side.
+ * For example, `X * X.T() / (n - 1)` is the sample covariance of n centred real columns.
+ * Use preallocated linalg kernels in real-time code.
  *
  * @snippet ex_math/main.cpp native_dense
  * @since 3.0.0
  */
-template<typename T>
-requires(ArithmeticScalar<T> || std::same_as<T, int>) class Matrix
+template<typename Scalar>
+requires(ArithmeticScalar<Scalar> || std::same_as<Scalar, int>) class Matrix
 {
 public:
     Matrix() = default;
-    Matrix(std::size_t rows, std::size_t columns)
-    : m_rows(rows)
-    , m_columns(columns)
-    {
-        if (rows != 0 && columns > m_values.max_size() / rows) {
-            throw std::length_error("Matrix dimensions exceed the storage limit");
-        }
-        m_values.resize(rows * columns);
-    }
+    MATHSHARED_EXPORT Matrix(std::size_t rows, std::size_t columns);
     Matrix(const Matrix&) = default;
     Matrix(Matrix&& other) noexcept
     : m_values(std::move(other.m_values))
@@ -136,32 +138,26 @@ public:
     , m_columns(std::exchange(other.m_columns, 0))
     {
     }
-    Matrix& operator=(Matrix other) noexcept
-    {
-        m_values.swap(other.m_values);
-        std::swap(m_rows, other.m_rows);
-        std::swap(m_columns, other.m_columns);
-        return *this;
-    }
+    MATHSHARED_EXPORT Matrix& operator=(Matrix other) noexcept;
 
-    [[nodiscard]] MatrixView<T> view() & noexcept
+    [[nodiscard]] MatrixView<Scalar> view() & noexcept
     {
-        return MatrixView<T>(m_values.data(), m_rows, m_columns);
+        return MatrixView<Scalar>(m_values.data(), m_rows, m_columns);
     }
-    [[nodiscard]] MatrixView<const T> view() const& noexcept
+    [[nodiscard]] MatrixView<const Scalar> view() const& noexcept
     {
-        return MatrixView<const T>(m_values.data(), m_rows, m_columns);
+        return MatrixView<const Scalar>(m_values.data(), m_rows, m_columns);
     }
-    MatrixView<const T> view() const&& = delete;
-    operator MatrixView<T>() & noexcept
-    {
-        return view();
-    }
-    operator MatrixView<const T>() const& noexcept
+    MatrixView<const Scalar> view() const&& = delete;
+    operator MatrixView<Scalar>() & noexcept
     {
         return view();
     }
-    operator MatrixView<const T>() const&& = delete;
+    operator MatrixView<const Scalar>() const& noexcept
+    {
+        return view();
+    }
+    operator MatrixView<const Scalar>() const&& = delete;
     [[nodiscard]] std::size_t extent(std::size_t axis) const noexcept
     {
         return view().extent(axis);
@@ -170,19 +166,19 @@ public:
     {
         return m_values.size();
     }
-    [[nodiscard]] T* data_handle() noexcept
+    [[nodiscard]] Scalar* data_handle() noexcept
     {
         return m_values.data();
     }
-    [[nodiscard]] const T* data_handle() const noexcept
+    [[nodiscard]] const Scalar* data_handle() const noexcept
     {
         return m_values.data();
     }
-    T& operator[](std::size_t row, std::size_t column) noexcept
+    Scalar& operator[](std::size_t row, std::size_t column) noexcept
     {
         return view()[row, column];
     }
-    const T& operator[](std::size_t row, std::size_t column) const noexcept
+    const Scalar& operator[](std::size_t row, std::size_t column) const noexcept
     {
         return view()[row, column];
     }
@@ -193,7 +189,11 @@ public:
      * @return A new matrix with rows and columns exchanged.
      * @since 3.0.0
      */
-    [[nodiscard]] MATHSHARED_EXPORT Matrix transpose() const requires ArithmeticScalar<T>;
+    [[nodiscard]] MATHSHARED_EXPORT Matrix transpose() const requires ArithmeticScalar<Scalar>;
+    /** Non-conjugating transpose, as in X.T() * X. @since 3.0.0 */
+    [[nodiscard]] MATHSHARED_EXPORT Matrix T() const requires ArithmeticScalar<Scalar>;
+    /** Hermitian (conjugate) transpose, as in X.H() * X. @since 3.0.0 */
+    [[nodiscard]] MATHSHARED_EXPORT Matrix H() const requires ArithmeticScalar<Scalar>;
     /**
      * Allocating offline arithmetic. Incompatible dimensions throw std::invalid_argument.
      *
@@ -201,28 +201,43 @@ public:
      * @return Element-wise sum in independent storage.
      * @since 3.0.0
      */
-    [[nodiscard]] MATHSHARED_EXPORT Matrix operator+(const Matrix& rhs) const requires ArithmeticScalar<T>;
+    [[nodiscard]] MATHSHARED_EXPORT Matrix operator+(const Matrix& rhs) const requires ArithmeticScalar<Scalar>;
     /**
      * @param[in] rhs Matrix of the same dimensions.
      * @return Element-wise difference.
      * @since 3.0.0
      */
-    [[nodiscard]] MATHSHARED_EXPORT Matrix operator-(const Matrix& rhs) const requires ArithmeticScalar<T>;
+    [[nodiscard]] MATHSHARED_EXPORT Matrix operator-(const Matrix& rhs) const requires ArithmeticScalar<Scalar>;
     /**
      * @param[in] rhs Right factor with one row per column of the left factor.
      * @return Matrix product.
      * @since 3.0.0
      */
-    [[nodiscard]] MATHSHARED_EXPORT Matrix operator*(const Matrix& rhs) const requires ArithmeticScalar<T>;
+    [[nodiscard]] MATHSHARED_EXPORT Matrix operator*(const Matrix& rhs) const requires ArithmeticScalar<Scalar>;
+    /** Multiply by a column vector with one entry per column. @since 3.0.0 */
+    [[nodiscard]] MATHSHARED_EXPORT Vector<Scalar> operator*(const Vector<Scalar>& rhs) const requires ArithmeticScalar<Scalar>;
+    /** Return a negated copy. @since 3.0.0 */
+    [[nodiscard]] MATHSHARED_EXPORT Matrix operator-() const requires ArithmeticScalar<Scalar>;
+    /** Add a matrix of the same shape in place. @since 3.0.0 */
+    MATHSHARED_EXPORT Matrix& operator+=(const Matrix& rhs) requires ArithmeticScalar<Scalar>;
+    /** Subtract a matrix of the same shape in place. @since 3.0.0 */
+    MATHSHARED_EXPORT Matrix& operator-=(const Matrix& rhs) requires ArithmeticScalar<Scalar>;
+    /** Scale in place. @since 3.0.0 */
+    MATHSHARED_EXPORT Matrix& operator*=(Scalar factor) requires ArithmeticScalar<Scalar>;
+    /** Divide in place. A zero divisor throws std::domain_error before any change. @since 3.0.0 */
+    MATHSHARED_EXPORT Matrix& operator/=(Scalar divisor) requires ArithmeticScalar<Scalar>;
 
 private:
-    std::vector<T, detail::NumericAllocator<T>> m_values;
+    std::vector<Scalar, detail::NumericAllocator<Scalar>> m_values;
     std::size_t m_rows = 0;
     std::size_t m_columns = 0;
 };
 
 /**
  * @brief Owning, value-initialized vector with the same alignment as Matrix.
+ *
+ * Use `y - A * x` for a residual or `x -= rate * gradient` for a step. Vector addition and
+ * subtraction require equal lengths. Scalar multiplication works on either side.
  * @snippet ex_math/main.cpp native_dense
  * @since 3.0.0
  */
@@ -274,9 +289,43 @@ public:
         return m_values[i];
     }
 
+    /** Return the sum of equal-length vectors. @since 3.0.0 */
+    [[nodiscard]] MATHSHARED_EXPORT Vector operator+(const Vector& rhs) const requires ArithmeticScalar<T>;
+    /** Return the difference of equal-length vectors. @since 3.0.0 */
+    [[nodiscard]] MATHSHARED_EXPORT Vector operator-(const Vector& rhs) const requires ArithmeticScalar<T>;
+    /** Return a negated copy. @since 3.0.0 */
+    [[nodiscard]] MATHSHARED_EXPORT Vector operator-() const requires ArithmeticScalar<T>;
+    /** Add a vector of the same length in place. @since 3.0.0 */
+    MATHSHARED_EXPORT Vector& operator+=(const Vector& rhs) requires ArithmeticScalar<T>;
+    /** Subtract a vector of the same length in place. @since 3.0.0 */
+    MATHSHARED_EXPORT Vector& operator-=(const Vector& rhs) requires ArithmeticScalar<T>;
+    /** Scale in place. @since 3.0.0 */
+    MATHSHARED_EXPORT Vector& operator*=(T factor) requires ArithmeticScalar<T>;
+    /** Divide in place. A zero divisor throws std::domain_error before any change. @since 3.0.0 */
+    MATHSHARED_EXPORT Vector& operator/=(T divisor) requires ArithmeticScalar<T>;
+
 private:
     std::vector<T, detail::NumericAllocator<T>> m_values;
 };
+
+/** Scale a matrix, reusing temporary storage. @since 3.0.0 */
+template<ArithmeticScalar S>
+[[nodiscard]] MATHSHARED_EXPORT Matrix<S> operator*(Matrix<S> matrix, std::type_identity_t<S> factor);
+/** Scale a matrix from the left. @since 3.0.0 */
+template<ArithmeticScalar S>
+[[nodiscard]] MATHSHARED_EXPORT Matrix<S> operator*(std::type_identity_t<S> factor, Matrix<S> matrix);
+/** Divide a matrix by a nonzero scalar. @since 3.0.0 */
+template<ArithmeticScalar S>
+[[nodiscard]] MATHSHARED_EXPORT Matrix<S> operator/(Matrix<S> matrix, std::type_identity_t<S> divisor);
+/** Scale a vector, reusing temporary storage. @since 3.0.0 */
+template<ArithmeticScalar S>
+[[nodiscard]] MATHSHARED_EXPORT Vector<S> operator*(Vector<S> vector, std::type_identity_t<S> factor);
+/** Scale a vector from the left. @since 3.0.0 */
+template<ArithmeticScalar S>
+[[nodiscard]] MATHSHARED_EXPORT Vector<S> operator*(std::type_identity_t<S> factor, Vector<S> vector);
+/** Divide a vector by a nonzero scalar. @since 3.0.0 */
+template<ArithmeticScalar S>
+[[nodiscard]] MATHSHARED_EXPORT Vector<S> operator/(Vector<S> vector, std::type_identity_t<S> divisor);
 
 /**
  * @brief Zero-based compressed sparse columns.
@@ -305,25 +354,7 @@ public:
     , m_indices(std::move(inner_indices))
     , m_starts(std::move(outer_starts))
     {
-        constexpr std::size_t limit = std::numeric_limits<int>::max();
-        if (rows > limit || m_values.size() > limit || m_indices.size() != m_values.size() || m_starts.empty() ||
-            m_starts.size() - 1 > limit || m_starts.front() != 0 || m_starts.back() != static_cast<int>(m_values.size())) {
-            throw std::invalid_argument("Invalid CSC dimensions or buffer lengths");
-        }
-        std::size_t pos = 0;
-        for (const int end : m_starts) {
-            if (end < 0 || static_cast<std::size_t>(end) < pos || static_cast<std::size_t>(end) > m_values.size()) {
-                throw std::invalid_argument("Invalid CSC column offset");
-            }
-            int previous = -1;
-            while (pos < static_cast<std::size_t>(end)) {
-                const int row = m_indices[pos++];
-                if (row <= previous || static_cast<std::size_t>(row) >= rows) {
-                    throw std::invalid_argument("Invalid or unordered CSC row index");
-                }
-                previous = row;
-            }
-        }
+        detail::validate_csc(rows, m_values.size(), m_indices, m_starts);
     }
     [[nodiscard]] std::size_t extent(std::size_t axis) const noexcept
     {

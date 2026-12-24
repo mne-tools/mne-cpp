@@ -45,56 +45,6 @@ namespace mne
 {
 using detail::as_eigen;
 
-template<ArithmeticScalar T>
-Matrix<T> add_or_subtract(const Matrix<T>& a, const Matrix<T>& b, bool subtract)
-{
-    if (a.extent(0) != b.extent(0) || a.extent(1) != b.extent(1)) {
-        throw std::invalid_argument("Matrix shapes differ");
-    }
-    Matrix<T> result(a.extent(0), a.extent(1));
-    if (subtract) {
-        as_eigen(result.view()) = as_eigen(a.view()) - as_eigen(b.view());
-    } else {
-        as_eigen(result.view()) = as_eigen(a.view()) + as_eigen(b.view());
-    }
-    return result;
-}
-
-template<typename T>
-requires(ArithmeticScalar<T> || std::same_as<T, int>)
-    Matrix<T> Matrix<T>::operator+(const Matrix & rhs) const requires ArithmeticScalar<T>
-{
-    return add_or_subtract(*this, rhs, false);
-}
-
-template<typename T>
-requires(ArithmeticScalar<T> || std::same_as<T, int>)
-    Matrix<T> Matrix<T>::operator-(const Matrix & rhs) const requires ArithmeticScalar<T>
-{
-    return add_or_subtract(*this, rhs, true);
-}
-
-template<typename T>
-requires(ArithmeticScalar<T> || std::same_as<T, int>)
-    Matrix<T> Matrix<T>::operator*(const Matrix & rhs) const requires ArithmeticScalar<T>
-{
-    if (extent(1) != rhs.extent(0)) {
-        throw std::invalid_argument("Matrix product dimensions differ");
-    }
-    Matrix<T> result(extent(0), rhs.extent(1));
-    as_eigen(result.view()).noalias() = as_eigen(view()) * as_eigen(rhs.view());
-    return result;
-}
-
-template<typename T>
-requires(ArithmeticScalar<T> || std::same_as<T, int>)
-    Matrix<T> Matrix<T>::transpose() const requires ArithmeticScalar<T>
-{
-    Matrix<T> result(extent(1), extent(0));
-    as_eigen(result.view()) = as_eigen(view()).transpose();
-    return result;
-}
-
 namespace linalg
 {
 template<ArithmeticScalar T>
@@ -473,9 +423,7 @@ std::int32_t Linalg::rank(MatrixView<const double> A, double tol)
     return static_cast<std::int32_t>(std::ranges::count_if(s.view(), [threshold](double value) { return value > threshold; }));
 }
 
-// Instantiate the class as a unit: MSVC cannot match the constrained members individually (C3190).
 #define MNE_INSTANTIATE_MATH(T)                                                                                                                                                                           \
-    template class Matrix<T>;                                                                                                                                                                             \
     template MATHSHARED_EXPORT bool linalg::matrix_product<T>(MatrixView<const T>, MatrixView<const T>, MatrixView<T>) noexcept MNE_NONBLOCKING;                                                          \
     template MATHSHARED_EXPORT bool linalg::matrix_vector_product<T>(MatrixView<const T>, VectorView<const T>, VectorView<T>) noexcept MNE_NONBLOCKING;                                                   \
     template MATHSHARED_EXPORT T linalg::dot<T>(VectorView<const T>, VectorView<const T>) noexcept MNE_NONBLOCKING;                                                                                       \

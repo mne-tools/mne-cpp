@@ -259,6 +259,66 @@ public:
         MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(a - product));
     }
 
+    void readableFormulas()
+    {
+        // Two centred channels: [-1, 0, 1] and [-2, 1, 1].
+        Matrix<double> x(2, 3);
+        x[0, 0] = -1;
+        x[0, 2] = 1;
+        x[1, 0] = -2;
+        x[1, 1] = x[1, 2] = 1;
+        const auto covariance = x * x.T() / 2;
+        MNE_VERIFY((covariance[0, 0] == 1 && covariance[1, 1] == 3));
+        MNE_VERIFY((covariance[0, 1] == 1.5 && covariance[1, 0] == 1.5));
+
+        Vector<double> weights(3), observed(2);
+        weights[0] = 2;
+        weights[1] = -1;
+        weights[2] = 3;
+        observed[0] = 5;
+        observed[1] = 1;
+        const auto residual = observed - x * weights;
+        MNE_VERIFY(residual[0] == 4 && residual[1] == 3);
+        auto step = -0.5 * (x.T() * residual);
+        MNE_VERIFY(step[0] == 5 && step[1] == -1.5 && step[2] == -3.5);
+        const auto midpoint = (weights + (weights - step)) / 2;
+        MNE_VERIFY(midpoint[0] == -0.5 && midpoint[1] == -0.25 && midpoint[2] == 4.75);
+        weights += -step;
+        weights -= step * 0.5;
+        MNE_VERIFY(weights[0] == -5.5 && weights[1] == 1.25 && weights[2] == 8.25);
+
+        auto update = 2 * x;
+        update += x;
+        update -= x;
+        update /= 2;
+        const auto delta = update + (-x);
+        MNE_VERIFY((delta[1, 0] == 0 && delta[0, 2] == 0 && x[1, 0] == -2));
+        MNE_VERIFY_THROWS_EXCEPTION(std::domain_error, update /= 0.0);
+        MNE_VERIFY_THROWS_EXCEPTION(std::domain_error, step /= 0.0);
+        MNE_VERIFY((update[1, 0] == -2 && step[0] == 5));
+        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(x * observed));
+        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, step += observed);
+        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, update += x.T());
+        const Matrix<double> empty(2, 0);
+        const auto zero = empty * Vector<double>{};
+        MNE_VERIFY(zero.size() == 2 && zero[0] == 0 && zero[1] == 0);
+    }
+
+    void complexTranspose()
+    {
+        using C = std::complex<double>;
+        Matrix<C> x(2, 1);
+        x[0, 0] = C{0, 1};
+        x[1, 0] = C{1, 2};
+        const auto bilinear = x.T() * x;
+        const auto gram = x * x.H();
+        MNE_VERIFY((bilinear[0, 0] == C(-4, 4)));
+        MNE_VERIFY((gram[0, 0] == C(1) && gram[1, 1] == C(5)));
+        MNE_VERIFY((gram[0, 1] == C(2, 1) && gram[1, 0] == C(2, -1)));
+        const auto rotated = (C{0, 1} * x) / 2;
+        MNE_VERIFY((rotated[1, 0] == C(-1, 0.5) && x[1, 0] == C(1, 2)));
+    }
+
     template<typename T>
     void realFactors()
     {
@@ -338,4 +398,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMathSdk, MNE_TEST(storage), MNE_TEST(kernels), MNE_TEST(rankAndPseudoinverse), MNE_TEST(rectangularBlocks), MNE_TEST(invalidColumnKeys), MNE_TEST(simplexMinimum), MNE_TEST(simplexReports), MNE_TEST(simplexBudgetAndCollapse), MNE_TEST(simplexInvalidShape), MNE_TEST(offlineProducts), MNE_TEST(singleAndDouble), MNE_TEST(complexFactors), MNE_TEST(complexThinSvd))
+MNE_TEST_MAIN(TestMathSdk, MNE_TEST(storage), MNE_TEST(kernels), MNE_TEST(rankAndPseudoinverse), MNE_TEST(rectangularBlocks), MNE_TEST(invalidColumnKeys), MNE_TEST(simplexMinimum), MNE_TEST(simplexReports), MNE_TEST(simplexBudgetAndCollapse), MNE_TEST(simplexInvalidShape), MNE_TEST(offlineProducts), MNE_TEST(readableFormulas), MNE_TEST(complexTranspose), MNE_TEST(singleAndDouble), MNE_TEST(complexFactors), MNE_TEST(complexThinSvd))

@@ -8,6 +8,7 @@ project(mne_math
 )
 
 set(SOURCES
+  matrix.cpp
   mne_math.cpp
   linalg.cpp
   numerics.cpp

@@ -41,5 +41,15 @@ int main()
             return EXIT_FAILURE;
         }
     }
+    mne::Vector<double> signal(3);
+    signal[0] = 3;
+    signal[1] = 4;
+    signal[2] = 2;
+    const auto estimate = inverse * signal;
+    // Average four independent estimates with input noise variance two.
+    const auto covariance = 2 * (inverse * inverse.T()) / 4;
+    if (!(std::abs(estimate[0] - 1) < 1e-12 && std::abs(estimate[1] - 1) < 1e-12 && std::abs(covariance[0, 0] - 0.02) < 1e-12)) {
+        return EXIT_FAILURE;
+    }
     return EXIT_SUCCESS;
 }
