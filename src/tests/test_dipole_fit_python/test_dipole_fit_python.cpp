@@ -851,16 +851,35 @@ void TestDipoleFitPython::commandLineRejects_data()
     mne::test::add_column<mne::StringList>("args");
     mne::test::add_column<std::string>("message");
 
-    auto row = [](const char* name, mne::StringList args, const char* message) {
+    auto row = [](const std::string& name, mne::StringList args, const std::string& message) {
         args.insert(args.begin(), "mne_dipole_fit");
-        mne::test::new_row(name) << args << std::string(message);
+        mne::test::new_row(name) << args << message;
     };
     for (const char* opt : {"--guess", "--gsurf", "--guesssurf", "--guessrad", "--mindist", "--exclude", "--grid", "--mri", "--bem",
                             "--origin", "--eegrad", "--eegmodels", "--eegmodel", "--meas", "--raw", "--proj", "--bad", "--noise",
                             "--gradnoise", "--magnoise", "--eegnoise", "--eegreg", "--magreg", "--gradreg", "--reg", "--tstep",
                             "--integ", "--tmin", "--tmax", "--bmin", "--bmax", "--set", "--lowpass", "--lowpassw", "--highpass",
-                            "--filtersize", "--dip", "--bdip"})
-        row(opt, {opt}, (std::string(opt) + ": argument required.").c_str());
+                            "--filtersize", "--tol", "--dip", "--bdip"})
+        row(opt, {opt}, std::string(opt) + ": argument required.");
+
+    // A numeric prefix is not enough: units are implicit and integer options must not truncate fractions.
+    row("origin with units", {"--origin", "1:2:45mm"}, "Could not interpret the origin.");
+    row("eegrad with units", {"--eegrad", "95mm"}, "Incomprehensible radius: 95mm");
+    for (const char* opt : {"--gradnoise", "--magnoise", "--eegnoise", "--eegreg", "--magreg", "--gradreg", "--reg"})
+        row(std::string(opt) + " percentage", {opt, "0.5%"}, "Incomprehensible value: 0.5%");
+    row("tstep with units", {"--tstep", "5ms"}, "Incomprehensible tstep: 5ms");
+    row("integ with units", {"--integ", "2ms"}, "Incomprehensible integration time: 2ms");
+    row("tmin with units", {"--tmin", "-10ms"}, "Incomprehensible tmin: -10ms");
+    row("tmax with units", {"--tmax", "250ms"}, "Incomprehensible tmax: 250ms");
+    row("bmin with units", {"--bmin", "-100ms"}, "Incomprehensible bmin: -100ms");
+    row("bmax with units", {"--bmax", "0ms"}, "Incomprehensible bmax: 0ms");
+    for (const char* opt : {"--lowpass", "--lowpassw", "--highpass"})
+        row(std::string(opt) + " with units", {opt, "5Hz"}, "Illegal number: 5Hz");
+    row("fractional set", {"--set", "1.5"}, "Incomprehensible data set number: 1.5");
+    row("fractional filtersize", {"--filtersize", "1024.5"}, "Illegal number: 1024.5");
+    row("tol with units", {"--tol", "0.05mm"}, "The position accuracy should be a positive distance in mm.");
+    row("tol zero", {"--tol", "0"}, "The position accuracy should be a positive distance in mm.");
+
     row("guessrad not a number", {"--guessrad", "x"}, "Could not interpret the radius.");
     row("guessrad zero", {"--guessrad", "0"}, "Radius should be positive");
     row("mindist not a number", {"--mindist", "x"}, "Could not interpret the distance.");
@@ -897,6 +916,7 @@ void TestDipoleFitPython::commandLineRejects()
     ScopedLogCapture capture;
     // Parsing stops at the error, before checkIntegrity would also complain about the missing --meas.
     DipoleFitSettings s(&argc, argv.data());
+    MNE_VERIFY(argc > 1); // The rejected option must not be consumed.
     MNE_VERIFY2(capture.contains(mne::Log::Level::Critical, message), capture.dump().c_str());
 }
 
