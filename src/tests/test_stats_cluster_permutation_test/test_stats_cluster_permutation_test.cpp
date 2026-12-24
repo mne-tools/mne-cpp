@@ -35,7 +35,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <format>
+#include <initializer_list>
+#include <limits>
+#include <span>
+#include <stdexcept>
 #include <vector>
 #include <string>
 #include <utility>
@@ -83,7 +88,7 @@ public:
     void testClusterPvalueFloorOneSampleAndFtest();
 
     // Reference values were produced with scipy 1.16 / mne 1.11 (scipy.stats.ttest_*, f_oneway,
-    // mne.stats.*_correction, spatio_temporal_tris_adjacency, permutation_cluster_*_test) on the same data.
+    // spatio_temporal_tris_adjacency, permutation_cluster_*_test) or MNE-Python 1.13.2 (corrections).
     void testTtestsMatchScipy();
     void testPermutationTtestMatchesMne();
     void testFtestMatchesScipy();
@@ -101,6 +106,7 @@ private:
     static Eigen::MatrixXd oracleObservations(int nObs, int offset, double shiftFirstThree, double shiftRest);
     static Eigen::MatrixXd oracleSubject(int s, int group);
     static void compareValues(const Eigen::MatrixXd& got, const std::vector<double>& expected, double tol);
+    static void compareCorrections(std::span<const double> actual, std::initializer_list<double> expected);
     static mne::StringList upperEdges(const Eigen::SparseMatrix<int>& adjacency);
 };
 
@@ -264,69 +270,62 @@ void TestStatsClusterPermutationTest::testFtestDegreesOfFreedom()
 
 void TestStatsClusterPermutationTest::testBonferroni()
 {
-    MatrixXd pVals(1, 5);
-    pVals << 0.01, 0.04, 0.005, 0.10, 0.03;
-
-    MatrixXd corrected = MultipleComparisonCorrection::bonferroni(pVals);
-
-    MNE_COMPARE(corrected.cols(), pVals.cols());
-
-    // Bonferroni: p_corrected = p * n_tests, capped at 1.0
-    MNE_VERIFY(std::abs(corrected(0, 0) - 0.05) < 1e-10);
-    MNE_VERIFY(std::abs(corrected(0, 1) - 0.20) < 1e-10);
-    MNE_VERIFY(std::abs(corrected(0, 2) - 0.025) < 1e-10);
-    MNE_VERIFY(std::abs(corrected(0, 3) - 0.50) < 1e-10);
-    MNE_VERIFY(std::abs(corrected(0, 4) - 0.15) < 1e-10);
+    constexpr double pValues[] = {0.01, 0.04, 0.005, 0.10, 0.03};
+    MultipleComparisonCorrection::RejectMask reject;
+    const auto corrected = MultipleComparisonCorrection::bonferroni(pValues, 0.05, &reject);
+    compareCorrections(corrected, {0.05, 0.20, 0.025, 0.50, 0.15});
+    MNE_COMPARE(reject, (MultipleComparisonCorrection::RejectMask{0, 0, 1, 0, 0}));
 }
 
 //=============================================================================================================
 
 void TestStatsClusterPermutationTest::testHolmBonferroni()
 {
-    MatrixXd pVals(1, 4);
-    pVals << 0.01, 0.04, 0.005, 0.10;
-
-    MatrixXd corrected = MultipleComparisonCorrection::holmBonferroni(pVals);
-
-    MNE_COMPARE(corrected.cols(), pVals.cols());
-
-    // All corrected p-values should be >= original
-    for (int i = 0; i < 4; ++i) {
-        MNE_VERIFY(corrected(0, i) >= pVals(0, i) - 1e-10);
-        MNE_VERIFY(corrected(0, i) <= 1.0 + 1e-10);
-    }
+    // Sorted products 4*0.02, 3*0.02, 2*0.1, 1*0.9: both ties take the first maximum.
+    constexpr double pValues[] = {0.1, 0.02, 0.02, 0.9};
+    compareCorrections(MultipleComparisonCorrection::holmBonferroni(pValues), {0.2, 0.08, 0.08, 0.9});
 }
 
 //=============================================================================================================
 
 void TestStatsClusterPermutationTest::testFdr()
 {
-    MatrixXd pVals(1, 5);
-    pVals << 0.001, 0.01, 0.05, 0.10, 0.50;
+    using Method = MultipleComparisonCorrection::FdrMethod;
+    MultipleComparisonCorrection::RejectMask reject;
+    // Rank one fails its own bound but passes with rank two. Equality at rank two rejects neither.
+    constexpr double tied[] = {0.03125, 0.03125, 0.9, 0.25};
+    compareCorrections(MultipleComparisonCorrection::fdr(tied, 0.0625, Method::Independent, &reject),
+                       {0.0625, 0.0625, 0.9, 1.0 / 3.0});
+    MNE_COMPARE(reject, (MultipleComparisonCorrection::RejectMask{0, 0, 0, 0}));
+    MultipleComparisonCorrection::fdr(tied, std::nextafter(0.0625, 1.0), Method::Independent, &reject);
+    MNE_COMPARE(reject, (MultipleComparisonCorrection::RejectMask{1, 1, 0, 0}));
 
-    MatrixXd corrected = MultipleComparisonCorrection::fdr(pVals, 0.05);
-
-    MNE_COMPARE(corrected.cols(), pVals.cols());
-
-    // All corrected values should be in [0, 1]
-    for (int i = 0; i < 5; ++i) {
-        MNE_VERIFY(corrected(0, i) >= 0.0);
-        MNE_VERIFY(corrected(0, i) <= 1.0 + 1e-10);
-    }
+    // BY: H_2 = 3/2, so rank one's threshold is alpha / 3.
+    constexpr double dependent[] = {0.125, 0.75};
+    compareCorrections(MultipleComparisonCorrection::fdr(dependent, 0.375, Method::NegativelyCorrelated, &reject), {0.375, 1.0});
+    MNE_COMPARE(reject, (MultipleComparisonCorrection::RejectMask{0, 0}));
+    MultipleComparisonCorrection::fdr(dependent, 0.4, Method::NegativelyCorrelated, &reject);
+    MNE_COMPARE(reject, (MultipleComparisonCorrection::RejectMask{1, 0}));
 }
 
 //=============================================================================================================
 
 void TestStatsClusterPermutationTest::testCorrectionBounds()
 {
-    // Corrected p-values should never exceed 1.0
-    MatrixXd pVals(1, 3);
-    pVals << 0.5, 0.8, 0.99;
+    MultipleComparisonCorrection::RejectMask reject{1};
+    MNE_VERIFY(MultipleComparisonCorrection::bonferroni({}, 0.05, &reject).empty());
+    MNE_VERIFY(reject.empty());
+    MNE_VERIFY(MultipleComparisonCorrection::holmBonferroni({}).empty());
+    constexpr double endpoints[] = {1.0, 0.0};
+    compareCorrections(MultipleComparisonCorrection::fdr(endpoints, 1.0, MultipleComparisonCorrection::FdrMethod::Independent, &reject), {1.0, 0.0});
+    MNE_COMPARE(reject, (MultipleComparisonCorrection::RejectMask{0, 1}));
+    MNE_VERIFY(MultipleComparisonCorrection::fdr({}, 0.05, MultipleComparisonCorrection::FdrMethod::NegativelyCorrelated, &reject).empty());
+    MNE_VERIFY(reject.empty());
 
-    MatrixXd bonf = MultipleComparisonCorrection::bonferroni(pVals);
-    for (int i = 0; i < 3; ++i) {
-        MNE_VERIFY(bonf(0, i) <= 1.0 + 1e-10);
-    }
+    constexpr double invalid[] = {0.1, std::numeric_limits<double>::quiet_NaN(), 0.2};
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, (void)MultipleComparisonCorrection::holmBonferroni(invalid));
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, MultipleComparisonCorrection::fdr(invalid));
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, MultipleComparisonCorrection::bonferroni(endpoints, -0.1));
 }
 
 //=============================================================================================================
@@ -632,42 +631,40 @@ void TestStatsClusterPermutationTest::testFtestMatchesScipy()
 
 //=============================================================================================================
 
+void TestStatsClusterPermutationTest::compareCorrections(std::span<const double> actual, std::initializer_list<double> expected)
+{
+    MNE_COMPARE(actual.size(), expected.size());
+    for (std::size_t i = 0; i < actual.size(); ++i) {
+        MNE_VERIFY2(std::abs(actual[i] - expected.begin()[i]) < 1e-14, std::format("index {}: {}", i, actual[i]));
+    }
+}
+
+//=============================================================================================================
+
 void TestStatsClusterPermutationTest::testCorrectionsMatchMne()
 {
-    MatrixXd pv(2, 4);
-    // Column-major fill, so the flat order is the reference order
-    const double flat[] = {0.01, 0.04, 0.03, 0.2, 0.005, 0.5, 0.04, 0.9};
-    std::copy(std::begin(flat), std::end(flat), pv.data());
-    // mne.stats.bonferroni_correction / fdr_correction; Holm = numpy step-down max-accumulate
-    compareValues(MultipleComparisonCorrection::bonferroni(pv), {0.08, 0.32, 0.24, 1, 0.04, 1, 0.32, 1}, 1e-12);
-    compareValues(MultipleComparisonCorrection::fdr(pv), {0.04, 0.064, 0.064, 0.266666666667, 0.04, 0.571428571429, 0.064, 0.9},
-                  1e-11);
-    compareValues(MultipleComparisonCorrection::holmBonferroni(pv), {0.07, 0.2, 0.18, 0.6, 0.04, 1, 0.2, 1}, 1e-12);
-    compareValues(MultipleComparisonCorrection::fdr(pv, 0.05, MultipleComparisonCorrection::FdrMethod::NegativelyCorrelated),
-                  {0.10871428571428571, 0.17394285714285715, 0.17394285714285715, 0.7247619047619048, 0.10871428571428571, 1, 0.17394285714285715, 1},
-                  1e-12);
+    // MNE-Python 1.13.2: bonferroni_correction and fdr_correction on two channels x four times, time fastest.
+    // Holm is the closed-form running maximum of the sorted step-down products.
+    constexpr double pv[] = {0.01, 0.04, 0.03, 0.2, 0.005, 0.5, 0.04, 0.9};
+    using Method = MultipleComparisonCorrection::FdrMethod;
+    using Mask = MultipleComparisonCorrection::RejectMask;
+    Mask reject;
+    compareCorrections(MultipleComparisonCorrection::bonferroni(pv, 0.05, &reject), {0.08, 0.32, 0.24, 1, 0.04, 1, 0.32, 1});
+    MNE_COMPARE(reject, (Mask{0, 0, 0, 0, 1, 0, 0, 0}));
+    compareCorrections(MultipleComparisonCorrection::holmBonferroni(pv), {0.07, 0.2, 0.18, 0.6, 0.04, 1, 0.2, 1});
+    compareCorrections(MultipleComparisonCorrection::fdr(pv, 0.05, Method::Independent, &reject),
+                       {0.04, 0.064, 0.064, 0.26666666666666666, 0.04, 0.5714285714285714, 0.064, 0.9});
+    MNE_COMPARE(reject, (Mask{1, 0, 0, 0, 1, 0, 0, 0}));
+    compareCorrections(MultipleComparisonCorrection::fdr(pv, 0.05, Method::NegativelyCorrelated, &reject),
+                       {0.10871428571428571, 0.17394285714285715, 0.17394285714285715, 0.7247619047619048, 0.10871428571428571, 1, 0.17394285714285715, 1});
+    MNE_COMPARE(reject, Mask(8, 0));
+    MultipleComparisonCorrection::fdr(pv, 0.02, Method::Independent, &reject);
+    MNE_COMPARE(reject, Mask(8, 0));
 
-    // The reject masks of mne's (reject, pval_corrected) pairs
-    const auto mask = [](const MultipleComparisonCorrection::RejectMask& reject) {
-        std::string bits;
-        for (Index i = 0; i < reject.size(); ++i)
-            bits += reject.data()[i] ? '1' : '0';
-        return bits;
-    };
-    MultipleComparisonCorrection::RejectMask reject;
-    MultipleComparisonCorrection::fdr(pv, 0.05, MultipleComparisonCorrection::FdrMethod::Independent, &reject);
-    MNE_COMPARE(reject.rows(), pv.rows());
-    MNE_COMPARE(mask(reject), std::string("10001000"));
-    MultipleComparisonCorrection::fdr(pv, 0.02, MultipleComparisonCorrection::FdrMethod::Independent, &reject);
-    MNE_COMPARE(mask(reject), std::string("00000000"));
-    MultipleComparisonCorrection::bonferroni(pv, 0.05, &reject);
-    MNE_COMPARE(mask(reject), std::string("00001000"));
-
-    // Step-up: 0.02 fails its own bound (1/3 * 0.05) but is rejected with the later 0.021
-    MatrixXd stepUp(1, 3);
-    stepUp << 0.03, 0.021, 0.02;
-    MultipleComparisonCorrection::fdr(stepUp, 0.05, MultipleComparisonCorrection::FdrMethod::Independent, &reject);
-    MNE_COMPARE(mask(reject), std::string("111"));
+    // Step-up: 0.02 fails its own bound (1/3 * 0.05) but is rejected with the later 0.021.
+    constexpr double stepUp[] = {0.03, 0.021, 0.02};
+    MultipleComparisonCorrection::fdr(stepUp, 0.05, Method::Independent, &reject);
+    MNE_COMPARE(reject, Mask(3, 1));
 }
 
 //=============================================================================================================

@@ -7,15 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of Bonferroni, Holm-Bonferroni and Benjamini-Hochberg FDR corrections declared in multiple_comparison_correction.h.
- *
- * Bonferroni is a constant rescale by @c n followed by a @c cwiseMin(1).
- * Holm-Bonferroni flattens the p-value matrix, sorts ascending and walks
- * the ranks computing @f$p^*_{(i)} = (n-i+1)\, p_{(i)}@f$ with the
- * cumulative-maximum enforcement that keeps the sequence monotone;
- * results are then scattered back to the original (channel, time)
- * layout. Benjamini-Hochberg FDR uses the conjugate step-up recursion
- * @f$p^*_{(i)} = \min_{k\ge i} \tfrac{n}{k}\, p_{(k)}@f$, capped at 1.
+ * @brief    Bonferroni, Holm-Bonferroni, Benjamini-Hochberg and Benjamini-Yekutieli corrections.
  */
 
 //=============================================================================================================
@@ -29,101 +21,108 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cstddef>
 #include <numeric>
+#include <span>
+#include <stdexcept>
 #include <vector>
-#include <cmath>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
+
+namespace
+{
+
+void validate_probabilities(std::span<const double> pValues, double alpha = 1.0)
+{
+    const auto valid = [](double p) {
+        return 0.0 <= p && p <= 1.0;
+    };
+    if (!valid(alpha) || !std::ranges::all_of(pValues, valid)) {
+        throw std::invalid_argument("p-values and alpha must be in [0, 1]");
+    }
+}
+
+//=============================================================================================================
+
+std::vector<std::size_t> sorted_indices(std::span<const double> pValues)
+{
+    std::vector<std::size_t> order(pValues.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::ranges::sort(order, {}, [pValues](std::size_t index) { return pValues[index]; });
+    return order;
+}
+
+} // namespace
 
 //=============================================================================================================
 // DEFINE METHODS
 //=============================================================================================================
 
-MatrixXd MultipleComparisonCorrection::bonferroni(const MatrixXd& pValues, double alpha, RejectMask* reject)
+std::vector<double> MultipleComparisonCorrection::bonferroni(std::span<const double> pValues, double alpha, RejectMask* reject)
 {
-    const MatrixXd corrected = (pValues * static_cast<double>(pValues.size())).cwiseMin(1.0);
-    if (reject)
-        *reject = corrected.array() < alpha;
+    validate_probabilities(pValues, alpha);
+    std::vector<double> corrected(pValues.size());
+    if (reject) {
+        reject->resize(pValues.size());
+    }
+    for (std::size_t i = 0; i < pValues.size(); ++i) {
+        corrected[i] = std::min(pValues[i] * static_cast<double>(pValues.size()), 1.0);
+        if (reject) {
+            (*reject)[i] = corrected[i] < alpha;
+        }
+    }
     return corrected;
 }
 
 //=============================================================================================================
 
-MatrixXd MultipleComparisonCorrection::holmBonferroni(const MatrixXd& pValues)
+std::vector<double> MultipleComparisonCorrection::holmBonferroni(std::span<const double> pValues)
 {
-    const int n = static_cast<int>(pValues.size());
-
-    // Flatten to a vector with indices
-    std::vector<std::pair<double, int>> indexed(n);
-    for (int i = 0; i < n; ++i) {
-        indexed[i] = {pValues.data()[i], i};
+    validate_probabilities(pValues);
+    const auto order = sorted_indices(pValues);
+    std::vector<double> corrected(pValues.size());
+    double maximum = 0.0;
+    for (std::size_t i = 0; i < order.size(); ++i) {
+        const auto index = order[i];
+        maximum = std::max(maximum, pValues[index] * static_cast<double>(order.size() - i));
+        corrected[index] = std::min(maximum, 1.0);
     }
-
-    // Sort ascending by p-value
-    std::sort(indexed.begin(), indexed.end());
-
-    // Compute adjusted p-values: adjusted_p[i] = p * (n - rank_i + 1), rank is 1-based
-    std::vector<double> adjusted(n);
-    for (int i = 0; i < n; ++i) {
-        adjusted[i] = indexed[i].first * static_cast<double>(n - i);
-    }
-
-    // Enforce monotonicity: from first to last, corrected[i] = max(corrected[i], corrected[i-1])
-    for (int i = 1; i < n; ++i) {
-        adjusted[i] = std::max(adjusted[i], adjusted[i - 1]);
-    }
-
-    // Cap at 1.0 and place back in original order
-    MatrixXd corrected(pValues.rows(), pValues.cols());
-    for (int i = 0; i < n; ++i) {
-        corrected.data()[indexed[i].second] = std::min(adjusted[i], 1.0);
-    }
-
     return corrected;
 }
 
 //=============================================================================================================
 
-MatrixXd MultipleComparisonCorrection::fdr(const MatrixXd& pValues, double alpha, FdrMethod method, RejectMask* reject)
+std::vector<double> MultipleComparisonCorrection::fdr(std::span<const double> pValues, double alpha, FdrMethod method, RejectMask* reject)
 {
-    const int n = static_cast<int>(pValues.size());
-
-    std::vector<std::pair<double, int>> indexed(n);
-    for (int i = 0; i < n; ++i)
-        indexed[i] = {pValues.data()[i], i};
-    std::sort(indexed.begin(), indexed.end());
-
-    // Benjamini-Yekutieli divides the rank factor by the harmonic number of n
+    validate_probabilities(pValues, alpha);
+    const auto order = sorted_indices(pValues);
     double harmonic = 1.0;
     if (method == FdrMethod::NegativelyCorrelated) {
-        harmonic = 0.0;
-        for (int k = 1; k <= n; ++k)
-            harmonic += 1.0 / k;
+        for (std::size_t k = 2; k <= order.size(); ++k) {
+            harmonic += 1.0 / static_cast<double>(k);
+        }
     }
 
-    std::vector<double> adjusted(n);
-    int lastRejected = -1;
-    for (int i = 0; i < n; ++i) {
-        const double factor = (i + 1) / (static_cast<double>(n) * harmonic);
-        adjusted[i] = indexed[i].first / factor;
-        if (indexed[i].first < factor * alpha)
-            lastRejected = i;
+    std::vector<double> corrected(pValues.size());
+    if (reject) {
+        reject->resize(pValues.size());
     }
-    for (int i = n - 2; i >= 0; --i)
-        adjusted[i] = std::min(adjusted[i], adjusted[i + 1]);
-
-    MatrixXd corrected(pValues.rows(), pValues.cols());
-    if (reject)
-        *reject = RejectMask::Constant(pValues.rows(), pValues.cols(), false);
-    for (int i = 0; i < n; ++i) {
-        corrected.data()[indexed[i].second] = std::min(adjusted[i], 1.0);
-        if (reject)
-            reject->data()[indexed[i].second] = i <= lastRejected;
+    // All ranks below a passing rank also reject. Compare before division can round the adjusted value.
+    double minimum = 1.0;
+    bool rejected = false;
+    for (std::size_t rank = order.size(); rank > 0; --rank) {
+        const auto index = order[rank - 1];
+        const double factor = static_cast<double>(rank) / static_cast<double>(order.size()) / harmonic;
+        minimum = std::min(minimum, pValues[index] / factor);
+        corrected[index] = minimum;
+        if (reject) {
+            rejected = rejected || pValues[index] < factor * alpha;
+            (*reject)[index] = rejected;
+        }
     }
     return corrected;
 }
