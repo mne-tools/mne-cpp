@@ -36,6 +36,7 @@
 
 #include "../common/mne_test.h"
 #include "../common/test_files.h"
+#include <mne/base/json.h>
 #include <mne/base/process.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -58,6 +59,7 @@
 #include <system_error>
 #include <vector>
 #include <string>
+#include <string_view>
 #include <filesystem>
 
 //=============================================================================================================
@@ -348,6 +350,7 @@ public:
     void rejectedFileOperations();
     void invalidListSourceSpaceInputs();
     void invalidCmneModes();
+    void projectorJsonDistinguishesEmptyFromError();
     void validFiffFileOperations();
 
 private:
@@ -742,6 +745,8 @@ void TestToolExitCodes::missingOptionReportedBeforeFileAccess_data()
     missing("mne_copy_processing_history", "--to", {"--from", m_sMissingFile});
     missing("mne_cov2proj", "--out", {"--cov", m_sMissingFile});
     missing("mne_add_patch_info", "--out", {"--src", m_sMissingFile});
+    missing("mne_simu", "--raw", {"--fwd", m_sMissingFile, "--out", m_sMissingOutFile});
+    missing("mne_simu", "--out", {"--fwd", m_sMissingFile, "--raw", m_sMissingFile});
 }
 
 //=============================================================================================================
@@ -859,6 +864,7 @@ void TestToolExitCodes::rejectedFileOperations_data()
     reject("mne_transform_points", "output", deviceToHead + mne::StringList{blocked}, point, "blocked-output");
     reject("mne_sensor_locations", "unsupported frame", {"--meas", meas, "--frame", "mri", "--out", out}, "", "--frame");
     reject("mne_sensor_locations", "output", {"--meas", meas, "--out", blocked}, "", "blocked-output");
+    reject("mne_simu", "out-of-range source", {"--fwd", forward + "fwd_a-fwd.fif", "--raw", preproc + "run1_raw.fif", "--source", "99999", "--out", out}, "", "99999");
 }
 
 //=============================================================================================================
@@ -947,6 +953,32 @@ void TestToolExitCodes::invalidCmneModes()
 
 //=============================================================================================================
 
+void TestToolExitCodes::projectorJsonDistinguishesEmptyFromError()
+{
+    const std::string listProj = findTool("mne_list_proj");
+    if (listProj.empty()) {
+        MNE_SKIP("mne_list_proj was not built in this configuration");
+    }
+
+    const ToolRun missing = runToolCaptured(listProj, {"--json"});
+    MNE_VERIFY2(missing.failedCleanly(), missing.describe());
+    MNE_VERIFY(mne::trimmed(missing.stdOut).empty());
+    const auto error = mne::JSONDocument::from_json(missing.stdErr).object();
+    MNE_COMPARE(error.value("code").to_string(), std::string_view("usage"));
+    MNE_VERIFY(error.value("message").to_string().contains("--meas"));
+
+    // MNE-Python 1.13.2 read_info: five channels and no SSP projectors.
+    const std::string raw = MNE_CPP_SOURCE_DIR "/tests/test_tool_preproc_helpers/data/run1_raw.fif";
+    const ToolRun empty = runToolCaptured(listProj, {"--json", "--meas", raw});
+    MNE_VERIFY2(empty.exitCode == 0, empty.describe());
+    const auto result = mne::JSONDocument::from_json(empty.stdOut).object();
+    MNE_COMPARE(result.value("channels").to_int(), 5);
+    MNE_VERIFY(result.value("projectors").is_array());
+    MNE_VERIFY(result.value("projectors").to_array().empty());
+}
+
+//=============================================================================================================
+
 void TestToolExitCodes::validFiffFileOperations()
 {
     const std::string dataDir = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/";
@@ -1017,4 +1049,4 @@ void TestToolExitCodes::validFiffFileOperations()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolExitCodes, MNE_TEST(everyToolHasContractRow), MNE_TEST_DATA(helpNamesTool), MNE_TEST_DATA(versionReportsRelease), MNE_TEST_DATA(unknownOptionFails), MNE_TEST_DATA(missingRequiredInputFails), MNE_TEST_DATA(missingOptionReportedBeforeFileAccess), MNE_TEST_DATA(nonexistentInputFileFails), MNE_TEST_DATA(rejectedFileOperations), MNE_TEST(invalidListSourceSpaceInputs), MNE_TEST(invalidCmneModes), MNE_TEST(validFiffFileOperations))
+MNE_TEST_MAIN(TestToolExitCodes, MNE_TEST(everyToolHasContractRow), MNE_TEST_DATA(helpNamesTool), MNE_TEST_DATA(versionReportsRelease), MNE_TEST_DATA(unknownOptionFails), MNE_TEST_DATA(missingRequiredInputFails), MNE_TEST_DATA(missingOptionReportedBeforeFileAccess), MNE_TEST_DATA(nonexistentInputFileFails), MNE_TEST_DATA(rejectedFileOperations), MNE_TEST(invalidListSourceSpaceInputs), MNE_TEST(invalidCmneModes), MNE_TEST(projectorJsonDistinguishesEmptyFromError), MNE_TEST(validFiffFileOperations))

@@ -316,6 +316,17 @@ void TestToolScreenshotRegression::unwritableOutputFails()
     const ToolResult result = render(fixtures() + std::string("/subjects"), blocker + std::string("/shot.png"));
     MNE_COMPARE(result.exitCode, 1);
     MNE_VERIFY2(result.err.contains(std::string("cannot write")), result.err);
+
+    // A sink accepts the write but cannot supply a PNG for the golden comparison.
+#ifdef _WIN32
+    const std::string sink = "NUL";
+#else
+    const std::string sink = "/dev/null";
+#endif
+    const ToolResult discarded = render(fixtures() + "/subjects", sink, m_shot, "1");
+    MNE_COMPARE(discarded.exitCode, 1);
+    MNE_VERIFY2(discarded.err.contains("cannot load rendered image"), discarded.err);
+    MNE_VERIFY(std::isnan(reportedRmse(discarded)));
 }
 
 //=============================================================================================================
