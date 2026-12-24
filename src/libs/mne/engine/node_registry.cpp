@@ -38,6 +38,7 @@
 #include <mne/acq/acquisition_device.h>
 #include <mne/acq/sample_stream.h>
 #include <mne/dsp/filter/iir_design.h>
+#include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/io/fiff/fiff_dig_io.h>
 #include <mne/ml/inference_backend_registry.h>
