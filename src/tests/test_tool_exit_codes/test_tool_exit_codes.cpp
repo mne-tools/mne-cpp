@@ -26,7 +26,8 @@
  *
  * Check the exit status and the presence of a diagnostic, not its wording.
  * When a command lacks just one required option, check that the diagnostic
- * names that option rather than reporting an unrelated file error.
+ * names that option rather than reporting an unrelated file error. Rejected
+ * operations must preserve their input and leave no partial output.
  */
 
 //=============================================================================================================
@@ -343,6 +344,8 @@ public:
     void missingOptionReportedBeforeFileAccess();
     void nonexistentInputFileFails_data();
     void nonexistentInputFileFails();
+    void rejectedFileOperations_data();
+    void rejectedFileOperations();
     void invalidListSourceSpaceInputs();
     void invalidCmneModes();
     void validFiffFileOperations();
@@ -807,6 +810,85 @@ void TestToolExitCodes::nonexistentInputFileFails()
 
 //=============================================================================================================
 
+void TestToolExitCodes::rejectedFileOperations_data()
+{
+    mne::test::add_column<std::string>("tool");
+    mne::test::add_column<mne::StringList>("arguments");
+    mne::test::add_column<std::string>("notApplicable");
+    mne::test::add_column<std::string>("contents");
+    mne::test::add_column<std::string>("detail");
+
+    const auto reject = [](const std::string& tool, const std::string& reason, const mne::StringList& arguments,
+                           const std::string& contents, const std::string& detail = {}) {
+        mne::test::new_row(tool + " " + reason) << tool << arguments << std::string() << contents << detail;
+    };
+    const std::string input = mne::utf8_from_path(m_tempDir.file_path("input.txt"));
+    const std::string& out = m_sMissingOutFile;
+    // A regular file as the parent always blocks output, even for privileged users.
+    const std::string blocked = mne::utf8_from_path(m_tempDir.file_path("input.txt") / "blocked-output");
+    const std::string forward = MNE_CPP_SOURCE_DIR "/tests/test_tool_forward_surface/data/";
+    const std::string preproc = MNE_CPP_SOURCE_DIR "/tests/test_tool_preproc_helpers/data/";
+    const std::string meas = forward + "fwd_meas.fif";
+    const std::string nxe = MNE_CPP_SOURCE_DIR "/tests/test_tool_data_pipeline/data/eximia.nxe";
+
+    const std::string smf = "v 0 0 0\nv 10 0 0\nv 0 10 0\nf 1 2 3\n";
+    for (const std::string& option : mne::StringList{"--outtri", "--outsmf", "--outfif"}) {
+        reject("mne_convert_surface", option, {"--smf", input, option, blocked}, smf, "blocked-output");
+    }
+    reject("mne_convert_surface", "zero vertices", {"--tri", input, "--outsmf", out}, "0\n");
+    reject("mne_convert_surface", "zero triangles", {"--tri", input, "--outsmf", out}, "3\n1 0 0 0\n2 10 0 0\n3 0 10 0\n0\n");
+    for (const std::string& option : mne::StringList{"--fifout", "--hptsout"}) {
+        reject("mne_convert_dig_data", option, {"--hpts", input, option, blocked}, "eeg 1 0 0 90\n", "blocked-output");
+    }
+    reject("mne_make_scalp_surfaces", "output directory", {"--bem", forward + "sphere_fit-bem.fif", "--out", blocked}, "", "blocked-output");
+    reject("mne_add_triggers", "output", {"--raw", preproc + "run1_raw.fif", "--trg", input, "--out", blocked}, "300 1\n", "blocked-output");
+    reject("mne_cov2proj", "output", {"--cov", preproc + "expected_run1-cov.fif", "--out", blocked}, "", "blocked-output");
+    reject("mne_eximia2fiff", "output", {"--nxe", nxe, "--out", blocked}, "", "blocked-output");
+    reject("mne_brain_vision2fiff", "missing data", {"--vhdr", input, "--out", out},
+           "[Common Infos]\nDataFile=missing.eeg\nDataFormat=BINARY\nNumberOfChannels=1\n", "missing.eeg");
+    reject("mne_convert_ncov", "bad header", {"--ncov", input, "--meas", meas, "--cov", out}, "#!binary\n", "#!binary");
+    reject("mne_convert_ncov", "missing nfree", {"--ncov", input, "--meas", meas, "--cov", out}, "#!ascii\n12 6\n", "12 6");
+
+    const std::string point = "0.001 0.002 -0.003\n";
+    const mne::StringList transform = {"--trans", meas, "--in", input};
+    reject("mne_transform_points", "source frame", transform + mne::StringList{"--from", "unknown", "--to", "head", "--out", out}, point, "unknown");
+    reject("mne_transform_points", "target frame", transform + mne::StringList{"--from", "device", "--to", "unknown", "--out", out}, point, "unknown");
+    const mne::StringList deviceToHead = transform + mne::StringList{"--from", "device", "--to", "head", "--out"};
+    reject("mne_transform_points", "missing z", deviceToHead + mne::StringList{out}, point + "1 2\n", "1 2");
+    reject("mne_transform_points", "invalid z", deviceToHead + mne::StringList{out}, point + "1 2 invalid\n", "invalid");
+    reject("mne_transform_points", "output", deviceToHead + mne::StringList{blocked}, point, "blocked-output");
+    reject("mne_sensor_locations", "unsupported frame", {"--meas", meas, "--frame", "mri", "--out", out}, "", "--frame");
+    reject("mne_sensor_locations", "output", {"--meas", meas, "--out", blocked}, "", "blocked-output");
+}
+
+//=============================================================================================================
+
+void TestToolExitCodes::rejectedFileOperations()
+{
+    const ContractTool resolved = resolveContractTool();
+    if (!resolved.skip.empty()) {
+        MNE_SKIP(resolved.skip);
+    }
+    MNE_VERIFY2(!resolved.path.empty(), resolved.failure);
+    MNE_FETCH(mne::StringList, arguments);
+    MNE_FETCH(std::string, contents);
+    MNE_FETCH(std::string, detail);
+
+    clearMissingPaths();
+    const std::string input = mne::utf8_from_path(m_tempDir.file_path("input.txt"));
+    MNE_VERIFY(mne::test::write_file(input, contents));
+    const ToolRun run = runToolCaptured(resolved.path, arguments);
+    MNE_VERIFY2(run.failedCleanly(), run.describe());
+    MNE_VERIFY2(!mne::trimmed(run.stdErr).empty(), run.describe());
+    if (!detail.empty()) {
+        MNE_VERIFY2(run.stdErr.contains(detail), ("expected a diagnostic identifying " + detail + "; " + run.describe()));
+    }
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(m_sMissingOutFile)));
+    MNE_VERIFY(mne::test::read_file(input) == contents);
+}
+
+//=============================================================================================================
+
 void TestToolExitCodes::invalidListSourceSpaceInputs()
 {
     const std::string listSourceSpace = findTool("mne_list_source_space");
@@ -935,4 +1017,4 @@ void TestToolExitCodes::validFiffFileOperations()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolExitCodes, MNE_TEST(everyToolHasContractRow), MNE_TEST_DATA(helpNamesTool), MNE_TEST_DATA(versionReportsRelease), MNE_TEST_DATA(unknownOptionFails), MNE_TEST_DATA(missingRequiredInputFails), MNE_TEST_DATA(missingOptionReportedBeforeFileAccess), MNE_TEST_DATA(nonexistentInputFileFails), MNE_TEST(invalidListSourceSpaceInputs), MNE_TEST(invalidCmneModes), MNE_TEST(validFiffFileOperations))
+MNE_TEST_MAIN(TestToolExitCodes, MNE_TEST(everyToolHasContractRow), MNE_TEST_DATA(helpNamesTool), MNE_TEST_DATA(versionReportsRelease), MNE_TEST_DATA(unknownOptionFails), MNE_TEST_DATA(missingRequiredInputFails), MNE_TEST_DATA(missingOptionReportedBeforeFileAccess), MNE_TEST_DATA(nonexistentInputFileFails), MNE_TEST_DATA(rejectedFileOperations), MNE_TEST(invalidListSourceSpaceInputs), MNE_TEST(invalidCmneModes), MNE_TEST(validFiffFileOperations))
