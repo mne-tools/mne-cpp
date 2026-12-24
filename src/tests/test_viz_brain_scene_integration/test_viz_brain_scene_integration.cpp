@@ -584,14 +584,14 @@ void TestVizBrainSceneIntegration::brainSceneTree_objects()
     const auto hpi = point(FIFFV_POINT_HPI, 1, 0.01f, 0.01f, 0.06f);
     const auto eeg = point(FIFFV_POINT_EEG, 1, 0.02f, 0.02f, 0.07f);
     const auto extra = point(FIFFV_POINT_EXTRA, 1, 0.03f, 0.03f, 0.05f);
-    const std::vector<mne::DigPoint> points{nasion, lpa, hpi, eeg, extra};
+    const std::array points{nasion, lpa, hpi, eeg, extra};
     // Points of another frame than head or MRI, or of two frames, are not placed
-    auto mriPoint = extra;
-    mriPoint.coord_frame = FIFFV_COORD_MRI;
-    MNE_VERIFY(!tree.addDigitizerData({nasion, lpa, hpi, eeg, mriPoint}).has_value());
-    auto devicePoint = nasion;
-    devicePoint.coord_frame = FIFFV_COORD_DEVICE;
-    MNE_VERIFY(!tree.addDigitizerData({devicePoint}).has_value());
+    auto mixed = points;
+    mixed.back().coord_frame = FIFFV_COORD_MRI;
+    MNE_VERIFY(!tree.addDigitizerData(mixed).has_value());
+    std::array device{nasion};
+    device.front().coord_frame = FIFFV_COORD_DEVICE;
+    MNE_VERIFY(!tree.addDigitizerData(device).has_value());
     MNE_COMPARE(tree.count(), 0);
     MNE_VERIFY(tree.addDigitizerData(points).value() >= 0);
     const std::vector<int> categories = nodesOf(tree, BrainSceneTree::Kind::Digitizer);
