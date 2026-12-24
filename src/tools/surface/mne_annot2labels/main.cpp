@@ -28,13 +28,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
-#include <fstream>
-#include <limits>
 #include <string>
+#include <system_error>
 #include <vector>
 
 //=============================================================================================================
@@ -42,35 +40,12 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // STATIC DEFINITIONS
 //=============================================================================================================
 
 #define PROGRAM_VERSION MNE_CPP_VERSION
-
-//=============================================================================================================
-
-static bool writeLabel(const std::string& filename, const std::string& comment,
-                       const VectorXi& vertices, const MatrixX3f& positions,
-                       const VectorXd& values)
-{
-    std::ofstream out(path_from_utf8(filename));
-    if (!out) {
-        Log::critical("Cannot write label file: {}", filename);
-        return false;
-    }
-    out << "#" << comment << "\n";
-    out << vertices.size() << "\n";
-    for (int i = 0; i < vertices.size(); i++) {
-        out << std::format("{}  {:8.4f}  {:8.4f}  {:8.4f}  {:10.6f}\n",
-                           vertices(i),
-                           mne::tie_away_from_zero(positions(i, 0), 4), mne::tie_away_from_zero(positions(i, 1), 4), mne::tie_away_from_zero(positions(i, 2), 4),
-                           mne::tie_away_from_zero(values(i), 6));
-    }
-    return true;
-}
 
 //=============================================================================================================
 
@@ -99,27 +74,26 @@ static bool processHemisphere(const std::string& subjectsDir, const std::string&
     // Convert to labels using the library method
     std::vector<Label> labels;
     std::vector<Eigen::RowVector4i> labelRgbas;
-    annot.toLabels(surface, labels, labelRgbas);
+    if (!annot.toLabels(surface, labels, labelRgbas)) {
+        Log::critical("Cannot map {} onto {}", annotPath, surfPath);
+        return false;
+    }
 
     Log::info("Found {} labels in {} hemisphere", static_cast<long long>(labels.size()), hemi);
 
     // Write each label to a file
     int written = 0;
     for (int i = 0; i < std::ssize(labels); i++) {
-        const Label& label = labels[i];
-        std::string labelName = label.name;
-        if (labelName.empty())
-            labelName = std::format("label_{}", i);
-
-        const std::string filename = std::format("{}/{}-{}.label", outDir, labelName, hemi);
-
-        // toLabels stores the selected surface positions in meters; FreeSurfer label files use millimeters.
-        const MatrixX3f posMm = 1000.0f * label.pos;
-        const VectorXd values = VectorXd::Zero(label.vertices.size());
-        const std::string comment = std::format(" {} annotation {} {}", annotName, hemi, labelName);
-        if (writeLabel(filename, comment, label.vertices, posMm, values)) {
-            written++;
+        Label& label = labels[i];
+        const std::string name = label.name.empty() ? std::format("label_{}", i) : label.name;
+        label.comment = std::format(" {} annotation {} {}", annotName, hemi, name);
+        label.values.setZero(); // Parcellation membership carries no measured statistic.
+        const auto file = label.write(path_from_utf8(std::format("{}/{}.label", outDir, name)));
+        if (!file) {
+            Log::critical("Cannot write label file: {}", file.error().what());
+            return false;
         }
+        ++written;
     }
 
     Log::info("Wrote {} label files for {} hemisphere", written, hemi);

@@ -476,6 +476,9 @@ void TestToolForwardSurface::testAnnotationLabels()
     MNE_VERIFY2(m_sLastOutput.contains("Cannot read annotation") && m_sLastOutput.contains("lh.aparc.annot"), m_sLastOutput);
     MNE_VERIFY(std::filesystem::is_empty(fsPath(labels)));
     MNE_VERIFY(mne::test::copy_file(tiny + "/label/lh.aparc.annot", labels + "/lh.aparc.annot"));
+    const std::string blocked = labels + "/lh.aparc.annot";
+    MNE_COMPARE(run("mne_annot2labels", args + mne::StringList{"--outdir", blocked}, env), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Cannot write label file"), m_sLastOutput);
     MNE_COMPARE(run("mne_annot2labels", args, env), 0);
     // MNE-Python's four y/z quadrants partition the 642 vertices of the left ico-3.
     const auto surface = mne::FreeSurferSurface::read_geometry(fsPath(tiny + "/surf/lh.white"));
@@ -487,7 +490,7 @@ void TestToolForwardSurface::testAnnotationLabels()
             continue;
         ++files;
         const std::string name = mne::utf8_from_path(entry.path().filename());
-        MNE_VERIFY(name.ends_with("-lh.label"));
+        MNE_VERIFY(name.ends_with("-lh.label") && !name.ends_with("-lh-lh.label"));
         mne::Label loaded;
         MNE_VERIFY(mne::Label::read(entry.path(), loaded));
         MNE_COMPARE(loaded.hemi, 0);
@@ -501,6 +504,7 @@ void TestToolForwardSurface::testAnnotationLabels()
             std::size_t vertex = 0;
             double x = 0, y = 0, z = 0, value = 0;
             MNE_VERIFY(label >> vertex >> x >> y >> z >> value);
+            MNE_COMPARE(value, 0.0);
             MNE_VERIFY(vertex < seen.size() && !seen[vertex]);
             seen[vertex] = true;
             MNE_COMPARE(loaded.vertices(i), vertex);

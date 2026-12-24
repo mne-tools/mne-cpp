@@ -33,7 +33,7 @@ mne_annot2labels [options]
 
 ## Description
 
-FreeSurfer stores cortical parcellation information in binary annotation files. This tool reads those files and produces one label file per parcellation region. Each row pairs a vertex index with its coordinates on the selected surface, in millimeters. `mne::Label::read` and MNE-Python's `mne.read_label` return those positions in meters.
+FreeSurfer stores cortical parcellation information in binary annotation files. This tool produces one label file per region and hemisphere, for example `precentral-lh.label`. Each row pairs a vertex index with its coordinates on the selected surface, in millimeters. The statistic is zero. `mne::Label::read` and MNE-Python's `mne.read_label` return those positions in meters.
 
 ### Workflow Context
 
