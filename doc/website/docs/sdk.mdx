@@ -20,6 +20,10 @@ target_link_libraries(my_app PRIVATE MNE-CPP::io MNE-CPP::dsp)
 A component brings the libraries it links. Only `viz_qt`, the Qt backend of `viz`, uses Qt; every other component is
 found and linked without Qt.
 
+For numerical kernels or streaming alone, request `math` or `acq` and link `MNE-CPP::math` or `MNE-CPP::acq`.
+Neither component requires Eigen in your project, whether linked statically or dynamically. This applies to the
+individual components, not to the entire `core` or `acquisition` profile: `io` and `acq_fiff` still use Eigen.
+
 ## Profiles
 
 Not every project needs every library. The SDK comes in five **profiles**, each a set of libraries closed under
