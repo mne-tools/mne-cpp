@@ -827,6 +827,31 @@ void TestToolConversionExtended::testCtf2FiffMatchesReadRawCtf()
         MNE_VERIFY((ch.chpos.r0.cast<double>() - r0.row(c).transpose()).norm() < 1e-7);
         MNE_VERIFY((ch.chpos.ez.cast<double>() - ez.row(c).transpose()).norm() < 1e-7);
     }
+
+    // Keep just the first coil record for MLC11. MNE-Python 1.13.2 still reads it as a type-5
+    // gradiometer, not as a type-0 reference magnetometer like BG1 in the same dataset.
+    auto res4 = mne::test::read_file(dataPath("synth.ds/synth.res4"));
+    MNE_VERIFY(res4.has_value());
+    const auto names = res4->find("MLC11");
+    MNE_VERIFY(names != std::string::npos);
+    const auto sensor = names + info.chs.size() * CTF_SENSOR_NAME_SIZE;
+    MNE_VERIFY(res4->size() >= sensor + CTF_SENSOR_RECORD_SIZE);
+    MNE_COMPARE(res4->at(sensor + 41), 2); // low byte of the big-endian coil count
+    res4->at(sensor + 41) = 1;
+    constexpr std::size_t coilBytes = 80;
+    for (const auto table : {sensor + 48, sensor + 48 + CTF_MAX_COILS * coilBytes}) {
+        res4->replace(table + coilBytes, coilBytes, coilBytes, '\0'); // second device and head coils
+    }
+    MNE_VERIFY(mne::test::make_path(outPath("single.ds")));
+    MNE_VERIFY(writeText(outPath("single.ds/single.res4"), *res4));
+    MNE_VERIFY(mne::test::copy_file(dataPath("synth.ds/synth.meg4"), outPath("single.ds/single.meg4")));
+    MNE_COMPARE(runTool("mne_ctf2fiff", {"--ds", outPath("single.ds"), "--out", outPath("single_raw.fif")}, &log), 0);
+    Info single;
+    MNE_VERIFY2(allClose(readRawData(outPath("single_raw.fif"), single), expected, 1e-6, 1e-20), log);
+    MNE_VERIFY(single.chs.size() >= 3);
+    MNE_COMPARE(single.chs[0].chpos.coil_type, FIFFV_COIL_CTF_GRAD);
+    MNE_COMPARE(single.chs[2].chpos.coil_type, FIFFV_COIL_CTF_REF_MAG);
+    MNE_COMPARE(single.chs[0], info.chs[0]);
 }
 
 void TestToolConversionExtended::testCtf2FiffErrors()

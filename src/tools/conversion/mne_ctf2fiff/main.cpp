@@ -58,7 +58,7 @@ using namespace Eigen;
 #define PROGRAM_VERSION MNE_CPP_VERSION
 
 // CTF sensor types (from res4 file)
-constexpr auto CTF_SEN_TYPE_MEG = 5;      // MEG magnetometer/gradiometer
+constexpr auto CTF_SEN_TYPE_MEG = 5;      // Primary first-order gradiometer
 constexpr auto CTF_SEN_TYPE_REF_MAG = 0;  // Reference magnetometer
 constexpr auto CTF_SEN_TYPE_REF_GRAD = 1; // Reference gradiometer
 constexpr auto CTF_SEN_TYPE_EEG = 9;      // EEG channel
@@ -303,11 +303,8 @@ static void mapCtfToFiff(const CtfSensorInfo& sen, ChannelInfo& ch)
     switch (sen.sensorType) {
         case CTF_SEN_TYPE_MEG:
             ch.kind = FIFFV_MEG_CH;
-            // CTF axial gradiometers have 2 coils, magnetometers have 1
-            if (sen.nCoils >= 2)
-                ch.chpos.coil_type = FIFFV_COIL_CTF_GRAD;
-            else
-                ch.chpos.coil_type = FIFFV_COIL_CTF_REF_MAG;
+            // The res4 sensor type selects the FIFF coil model, not the number of stored coil positions.
+            ch.chpos.coil_type = FIFFV_COIL_CTF_GRAD;
             ch.unit = FIFF_UNIT_T;
             break;
 
