@@ -5,6 +5,22 @@ sidebar_label: Coding Conventions
 
 # Coding Conventions
 
+## Design for the people using MNE-CPP
+
+User experience is the top product priority. Start with the task someone wants to finish. Read the code they
+will write, follow the instructions they will see, and inspect the interface or figure they will use. Carry the
+same names, units and visual conventions from the website to the application and the API.
+
+For example, a reader should be able to recognize the sample covariance of `n` centred real observations stored
+as columns of `X`:
+
+```cpp
+const auto covariance = X * X.T() / (n - 1);
+```
+
+Here `n` must be greater than one. For complex data, use `X.H()` to conjugate as well as transpose.
+Keep this clarity when optimizing: verify the science first, then measure runtime performance, then compile time.
+
 ## Naming
 
 Please make use of the following coding conventions when contributing to MNE-CPP:

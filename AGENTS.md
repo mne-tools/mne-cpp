@@ -91,7 +91,18 @@ Classes `MyClass`, member functions `myFunction`, free functions `my_function` (
 `check_free_functions.py`), member variables `m_typeMeaningfulName`. Document new APIs with Doxygen comments
 including `@since`.
 
-## Engineering priorities
+## Product and engineering priorities
+
+**User experience is the top product priority.** People should enjoy using MNE-CPP, from their first visit to
+the website to the code they write every day. Treat clarity, visual quality and consistency as part of the work,
+not a polish pass before release. Review the actual task from the user's perspective:
+
+- Library and CLI: read the call site or command. Make the formula clear, units and shapes explicit, and errors actionable.
+- Website, docs and examples: follow the links, run the example and check that the result matches what the page promises.
+- Applications and figures: inspect the rendered result. Check hierarchy, typography, spacing, accessibility and the path
+  through loading, empty states, errors and recovery. Use the same scientific terms across all surfaces.
+
+For engineering trade-offs, use this order:
 
 1. Scientific correctness. Verify values, units, timing and placement independently.
 2. Runtime performance. Measure representative workloads, including allocations and latency on real-time paths.
@@ -99,7 +110,7 @@ including `@since`.
 
 ## Scientific correctness
 
-Scientific correctness is the number-one priority of MNE-CPP, above features, schedules and every other gate: a change
+Scientific correctness is a non-negotiable requirement, above features, schedules and every other gate: a change
 is not done until its results are verified, and a correctness defect preempts other work. Passing builds and tests are
 not enough (decision D45 in [v3.0.0-requirements.md](doc/dev-notes/v3.0.0-requirements.md)):
 
