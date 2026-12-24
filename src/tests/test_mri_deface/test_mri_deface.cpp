@@ -23,6 +23,7 @@
 
 #include <mne/base/error.h>
 #include <mne/base/json.h>
+#include <mne/base/string_utils.h>
 #include <mne/mri/mri_deface.h>
 #include <mne/mri/mri_volume.h>
 
