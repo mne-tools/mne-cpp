@@ -48,6 +48,8 @@ Prefer an existing library or a subdirectory owned by it. Before adding or remov
 layers, installed SDK, ABI and build cost with the maintainer. Use native C++23 matrix views and owners, not
 consumer adapters. The Eigen bridge is private to math implementation files. Do not include it in other libraries,
 tools, examples or tests. Do not expose Eigen in new SDK headers or add transitive dependencies for convenience.
+For offline formulas, prefer readable native expressions such as `y - A * x` and `X * X.T() / (n - 1)` for
+centred real samples. Use `.H()` when the transpose must conjugate. Use preallocated kernels in real-time paths.
 
 ## Which header to include
 
@@ -88,6 +90,12 @@ Include guards follow `<MODULE>_<FILE>_H`, e.g. `BASE_XML_H`.
 Classes `MyClass`, member functions `myFunction`, free functions `my_function` (snake case, checked by
 `check_free_functions.py`), member variables `m_typeMeaningfulName`. Document new APIs with Doxygen comments
 including `@since`.
+
+## Engineering priorities
+
+1. Scientific correctness. Verify values, units, timing and placement independently.
+2. Runtime performance. Measure representative workloads, including allocations and latency on real-time paths.
+3. Compile time. Keep public headers small and benchmark changes without trading away numerical accuracy or runtime speed.
 
 ## Scientific correctness
 
