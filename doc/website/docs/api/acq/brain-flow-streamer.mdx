@@ -40,19 +40,20 @@ const std::size_t channels = source->stream().info()->channelCount(); // the EEG
 const std::size_t eegChannels = channels - 1;
 const double sfreq = streamer->sampling_rate();
 const double t0 = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
-Eigen::MatrixXd block(channels, 25);
+Matrix<double> block(channels, 25);
+const auto samples = StridedMatrixRef<double>::columnMajor(block.data_handle(), channels, block.extent(1));
 std::vector<double> sent; // the EEG sent, in volts, sample after sample
 std::vector<double> eeg(eegChannels);
 double previous = 0.0;
 std::size_t pushed = 0;
 int markers = 0;
-while (auto got = reader->read(ref(block), 2s)) {
+while (auto got = reader->read(samples, 2s)) {
     for (std::size_t s = 0; s < got->samples; ++s, ++pushed) {
         for (std::size_t c = 0; c < eegChannels; ++c) {
-            eeg[c] = 1e6 * block(static_cast<Eigen::Index>(c), static_cast<Eigen::Index>(s)); // BrainFlow's ExG unit is the microvolt
-            sent.push_back(block(static_cast<Eigen::Index>(c), static_cast<Eigen::Index>(s)));
+            eeg[c] = 1e6 * block[c, s]; // BrainFlow's ExG unit is the microvolt
+            sent.push_back(block[c, s]);
         }
-        const double code = block(static_cast<Eigen::Index>(eegChannels), static_cast<Eigen::Index>(s));
+        const double code = block[eegChannels, s];
         const double marker = previous == 0.0 ? code : 0.0; // a marker at the onset of each trigger
         previous = code;
         markers += marker != 0.0 ? 1 : 0;
@@ -220,7 +221,7 @@ Looks up the layout of `board` and opens a socket to send from.
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 867"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 868"
 // 4 s of 8 EEG channels and the trigger channel at the 250 Hz of BrainFlow's synthetic board, paced 4 times faster
 // than real time, sent in the layout of that board
 auto source = AcquisitionDevice::open("synthetic://?sfreq=250&eeg=8&stim=1&duration=4&speed=4&seed=7");

@@ -1121,7 +1121,7 @@
       "python": "scipy.optimize.fmin",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_hpi_fit",
+      "test": "test_math_sdk",
       "evidence": "tested"
     },
     {
@@ -4478,7 +4478,7 @@
       "equivalence": "equivalent",
       "test": "test_math_multitaper",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-12 to 0.01"
+      "tolerance": "1e-12"
     },
     {
       "source": "parity",

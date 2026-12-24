@@ -71,28 +71,25 @@ The documented classes this example uses most:
 
 #include "brain_scene_window.h"
 
-#include <math.h>
 #include <mne/base/base.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// Eigen
+// STL INCLUDES
 //=============================================================================================================
 
-#include <Eigen/Core>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
+#include <cmath>
+#include <complex>
 #include <numbers>
+#include <numeric>
+#include <random>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
-using namespace Eigen;
 using namespace mne::viz;
 using namespace mne;
 
@@ -112,91 +109,66 @@ using namespace mne;
 int main(int argc, char* argv[])
 {
     // Generate input data
-    int iNSamples = 500;
-    double dSampFreq = 23.0;
-    MatrixXd inputData = MatrixXd::Random(2, iNSamples);
-    for (int n = 0; n < iNSamples; n++) {
-        inputData(0, n) += 10.0 * sin(2.0 * std::numbers::pi * 10. * n / iNSamples);
-        inputData(0, n) += 10.0 * sin(2.0 * std::numbers::pi * 100. * n / iNSamples);
-        inputData(0, n) += 10.0 * sin(2.0 * std::numbers::pi * 200. * n / iNSamples);
-
-        inputData(1, n) += 10.0 * sin(2.0 * std::numbers::pi * 50. * n / iNSamples);
-        inputData(1, n) += 10.0 * sin(2.0 * std::numbers::pi * 100. * n / iNSamples);
-        inputData(1, n) += 10.0 * sin(2.0 * std::numbers::pi * 150. * n / iNSamples);
+    constexpr int iNSamples = 500;
+    constexpr double dSampFreq = 23.0;
+    Matrix<double> inputData(2, iNSamples);
+    std::mt19937 engine(42);
+    for (int n = 0; n < iNSamples; ++n) {
+        const double phase = 2.0 * std::numbers::pi * n / iNSamples;
+        inputData[0, n] = random_uniform(engine, -1.0, 1.0) + 10.0 * (std::sin(10 * phase) + std::sin(100 * phase) + std::sin(200 * phase));
+        inputData[1, n] = random_uniform(engine, -1.0, 1.0) + 10.0 * (std::sin(50 * phase) + std::sin(100 * phase) + std::sin(150 * phase));
     }
 
-    //Generate hanning window
-    std::pair<MatrixXd, VectorXd> tapers = Multitaper::generateTapers(iNSamples, "hanning");
-    MatrixXd matTaps = tapers.first;
-    VectorXd vecTapWeights = tapers.second;
-    int iNfft = iNSamples;
+    const auto [tapers, weights] = Multitaper::generateTapers(iNSamples);
+    constexpr int iNfft = iNSamples;
+    const auto frequencies = Multitaper::calculateFFTFreqs(iNfft, dSampFreq);
+    const std::vector<double> freqs(frequencies.view().begin(), frequencies.view().end());
 
-    // Frequency of every FFT bin in Hz
-    std::vector<double> freqs(iNfft / 2 + 1);
-    for (int k = 0; k < std::ssize(freqs); ++k) {
-        freqs[k] = k * dSampFreq / iNfft;
-    }
-    const auto toVector = [](const VectorXd& v) {
-        return std::vector<double>(v.data(), v.data() + v.size());
-    };
-
-    //Plot hanning window
-    VectorXd hann = matTaps.row(0).transpose();
     LineChart plotWindow;
     plotWindow.set_title("Hanning window");
-    plotWindow.set_data(toVector(hann));
+    plotWindow.set_data(std::vector<double>(tapers.data_handle(), tapers.data_handle() + iNSamples));
     plotWindow.set_x_label("Sample");
     plotWindow.set_y_label("Weight");
 
-    //Compute Spectrum of first row of input data
-    MatrixXcd matTapSpectrumSeed = Multitaper::computeTaperedSpectraRow(inputData.row(0), matTaps, iNfft);
+    const auto spectra = Multitaper::computeTaperedSpectraMatrix(inputData, tapers, iNfft);
+    const auto& seed = spectra[0];
+    const auto psd = Multitaper::psdFromTaperedSpectra(seed, weights, iNfft, dSampFreq);
+    const auto autoCsd = Multitaper::csdFromTaperedSpectra(seed, seed, weights, weights, iNfft, dSampFreq);
+    const auto crossCsd = Multitaper::csdFromTaperedSpectra(seed, spectra[1], weights, weights, iNfft, dSampFreq);
 
-    //Compute PSD
-    RowVectorXd vecPsd = Multitaper::psdFromTaperedSpectra(matTapSpectrumSeed, vecTapWeights, iNfft, dSampFreq);
-    VectorXd psd = vecPsd.transpose();
-
-    //Check PSD
-    VectorXd psdTest = matTapSpectrumSeed.row(0).cwiseAbs2().transpose();
-    psdTest *= 2.0;
-    psdTest(0) /= 2.0;
-    if (iNfft % 2 == 0) {
-        psdTest.tail(1) /= 2.0;
+    // With one taper the PSD is the squared spectrum, doubled except at DC and Nyquist.
+    std::vector<double> psdTest(psd.size()), psdTest2(psd.size()), csd(psd.size());
+    for (std::size_t k = 0; k < psd.size(); ++k) {
+        const double scale = k == 0 || 2 * k == iNfft ? 1.0 : 2.0;
+        psdTest[k] = scale * std::norm(seed[0, k]) / dSampFreq;
+        psdTest2[k] = autoCsd[k].real();
+        csd[k] = crossCsd[k].real();
     }
-    //Normalization
-    psdTest /= dSampFreq;
 
-    //Compute CSD of matTapSpectrumSeed and matTapSpectrumSeed
-    //The real part should be equivalent to the PSD of matTapSpectrumSeed)
-    RowVectorXcd vecCsdSeed = Multitaper::csdFromTaperedSpectra(matTapSpectrumSeed, matTapSpectrumSeed, vecTapWeights, vecTapWeights, iNfft, dSampFreq);
-    VectorXd psdTest2 = vecCsdSeed.real();
-
-    //Check that sums of different psds of the same signal are equal
-    Log::debug("{}", psd.sum());
-    Log::debug("{}", psdTest.sum());
-    Log::debug("{}", psdTest2.sum());
-    RowVectorXd data_hann = inputData.row(0).cwiseProduct(matTaps.row(0));
-    Log::debug("{}", data_hann.row(0).cwiseAbs2().sum() * double(iNSamples) / dSampFreq);
-
-    //Compute Spectrum of second row of input data
-    MatrixXcd matTapSpectrumTarget = Multitaper::computeTaperedSpectraRow(inputData.row(1), matTaps, iNfft);
-
-    //Compute CSD between seed and target
-    RowVectorXcd vecCsd = Multitaper::csdFromTaperedSpectra(matTapSpectrumSeed, matTapSpectrumTarget, vecTapWeights, vecTapWeights, iNfft, dSampFreq);
-    VectorXd csd = vecCsd.transpose().real();
+    // Compare all three sums to the energy of the tapered signal (Parseval).
+    double energy = 0.0;
+    for (int n = 0; n < iNSamples; ++n) {
+        const double sample = inputData[0, n] * tapers[0, n];
+        energy += sample * sample;
+    }
+    Log::debug("{}", std::accumulate(psd.view().begin(), psd.view().end(), 0.0));
+    Log::debug("{}", std::accumulate(psdTest.begin(), psdTest.end(), 0.0));
+    Log::debug("{}", std::accumulate(psdTest2.begin(), psdTest2.end(), 0.0));
+    Log::debug("{}", energy * iNfft / dSampFreq);
 
     //Plot the PSD of channel 0 computed three ways: they coincide, so the later ones are dashed and dotted
     LineChart plotPsd;
     plotPsd.set_title("PSD of channel 0, computed three ways");
     plotPsd.set_x_label("Frequency [Hz]");
     plotPsd.set_y_label("Power spectral density [a.u.\u00b2/Hz]");
-    plotPsd.add_series(freqs, toVector(psd), "psdFromTaperedSpectra");
-    plotPsd.add_series(freqs, toVector(psdTest), "|spectrum|\u00b2, one-sided", std::nullopt, LineStyle::Dash);
-    plotPsd.add_series(freqs, toVector(psdTest2), "Re csdFromTaperedSpectra(x, x)", std::nullopt, LineStyle::Dot);
+    plotPsd.add_series(freqs, std::vector<double>(psd.view().begin(), psd.view().end()), "psdFromTaperedSpectra");
+    plotPsd.add_series(freqs, psdTest, "|spectrum|\u00b2, one-sided", std::nullopt, LineStyle::Dash);
+    plotPsd.add_series(freqs, psdTest2, "Re csdFromTaperedSpectra(x, x)", std::nullopt, LineStyle::Dot);
 
     //Plot real part of the CSD between channels 0 and 1
     LineChart plotCsd;
     plotCsd.set_title("Real part of the CSD of channels 0 and 1");
-    plotCsd.set_data(freqs, toVector(csd));
+    plotCsd.set_data(freqs, csd);
     plotCsd.set_x_label("Frequency [Hz]");
     plotCsd.set_y_label("Cross-spectral density [a.u.\u00b2/Hz]");
 

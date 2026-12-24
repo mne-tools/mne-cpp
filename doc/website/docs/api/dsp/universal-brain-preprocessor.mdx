@@ -201,7 +201,7 @@ The channel description of the device's channels.
 
 Prepare the EEG and MEG of a recording for the Universal Brain Model.
 
-````cpp title="src/examples/ex_ubm_preprocessing/main.cpp, line 242"
+````cpp title="src/examples/ex_ubm_preprocessing/main.cpp, line 243"
 const UniversalBrainPreprocessor eegPreprocessor(UniversalBrainDevice::Eeg);
 const UniversalBrainPreprocessor megPreprocessor(UniversalBrainDevice::Meg);
 auto eeg = eegPreprocessor.prepare(raw->info, data); // head -> MNI305 by fsaverage-trans.fif, as in pretraining

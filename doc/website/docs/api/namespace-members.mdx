@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 862 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 849 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -91,6 +91,7 @@ min_break_duration, t_start_after_previous, t_stop_before_next, ignore): the spa
 - **channel_names_python_json** `[fn]` in [mne](/docs/api/core/)
 - **check_json_schema** `[fn]` in [mne](/docs/api/core/) — Validates a value against a schema of the subset described in `command_schema.h`.
 - **check_parameter_value** `[fn]` in [mne](/docs/api/core/) — Checks a value against a parameter's description and brings it into the parameter's type: an integer for a Double parameter becomes a double, a whole double for an Int parameter an integer.
+- **checked_matrix_view** `[fn]` in [mne](/docs/api/core/) — Validate the capacity and element strides before borrowing a column-major matrix.
 - **cholesky_rank_one_update** `[fn]` in [mne](/docs/api/core/) — Turns the lower Cholesky factor L of A = L Lᵀ into the factor of A + sigma x xᵀ in place, in O(n^2) by plane rotations (LINPACK dchud/dchdd).
 - **clock_domain_id** `[fn]` in [mne](/docs/api/core/)
 - **ClockLockState** `[enum]` in [mne](/docs/api/core/) — How far a stream's timebase is known relative to its domain.
@@ -201,7 +202,6 @@ landmarks, offset, theta): in the RAS axes of the image (mm), centred on the nas
 - **EdgeDirection** `[enum]` in [mne](/docs/api/core/) — Selects which incident edges of a node count.
 - **EdgeSet** `[enum]` in [mne](/docs/api/core/) — Selects all edges or only those passing the threshold.
 - **effect_names** `[fn]` in [mne](/docs/api/core/)
-- **EigenSampleMap** `[type]` in [mne](/docs/api/core/) — Strided read-only channels x samples map of one part of a view.
 - **electrode_positions** `[fn]` in [mne](/docs/api/core/) — The positions of the EEG electrodes of a montage, as the "ch_pos" of mne.channels.DigMontage.get_positions().
 - **enable_background** `[fn]` in [mne](/docs/api/core/) — Switches the background process on: the setting, the registration at login and, with `start_now`, the process.
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
@@ -420,7 +420,6 @@ h_freq): the QRS detector of find_ecg_events on the source band-passed `l_freq` 
 - **make_raw_writer** `[fn]` in [mne](/docs/api/core/) — Creates the writer of a file from the extension of its name (in any letter case):
 - **make_sphara_projector** `[fn]` in [mne](/docs/api/core/) — Constructs a SPHARA operator.
 - **make_standard_montage** `[fn]` in [mne](/docs/api/core/) — Makes a standard EEG montage of MNE-Python's positions, as mne.channels.make_standard_montage does.
-- **map** `[fn]` in [mne](/docs/api/core/) — Maps part `i` of `view` as a channels x samples matrix of the native type, without copy.
 - **map_range_exact** `[fn]` in [mne](/docs/api/core/) — The samples of `to` whose instants lie in the time span of samples [`first`, `end`) of `from`, e.g.
 - **map_sample** `[fn]` in [mne](/docs/api/core/) — Maps a sample of one stream to the sample of another stream at the same physical time through host time, so the result carries both clocks' uncertainty.
 - **map_sample_exact** `[fn]` in [mne](/docs/api/core/) — Maps `sample` of stream `from`, shifted by `offsetTicks`, to the stream `to` of the same domain.
@@ -582,7 +581,6 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **RawSampleType** `[enum]` in [mne](/docs/api/core/) — Numeric type of the values of a [`RawBlockView`](/docs/api/io/raw-block-view), and of the samples a format stores.
 - **reaches_person** `[fn]` in [mne](/docs/api/core/)
 - **reaches_person** `[fn]` in [mne](/docs/api/core/) — An output stream that reaches a person outputs zeros on underrun unless the application declares otherwise: `StreamWriter::create()`, `DeviceBackend::addOutputStream()` and `StreamWriter::updateInfo()` reject an implicit `UnderrunFill::HoldLast` for it, and accept one with `StreamInfo::holdLastDeclared`.
-- **read** `[fn]` in [mne](/docs/api/core/) — Reads samples into an Eigen matrix, resizing it only when its shape differs (so a reused matrix does not allocate).
 - **read_agent_consent** `[fn]` in [mne](/docs/api/core/)
 - **read_agent_grant** `[fn]` in [mne](/docs/api/core/)
 - **read_annotations** `[fn]` in [mne](/docs/api/core/) — Reads an annotation file by its extension, as `mne.read_annotations`: ".fif" (the FIFFB_MNE_ANNOTATIONS block of an -annot.fif or a raw file), ".txt" (MNE text: "# MNE-Annotations", "# orig_time : ...", onsets in seconds), ".csv" (MNE CSV: onsets as dates; the first date is the time origin, the date 1970-01-01 00:00:00 none) and ".json" (MNE-CPP's \{"orig_time", "annotations": [...]\}).
@@ -618,7 +616,6 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **read_mat** `[fn]` in [mne](/docs/api/core/) — Reads the variables of a MAT-file of any version MATLAB writes since v5, as pymatreader.read_mat: `read_mat_v73()` for v7.3 files (HDF5), `read_mat_v5()` for the others.
 - **read_mat_v5** `[fn]` in [mne](/docs/api/core/) — Reads the variables of a MAT-file of level 5, as MATLAB v5 to v7 save them (save -v6, -v7; the default before v7.3) and scipy.io.loadmat reads them: data elements in either byte order, compressed variables (zlib, v7), numeric arrays of every class, logical, char (UTF-16, UTF-8, UTF-32), sparse (read dense), struct (and struct arrays), cell arrays; function handles and objects are `MATLABClass::Unsupported` values with their class name.
 - **read_mat_v73** `[fn]` in [mne](/docs/api/core/) — Reads the variables of a MATLAB v7.3 MAT-file (MATLAB's save -v7.3), as pymatreader and h5py see them.
-- **read_matrix** `[fn]` in [mne](/docs/api/core/) — Read into a fixed or dynamic matrix.
 - **read_matrix** `[fn]` in [mne](/docs/api/core/) — Read a rectangular numeric table, skipping blank and comment lines.
 - **read_matrix** `[fn]` in [mne](/docs/api/core/) — Read the same layout from a stream.
 - **read_meg_canonical_info** `[fn]` in [mne](/docs/api/core/) — The canonical MEG sensors of a system as mne.channels.read_meg_canonical_info(system): one MEG channel per sensor with its coil type, position and orientation (ex, ey, ez) in device coordinates, unit T/m for the Neuromag planar gradiometers and T for the magnetometers and the CTF axial gradiometers, a sampling frequency of 1000 Hz and the identity as device to head transform.
@@ -666,8 +663,6 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **reconstruct_proj** `[fn]` in [mne](/docs/api/core/) — `reconstruct_proj()` of evoked data through a forward solution, as mne.Evoked.reconstruct_proj(forward=...).
 - **reconstruct_proj** `[fn]` in [mne](/docs/api/core/) — `reconstruct_proj()` of every epoch through a forward solution, as mne.Epochs.reconstruct_proj(forward=...).
 - **RecordingOutputState** `[enum]` in [mne](/docs/api/core/) — What a [`RecordingOutput`](/docs/api/engine/recording-output) does now.
-- **ref** `[fn]` in [mne](/docs/api/core/)
-- **ref** `[fn]` in [mne](/docs/api/core/)
 - **register_babymeg_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the babymeg:// scheme (the acquisition server of a BabyMEG system) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_blochsim_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the blochsim:// scheme (an MR scanner simulated by the Bloch equations: a reactive FLASH sequence on a brain phantom with k-space, tracker and sequence streams and the feedback output streams pmc and rf) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_brainamp_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainamp:// scheme (Brain Products BrainAmp) with `DeviceRegistry::instance()`.
@@ -774,16 +769,10 @@ cross_talk, st_duration, st_correlation, ...): SSS, or tSSS with st_duration, at
 - **TFR** `[type]` in [mne](/docs/api/core/) — A time-frequency object of a file: averaged (or of continuous data) or per epoch.
 - **ThreadPriority** `[enum]` in [mne](/docs/api/core/) — Scheduling class of an acquisition thread.
 - **tie_away_from_zero** `[fn]` in [mne](/docs/api/core/) — Moves a decimal tie to the neighbouring double away from zero.
-- **to_array** `[fn]` in [mne](/docs/api/core/)
-- **to_array** `[fn]` in [mne](/docs/api/core/)
-- **to_array** `[fn]` in [mne](/docs/api/core/)
 - **to_base64** `[fn]` in [mne](/docs/api/core/)
 - **to_big_endian** `[fn]` in [mne](/docs/api/core/)
 - **to_dlpack** `[fn]` in [mne](/docs/api/core/) — Exports one part of `view` as a read-only DLPack tensor of shape channels x samples, without a copy.
 - **to_double** `[fn]` in [mne](/docs/api/core/)
-- **to_eigen** `[fn]` in [mne](/docs/api/core/)
-- **to_eigen** `[fn]` in [mne](/docs/api/core/)
-- **to_eigen_quaternion** `[fn]` in [mne](/docs/api/core/)
 - **to_event_matrix** `[fn]` in [mne](/docs/api/core/)
 - **to_hex** `[fn]` in [mne](/docs/api/core/)
 - **to_info** `[fn]` in [mne](/docs/api/core/) — Builds FIFF measurement info for a stream, e.g.
@@ -834,7 +823,6 @@ aseg, labels): every source of the volume source space belongs to the label of t
 - **WaitMode** `[enum]` in [mne](/docs/api/core/) — How a waiting reader or writer is woken.
 - **window_attenuation** `[fn]` in [mne](/docs/api/core/)
 - **window_length_factor** `[fn]` in [mne](/docs/api/core/)
-- **write** `[fn]` in [mne](/docs/api/core/) — Writes all columns of an Eigen matrix to an output stream: reserves, encodes, commits.
 - **write_agent_consent** `[fn]` in [mne](/docs/api/core/) — Sets the switch in the person's settings.
 - **write_annotations** `[fn]` in [mne](/docs/api/core/) — Writes an annotation file by its extension, as mne.Annotations.save: ".fif" (FIFF annotations block; the name should end in -annot.fif), ".txt" (MNE text) or ".csv" (MNE CSV, onsets as dates truncated to microseconds), or ".json".
 - **write_beamformer** `[fn]` in [mne](/docs/api/core/) — Writes `filters` as MNE-Python's Beamformer.save does, so that read_beamformer reads them back and apply_lcmv / apply_dics_csd apply them as MNE-CPP does (is_ssp True: the projector is checked against the data's).
@@ -855,7 +843,6 @@ aseg, labels): every source of the volume source space belongs to the label of t
 - **write_instance_file** `[fn]` in [mne](/docs/api/core/) — Writes the instance file instances/&lt;application&gt;-&lt;pid&gt;.json (atomically: a temporary file renamed), readable and writable by the owner only; creates the folder.
 - **write_json_object_file** `[fn]` in [mne](/docs/api/core/) — Writes a JSON object to a file atomically: into &lt;file&gt;.tmp, which then replaces the file.
 - **write_mat_file** `[fn]` in [mne](/docs/api/core/) — Writes matrices as double arrays to an uncompressed MATLAB Level 5 MAT-file.
-- **write_matrix** `[fn]` in [mne](/docs/api/core/) — Write a dense expression.
 - **write_matrix** `[fn]` in [mne](/docs/api/core/) — Write one row per line with optional comment header, preserving round-trip precision.
 - **write_matrix** `[fn]` in [mne](/docs/api/core/)
 - **write_meas_info** `[fn]` in [mne](/docs/api/core/) — Writes the measurement info to a FIFF stream: the FIFFB_MEAS block with its FIFFB_MEAS_INFO, as mne._fiff.meas_info.write_meas_info.

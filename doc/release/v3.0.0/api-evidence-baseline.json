@@ -4,7 +4,7 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 637,
-    "exported_free_functions": 591,
+    "exported_free_functions": 593,
     "registered_classes": 954,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
@@ -637,6 +637,16 @@
     {
       "name": "ed25519_verify",
       "header": "base/ed25519.h",
+      "library": "base"
+    },
+    {
+      "name": "prepend",
+      "header": "base/json.h",
+      "library": "base"
+    },
+    {
+      "name": "insert",
+      "header": "base/json.h",
       "library": "base"
     },
     {
@@ -9399,7 +9409,7 @@
       "api_page": "doc/website/docs/api/dsp/epochs-tfr.mdx",
       "python_equiv": "mne.time_frequency.EpochsTFR",
       "example_eligible": false,
-      "exempt_reason": "registry: The power of each epoch as MNE-Python's EpochsTFR (T29.2), which read_tfrs() reads from and write_tfr() writes to -tfr.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
+      "exempt_reason": "registry: Time-frequency power per epoch in MNE-Python's EpochsTFR format. read_tfrs() reads and write_tfr() writes -tfr.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
     },
     {
       "name": "CrossSpectralDensity",
@@ -9483,7 +9493,7 @@
       "api_page": "doc/website/docs/api/dsp/epochs-spectrum.mdx",
       "python_equiv": "mne.time_frequency.EpochsSpectrum",
       "example_eligible": false,
-      "exempt_reason": "registry: The spectrum of each epoch as MNE-Python's EpochsSpectrum (T29.2), which read_spectrum() reads from and write_spectrum() writes to -spectrum.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
+      "exempt_reason": "registry: The spectrum of each epoch in MNE-Python's EpochsSpectrum format. read_spectrum() reads and write_spectrum() writes -spectrum.h5 files; exercised by test_dsp_tfr_io_python against MNE-Python's files and MNE-Python's reading of MNE-CPP's."
     },
     {
       "name": "Spectrum",
@@ -13785,7 +13795,7 @@
       "api_page": "doc/website/docs/api/inv/mixed-source-estimate.mdx",
       "python_equiv": "mne.MixedSourceEstimate",
       "example_eligible": false,
-      "exempt_reason": "registry: A source estimate of a mixed source space as MNE-Python's MixedSourceEstimate (T29.2), which read_source_estimate_h5() reads from MNE-Python's -stc.h5 files; surface() and volume() are compared with MNE-Python in test_inv_source_estimate_h5_python."
+      "exempt_reason": "registry: read_source_estimate_h5() reads a MixedSourceEstimate for a mixed source space from MNE-Python's -stc.h5 files; surface() and volume() are compared with MNE-Python in test_inv_source_estimate_h5_python."
     },
     {
       "name": "SourceMorph",
@@ -14737,7 +14747,7 @@
       "api_page": "doc/website/docs/api/io/eeglab-epochs.mdx",
       "python_equiv": "mne.read_epochs_eeglab",
       "example_eligible": false,
-      "exempt_reason": "registry: The epochs read_epochs_eeglab() returns of an epoched EEGLAB file (MATLAB v5 to v7.3, T29.3); compared with MNE-Python's read_epochs_eeglab in test_io_eeglab_python."
+      "exempt_reason": "registry: The epochs returned by read_epochs_eeglab() for an epoched EEGLAB file (MATLAB v5 to v7.3); compared with MNE-Python's read_epochs_eeglab in test_io_eeglab_python."
     },
     {
       "name": "EEGLABOptions",
@@ -14775,7 +14785,7 @@
       "api_page": "doc/website/docs/api/io/eeglab-reader.mdx",
       "python_equiv": "mne.io.read_raw_eeglab",
       "example_eligible": false,
-      "exempt_reason": "registry: The RawReader of EEGLAB .set files (MAT-files of MATLAB v5 to v7.3, T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
+      "exempt_reason": "registry: The RawReader used by read_raw() for EEGLAB .set files (MATLAB v5 to v7.3 MAT-files); compared with MNE-Python's read_raw_eeglab in test_io_eeglab_python."
     },
     {
       "name": "TimedAnnotations",
@@ -15130,7 +15140,7 @@
       "api_page": "doc/website/docs/api/io/h5io-value.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: The Python objects of h5io (T29.2); exercised by test_io_hdf5 against h5io's own reading and by test_dsp_decoder_io_python, whose decoder files are h5io files."
+      "exempt_reason": "registry: Represents Python objects stored by h5io; exercised by test_io_hdf5 against h5io's own reading and by test_dsp_decoder_io_python, whose decoder files are h5io files."
     },
     {
       "name": "H5ioWriteOptions",
@@ -15423,7 +15433,7 @@
       "api_page": "doc/website/docs/api/io/matlab-value.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: A variable of a MATLAB MAT-file (level 5 or v7.3, T29.3), the values read_mat() gives the EEGLAB reader; exercised by test_io_eeglab_python against h5py's and scipy.io.loadmat's reading of the same files."
+      "exempt_reason": "registry: A MATLAB MAT-file variable (level 5 or v7.3) returned by read_mat() to the EEGLAB reader; exercised by test_io_eeglab_python against h5py's and scipy.io.loadmat's reading of the same files."
     },
     {
       "name": "MEFReader",
@@ -15659,7 +15669,7 @@
       "api_page": "doc/website/docs/api/io/snirf-reader.mdx",
       "python_equiv": "mne.io.read_raw_snirf",
       "example_eligible": false,
-      "exempt_reason": "registry: The RawReader of SNIRF fNIRS files (T29.3), which read_raw() opens like every other format; compared with MNE-Python's read_raw_snirf in test_io_snirf_python."
+      "exempt_reason": "registry: The RawReader used by read_raw() for SNIRF fNIRS files; compared with MNE-Python's read_raw_snirf in test_io_snirf_python."
     },
     {
       "name": "SNIRFWriter",
@@ -15994,7 +16004,7 @@
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_hpi_fit",
+      "test": "test_math_sdk",
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
@@ -23889,7 +23899,7 @@
       "api_page": "doc/website/docs/api/viz/shell-banner.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Shown by MNE Scan's window while an agent records or a stimulation runs (D67); the mne-scan/agent-journey scenario photographs it and test_scan_window inspects it."
+      "exempt_reason": "registry: MNE Scan displays this banner while an agent records or stimulation runs; the mne-scan/agent-journey scenario photographs it and test_scan_window inspects it."
     },
     {
       "name": "StatusItem",

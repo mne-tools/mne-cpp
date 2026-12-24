@@ -24,7 +24,7 @@
     "requirements": {
       "freesurfer": 5,
       "python": 18,
-      "sample-data": 60,
+      "sample-data": 59,
       "test-data": 136
     },
     "gui": 3,
@@ -7380,8 +7380,7 @@
         "windows-2025-vs2026": "run"
       },
       "registry_classes": [
-        "HPIFit",
-        "SimplexAlgorithm"
+        "HPIFit"
       ]
     },
     {
@@ -7403,7 +7402,6 @@
       ],
       "timeout": 60,
       "requirements": [
-        "sample-data",
         "test-data"
       ],
       "gui": false,
@@ -9173,6 +9171,7 @@
       },
       "registry_classes": [
         "Matrix",
+        "SimplexAlgorithm",
         "SparseMatrix",
         "Vector"
       ]

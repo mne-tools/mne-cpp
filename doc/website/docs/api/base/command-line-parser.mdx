@@ -416,7 +416,7 @@ ok &= expect(parsed && parser.is_set("proj") && repeats == 5 && parser.positiona
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 947"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 949"
 CommandLineParser parser("Pick an acquisition device or its simulator, watch it, record it and play it back.");
 parser.add_help_option();
 parser.add_option({{"source"}, "URI to record unattended.", "uri", {}});

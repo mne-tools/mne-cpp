@@ -234,7 +234,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.time_frequency.read_csd` | `read_csd()` | equivalent | `test_dsp_tfr_io_python` | 1e-12 |
 | `mne.time_frequency.read_spectrum` | `read_spectrum()` | equivalent | `test_dsp_tfr_io_python` | 1e-12 |
 | `mne.time_frequency.read_tfrs` | `read_tfrs()` | equivalent | `test_dsp_tfr_io_python` | 1e-12 |
-| `mne.time_frequency.stftfreq` | `mne::Multitaper::calculateFFTFreqs` | equivalent | `test_math_multitaper` | 1e-12 to 0.01 |
+| `mne.time_frequency.stftfreq` | `mne::Multitaper::calculateFFTFreqs` | equivalent | `test_math_multitaper` | 1e-12 |
 | `mne.time_frequency.tfr_morlet` | `AverageTFR` | equivalent | `test_dsp_average_tfr` | 1e-10 to 0.1 |
 | `mne.time_frequency.write_tfrs` | `write_tfrs()` | equivalent | `test_dsp_tfr_io_python` | 1e-12 |
 | `mne.volume_label_adjacency` | `volume_label_adjacency, VolumeLabelAdjacency` | equivalent | `test_fwd_label_adjacency` | exact |

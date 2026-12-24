@@ -65,6 +65,7 @@
         "network",
         "io",
         "core",
+        "math",
         "base"
       ],
       "tasks": [
@@ -152,7 +153,8 @@
       "libraries": [
         "acq",
         "viz",
-        "core"
+        "core",
+        "math"
       ],
       "tasks": [
         "forward-modeling"
@@ -1654,6 +1656,7 @@
       "libraries": [
         "ml",
         "viz",
+        "math",
         "base",
         "ml_onnx"
       ],
@@ -2172,6 +2175,7 @@
         "dsp",
         "io",
         "core",
+        "math",
         "base"
       ],
       "tasks": [

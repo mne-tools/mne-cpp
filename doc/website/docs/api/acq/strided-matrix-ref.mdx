@@ -18,7 +18,7 @@ template <typename T>
 struct mne::StridedMatrixRef
 ```
 
-Non-owning channels x samples matrix with element strides; describes Eigen (column-major), NumPy, std::vector or device memory alike.
+Non-owning channels x samples matrix with element strides; describes column-major, row-major or strided storage in caller-owned memory.
 
 ```cpp title="src/examples/ex_acq_oddball/main.cpp"
 while (average[kTarget].count < kEnoughTargets) {
@@ -98,7 +98,7 @@ while (average[kTarget].count < kEnoughTargets) {
 
 **Returns:**
 
-- *[StridedMatrixRef](/docs/api/acq/strided-matrix-ref)* — A view of column-major storage (Eigen default, Fortran order).
+- *[StridedMatrixRef](/docs/api/acq/strided-matrix-ref)* — A view of column-major storage (Fortran order, one contiguous column per sample).
 
 ---
 
@@ -148,6 +148,27 @@ Live multi-channel, multi-rate scope of a streaming source with a closed-loop st
 }
 ````
 
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 303"
+m_block.resize(m_channels, static_cast<Eigen::Index>(view->sampleCount()));
+const auto destination = StridedMatrixRef<double>::columnMajor(m_block.data(), static_cast<std::size_t>(m_channels), view->sampleCount());
+const StreamError decoded = decode(*view, destination);
+for (const auto* part : {&view->events().first, &view->events().second}) {
+    m_events.insert(m_events.end(), part->begin(), part->end());
+    m_eventCount += part->size();
+}
+const std::uint64_t first = view->firstSample();
+if (m_reader->release(*view).ok() && decoded.ok()) {
+    for (Eigen::Index i = 0; i < m_block.cols(); ++i) {
+        m_sweep.col(static_cast<Eigen::Index>((first + static_cast<std::uint64_t>(i)) % static_cast<std::uint64_t>(m_width))) = m_block.col(i);
+    }
+    m_next = first + static_cast<std::uint64_t>(m_block.cols());
+    added = true;
+````
+
 ### [ex_engine](../../examples/engine/ex_engine.mdx)
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
@@ -168,28 +189,7 @@ ok &= expect(read && read->samples == emitted.size() && emitted[4] == 0.0F && em
              "OutputCapture recorded the pulse at samples 5 and 6 of what the device emitted");
 ````
 
-### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
-
-Recover the P300 from a streaming oddball session by trigger-locked averaging.
-
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 381"
-const SampleBlock& samples = **view;
-const std::size_t n = samples.sampleCount();
-if (n == 0 || !decode(samples, StridedMatrixRef<float>::columnMajor(ecog.block.data(), ecog.frame, n)).ok()) {
-    break;
-}
-if (!ecog.started) {
-    ecog.oldest = samples.firstSample();
-    ecog.started = true;
-}
-std::uint64_t s = samples.firstSample();
-for (std::size_t i = 0; i < n; ++i, ++s) {
-    std::memcpy(&ecog.history[(s & (ecog.capacity - 1)) * ecog.frame], &ecog.block[i * ecog.frame], ecog.frame * sizeof(float));
-}
-ecog.received = s;
-````
-
-Also used in [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx).
+Also used in [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx), [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx).
 
 ## Authors of this file
 

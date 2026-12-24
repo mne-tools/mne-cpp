@@ -23,18 +23,22 @@ class mne::RobustScaler
 
 Fits the median (centre) and the interquartile range (scale) of every row and maps x to (x - centre) / scale, as `sklearn.preprocessing.RobustScaler` does per feature.
 
-A scale below ten times the machine epsilon is replaced by 1, so that a constant channel is only centred.
+A scale below ten times the machine epsilon is replaced by 1, so that a constant channel is only centred. Include &lt;`mne/math/matrix.h`&gt; for the owning transform results.
 
 Median and interquartile-range scaling per channel, as scikit-learn's [`RobustScaler`](/docs/api/ml/robust-scaler).
 
 ```cpp title="src/examples/ex_ubm_preprocessing/main.cpp"
 // The scaled channels have median 0 and interquartile range 1 over the recording
 RobustScaler check;
-check.fit(meg->data.cast<double>());
+Matrix<double> channels(meg->data.rows(), meg->data.cols());
+std::copy_n(meg->data.data(), channels.size(), channels.data_handle()); // both store one column per sample
+check.fit(channels);
+const auto centers = check.center();
+const auto scales = check.scale();
 std::println("MEG after scaling: |median| <= {:.1e}, interquartile range {:.4f} to {:.4f}",
-             check.center().cwiseAbs().maxCoeff(),
-             check.scale().minCoeff(),
-             check.scale().maxCoeff());
+             std::abs(*std::ranges::max_element(centers, {}, [](double x) { return std::abs(x); })),
+             *std::ranges::min_element(scales),
+             *std::ranges::max_element(scales));
 ```
 
 ---
@@ -59,7 +63,7 @@ Fits the centre and scale of every row of `data`.
 
 **Parameters:**
 
-- **data** : *const Eigen::MatrixXd &*
+- **data** : *MatrixView&lt; const double &gt;*
   Channels x samples. A row of NaN only gets a NaN centre and scale.
 
 ---
@@ -68,12 +72,12 @@ Fits the centre and scale of every row of `data`.
 
 **Parameters:**
 
-- **data** : *const Eigen::MatrixXd &*
+- **data** : *MatrixView&lt; const double &gt;*
   Channels x samples, with the rows of the fitted data.
 
 **Returns:**
 
-- *Eigen::MatrixXd* — (data - centre) / scale, row by row; `data` unchanged if its row count differs from the fit.
+- *[Matrix](/docs/api/math/matrix)&lt; double &gt;* — (data - centre) / scale, row by row; `data` unchanged if its row count differs from the fit.
 
 ---
 
@@ -83,12 +87,12 @@ Fits the statistics of `data` and scales it.
 
 **Parameters:**
 
-- **data** : *const Eigen::MatrixXd &*
+- **data** : *MatrixView&lt; const double &gt;*
   Channels x samples.
 
 **Returns:**
 
-- *Eigen::MatrixXd* — The scaled data.
+- *[Matrix](/docs/api/math/matrix)&lt; double &gt;* — The scaled data.
 
 ---
 
@@ -96,7 +100,11 @@ Fits the statistics of `data` and scales it.
 
 **Returns:**
 
-- *const Eigen::VectorXd &* — The median of every row of the fitted data.
+- *VectorView&lt; const double &gt;* — Channel medians, borrowed until the next fit or destruction.
+
+---
+
+### center()
 
 ---
 
@@ -104,7 +112,11 @@ Fits the statistics of `data` and scales it.
 
 **Returns:**
 
-- *const Eigen::VectorXd &* — The interquartile range of every row of the fitted data, 1 where it is (almost) 0.
+- *VectorView&lt; const double &gt;* — Channel scales (1 for near-zero IQR), borrowed until the next fit or destruction.
+
+---
+
+### scale()
 
 ---
 
@@ -114,7 +126,7 @@ Fits the statistics of `data` and scales it.
 
 **Parameters:**
 
-- **values** : *Eigen::VectorXd &*
+- **values** : *VectorView&lt; double &gt;*
   The values, NaN ignored; reordered.
 
 - **percentile** : *double*
@@ -138,14 +150,18 @@ Fits the statistics of `data` and scales it.
 
 Prepare the EEG and MEG of a recording for the Universal Brain Model.
 
-````cpp title="src/examples/ex_ubm_preprocessing/main.cpp, line 277"
+````cpp title="src/examples/ex_ubm_preprocessing/main.cpp, line 278"
 // The scaled channels have median 0 and interquartile range 1 over the recording
 RobustScaler check;
-check.fit(meg->data.cast<double>());
+Matrix<double> channels(meg->data.rows(), meg->data.cols());
+std::copy_n(meg->data.data(), channels.size(), channels.data_handle()); // both store one column per sample
+check.fit(channels);
+const auto centers = check.center();
+const auto scales = check.scale();
 std::println("MEG after scaling: |median| <= {:.1e}, interquartile range {:.4f} to {:.4f}",
-             check.center().cwiseAbs().maxCoeff(),
-             check.scale().minCoeff(),
-             check.scale().maxCoeff());
+             std::abs(*std::ranges::max_element(centers, {}, [](double x) { return std::abs(x); })),
+             *std::ranges::min_element(scales),
+             *std::ranges::max_element(scales));
 ````
 
 ## Authors of this file

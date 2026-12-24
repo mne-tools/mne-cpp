@@ -9,8 +9,8 @@ sidebar_position: 0
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/math`
 
-`mne_math` (namespace `mne`, `src/libs/mne/math`) holds the numerical building blocks the other libraries share, on
-top of Eigen: linear algebra helpers (pseudo-inverse, condition number, block-diagonal assembly), multitaper spectral
+`mne_math` (namespace `mne`, `src/libs/mne/math`) provides the numerical building blocks the other libraries share:
+linear algebra helpers (pseudoinverse, condition number, block-diagonal assembly), multitaper spectral
 estimation, sphere fitting, the Nelder–Mead simplex, k-means clustering, thin-plate-spline warps, and dense matrices
 to and from text and MATLAB files. It plays the part of `numpy.linalg`, `scipy.linalg`, `scipy.optimize.fmin` and
 `scipy.io.savemat` for MNE-CPP and depends only on `mne_base` and Eigen.
@@ -24,7 +24,8 @@ target_link_libraries(my_app PRIVATE MNE-CPP::math)
 #include <mne/math/math.h>   // the whole library
 ```
 
-Dependencies: `mne_base`, Eigen3.
+The math SDK uses native C++23 types. Dense views borrow contiguous columns and sparse matrices own
+compressed columns. Eigen is a private build dependency, not a requirement for applications using the math component.
 
 ## Class Inventory
 
@@ -34,7 +35,7 @@ Dependencies: `mne_base`, Eigen3.
 | `Numerics` | `math/numerics.h` | GCD, log2, histogram binning, baseline rescaling, sparsity tests | `mne.baseline.rescale` |
 | `Multitaper` | `math/multitaper.h` | Tapered FFT, power and cross-spectral density, DPSS weighting | `mne.time_frequency.psd_array_multitaper` |
 | `Sphere` | `math/sphere.h` | Best-fit sphere of a point cloud, closed form and Nelder–Mead | `mne.bem.fit_sphere_to_headshape` |
-| `SimplexAlgorithm` | `math/simplex_algorithm.h` | Header-only Nelder–Mead simplex minimiser with pluggable cost | `scipy.optimize.fmin` |
+| `SimplexAlgorithm` | `math/simplex_algorithm.h` | In-place Nelder–Mead minimiser with native vertex and cost views | `scipy.optimize.fmin` |
 | `KMeans` | `math/kmeans.h` | K-means clustering with several distances, initialisations and empty-cluster policies | `sklearn.cluster.KMeans` |
 | `Warp` | `math/warp.h` | Thin-plate-spline 3-D warp from landmark correspondences | — |
 | `MATVariable` | `math/mat_file.h` | A named matrix of a MATLAB Level 5 MAT-file | — |
@@ -51,19 +52,14 @@ Dependencies: `mne_base`, Eigen3.
 ```cpp
 #include <mne/math/math.h>
 
-#include <Eigen/Core>
-
 using namespace mne;
-using namespace Eigen;
 
-// Pseudo-inverse and condition number
-MatrixXd tall(3, 2);
-tall << 1, 2, 3, 4, 5, 6;
-const MatrixXd tallPinv = Linalg::pinv(tall); // numpy.linalg.pinv
-MatrixXd square(2, 2);
-square << 4, 1, 2, 3;
-VectorXd singular;
-const double condition = Linalg::getConditionNumber(square, singular);
+// Pseudoinverse and condition number, with each column stored consecutively
+const double tall[]{1, 3, 5, 2, 4, 6};
+const auto tallPinv = Linalg::pinv(MatrixView<const double>(tall, 3, 2));
+const double square[]{4, 2, 1, 3};
+Vector<double> singular;
+const double condition = Linalg::getConditionNumber(MatrixView<const double>(square, 2, 2), singular);
 
 // Fit a sphere to six points of a head shape, stored by coordinate column
 const float xyz[] = {0.09f, -0.09f, 0, 0, 0, 0,
@@ -82,7 +78,7 @@ mne::Vector<double> sumD;
 const bool clustered = kmeans.calculate(X, 2, idx, centroids, sumD, distances);
 
 // The matrix as text that numpy.loadtxt reads
-write_matrix(tallPinv, "pinv.txt", "pseudo-inverse");
+write_matrix(tallPinv.view(), "pinv.txt", "pseudo-inverse");
 ```
 
 The example `ex_math` (`src/examples/ex_math`) shows every class of the library against NumPy and SciPy.

@@ -17,23 +17,21 @@ Minimal include: `#include <mne/math/multitaper.h>`
 class mne::Multitaper
 ```
 
-Static multi-taper spectral estimator producing tapered spectra, PSDs and cross-spectral density matrices over `Eigen` row inputs.
+Tapered spectra and one-sided densities for MEG/EEG time series.
 
-Designed for fan-out across channels on std::async tasks and feeding mne_connectivity's coherence / phase estimators.
-
-Static multi-taper spectra, PSD and CSD estimator for MEG/EEG time series.
+Input rows are channels or tapers; columns are samples. Each output spectrum has one row per taper and floor(iNfft / 2) + 1 columns in increasing frequency order. The FFT is unscaled and does not remove the mean. Densities double positive frequencies except Nyquist (present only for even FFT lengths). Use unit-energy tapers and the sampling frequency in Hz for densities per Hz. Invalid dimensions, sampling rates and weight norms give empty results.
 
 ```cpp title="src/examples/ex_math/main.cpp"
 const int nSamples = 200;
 const double sFreq = 100.0;
-RowVectorXd signal(nSamples);
+mne::Vector<double> signal(nSamples);
 for (int t = 0; t < nSamples; ++t) {
-    signal(t) = 2.0 * std::sin(2.0 * kPi * 10.0 * t / sFreq); // 10 Hz, amplitude 2
+    signal[t] = 2.0 * std::sin(2.0 * kPi * 10.0 * t / sFreq); // 10 Hz, amplitude 2
 }
-const auto [tapers, weights] = Multitaper::generateTapers(nSamples, std::string("hanning"));
-const MatrixXcd spectra = Multitaper::computeTaperedSpectraRow(signal, tapers, nSamples);
-const RowVectorXd psd = Multitaper::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);
-const VectorXd freqs = Multitaper::calculateFFTFreqs(nSamples, sFreq);
+const auto [tapers, weights] = Multitaper::generateTapers(nSamples);
+const auto spectra = Multitaper::computeTaperedSpectraRow(signal, tapers, nSamples);
+const auto psd = Multitaper::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);
+const auto freqs = Multitaper::calculateFFTFreqs(nSamples, sFreq);
 ```
 
 ---
@@ -42,146 +40,142 @@ const VectorXd freqs = Multitaper::calculateFFTFreqs(nSamples, sFreq);
 
 ### Multitaper()
 
-deleted default constructor (static class).
-
 ---
 
 ## Static Methods
 
 ### computeTaperedSpectraRow(vecData, matTaper, iNfft)
 
-Calculates the full tapered spectra of a given input row data.
+[`Transform`](/docs/api/core/transform) one signal with each taper.
 
 **Parameters:**
 
-- **vecData** : *const Eigen::RowVectorXd &*
-  input roww data (time domain), for which the spectrum is computed.
+- **vecData** : *VectorView&lt; const double &gt;*
+  Contiguous samples of one real signal.
 
-- **matTaper** : *const Eigen::MatrixXd &*
-  tapers used to compute the spectra.
+- **matTaper** : *MatrixView&lt; const double &gt;*
+  One taper per row, as long as the signal.
 
 - **iNfft** : *int*
-  FFT length.
+  FFT length, at least the number of samples; extra samples are zero.
 
 **Returns:**
 
-- *Eigen::MatrixXcd* — tapered spectra of the input data.
+- *[Matrix](/docs/api/math/matrix)&lt; std::complex&lt; double &gt; &gt;* — Complex half spectrum of each tapered signal, in taper order.
 
 ---
 
 ### computeTaperedSpectraMatrix(matData, matTaper, iNfft, bUseThreads)
 
-Calculates the full tapered spectra of a given input matrix data.
-
-This function calculates each row in parallel.
+[`Transform`](/docs/api/core/transform) all channels with the same tapers.
 
 **Parameters:**
 
-- **matData** : *const Eigen::MatrixXd &*
-  input matrix data (time domain), for which the spectrum is computed.
+- **matData** : *MatrixView&lt; const double &gt;*
+  One real signal per row.
 
-- **matTaper** : *const Eigen::MatrixXd &*
-  tapers used to compute the spectra.
+- **matTaper** : *MatrixView&lt; const double &gt;*
+  One taper per row, as long as each signal.
 
 - **iNfft** : *int*
-  FFT length.
+  FFT length, at least the number of samples; extra samples are zero.
 
 - **bUseThreads** : *bool*
-  Whether to use multiple threads.
+  Distribute the channels across workers.
 
 **Returns:**
 
-- *std::vector&lt; Eigen::MatrixXcd &gt;* — tapered spectra of the input data.
+- *std::vector&lt; [Matrix](/docs/api/math/matrix)&lt; std::complex&lt; double &gt; &gt; &gt;* — One taper-by-frequency matrix per channel, in input order.
 
 ---
 
 ### psdFromTaperedSpectra(matTapSpectrum, vecTapWeights, iNfft, dSampFreq)
 
-Calculates the power spectral density of given tapered spectrum.
+Combine weighted spectra into a one-sided power spectral density.
 
 **Parameters:**
 
-- **matTapSpectrum** : *const Eigen::MatrixXcd &*
-  tapered spectrum, for which the PSD is calculated.
+- **matTapSpectrum** : *MatrixView&lt; const std::complex&lt; double &gt; &gt;*
+  Taper-by-frequency half spectrum.
 
-- **vecTapWeights** : *const Eigen::VectorXd &*
-  taper weights.
+- **vecTapWeights** : *VectorView&lt; const double &gt;*
+  One real weight per taper, with nonzero total squared weight.
 
 - **iNfft** : *int*
-  FFT length.
+  Original FFT length.
 
 - **dSampFreq** : *double*
-  sampling frequency of the input data.
+  Positive sampling frequency.
 
 **Returns:**
 
-- *Eigen::RowVectorXd* — power spectral density of a given tapered spectrum.
+- *[Vector](/docs/api/math/vector)&lt; double &gt;* — One-sided power spectral density, normalized by squared weight norm and sampling frequency.
 
 ---
 
-### csdFromTaperedSpectra(vecTapSpectrumSeed, vecTapSpectrumTarget, vecTapWeightsSeed, vecTapWeightsTarget, iNfft, dSampFreq)
+### csdFromTaperedSpectra(matSeed, matTarget, weightsSeed, weightsTarget, iNfft, dSampFreq)
 
-Calculates the cross-spectral density of the tapered spectra of seed and target.
+Combine paired spectra into a one-sided cross-spectral density.
 
 **Parameters:**
 
-- **vecTapSpectrumSeed** : *const Eigen::MatrixXcd &*
-  tapered spectrum of the seed.
+- **matSeed** : *MatrixView&lt; const std::complex&lt; double &gt; &gt;*
+  Seed taper-by-frequency half spectrum.
 
-- **vecTapSpectrumTarget** : *const Eigen::MatrixXcd &*
-  tapered spectrum of the target.
+- **matTarget** : *MatrixView&lt; const std::complex&lt; double &gt; &gt;*
+  Target half spectrum of the same shape.
 
-- **vecTapWeightsSeed** : *const Eigen::VectorXd &*
-  taper weights of the seed.
+- **weightsSeed** : *VectorView&lt; const double &gt;*
+  Seed weights, one per taper, with nonzero norm.
 
-- **vecTapWeightsTarget** : *const Eigen::VectorXd &*
-  taper weights of the target.
+- **weightsTarget** : *VectorView&lt; const double &gt;*
+  Target weights, one per taper, with nonzero norm.
 
 - **iNfft** : *int*
-  FFT length.
+  Original FFT length.
 
 - **dSampFreq** : *double*
-  sampling frequency of the input data.
+  Positive sampling frequency.
 
 **Returns:**
 
-- *Eigen::RowVectorXcd* — cross-spectral density of the tapered spectra of seed and target.
+- *[Vector](/docs/api/math/vector)&lt; std::complex&lt; double &gt; &gt;* — One-sided cross-spectral density (seed times conjugate target), normalized by both weight norms and sampling frequency.
 
 ---
 
 ### calculateFFTFreqs(iNfft, dSampFreq)
 
-Calculates the FFT frequencies.
+Calculate the frequency grid of a real FFT.
 
 **Parameters:**
 
 - **iNfft** : *int*
-  FFT length.
+  Positive FFT length.
 
 - **dSampFreq** : *double*
-  sampling frequency of the input data.
+  Positive sampling frequency in Hz.
 
 **Returns:**
 
-- *Eigen::VectorXd* — FFT frequencies.
+- *[Vector](/docs/api/math/vector)&lt; double &gt;* — Non-negative frequencies in Hz, starting at DC and spaced by dSampFreq / iNfft.
 
 ---
 
 ### generateTapers(iSignalLength, sWindowType)
 
-Calculates a hanning window of given length.
+Generate a single Hann or rectangular taper.
 
 **Parameters:**
 
 - **iSignalLength** : *int*
-  length of the hanning window.
+  Number of samples.
 
 - **sWindowType** : *const std::string &*
-  type of the window function used to compute tapered spectra.
+  "ones" for a constant 1 / iSignalLength window, otherwise a symmetric, unit-energy Hann window (at least three samples).
 
 **Returns:**
 
-- *std::pair&lt; Eigen::MatrixXd, Eigen::VectorXd &gt;* — Qpair of tapers and taper weights.
+- *std::pair&lt; [Matrix](/docs/api/math/matrix)&lt; double &gt;, [Vector](/docs/api/math/vector)&lt; double &gt; &gt;* — Single-row taper matrix and its unit weight, or an empty pair for an invalid length.
 
 ---
 
@@ -197,28 +191,26 @@ Calculates a hanning window of given length.
 
 Multitaper spectra, power spectral density and cross-spectral density of random test signals.
 
-````cpp title="src/examples/ex_spectral/main.cpp, line 76"
-//Generate hanning window
-std::pair<MatrixXd, VectorXd> tapers = Multitaper::generateTapers(iNSamples, "hanning");
-MatrixXd matTaps = tapers.first;
-VectorXd vecTapWeights = tapers.second;
-int iNfft = iNSamples;
+````cpp title="src/examples/ex_spectral/main.cpp, line 70"
+const auto [tapers, weights] = Multitaper::generateTapers(iNSamples);
+constexpr int iNfft = iNSamples;
+const auto frequencies = Multitaper::calculateFFTFreqs(iNfft, dSampFreq);
+const std::vector<double> freqs(frequencies.view().begin(), frequencies.view().end());
 ````
 
 ### [ex_math](../../examples/math/ex_math.mdx)
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 306"
-const auto [tapers, weights] = Multitaper::generateTapers(nSamples, std::string("hanning"));
-const MatrixXcd spectra = Multitaper::computeTaperedSpectraRow(signal, tapers, nSamples);
-const RowVectorXd psd = Multitaper::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);
-const VectorXd freqs = Multitaper::calculateFFTFreqs(nSamples, sFreq);
-Index peak = 0;
-psd.maxCoeff(&peak);
-const double power = psd.sum() * (freqs(1) - freqs(0)); // integrated one-sided PSD = signal variance
-ok &= expect(freqs.size() == nSamples / 2 + 1 && std::fabs(freqs(peak) - 10.0) < 1e-12,
-             std::format("PSD peaks at {:g} Hz; {} bins match numpy.fft.rfftfreq", freqs(peak), freqs.size()));
+````cpp title="src/examples/ex_math/main.cpp, line 316"
+const auto [tapers, weights] = Multitaper::generateTapers(nSamples);
+const auto spectra = Multitaper::computeTaperedSpectraRow(signal, tapers, nSamples);
+const auto psd = Multitaper::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);
+const auto freqs = Multitaper::calculateFFTFreqs(nSamples, sFreq);
+const auto peak = std::ranges::max_element(psd.view()) - psd.view().begin();
+const double power = std::accumulate(psd.view().begin(), psd.view().end(), 0.0) * (freqs[1] - freqs[0]); // integrated one-sided PSD = signal variance
+ok &= expect(freqs.size() == nSamples / 2 + 1 && std::fabs(freqs[peak] - 10.0) < 1e-12,
+             std::format("PSD peaks at {:g} Hz; {} bins match numpy.fft.rfftfreq", freqs[peak], freqs.size()));
 ok &= expect(std::fabs(power - 2.0) < 0.05, std::format("Parseval: integrated PSD {:g} = variance 2", power));
 ````
 

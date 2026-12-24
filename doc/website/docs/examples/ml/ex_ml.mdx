@@ -12,7 +12,7 @@ ML library: tensors, ONNX inference through the InferenceModel interface, and th
 
 <ExampleFacts name="ex_ml" />
 
-**Libraries:** [Machine Learning](../../api/ml/index.mdx), [Visualization](../../api/viz/index.mdx), [Base](../../api/base/index.mdx), [Machine Learning (ONNX)](../../api/ml-onnx/index.mdx)
+**Libraries:** [Machine Learning](../../api/ml/index.mdx), [Visualization](../../api/viz/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx), [Machine Learning (ONNX)](../../api/ml-onnx/index.mdx)
 
 ## What it demonstrates
 
@@ -37,9 +37,9 @@ The documented classes this example uses most:
 |---|---|
 | [`InferenceBackendRegistry`](../../api/ml/inference-backend-registry.mdx) | Machine Learning |
 | [`InferenceTensor`](../../api/ml/inference-tensor.mdx) | Machine Learning |
+| [`ONNXModel`](../../api/ml-onnx/onnx-model.mdx) | Machine Learning (ONNX) |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`InferenceModel`](../../api/ml/inference-model.mdx) | Machine Learning |
-| [`ONNXModel`](../../api/ml-onnx/onnx-model.mdx) | Machine Learning (ONNX) |
 | [`Expected`](../../api/base/expected.mdx) | Base |
 | [`ModelTrainer`](../../api/ml/model-trainer.mdx) | Machine Learning |
 | [`BackendDescription`](../../api/ml/backend-description.mdx) | Machine Learning |
@@ -86,6 +86,7 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/base/base.h>
+#include <mne/math/math.h>
 #include <mne/ml/ml.h>
 #include <mne/viz/viz.h>
 #ifdef MNE_USE_ONNXRUNTIME
@@ -96,6 +97,8 @@ The documented classes this example uses most:
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
@@ -111,7 +114,6 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -137,15 +139,15 @@ int main()
     bool ok = true;
 
     //! [tensor_usage]
-    MatrixXf features(2, 3);
-    features << 1.0f, 2.0f, 0.5f,
-        0.0f, -1.0f, 1.5f;
-    InferenceTensor batch(features);                          // owning row-major copy, shape {2, 3}
-    InferenceTensor flat = batch.reshape({6});                // shares the buffer
-    InferenceTensor::RowMajorMatrixMap rows = batch.matrix(); // zero-copy Eigen view
+    const float features[]{1.0f, 0.0f, 2.0f, -1.0f, 0.5f, 1.5f}; // column-major
+    const MatrixView<const float> inputs(features, 2, 3);
+    InferenceTensor batch(inputs);             // owning row-major copy, shape {2, 3}
+    InferenceTensor flat = batch.reshape({6}); // shares the buffer
+    auto rows = batch.matrix();                // zero-copy row-major view
+    const auto copy = batch.toDoubleMatrix();  // independent column-major copy
     //! [tensor_usage]
-    ok &= expect(batch.shape() == std::vector<int64_t>({2, 3}) && flat.ndim() == 1 && flat.data()[4] == -1.0f && rows(1, 2) == 1.5f && batch.toMatrixXd().isApprox(features.cast<double>()),
-                 "InferenceTensor: {2, 3} from Eigen, reshape shares data, matrix() maps it back");
+    ok &= expect(batch.shape() == std::vector<int64_t>({2, 3}) && flat.ndim() == 1 && flat.data()[4] == -1.0f && rows[1, 2] == 1.5f && std::equal(std::begin(features), std::end(features), copy.data_handle()),
+                 "InferenceTensor: {2, 3} round trip, reshape shares data, matrix() borrows it");
 
 #ifdef MNE_USE_ONNXRUNTIME
     //! [inference_backend_usage]
@@ -158,59 +160,77 @@ int main()
     //! [onnx_model_usage]
     std::unique_ptr<InferenceModel> model = std::make_unique<ONNXModel>();
     const bool loaded = model->load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
-    const InferenceTensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
+    const InferenceTensor probabilities = loaded ? model->predict(batch) : InferenceTensor{}; // shape {2, 2}, one row per sample
     const std::string classes = model->metadata("classes");
     //! [onnx_model_usage]
     // NumPy: softmax(x @ W + b) = [[0.6681878, 0.33181223], [0.00235232, 0.9976477]]
-    Matrix2f expected;
-    expected << 0.6681878f, 0.33181223f, 0.00235232f, 0.9976477f;
-    ok &= expect(loaded && model->modelType() == "onnx" && probabilities.shape() == std::vector<int64_t>({2, 2}) && (probabilities.toMatrixXf() - expected).cwiseAbs().maxCoeff() < 1e-6f && classes == "rest,task",
-                 std::format("ONNXModel: p(task) = {:g}, {:g} match NumPy; classes '{}'", probabilities.matrix()(0, 1), probabilities.matrix()(1, 1), classes));
+    const auto matchesNumpy = [](const InferenceTensor& result, float tolerance) {
+        constexpr float expected[]{0.6681878f, 0.33181223f, 0.00235232f, 0.9976477f}; // tensor row order
+        return result.shape() == std::vector<int64_t>{2, 2} &&
+            std::equal(std::begin(expected), std::end(expected), result.data(), [tolerance](float a, float b) { return std::abs(a - b) < tolerance; });
+    };
+    if (!loaded || probabilities.shape() != std::vector<int64_t>{2, 2}) {
+        std::println("  FAIL ONNXModel: expected two rows of two probabilities");
+        return EXIT_FAILURE;
+    }
+    const auto output = probabilities.matrix();
+    ok &= expect(model->modelType() == "onnx" && matchesNumpy(probabilities, 1e-6f) && classes == "rest,task",
+                 std::format("ONNXModel: p(task) = {:g}, {:g} match NumPy; classes '{}'", output[0, 1], output[1, 1], classes));
 
     //! [ml_onnx_figure]
     // One batch of rows on the line through the two example tensors, x(s) = (1 - s) row 0 + s row 1, against
     // softmax(x W + b) computed here with the weights of data/make_fixture.py
-    constexpr int kRows = 81;
-    MatrixXf sweep(kRows, 3);
+    constexpr std::size_t kRows = 81;
+    InferenceTensor sweep(std::vector<float>(kRows * 3), {kRows, 3});
+    auto samples = sweep.matrix();
     std::vector<double> position(kRows);
-    for (int i = 0; i < kRows; ++i) {
-        position[static_cast<std::size_t>(i)] = -1.0 + 3.0 * i / (kRows - 1);
-        const auto s = static_cast<float>(position[static_cast<std::size_t>(i)]);
-        sweep.row(i) = (1.0f - s) * features.row(0) + s * features.row(1);
+    for (std::size_t i = 0; i < kRows; ++i) {
+        position[i] = -1.0 + 3.0 * i / (kRows - 1);
+        const auto s = static_cast<float>(position[i]);
+        for (std::size_t j = 0; j < inputs.extent(1); ++j) {
+            samples[i, j] = (1.0f - s) * inputs[0, j] + s * inputs[1, j];
+        }
     }
-    const MatrixXf predicted = loaded ? model->predict(InferenceTensor(sweep)).toMatrixXf() : MatrixXf();
-    Matrix<float, 3, 2> weights;
-    weights << 1.0f, -1.0f, 0.5f, 0.25f, -2.0f, 2.0f;
-    const MatrixXf logits = (sweep * weights).rowwise() + RowVector2f(0.1f, -0.1f);
-    MatrixXf reference = (logits.colwise() - logits.rowwise().maxCoeff()).array().exp().matrix();
-    const VectorXf sums = reference.rowwise().sum();
-    reference = reference.array().colwise() / sums.array();
-    const bool sameShape = predicted.rows() == kRows && predicted.cols() == 2;
-    const float sweepError = sameShape ? (predicted - reference).cwiseAbs().maxCoeff() : -1.0f;
-    ok &= expect(sameShape && sweepError < 1e-6f, std::format("ONNXModel on {} rows matches softmax(x W + b): max error {:g}", kRows, sweepError));
+    const InferenceTensor predictions = model->predict(sweep);
+    const bool sameShape = predictions.shape() == std::vector<int64_t>{kRows, 2};
+    float sweepError = -1.0f;
     if (sameShape) {
+        const auto predicted = predictions.matrix();
+        std::vector<double> rest(kRows), task(kRows), referenceRest(kRows), referenceTask(kRows);
+        sweepError = 0.0f;
+        for (std::size_t i = 0; i < kRows; ++i) {
+            const float a = samples[i, 0] + 0.5f * samples[i, 1] - 2.0f * samples[i, 2] + 0.1f;
+            const float b = -samples[i, 0] + 0.25f * samples[i, 1] + 2.0f * samples[i, 2] - 0.1f;
+            const float ea = std::exp(a - std::max(a, b));
+            const float eb = std::exp(b - std::max(a, b));
+            const float pRest = ea / (ea + eb);
+            const float pTask = eb / (ea + eb);
+            if (!std::isfinite(predicted[i, 0]) || !std::isfinite(predicted[i, 1])) {
+                std::println("  FAIL ONNXModel: non-finite probability at row {}", i);
+                return EXIT_FAILURE;
+            }
+            rest[i] = predicted[i, 0];
+            task[i] = predicted[i, 1];
+            referenceRest[i] = pRest;
+            referenceTask[i] = pTask;
+            sweepError = std::max({sweepError, std::abs(predicted[i, 0] - pRest), std::abs(predicted[i, 1] - pTask)});
+        }
         const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
         const viz::Font font{"", 0.0, 13.0};
         viz::LineChart chart;
         chart.set_title("affine_softmax.onnx on the line through the two example rows");
         chart.set_x_label("s, input = (1 - s) row 0 + s row 1");
         chart.set_y_label("probability");
-        const auto column = [](const MatrixXf& m, Index c) {
-            std::vector<double> values(static_cast<std::size_t>(m.rows()));
-            for (Index r = 0; r < m.rows(); ++r) {
-                values[static_cast<std::size_t>(r)] = m(r, c);
-            }
-            return values;
-        };
-        chart.add_series(position, column(predicted, 0), "ONNX p(rest)", viz::Color{70, 130, 180});
-        chart.add_series(position, column(predicted, 1), "ONNX p(task)", viz::Color{85, 168, 104});
-        chart.add_series(position, column(reference, 0), "softmax(x W + b), rest", viz::Color{200, 60, 40}, viz::LineStyle::Dash);
-        chart.add_series(position, column(reference, 1), "softmax(x W + b), task", viz::Color{120, 30, 20}, viz::LineStyle::Dash);
+        chart.add_series(position, rest, "ONNX p(rest)", viz::Color{70, 130, 180});
+        chart.add_series(position, task, "ONNX p(task)", viz::Color{85, 168, 104});
+        chart.add_series(position, referenceRest, "softmax(x W + b), rest", viz::Color{200, 60, 40}, viz::LineStyle::Dash);
+        chart.add_series(position, referenceTask, "softmax(x W + b), task", viz::Color{120, 30, 20}, viz::LineStyle::Dash);
         viz::FigureWriter::save(chart.render(900, 460, metrics, font), "onnx_vs_reference",
                                 std::format("Class probabilities of the ONNX model (solid) for inputs between and beyond the two example "
                                             "rows (s = 0 and 1) lie on the reference softmax(x W + b) (dashed); max difference {:.2g}.",
                                             sweepError));
     }
+    ok &= expect(sameShape && sweepError < 1e-6f, std::format("ONNXModel on {} rows matches softmax(x W + b): max error {:g}", kRows, sweepError));
     //! [ml_onnx_figure]
 
     //! [model_variant_usage]
@@ -224,9 +244,8 @@ int main()
     const std::optional<BackendDescription> onnx = InferenceBackendRegistry::instance().description("onnx");
     // best->choice.reason: the variant, backend and device, and why (for logs and the Models panel)
     //! [model_variant_usage]
-    const MatrixXf bestProbabilities = best ? best->model->predict(batch).toMatrixXf() : MatrixXf();
     const bool onOffered = best && onnx && onnx->is_available(best->choice.device) && best->model->device() == best->choice.device;
-    ok &= expect(onOffered && bestProbabilities.rows() == 2 && (bestProbabilities - expected).cwiseAbs().maxCoeff() < 1e-5f,
+    ok &= expect(onOffered && matchesNumpy(best->model->predict(batch), 1e-5f),
                  "InferenceBackendRegistry: the best variant runs on a device ONNX Runtime offers and matches NumPy");
 #else
     const Expected<std::unique_ptr<InferenceModel>> missing = InferenceBackendRegistry::instance().load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");

@@ -21,19 +21,15 @@ Minimal include: `#include <mne/math/linalg.h>`
 class mne::Linalg
 ```
 
-Static linear-algebra utilities (condition numbers, block-diagonal sparse assembly, xyz reductions, stable index sort) layered on top of Eigen for use across mne_math, mne_fwd and mne_inv.
-
-Static Eigen-based linear-algebra helpers used across mne_math and the inverse solvers.
+Native linear-algebra helpers for signal processing and the forward and inverse solvers.
 
 ```cpp title="src/examples/ex_math/main.cpp"
-MatrixXd tall(3, 2);
-tall << 1, 2, 3, 4, 5, 6;
-const MatrixXd tallPinv = Linalg::pinv(tall); // Moore-Penrose, 2 x 3
+const double tall[]{1, 3, 5, 2, 4, 6};                                   // 3 x 2, columns stored consecutively
+const auto inverse = Linalg::pinv(MatrixView<const double>(tall, 3, 2)); // Moore-Penrose, 2 x 3
 
-MatrixXd square(2, 2);
-square << 4, 1, 2, 3;
-VectorXd singular;
-const double condition = Linalg::getConditionNumber(square, singular); // s_max / s_min
+const double square[]{4, 2, 1, 3};
+mne::Vector<double> singular;
+const double condition = Linalg::getConditionNumber(MatrixView<const double>(square, 2, 2), singular); // s_max / s_min
 ```
 
 ---
@@ -54,12 +50,12 @@ Compute the three Cartesian components of a vector together.
 
 **Parameters:**
 
-- **vec** : *const Eigen::VectorXd &*
+- **vec** : *VectorView&lt; const double &gt;*
   Input row vector [ x1 y1 z1 ... x_n y_n z_n ].
 
 **Returns:**
 
-- *Eigen::VectorXd* — Output vector [x1^2+y1^2+z1^2 ... x_n^2+y_n^2+z_n^2 ].
+- *[Vector](/docs/api/math/vector)&lt; double &gt;* — Output vector [x1^2+y1^2+z1^2 ... x_n^2+y_n^2+z_n^2 ].
 
 ---
 
@@ -69,10 +65,10 @@ Returns the condition number of a given matrix.
 
 **Parameters:**
 
-- **A** : *const Eigen::MatrixXd &*
+- **A** : *MatrixView&lt; const double &gt;*
   [`Matrix`](/docs/api/math/matrix) to compute the condition number from.
 
-- **s** : *Eigen::VectorXd &*
+- **s** : *[Vector](/docs/api/math/vector)&lt; double &gt; &*
   Singular values of A.
 
 **Returns:**
@@ -87,10 +83,10 @@ Returns the condition slope of a given matrix.
 
 **Parameters:**
 
-- **A** : *const Eigen::MatrixXd &*
+- **A** : *MatrixView&lt; const double &gt;*
   [`Matrix`](/docs/api/math/matrix) to compute the condition number from.
 
-- **s** : *Eigen::VectorXd &*
+- **s** : *[Vector](/docs/api/math/vector)&lt; double &gt; &*
   Singular values of A.
 
 **Returns:**
@@ -105,7 +101,7 @@ Returns the whitener of a given matrix.
 
 **Parameters:**
 
-- **A** : *Eigen::MatrixXd &*
+- **A** : *MatrixView&lt; const double &gt;*
   [`Matrix`](/docs/api/math/matrix) to compute the whitener from.
 
 - **pca** : *bool*
@@ -114,10 +110,10 @@ Returns the whitener of a given matrix.
 - **ch_type** : *const std::string &*
   Channel type string.
 
-- **eig** : *Eigen::VectorXd &*
+- **eig** : *[Vector](/docs/api/math/vector)&lt; double &gt; &*
   Eigenvalues.
 
-- **eigvec** : *Eigen::MatrixXd &*
+- **eigvec** : *[Matrix](/docs/api/math/matrix)&lt; double &gt; &*
   Eigenvectors (transposed).
 
 ---
@@ -128,18 +124,18 @@ Find the intersection of two vectors.
 
 **Parameters:**
 
-- **v1** : *const Eigen::VectorXi &*
+- **v1** : *VectorView&lt; const int &gt;*
   Input vector 1.
 
-- **v2** : *const Eigen::VectorXi &*
+- **v2** : *VectorView&lt; const int &gt;*
   Input vector 2.
 
-- **idx_sel** : *Eigen::VectorXi &*
+- **idx_sel** : *[Vector](/docs/api/math/vector)&lt; int &gt; &*
   Index of intersection based on v1.
 
 **Returns:**
 
-- *Eigen::VectorXi* — the sorted, unique values that are in both of the input arrays.
+- *[Vector](/docs/api/math/vector)&lt; int &gt;* — Matches from v2 ordered by their first index in v1, retaining repeated queries.
 
 ---
 
@@ -151,7 +147,7 @@ Returns a sparse block diagonal, diagonalized from the elements in "A". "A" is m
 
 **Parameters:**
 
-- **A** : *const Eigen::MatrixXd &*
+- **A** : *MatrixView&lt; const double &gt;*
   [`Matrix`](/docs/api/math/matrix) which should be diagonalized.
 
 - **n** : *std::int32_t*
@@ -159,22 +155,24 @@ Returns a sparse block diagonal, diagonalized from the elements in "A". "A" is m
 
 **Returns:**
 
-- *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt;* — A sparse block diagonal, diagonalized from the elements in "A".
+- *[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt;* — A sparse block diagonal, diagonalized from the elements in "A".
 
 ---
 
 ### pinv(a)
 
-Creates the pseudo inverse of a matrix.
+Compute the Moore-Penrose pseudoinverse using the compiled SVD backend.
+
+Singular values at or below machine epsilon times the larger dimension times the largest singular value are discarded.
 
 **Parameters:**
 
-- **a** : *const Eigen::[Matrix](/docs/api/math/matrix)&lt; T, Eigen::Dynamic, Eigen::Dynamic &gt; &*
-  [`Matrix`](/docs/api/math/matrix) to compute the pseudo inverse of.
+- **a** : *MatrixView&lt; const double &gt;*
+  Finite, column-major matrix.
 
 **Returns:**
 
-- *Eigen::[Matrix](/docs/api/math/matrix)&lt; T, Eigen::Dynamic, Eigen::Dynamic &gt;* — the pseudo inverse of a.
+- *[Matrix](/docs/api/math/matrix)&lt; double &gt;* — The pseudoinverse with the dimensions reversed, including for empty inputs.
 
 ---
 
@@ -184,7 +182,7 @@ Returns the rank of a matrix A.
 
 **Parameters:**
 
-- **A** : *const Eigen::MatrixXd &*
+- **A** : *MatrixView&lt; const double &gt;*
   [`Matrix`](/docs/api/math/matrix) to get the rank from.
 
 - **tol** : *double*
@@ -204,7 +202,7 @@ The long dimension is split into blocks that are QR-factorised in parallel (tall
 
 **Parameters:**
 
-- **A** : *const Eigen::MatrixXd &*
+- **A** : *MatrixView&lt; const double &gt;*
   [`Matrix`](/docs/api/math/matrix) to decompose.
 
 **Returns:**
@@ -219,15 +217,15 @@ The long dimension is split into blocks that are QR-factorised in parallel (tall
 
 **Parameters:**
 
-- **A** : *const Eigen::MatrixXd &*
+- **A** : *MatrixView&lt; const double &gt;*
   Left factor.
 
-- **B** : *const Eigen::MatrixXd &*
+- **B** : *MatrixView&lt; const double &gt;*
   Right factor; A.cols() must equal B.rows().
 
 **Returns:**
 
-- *Eigen::MatrixXd* — The product A * B.
+- *[Matrix](/docs/api/math/matrix)&lt; double &gt;* — The product A * B.
 
 ---
 
@@ -237,12 +235,12 @@ The symmetric product A * A^T computed on all cores, for a wide A such as a weig
 
 **Parameters:**
 
-- **A** : *const Eigen::MatrixXd &*
+- **A** : *MatrixView&lt; const double &gt;*
   The factor.
 
 **Returns:**
 
-- *Eigen::MatrixXd* — A * A^T, symmetric.
+- *[Matrix](/docs/api/math/matrix)&lt; double &gt;* — A * A^T, symmetric.
 
 ---
 
@@ -252,7 +250,7 @@ Sorts a vector (ascending order) in place and returns the track of the original 
 
 **Parameters:**
 
-- **v** : *Eigen::[Matrix](/docs/api/math/matrix)&lt; T, Eigen::Dynamic, 1 &gt; &*
+- **v** : *VectorView&lt; T &gt;*
   [`Vector`](/docs/api/math/vector) to sort; it's sorted in place.
 
 - **desc** : *bool*
@@ -260,7 +258,7 @@ Sorts a vector (ascending order) in place and returns the track of the original 
 
 **Returns:**
 
-- *Eigen::VectorXi* — [`Vector`](/docs/api/math/vector) of the original indices in the new order.
+- *[Vector](/docs/api/math/vector)&lt; int &gt;* — [`Vector`](/docs/api/math/vector) of the original indices in the new order.
 
 ---
 
@@ -272,10 +270,10 @@ The matrix is sorted along the columns using the vector values for comparison.
 
 **Parameters:**
 
-- **v_prime** : *Eigen::[Matrix](/docs/api/math/matrix)&lt; T, Eigen::Dynamic, 1 &gt; &*
+- **v_prime** : *VectorView&lt; T &gt;*
   [`Vector`](/docs/api/math/vector) to sort (sorted in place).
 
-- **mat** : *Eigen::[Matrix](/docs/api/math/matrix)&lt; T, Eigen::Dynamic, Eigen::Dynamic &gt; &*
+- **mat** : *MatrixView&lt; T &gt;*
   [`Matrix`](/docs/api/math/matrix) to sort (sorted in place).
 
 - **desc** : *bool*
@@ -283,7 +281,7 @@ The matrix is sorted along the columns using the vector values for comparison.
 
 **Returns:**
 
-- *Eigen::VectorXi* — [`Vector`](/docs/api/math/vector) of the original indices in the new order.
+- *[Vector](/docs/api/math/vector)&lt; int &gt;* — [`Vector`](/docs/api/math/vector) of the original indices in the new order.
 
 ---
 
@@ -293,7 +291,7 @@ Sort rows in ascending order.
 
 **Parameters:**
 
-- **A** : *const std::vector&lt; Eigen::Triplet&lt; T &gt; &gt; &*
+- **A** : *const std::vector&lt; T &gt; &*
   Triplet vector to sort.
 
 - **column** : *std::int32_t*
@@ -301,7 +299,7 @@ Sort rows in ascending order.
 
 **Returns:**
 
-- *std::vector&lt; Eigen::Triplet&lt; T &gt; &gt;* — Sorted copy of the triplet vector.
+- *std::vector&lt; T &gt;* — Sorted copy of the triplet vector.
 
 ---
 
@@ -347,10 +345,10 @@ Compares triplet first entry (row).
 
 **Parameters:**
 
-- **lhs** : *const Eigen::Triplet&lt; T &gt; &*
+- **lhs** : *const T &*
   Left triplet.
 
-- **rhs** : *const Eigen::Triplet&lt; T &gt; &*
+- **rhs** : *const T &*
   Right triplet.
 
 **Returns:**
@@ -365,10 +363,10 @@ Compares triplet second entry (column).
 
 **Parameters:**
 
-- **lhs** : *const Eigen::Triplet&lt; T &gt; &*
+- **lhs** : *const T &*
   Left triplet.
 
-- **rhs** : *const Eigen::Triplet&lt; T &gt; &*
+- **rhs** : *const T &*
   Right triplet.
 
 **Returns:**
@@ -390,8 +388,10 @@ Compares triplet second entry (column).
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
 ````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 367"
-double t_dConditionNumber = Linalg::getConditionNumber(t_Fwd.sol.data, s);
-double t_dConditionNumberClustered = Linalg::getConditionNumber(t_clusteredFwd.sol.data, s);
+const auto& forwardData = t_Fwd.sol.data;
+const auto& clusteredData = t_clusteredFwd.sol.data;
+double t_dConditionNumber = Linalg::getConditionNumber(MatrixView<const double>(forwardData.data(), forwardData.rows(), forwardData.cols()), s);
+double t_dConditionNumberClustered = Linalg::getConditionNumber(MatrixView<const double>(clusteredData.data(), clusteredData.rows(), clusteredData.cols()), s);
 ````
 
 ### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
@@ -399,18 +399,19 @@ double t_dConditionNumberClustered = Linalg::getConditionNumber(t_clusteredFwd.s
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
 ````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 622"
-double t_dConditionNumber = Linalg::getConditionNumber(t_Fwd.sol.data, s);
-double t_dConditionNumberClustered = Linalg::getConditionNumber(t_clusteredFwd.sol.data, s);
+const auto& forwardData = t_Fwd.sol.data;
+const auto& clusteredData = t_clusteredFwd.sol.data;
+double t_dConditionNumber = Linalg::getConditionNumber(MatrixView<const double>(forwardData.data(), forwardData.rows(), forwardData.cols()), s);
+double t_dConditionNumberClustered = Linalg::getConditionNumber(MatrixView<const double>(clusteredData.data(), clusteredData.rows(), clusteredData.cols()), s);
 ````
 
 ### [ex_math](../../examples/math/ex_math.mdx)
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 276"
-MatrixXd tall(3, 2);
-tall << 1, 2, 3, 4, 5, 6;
-const MatrixXd tallPinv = Linalg::pinv(tall); // Moore-Penrose, 2 x 3
+````cpp title="src/examples/ex_math/main.cpp, line 290"
+const double tall[]{1, 3, 5, 2, 4, 6};                                   // 3 x 2, columns stored consecutively
+const auto inverse = Linalg::pinv(MatrixView<const double>(tall, 3, 2)); // Moore-Penrose, 2 x 3
 ````
 
 Also used in [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).

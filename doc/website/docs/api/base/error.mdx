@@ -60,7 +60,7 @@ Logs the message as critical and aborts the program: what `Expected::value()` do
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 346"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 341"
         Log::info("Iteration {} Of {} Duration {} ms Error {} {} {} {} GoF {} {} {} {}", i, vecTime.size(), fTimer, HPI.errorDistances[0] * 1000, HPI.errorDistances[1] * 1000, HPI.errorDistances[2] * 1000, HPI.errorDistances[3] * 1000, HPI.GoF[0], HPI.GoF[1], HPI.GoF[2], HPI.GoF[3]);
     }
 }
@@ -71,7 +71,7 @@ Log::info("Iterations: {} Average GoF: {} % Average Error: {} mm Average Duratio
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 388"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 389"
     m_recorder.reset();
     form().set_value("status", "Error: " + text);
     form().set_tone("status", SettingField::Tone::Negative);

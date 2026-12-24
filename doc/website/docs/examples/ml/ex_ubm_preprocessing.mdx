@@ -12,7 +12,7 @@ Prepare the EEG and MEG of a recording for the Universal Brain Model.
 
 <ExampleFacts name="ex_ubm_preprocessing" />
 
-**Libraries:** [Machine Learning](../../api/ml/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Machine Learning](../../api/ml/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -96,6 +96,7 @@ The documented classes this example uses most:
 #include <mne/dsp/dsp.h>
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
+#include <mne/math/math.h>
 #include <mne/ml/ml.h>
 #include <mne/viz/viz.h>
 
@@ -345,11 +346,15 @@ int main(int argc, char* argv[])
     //! [robust_scaler_usage]
     // The scaled channels have median 0 and interquartile range 1 over the recording
     RobustScaler check;
-    check.fit(meg->data.cast<double>());
+    Matrix<double> channels(meg->data.rows(), meg->data.cols());
+    std::copy_n(meg->data.data(), channels.size(), channels.data_handle()); // both store one column per sample
+    check.fit(channels);
+    const auto centers = check.center();
+    const auto scales = check.scale();
     std::println("MEG after scaling: |median| <= {:.1e}, interquartile range {:.4f} to {:.4f}",
-                 check.center().cwiseAbs().maxCoeff(),
-                 check.scale().minCoeff(),
-                 check.scale().maxCoeff());
+                 std::abs(*std::ranges::max_element(centers, {}, [](double x) { return std::abs(x); })),
+                 *std::ranges::min_element(scales),
+                 *std::ranges::max_element(scales));
     //! [robust_scaler_usage]
 
     // Where the electrodes land in MNI305: the one at the top of the head

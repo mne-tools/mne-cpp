@@ -62,7 +62,7 @@ std::printf("recorded %llu samples (%llu lost) and %llu events in %llu buffers, 
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 554"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 555"
     const std::string name = std::format("{}{}_{:%Y%m%d_%H%M%S}_raw.fif", m_schemes[static_cast<std::size_t>(devices().current())].scheme,
                                          simulating() ? "_sim" : "", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
     m_path = m_folder / name;

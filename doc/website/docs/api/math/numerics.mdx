@@ -22,12 +22,10 @@ Static numerical helpers: integer GCD and log2, `nchoose2`, sparsity test, fixed
 Static scalar/per-vector numerical helpers (GCD, log2, histograms, baseline rescaling).
 
 ```cpp title="src/examples/ex_math/main.cpp"
-MatrixXd data(2, 6);
-data << 1, 2, 3, 4, 6, 8, 2, 2, 2, 4, 4, 4;
-RowVectorXf times(6);
-times << -0.2f, -0.1f, 0.0f, 0.1f, 0.2f, 0.3f;
-MatrixXd percent = data;
-ok &= Numerics::rescale(interop::from_eigen(percent), {times.data(), 6}, {-0.2f, 0.0f}, "percent");
+double data[]{1, 2, 2, 2, 3, 2, 4, 4, 6, 4, 8, 4}; // two channels per time point
+const float times[]{-0.2f, -0.1f, 0.0f, 0.1f, 0.2f, 0.3f};
+MatrixView<double> percent(data, 2, 6);
+ok &= Numerics::rescale(percent, times, {-0.2f, 0.0f}, "percent");
 ```
 
 ---
@@ -192,11 +190,11 @@ A pair of zero limits derives the range from the samples, optionally symmetric a
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 291"
-RowVectorXf times(6);
-times << -0.2f, -0.1f, 0.0f, 0.1f, 0.2f, 0.3f;
-MatrixXd percent = data;
-ok &= Numerics::rescale(interop::from_eigen(percent), {times.data(), 6}, {-0.2f, 0.0f}, "percent");
+````cpp title="src/examples/ex_math/main.cpp, line 301"
+double data[]{1, 2, 2, 2, 3, 2, 4, 4, 6, 4, 8, 4}; // two channels per time point
+const float times[]{-0.2f, -0.1f, 0.0f, 0.1f, 0.2f, 0.3f};
+MatrixView<double> percent(data, 2, 6);
+ok &= Numerics::rescale(percent, times, {-0.2f, 0.0f}, "percent");
 ok &= expectValues(percent, {-0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0}, 1e-12, "percent baseline = mne.baseline.rescale");
 ok &= expect(Numerics::gcd(84, 36) == 12 && Numerics::nchoose2(10) == 45, "gcd(84, 36) = 12, 10 choose 2 = 45");
 ````

@@ -21,9 +21,9 @@ Neuromag, Polhemus, FieldTrip buffer, MNE real-time server, Natus, BabyMEG, Brai
 wire format. `acq/lsl` speaks the [Lab Streaming Layer](https://labstreaminglayer.org) protocol itself, without
 liblsl, in both directions: multicast discovery of the streams on the network, outlets that publish samples over
 TCP, inlets that pull them, the full stream info with channel labels and units, and LSL's monotonic clock; it talks
-to any LSL application, liblsl's included, and opens LSL streams as the `lsl://` device. The library is standard
-C++ without exceptions and Eigen-free in its public headers; `acq/eigen_adapters.h` and `acq/dlpack_export.h` are
-optional header-only bridges to Eigen and DLPack. FIFF recording and replay are
+to any LSL application, liblsl's included, and opens LSL streams as the `lsl://` device. The public headers use
+standard C++23 types without Eigen. `acq/dlpack_export.h` optionally exports sample views to DLPack.
+FIFF recording and replay are
 [`mne_acq_fiff`](/docs/api/acq-fiff/).
 
 ```cmake
@@ -32,11 +32,13 @@ target_link_libraries(my_app PRIVATE MNE-CPP::acq)
 ```
 
 ```cpp
-#include <mne/acq/acq.h>              // the whole library
-#include <mne/acq/eigen_adapters.h>   // optional: decode into Eigen matrices
+#include <mne/acq/acq.h>
 ```
 
-Dependencies: `mne_base` (public), `mne_network` and Eigen3 (private), threads.
+Dependencies: `mne_base` and threads (public), `mne_network` (private). Only the library build needs Eigen3
+for Polhemus coregistration. The Polhemus API uses `std::array`: live station positions in metres in the
+transmitter frame, unit quaternions in stream order (w, x, y, z), and 4 × 4 transforms in column-major order
+(`4 * column + row`), with translations in metres.
 
 ## Class Inventory
 
@@ -90,9 +92,9 @@ member functions keep liblsl's names. Where liblsl throws, they return error val
 
 ```cpp
 #include <mne/acq/acq.h>
-#include <mne/acq/eigen_adapters.h>
 
 #include <chrono>
+#include <vector>
 
 using namespace mne;
 using namespace std::chrono_literals;
@@ -106,12 +108,14 @@ auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
 if (!reader || !device->start().ok()) {
     return 1;
 }
-const auto info = reader->stream().info();
-Eigen::MatrixXd data(static_cast<Eigen::Index>(info->channels.size()), 250);
-auto view = reader->acquire(250, 5s, 250);                // 250 samples, waiting up to 5 s
-if (view && decode(*view, ref(data)).ok()) {              // physical units, one row per channel
-    static_cast<void>(reader->release(*view));
+const auto channels = reader->channelCount();
+std::vector<double> data(channels * 250);
+const auto samples = StridedMatrixRef<double>::columnMajor(data.data(), channels, 250);
+const auto block = reader->read(samples, 5s); // acquire, decode in physical units and release
+if (!block || block->samples != 250 || block->lost != 0) {
+    return 1;
 }
+// Channel c at sample s is data[s * channels + c].
 device->close();
 ```
 

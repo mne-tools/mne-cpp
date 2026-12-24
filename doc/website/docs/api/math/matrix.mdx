@@ -171,7 +171,7 @@ Incompatible dimensions throw std::invalid_argument.
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 254"
+````cpp title="src/examples/ex_math/main.cpp, line 264"
 // Two bipolar EEG channels from three electrode potentials, in microvolts.
 mne::Matrix<double> montage(2, 3);
 montage[0, 0] = montage[1, 1] = 1.0;
@@ -200,28 +200,28 @@ for (std::size_t row = 0; row < sourceLm.extent(0); ++row) {
 }
 ````
 
-### [ex_decoding](../../examples/ml/ex_decoding.mdx)
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
 
-K-means clustering, spatial decoding and ICA labelling on synthetic signals.
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 261"
-// One row per trial, one log mean-square feature per channel. No labels or fitted spatial filters.
-mne::Matrix<double> logPower(cspEpochs.size(), static_cast<std::size_t>(mixing.rows()));
-for (std::size_t i = 0; i < cspEpochs.size(); ++i) {
-    const VectorXd features = cspEpochs[i].array().square().rowwise().mean().log();
-    for (Index channel = 0; channel < features.size(); ++channel) {
-        logPower[i, channel] = features[channel];
-    }
-}
-KMeans clustering(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
-clustering.seed(7);
-mne::Vector<int> groups;
-mne::Matrix<double> centroids, distances;
-mne::Vector<double> sums;
-const bool clustered = clustering.calculate(logPower, 2, groups, centroids, sums, distances);
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 885"
+const std::size_t eegChannels = channels - 1;
+const double sfreq = streamer->sampling_rate();
+const double t0 = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+Matrix<double> block(channels, 25);
+const auto samples = StridedMatrixRef<double>::columnMajor(block.data_handle(), channels, block.extent(1));
+std::vector<double> sent; // the EEG sent, in volts, sample after sample
+std::vector<double> eeg(eegChannels);
+double previous = 0.0;
+std::size_t pushed = 0;
+int markers = 0;
+while (auto got = reader->read(samples, 2s)) {
+    for (std::size_t s = 0; s < got->samples; ++s, ++pushed) {
+        for (std::size_t c = 0; c < eegChannels; ++c) {
+            eeg[c] = 1e6 * block[c, s]; // BrainFlow's ExG unit is the microvolt
 ````
 
-Also used in [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx).
+Also used in [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx), [ex_spectral](../../examples/math/ex_spectral.mdx), [ex_ubm_preprocessing](../../examples/ml/ex_ubm_preprocessing.mdx).
 
 ## Authors of this file
 

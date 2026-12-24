@@ -30,11 +30,10 @@ SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2013-2026 MNE-CPP Authors.
 ```cpp title="src/examples/ex_math/main.cpp"
 // Plain text, one row per line: numpy.loadtxt reads it, and values read back bit-identical
 const std::filesystem::path matrixPath = std::filesystem::temp_directory_path() / "ex_math_matrix.txt";
-MatrixXd matrix(2, 3);
-matrix << 0.1, -2.0 / 3.0, 3.25, 0.0, 1e-6, 42.0;
-mne::write_matrix(interop::from_eigen(matrix), matrixPath, "example matrix");
+const double entries[]{0.1, 0.0, -2.0 / 3.0, 1e-6, 3.25, 42.0}; // column-major
+const MatrixView<const double> matrix(entries, 2, 3);
 mne::Matrix<double> readBack;
-mne::read_matrix(readBack, matrixPath);
+const bool roundTrip = mne::write_matrix(matrix, matrixPath, "example matrix") && mne::read_matrix(readBack, matrixPath);
 ```
 
 ---

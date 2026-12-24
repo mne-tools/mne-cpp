@@ -209,7 +209,7 @@ ok &= expect(udp->receive(datagram, 50ms).error() == std::errc::timed_out, "no s
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 850"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 851"
 // The receiver, on a free port of the loopback interface
 std::uint16_t port = 0;
 if (auto probe = UDPSocket::bind("127.0.0.1", 0)) {

@@ -7,7 +7,7 @@ sidebar_position: 5
 
 # Class Members
 
-Index of 10360 public class members (functions, variables, typedefs, enums) across all documented classes.
+Index of 10362 public class members (functions, variables, typedefs, enums) across all documented classes.
 
 **Jump to:** [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [Q](#q) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [X](#x) · [Y](#y) · [Z](#z)
 
@@ -76,7 +76,7 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **actions** `[var]` in [VersionCard](/docs/api/viz/version-card) — The buttons at the foot, e.g.
 - **activate** `[fn]` in [TileLayout](/docs/api/viz/tile-layout) — Shows a tile in its stack and gives it the focus.
 - **activate_neighbors** `[fn]` in [MeshSurface](/docs/api/fwd/mesh-surface) — Recursively mark neighboring triangles as active.
-- **activate_projections** `[fn]` in [Raw](/docs/api/core/raw) — Activates the SSP projectors of the measurement info and builds the operator `read()` applies, as mne.io.Raw.apply_proj prepares it.
+- **activate_projections** `[fn]` in [Raw](/docs/api/core/raw) — Activates the SSP projectors of the measurement info and builds the operator read() applies, as mne.io.Raw.apply_proj prepares it.
 - **activate_projs** `[fn]` in [Projection](/docs/api/core/projection) — Set all projections to active.
 - **active** `[var]` in [ControlState](/docs/api/viz/control-state) — It is on, selected or the current item.
 - **active** `[var]` in [DigitizerData](/docs/api/core/digitizer-data) — Which points are active.
@@ -312,6 +312,7 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **append** `[fn]` in [HEDAnnotations](/docs/api/core/hed-annotations) — Adds the annotations of another [`HEDAnnotations`](/docs/api/core/hed-annotations), like [`HEDAnnotations`](/docs/api/core/hed-annotations) += [`HEDAnnotations`](/docs/api/core/hed-annotations).
 - **append** `[fn]` in [ItemList](/docs/api/viz/item-list) — Adds an item at the end.
 - **append** `[fn]` in [JSONArray](/docs/api/base/json-array)
+- **append** `[fn]` in [JSONArray](/docs/api/base/json-array)
 - **append** `[fn]` in [PositionSet](/docs/api/core/position-set) — Adds positions at the end of the set.
 - **append** `[fn]` in [PositionSet](/docs/api/core/position-set) — Adds a position at the end of the set.
 - **append** `[fn]` in [RawWriter](/docs/api/io/raw-writer) — Appends samples to a stream.
@@ -361,7 +362,7 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **apply_compensation** `[fn]` in [ForwardCompensator](/docs/api/fwd/forward-compensator) — Subtracts the compensation from fields of the main coils, as MNE-C `mne_apply_ctf_comp`.
 - **apply_conv_filter** `[fn]` in [FilterKernel](/docs/api/dsp/filter-kernel) — Applies the current filter to the input data using convolution in time domain.
 - **apply_fft_filter** `[fn]` in [FilterKernel](/docs/api/dsp/filter-kernel) — Applies the current filter to the input data using multiplication in frequency domain.
-- **apply_gradient_compensation** `[fn]` in [Raw](/docs/api/core/raw) — Sets up the CTF/4D compensator that `read()` applies to bring the data to another gradient compensation grade, as mne.io.Raw.apply_gradient_compensation does.
+- **apply_gradient_compensation** `[fn]` in [Raw](/docs/api/core/raw) — Sets up the CTF/4D compensator that read() applies to bring the data to another gradient compensation grade, as mne.io.Raw.apply_gradient_compensation does.
 - **apply_inverse_trans** `[fn]` in [Transform](/docs/api/core/transform) — Applies the inverse coordinate transform to given coordinates and returns the transformed coordinates.
 - **apply_inverse_trans** `[fn]` in [Transform](/docs/api/core/transform) — Applies the inverse coordinate transform to a single 3D point in place.
 - **apply_layout** `[fn]` in [ApplicationFrame](/docs/api/viz/application-frame) — Applies a layout of the same tiles.
@@ -824,7 +825,7 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **calculate_normal_stats** `[fn]` in [SourcePatch](/docs/api/fwd/source-patch) — Calculates the average surface normal and its deviation for this patch.
 - **calculate_vertex_distances** `[fn]` in [SurfaceOrVolume](/docs/api/fwd/surface-or-volume) — Compute the Euclidean distances from each vertex to its topological neighbors and store them in the vert_dist array.
 - **calculateAbs** `[fn]` in [Coherency](/docs/api/connectivity/coherency) — Calculates the absolute value of coherency of the rows of the data matrix.
-- **calculateFFTFreqs** `[fn]` in [Multitaper](/docs/api/math/multitaper) — Calculates the FFT frequencies.
+- **calculateFFTFreqs** `[fn]` in [Multitaper](/docs/api/math/multitaper) — Calculate the frequency grid of a real FFT.
 - **calculateFit** `[fn]` in [DipoleFit](/docs/api/inv/dipole-fit) — Execute the dipole fit using the stored settings.
 - **calculateFixedFit** `[fn]` in [DipoleFit](/docs/api/inv/dipole-fit) — Fits the amplitudes of dipoles of fixed place and orientation together to the averaged data at every time of the settings' window, as xfit's multi-dipole model: the data and the field of each dipole (through the model of the settings, along its orientation) are projected and whitened as for `calculateFit()`, and the amplitudes are the least-squares fit of the fields to the data.
 - **calculateFwd** `[fn]` in [ForwardSolver](/docs/api/fwd/forward-solver) — Perform the forward calculation.
@@ -924,6 +925,7 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **cent** `[var]` in [MeshTriangle](/docs/api/fwd/mesh-triangle) — Centroid position.
 - **center** `[var]` in [EllipseShape](/docs/api/viz/ellipse-shape) — Centre.
 - **center** `[fn]` in [Rect](/docs/api/viz/rect)
+- **center** `[fn]` in [RobustScaler](/docs/api/ml/robust-scaler)
 - **center** `[fn]` in [RobustScaler](/docs/api/ml/robust-scaler)
 - **center** `[fn]` in [Sphere](/docs/api/math/sphere) — The center of the sphere.
 - **center** `[fn]` in [Sphere](/docs/api/math/sphere) — The center of the sphere.
@@ -1505,8 +1507,8 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **computes** `[fn]` in [Application](/docs/api/viz/application)
 - **computeSensorMapping** `[fn]` in [FieldMap](/docs/api/fwd/field-map) — The mapping from the sensors `coilsFrom` to the sensors `coilsTo` through the field of a sphere about `origin`, as the geometry-based _map_meg_or_eeg_channels of MNE-Python: the lead-field dot products of the sensors (integration radius 0.06 m, for EEG 0.7 of it) projected by `projOp`, whitened by the ad hoc noise (gradiometers 5e-13 T/m, magnetometers 20e-15 T, EEG 1e-6 V) and inverted, for MEG truncated where the singular values left out sum to less than 1e-4 of all, for EEG regularised by 0.1 of the mean singular value (Tikhonov); then the cross dot products of the two sets.
 - **computeSurface** `[fn]` in [SourceMorph](/docs/api/inv/source-morph) — The morph of surface source estimates from one subject to another, as mne.compute_source_morph(src, subject_from, subject_to, subjects_dir=subjectsDir, spacing=spacing, smooth=smooth): per hemisphere the data are spread over the surface of `subjectFrom` by smoothing steps on the triangulation of its ?h.sphere.reg (each vertex the mean of its neighbours and itself among the vertices reached, until every vertex is reached or for `smooth` steps), then taken to the vertices of `subjectTo` nearest to an icosahedron of grade `spacing` by the morph map of the registered spheres: as mne.read_morph_map, the one of `morph-maps/&lt;from&gt;-&lt;to&gt;-morph.fif` (or `&lt;to&gt;-&lt;from&gt;`) in `subjectsDir` if there is one, else one computed (`MorphMap::compute`).
-- **computeTaperedSpectraMatrix** `[fn]` in [Multitaper](/docs/api/math/multitaper) — Calculates the full tapered spectra of a given input matrix data.
-- **computeTaperedSpectraRow** `[fn]` in [Multitaper](/docs/api/math/multitaper) — Calculates the full tapered spectra of a given input row data.
+- **computeTaperedSpectraMatrix** `[fn]` in [Multitaper](/docs/api/math/multitaper) — [`Transform`](/docs/api/core/transform) all channels with the same tapers.
+- **computeTaperedSpectraRow** `[fn]` in [Multitaper](/docs/api/math/multitaper) — [`Transform`](/docs/api/core/transform) one signal with each taper.
 - **computeTransform** `[fn]` in [SurfaceLaplacian](/docs/api/dsp/surface-laplacian) — Compute only the CSD transformation matrix (without applying to data).
 - **computeVox2Ras** `[fn]` in [MRIVolume](/docs/api/mri/mri-volume) — Builds the voxel-to-surface-RAS (MRI) 4×4 transform matrix.
 - **computeVox2RasTkr** `[fn]` in [MRIVolume](/docs/api/mri/mri-volume) — Builds the voxel-to-surface-RAS (tkRAS / tkregister) 4×4 transform.
@@ -1554,7 +1556,6 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **const_iterator** `[type]` in [DigPointSet](/docs/api/core/dig-point-set) — Constant iterator.
 - **const_iterator** `[type]` in [JSONArray](/docs/api/base/json-array)
 - **const_iterator** `[type]` in [JSONObject](/docs/api/base/json-object)
-- **ConstRowMajorMatrixMap** `[type]` in [InferenceTensor](/docs/api/ml/inference-tensor)
 - **consumeIdle** `[fn]` in [StreamReader](/docs/api/acq/stream-reader) — Gating reader of an output stream: the device has emitted `samples` samples of underrun fill because the writer had not committed them.
 - **contactAt** `[fn]` in [ElectrodeObject](/docs/api/viz/electrode-object)
 - **contactLabel** `[fn]` in [ElectrodeObject](/docs/api/viz/electrode-object)
@@ -1713,7 +1714,7 @@ Index of 10360 public class members (functions, variables, typedefs, enums) acro
 - **CrossSpectralDensity** `[fn]` in [CrossSpectralDensity](/docs/api/dsp/cross-spectral-density)
 - **CrossSpectralDensity** `[fn]` in [CrossSpectralDensity](/docs/api/dsp/cross-spectral-density)
 - **csdByFreq** `[var]` in [CrossSpectralDensity](/docs/api/dsp/cross-spectral-density) — One n_ch × n_ch CSD matrix per selected frequency bin.
-- **csdFromTaperedSpectra** `[fn]` in [Multitaper](/docs/api/math/multitaper) — Calculates the cross-spectral density of the tapered spectra of seed and target.
+- **csdFromTaperedSpectra** `[fn]` in [Multitaper](/docs/api/math/multitaper) — Combine paired spectra into a one-sided cross-spectral density.
 - **CSP** `[fn]` in [CSP](/docs/api/ml/csp) — Constructs a [`CSP`](/docs/api/ml/csp) decoder.
 - **ctf_head_t** `[var]` in [InfoBase](/docs/api/core/info-base) — CTF to head coordinate transformation.
 - **ctfkind** `[var]` in [Compensation](/docs/api/core/compensation) — CTF kind.
@@ -3376,7 +3377,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **gaussian** `[fn]` in [MeshInterpolation](/docs/api/viz/mesh-interpolation) — gaussian Gaussian interpolation function (sigma=1).
 - **gaussianLogLikelihood** `[fn]` in [CovarianceEstimator](/docs/api/stats/covariance-estimator) — Gaussian log-likelihood of held-out data given a covariance model.
 - **gcd** `[fn]` in [Numerics](/docs/api/math/numerics) — Finds the Greatest Common Divisor (GCD) of two integer values.
-- **generateTapers** `[fn]` in [Multitaper](/docs/api/math/multitaper) — Calculates a hanning window of given length.
+- **generateTapers** `[fn]` in [Multitaper](/docs/api/math/multitaper) — Generate a single Hann or rectangular taper.
 - **generation** `[var]` in [GPUStream](/docs/api/viz/gpu-stream) — Bumped by the owner on every change of the data.
 - **generation** `[var]` in [GPUStreamView](/docs/api/viz/gpu-stream-view) — Changes with the contents; equal generations are not uploaded again.
 - **geometry** `[var]` in [BrainSurfaceStreams](/docs/api/viz/brain-surface-streams) — Six floats per vertex: position and normal.
@@ -3926,8 +3927,8 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **InferenceTensor** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Default constructor – creates an empty 0-element tensor with shape \{\}.
 - **InferenceTensor** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Construct from a moved data buffer and an arbitrary shape.
 - **InferenceTensor** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Construct by copying from a raw pointer and a shape.
-- **InferenceTensor** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Construct from an Eigen column-major MatrixXf.
-- **InferenceTensor** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Construct from an Eigen column-major MatrixXd.
+- **InferenceTensor** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Copy a column-major matrix into row-major float32 storage without changing its shape.
+- **InferenceTensor** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Copy a double matrix into row-major float32 storage without changing its shape.
 - **info** `[var]` in [AverageTFR](/docs/api/dsp/average-tfr) — Measurement info of the channels (tfr.info); null when not known.
 - **info** `[fn]` in [BCI2000Reader](/docs/api/io/bci2000-reader)
 - **info** `[fn]` in [BrainVisionReader](/docs/api/io/brain-vision-reader)
@@ -4843,8 +4844,9 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **matPval** `[var]` in [FTest](/docs/api/stats/f-test) — p-values.
 - **matPval** `[var]` in [TTest](/docs/api/stats/t-test) — p-values.
 - **matrix** `[fn]` in [H5ioValue](/docs/api/io/h5io-value)
-- **matrix** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Mutable row-major Eigen::Map for 2-D tensors.
-- **matrix** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Const row-major Eigen::Map for 2-D tensors.
+- **matrix** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Borrow the row-major buffer of a 2-D tensor.
+- **matrix** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor)
+- **matrix** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor)
 - **matrix** `[fn]` in [NoiseWhitener](/docs/api/inv/noise-whitener)
 - **matrix** `[var]` in [SourceConnectivity](/docs/api/inv/source-connectivity) — [N x N] connectivity values between sources.
 - **matrix** `[fn]` in [SourceMorph](/docs/api/inv/source-morph)
@@ -5158,7 +5160,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **multitaper** `[fn]` in [AverageTFR](/docs/api/dsp/average-tfr) — Compute multitaper power at every sample with frequency-specific [`DPSS`](/docs/api/dsp/dpss) wavelets, as mne.time_frequency.tfr_array_multitaper(..., output="power") does for one epoch.
 - **multitaper** `[fn]` in [CrossSpectralDensity](/docs/api/dsp/cross-spectral-density) — Compute CSD using multitaper ([`DPSS`](/docs/api/dsp/dpss)) spectral estimation.
 - **multitaper** `[fn]` in [Spectrum](/docs/api/dsp/spectrum) — Compute the multitaper PSD of every channel of a data matrix, as mne.time_frequency.psd_array_multitaper.
-- **Multitaper** `[fn]` in [Multitaper](/docs/api/math/multitaper) — deleted default constructor (static class).
+- **Multitaper** `[fn]` in [Multitaper](/docs/api/math/multitaper)
 - **multitaperSlidingWindow** `[fn]` in [AverageTFR](/docs/api/dsp/average-tfr) — Compute a sliding-window multitaper `TFR` for every channel of a data matrix: the multitaper PSD of consecutive overlapping windows.
 - **muscleScore** `[fn]` in [ICALabel](/docs/api/ml/ica-label) — Compute a simple spectral power ratio heuristic for muscle artifact detection.
 - **MUSICDipole** `[fn]` in [MUSICDipole](/docs/api/inv/music-dipole-template) — Default constructor.
@@ -6219,7 +6221,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **pin_workers** `[fn]` in [ThreadPool](/docs/api/base/thread-pool) — Pins worker i to core `first_core` + i, see `pin_worker()`.
 - **pInfo** `[var]` in [ForwardSolverSettings](/docs/api/fwd/forward-solver-settings) — The [`Info`](/docs/api/core/info) file from the measurement.
 - **pinfo** `[var]` in [SourceSpaceHemisphere](/docs/api/fwd/source-space-hemisphere) — Patch information (using option -cps during mne_setup_source_space).
-- **pinv** `[fn]` in [Linalg](/docs/api/math/linalg) — Creates the pseudo inverse of a matrix.
+- **pinv** `[fn]` in [Linalg](/docs/api/math/linalg) — Compute the Moore-Penrose pseudoinverse using the compiled SVD backend.
 - **pipeline** `[var]` in [GPUDraw](/docs/api/viz/gpu-draw) — Pipeline.
 - **pipeline** `[fn]` in [GPUResources](/docs/api/viz/gpu-resources)
 - **pipeline** `[var]` in [Project](/docs/api/mna/project) — Processing pipeline nodes.
@@ -6329,7 +6331,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **position** `[var]` in [BrainMarker](/docs/api/viz/brain-marker) — [`Position`](/docs/api/core/position) in world coordinates.
 - **position** `[var]` in [BrainVisionMarker](/docs/api/io/brain-vision-marker) — 0-based sample position.
 - **position** `[fn]` in [ChannelTable](/docs/api/viz/channel-table)
-- **position** `[var]` in [DigitizedPoint](/docs/api/acq/digitized-point) — [`Position`](/docs/api/core/position) x, y, z in metres, sensor frame.
+- **position** `[var]` in [DigitizedPoint](/docs/api/acq/digitized-point) — [`Position`](/docs/api/core/position) x, y, z in metres, transmitter frame for captured stylus points.
 - **position** `[var]` in [FineCalibrationEntry](/docs/api/dsp/fine-calibration-entry) — Coil position in device coordinates (metres).
 - **position** `[var]` in [FocalDipole](/docs/api/inv/focal-dipole) — [`Dipole`](/docs/api/inv/dipole) position (m) with its frame, head coordinates for a dipole fit.
 - **position** `[var]` in [GradientStop](/docs/api/viz/gradient-stop) — 0 at the start point to 1 at the end point.
@@ -6526,7 +6528,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **protocol** `[var]` in [ApplicationInstance](/docs/api/engine/application-instance) — Protocol of the channel.
 - **provenance** `[var]` in [ProjectVerification](/docs/api/mna/project-verification) — Complete provenance snapshot (populated by executor).
 - **provider** `[var]` in [DeviceSupport](/docs/api/ml/device-support) — The runtime's name for it, e.g.
-- **psdFromTaperedSpectra** `[fn]` in [Multitaper](/docs/api/math/multitaper) — Calculates the power spectral density of given tapered spectrum.
+- **psdFromTaperedSpectra** `[fn]` in [Multitaper](/docs/api/math/multitaper) — Combine weighted spectra into a one-sided power spectral density.
 - **publish** `[fn]` in [ControlServer](/docs/api/engine/control-server) — Sends a notification to every client subscribed to `topic` (or to "*"); a client that does not take it within a short time is disconnected, so a stalled client never holds the application.
 - **publish** `[fn]` in [LatestValue](/docs/api/base/latest-value) — Writer: publishes the value `back()` was filled with, tagged with `tag` (e.g.
 - **published** `[var]` in [ComponentManifest](/docs/api/engine/component-manifest) — When it was published, ISO 8601 UTC.
@@ -7228,8 +7230,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **rowAlignment** `[var]` in [SampleStreamOptions](/docs/api/acq/sample-stream-options) — Planar rings: byte alignment of every channel row (SIMD).
 - **rowcals** `[var]` in [Compensation](/docs/api/core/compensation) — Row calibrations.
 - **rowMajor** `[fn]` in [StridedMatrixRef](/docs/api/acq/strided-matrix-ref)
-- **RowMajorMatrixMap** `[type]` in [InferenceTensor](/docs/api/ml/inference-tensor)
-- **RowMajorMatrixXf** `[type]` in [InferenceTensor](/docs/api/ml/inference-tensor)
+- **RowMajorView** `[type]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Borrowed C-order view of a two-dimensional tensor.
 - **rows** `[fn]` in [BrainFlowStreamer](/docs/api/acq/brain-flow-streamer)
 - **rows** `[var]` in [DICOMImage](/docs/api/io/dicom-image) — (0028,0010) Rows: pixels per column.
 - **rows** `[fn]` in [FIFFSparseMatrix](/docs/api/io/fiff-sparse-matrix) — Number of rows.
@@ -7393,6 +7394,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **scale** `[var]` in [GPUTexture](/docs/api/viz/gpu-texture) — Texture pixels per figure pixel of a figure.
 - **scale** `[var]` in [MRISlice](/docs/api/mri/mri-slice) — Scaling factor for pixel data.
 - **scale** `[var]` in [RasterOptions](/docs/api/viz/raster-options) — [`Image`](/docs/api/viz/image) pixels per figure pixel, e.g.
+- **scale** `[fn]` in [RobustScaler](/docs/api/ml/robust-scaler)
 - **scale** `[fn]` in [RobustScaler](/docs/api/ml/robust-scaler)
 - **scale** `[var]` in [StreamChannelInfo](/docs/api/acq/stream-channel-info) — Physical = raw * scale + offset.
 - **scale** `[var]` in [UniversalBrainRecording](/docs/api/dsp/universal-brain-recording) — Interquartile range of each channel before scaling, SI units.
@@ -8553,8 +8555,8 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **signature** `[var]` in [ComponentArchive](/docs/api/engine/component-archive) — Optional: base64 Ed25519 signature of the 32 bytes of its SHA-256.
 - **signFlip** `[fn]` in [LabelTimeCourse](/docs/api/inv/label-time-course) — The sign flip of the sources of a label, as mne.label_sign_flip: +1 for a source whose normal points along the first right singular vector of the normals of the label's sources (oriented outward, to the side of their mean), -1 otherwise.
 - **simple** `[fn]` in [HDF5Dataspace](/docs/api/io/hdf5-dataspace)
-- **simplex_minimize** `[fn]` in [SimplexAlgorithm](/docs/api/math/simplex-algorithm) — mne_simplex_fit.c Refactored: mne_simplex_minimize
-- **simplex_minimize** `[fn]` in [SimplexAlgorithm](/docs/api/math/simplex-algorithm) — Overload without report function (no reporting).
+- **simplex_minimize** `[fn]` in [SimplexAlgorithm](/docs/api/math/simplex-algorithm) — Minimise a cost by reflection, expansion, contraction and shrinkage.
+- **SimplexAlgorithm** `[fn]` in [SimplexAlgorithm](/docs/api/math/simplex-algorithm)
 - **SimulatedDigitizer** `[fn]` in [SimulatedDigitizer](/docs/api/acq/simulated-digitizer)
 - **sing** `[var]` in [DipoleForward](/docs/api/inv/dipole-forward) — Singular values of the forward matrix (3*ndip).
 - **sing** `[var]` in [ELoretaWeights](/docs/api/inv/e-loreta-weights) — The singular values of the inverse operator (the preparation keeps them), to recognise it.
@@ -9501,9 +9503,11 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **toBool** `[fn]` in [H5ioValue](/docs/api/io/h5io-value)
 - **toBytes** `[fn]` in [HDF5Writer](/docs/api/io/hdf5-writer)
 - **toDouble** `[fn]` in [H5ioValue](/docs/api/io/h5io-value)
+- **toDoubleMatrix** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor)
 - **toDoubles** `[fn]` in [HDF5Value](/docs/api/io/hdf5-value)
 - **toEigen** `[fn]` in [MorphMap](/docs/api/fwd/morph-map) — Returns the map as a matrix that takes source vertex values to destination vertices.
 - **toEigenSparse** `[fn]` in [FIFFSparseMatrix](/docs/api/io/fiff-sparse-matrix) — Convert to Eigen::SparseMatrix&lt;double&gt; (cast from float).
+- **toFloatMatrix** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor)
 - **toggle** `[fn]` in [ItemTree](/docs/api/viz/item-tree) — Expands a collapsed node and collapses an expanded one, as a click on its marker does.
 - **Toggle** `[enum]` in [TraceBrowserClient](/docs/api/viz/trace-browser-client) — A display setting the keyboard or the scroll-mode button toggles.
 - **toggle_frozen** `[fn]` in [SpectrumFigure](/docs/api/viz/spectrum-figure) — Freezes the spectra shown, or thaws them.
@@ -9526,8 +9530,6 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **toMatrix** `[fn]` in [HDF5Value](/docs/api/io/hdf5-value)
 - **toMatrix** `[fn]` in [MATLABValue](/docs/api/io/matlab-value)
 - **toMatrixList** `[fn]` in [Epochs](/docs/api/core/epochs) — Extract data matrices from epoch structures.
-- **toMatrixXd** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor)
-- **toMatrixXf** `[fn]` in [InferenceTensor](/docs/api/ml/inference-tensor)
 - **Tone** `[enum]` in [SettingField](/docs/api/viz/setting-field) — How an [`Info`](/docs/api/core/info) field is emphasised.
 - **tone** `[var]` in [SettingField](/docs/api/viz/setting-field) — Emphasis of [`Info`](/docs/api/core/info) fields.
 - **tool** `[fn]` in [TraceBrowserClient](/docs/api/viz/trace-browser-client)
@@ -9894,7 +9896,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **value** `[fn]` in [CBORMap](/docs/api/base/cbor-map)
 - **value** `[fn]` in [CommandLineParser](/docs/api/base/command-line-parser)
 - **value** `[var]` in [ControlDescription](/docs/api/viz/control-description) — Current value (for Status the shown text).
-- **value** `[var]` in [DeviceControlEvent](/docs/api/acq/device-control-event) — The new value or result; texts are read with `read()`.
+- **value** `[var]` in [DeviceControlEvent](/docs/api/acq/device-control-event) — The new value or result; texts are read with read().
 - **value** `[var]` in [ExecutionEvent](/docs/api/engine/execution-event) — A time in ns, a degradation step or the index of the node that caused it, see `ExecutionEventKind`.
 - **value** `[fn]` in [Expected](/docs/api/base/expected)
 - **value** `[fn]` in [Expected](/docs/api/base/expected)
@@ -10275,7 +10277,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **world_to_model** `[fn]` in [PolhemusCoregistration](/docs/api/acq/polhemus-coregistration)
 - **worldBounds** `[fn]` in [SceneState](/docs/api/viz/scene-state) — Scene-wide axis-aligned bounding box union of all visible layers, computed by the supplied per-kind extractor.
 - **wrapped** `[fn]` in [ChromePainter](/docs/api/viz/chrome-painter) — Breaks text into lines at spaces so that each fits a width.
-- **writable** `[var]` in [DeviceControlInfo](/docs/api/acq/device-control-info) — Parameters: whether `write()` may set it.
+- **writable** `[var]` in [DeviceControlInfo](/docs/api/acq/device-control-info) — Parameters: whether write() may set it.
 - **write** `[fn]` in [AcquisitionDevice](/docs/api/acq/acquisition-device) — Sets a parameter (control path).
 - **write** `[fn]` in [ApplicationSession](/docs/api/viz/application-session) — Writes the document and notes it as a recent file.
 - **write** `[fn]` in [BEMSurfaceSet](/docs/api/fwd/bem-surface-set) — Writes the model, as mne.write_bem_surfaces does.

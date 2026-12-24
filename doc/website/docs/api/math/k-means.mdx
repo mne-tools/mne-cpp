@@ -181,7 +181,7 @@ Clusters input data X from given initial centroids (MATLAB's numeric `Start`), r
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 351"
+````cpp title="src/examples/ex_math/main.cpp, line 359"
 const double coordinates[] = {0, 0.1, 0, 5, 5.1, 5, 0, 0, 0.1, 5, 5, 5.1}; // x column, then y
 MatrixView<const double> X(coordinates, 6, 2);
 KMeans kmeans(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5); // best of 5 replicates

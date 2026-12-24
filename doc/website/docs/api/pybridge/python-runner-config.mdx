@@ -40,16 +40,18 @@ const PythonRunnerResult run = python.run_code("import sys\nprint('[progress] 50
 
 Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
 
-````cpp title="src/examples/ex_pybridge/main.cpp, line 86"
+````cpp title="src/examples/ex_pybridge/main.cpp, line 84"
 PythonRunner python; // "python3" from PATH; a timeout or venv is set via PythonRunnerConfig
 std::vector<std::string> progress;
 python.set_progress_callback([&](float pct, std::string_view message) { progress.push_back(std::format("{} {}", pct, message)); });
 const PythonRunnerResult run = python.run_code("import sys\nprint('[progress] 50% half')\nprint(sum(map(int, sys.argv[1:])))", {"2", "3"});
-const std::optional<MatrixXd> fromNumpy = matrix_from(python.run_code("print('1 2'); print('3 4')")); // one line per row
+const auto fromNumpy = matrix_from(python.run_code("print('1 2'); print('3 4')")); // one line per row
 if (python.is_python_available()) {
     ok &= expect(run.success && run.std_out.ends_with("5") && progress == std::vector<std::string>{"50 half"},
                  "PythonRunner passes arguments and parses [progress] lines");
-    ok &= expect(fromNumpy && *fromNumpy == (Matrix2d() << 1, 2, 3, 4).finished(), "PythonRunner output reads as a matrix");
+    ok &= expect(fromNumpy && fromNumpy->extent(0) == 2 && fromNumpy->extent(1) == 2 &&
+                     (*fromNumpy)[0, 0] == 1 && (*fromNumpy)[0, 1] == 2 && (*fromNumpy)[1, 0] == 3 && (*fromNumpy)[1, 1] == 4,
+                 "PythonRunner output reads as a matrix");
 ````
 
 ## Authors of this file

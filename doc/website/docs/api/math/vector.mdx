@@ -100,7 +100,7 @@ const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentia
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 255"
+````cpp title="src/examples/ex_math/main.cpp, line 265"
 mne::Matrix<double> montage(2, 3);
 montage[0, 0] = montage[1, 1] = 1.0;
 montage[0, 1] = montage[1, 2] = -1.0;
@@ -142,6 +142,8 @@ double inputGlobalMin = 0.0,
 mne::Vector<double> resultClassLimit;
 mne::Vector<int> resultFrequency;
 ````
+
+Also used in [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
 
 ## Authors of this file
 

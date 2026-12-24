@@ -168,7 +168,8 @@ Pick an acquisition device or its simulator, watch it, record it to FIFF and pla
 
 ````cpp title="src/examples/ex_acq_devices/main.cpp, line 303"
 m_block.resize(m_channels, static_cast<Eigen::Index>(view->sampleCount()));
-const StreamError decoded = decode(*view, ref(m_block));
+const auto destination = StridedMatrixRef<double>::columnMajor(m_block.data(), static_cast<std::size_t>(m_channels), view->sampleCount());
+const StreamError decoded = decode(*view, destination);
 for (const auto* part : {&view->events().first, &view->events().second}) {
     m_events.insert(m_events.end(), part->begin(), part->end());
     m_eventCount += part->size();
@@ -180,7 +181,6 @@ if (m_reader->release(*view).ok() && decoded.ok()) {
     }
     m_next = first + static_cast<std::uint64_t>(m_block.cols());
     added = true;
-}
 ````
 
 ### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)

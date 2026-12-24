@@ -17,17 +17,17 @@ Minimal include: `#include <mne/ml/inference_tensor.h>`
 class mne::InferenceTensor
 ```
 
-N-dimensional row-major float32 tensor with shared-buffer storage, Eigen Map accessors and a non-owning view mode.
+N-dimensional row-major float32 tensor with shared or borrowed storage.
 
-The shape is an arbitrary `std::vector<int64_t>` (matching ONNX Runtime), the buffer is a reference-counted `std::vector<float>` (or external memory in view mode), and copy / reshape / slice all stay O(1) by sharing the underlying storage. Eigen Map accessors give in-place row-major views of 2-D tensors; `toMatrixXf` / `toMatrixXd` produce column-major Eigen copies for code that needs the native Eigen layout.
+The last index varies fastest. Copies and reshapes share the buffer; `matrix()` borrows it, while `toFloatMatrix()` and `toDoubleMatrix()` return independent column-major matrices with the same rows and columns. Include &lt;`mne/math/matrix.h`&gt; to use the owning results.
 
 ```cpp title="src/examples/ex_ml/main.cpp"
-MatrixXf features(2, 3);
-features << 1.0f, 2.0f, 0.5f,
-    0.0f, -1.0f, 1.5f;
-InferenceTensor batch(features);                          // owning row-major copy, shape {2, 3}
-InferenceTensor flat = batch.reshape({6});                // shares the buffer
-InferenceTensor::RowMajorMatrixMap rows = batch.matrix(); // zero-copy Eigen view
+const float features[]{1.0f, 0.0f, 2.0f, -1.0f, 0.5f, 1.5f}; // column-major
+const MatrixView<const float> inputs(features, 2, 3);
+InferenceTensor batch(inputs);             // owning row-major copy, shape {2, 3}
+InferenceTensor flat = batch.reshape({6}); // shares the buffer
+auto rows = batch.matrix();                // zero-copy row-major view
+const auto copy = batch.toDoubleMatrix();  // independent column-major copy
 ```
 
 ---
@@ -72,27 +72,23 @@ Construct by copying from a raw pointer and a shape.
 
 ### InferenceTensor(mat)
 
-Construct from an Eigen column-major MatrixXf.
-
-The data is copied and transposed into row-major layout. Shape is set to \{rows, cols\}.
+Copy a column-major matrix into row-major float32 storage without changing its shape.
 
 **Parameters:**
 
-- **mat** : *const Eigen::MatrixXf &*
-  Source matrix (column-major).
+- **mat** : *MatrixView&lt; const float &gt;*
+  Source matrix. Double values are rounded to float on input.
 
 ---
 
 ### InferenceTensor(mat)
 
-Construct from an Eigen column-major MatrixXd.
-
-The data is cast to float32 and stored in row-major layout. Shape is set to \{rows, cols\}.
+Copy a double matrix into row-major float32 storage without changing its shape.
 
 **Parameters:**
 
-- **mat** : *const Eigen::MatrixXd &*
-  Source matrix (column-major, double precision).
+- **mat** : *MatrixView&lt; const double &gt;*
+  Source matrix in column-major order.
 
 ---
 
@@ -175,41 +171,41 @@ Asserts ndim &gt;= 2.
 
 ### matrix()
 
-Mutable row-major Eigen::Map for 2-D tensors.
+Borrow the row-major buffer of a 2-D tensor.
 
-Asserts ndim == 2.
+The underlying storage must outlive the view.
 
 **Returns:**
 
-- *RowMajorMatrixMap* — Row-major mutable Map.
+- *RowMajorView&lt; float &gt;* — A mutable or read-only view, with strides \{columns, 1\}.
 
 ---
 
 ### matrix()
 
-Const row-major Eigen::Map for 2-D tensors.
-
-Asserts ndim == 2.
-
 **Returns:**
 
-- *ConstRowMajorMatrixMap* — Row-major const Map.
+- *RowMajorView&lt; const float &gt;* — A read-only view of the row-major buffer of this 2-D tensor.
 
 ---
 
-### toMatrixXf()
-
-**Returns:**
-
-- *Eigen::MatrixXf* — Column-major float copy of the 2-D data. Asserts ndim == 2.
+### matrix()
 
 ---
 
-### toMatrixXd()
+### toFloatMatrix()
 
 **Returns:**
 
-- *Eigen::MatrixXd* — Column-major double copy of the 2-D data. Asserts ndim == 2.
+- *[Matrix](/docs/api/math/matrix)&lt; float &gt;* — A column-major float copy of this 2-D tensor.
+
+---
+
+### toDoubleMatrix()
+
+**Returns:**
+
+- *[Matrix](/docs/api/math/matrix)&lt; double &gt;* — A column-major double copy of this 2-D tensor.
 
 ---
 
@@ -301,22 +297,22 @@ Copy raw data into a new owning tensor (legacy 2-D helper).
 
 ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 
-````cpp title="src/examples/ex_ml/main.cpp, line 75"
-MatrixXf features(2, 3);
-features << 1.0f, 2.0f, 0.5f,
-    0.0f, -1.0f, 1.5f;
-InferenceTensor batch(features);                          // owning row-major copy, shape {2, 3}
-InferenceTensor flat = batch.reshape({6});                // shares the buffer
-InferenceTensor::RowMajorMatrixMap rows = batch.matrix(); // zero-copy Eigen view
-ok &= expect(batch.shape() == std::vector<int64_t>({2, 3}) && flat.ndim() == 1 && flat.data()[4] == -1.0f && rows(1, 2) == 1.5f && batch.toMatrixXd().isApprox(features.cast<double>()),
-             "InferenceTensor: {2, 3} from Eigen, reshape shares data, matrix() maps it back");
+````cpp title="src/examples/ex_ml/main.cpp, line 77"
+const float features[]{1.0f, 0.0f, 2.0f, -1.0f, 0.5f, 1.5f}; // column-major
+const MatrixView<const float> inputs(features, 2, 3);
+InferenceTensor batch(inputs);             // owning row-major copy, shape {2, 3}
+InferenceTensor flat = batch.reshape({6}); // shares the buffer
+auto rows = batch.matrix();                // zero-copy row-major view
+const auto copy = batch.toDoubleMatrix();  // independent column-major copy
+ok &= expect(batch.shape() == std::vector<int64_t>({2, 3}) && flat.ndim() == 1 && flat.data()[4] == -1.0f && rows[1, 2] == 1.5f && std::equal(std::begin(features), std::end(features), copy.data_handle()),
+             "InferenceTensor: {2, 3} round trip, reshape shares data, matrix() borrows it");
 ````
 
 ### [ex_ubm_preprocessing](../../examples/ml/ex_ubm_preprocessing.mdx)
 
 Prepare the EEG and MEG of a recording for the Universal Brain Model.
 
-````cpp title="src/examples/ex_ubm_preprocessing/main.cpp, line 71"
+````cpp title="src/examples/ex_ubm_preprocessing/main.cpp, line 72"
 /**
  * Draws a few channels of the first window of @p eeg and @p meg, stacked, with the stimulus at @p onset.
  */
