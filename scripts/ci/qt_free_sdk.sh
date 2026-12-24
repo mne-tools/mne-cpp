@@ -136,11 +136,14 @@ done < <(find "$SDK_DIR" -type f \( -name "*.so*" -o -name "*.dylib" -o -name "*
                                   -o -path "*/bin/*" \) -print0)
 [[ $status -eq 0 ]] || exit 1
 
-# Exercise math alone before another component can discover Eigen on its behalf.
-cmake -S "$REPO_ROOT/scripts/ci/sdk_consumer" -B "$WORK_DIR/math-consumer" \
-    -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$SDK_DIR" -DMNE_CONSUMER_COMPONENTS=math
-cmake --build "$WORK_DIR/math-consumer" --config Release --parallel 2
-ctest --test-dir "$WORK_DIR/math-consumer" -C Release -j1 --output-on-failure --no-tests=error
+# Separate projects prevent any other component from discovering Eigen on the consumer's behalf.
+for component in math acq; do
+    native_dir="$WORK_DIR/$component-consumer"
+    cmake -S "$REPO_ROOT/scripts/ci/sdk_consumer" -B "$native_dir" \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$SDK_DIR" -DMNE_CONSUMER_COMPONENTS="$component"
+    cmake --build "$native_dir" --config Release --parallel 2
+    ctest --test-dir "$native_dir" -C Release -j1 --output-on-failure --no-tests=error
+done
 
 cmake -S "$REPO_ROOT/scripts/ci/sdk_consumer" -B "$CONSUMER_DIR" \
     -DCMAKE_BUILD_TYPE=Release \

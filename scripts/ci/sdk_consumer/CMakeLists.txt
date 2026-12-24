@@ -8,7 +8,8 @@
 # It needs no Qt: the components it uses are Qt-free, also in an SDK built with Qt.
 #
 # MNE_CONSUMER_COMPONENTS selects what it uses, so that each SDK profile (scripts/packaging/sdk_profiles.json, whose
-# "consumer" entries list them) is tested with its own components: core and io always, acq, dsp and inv as given.
+# "consumer" entries list them) is tested with its own components. A single math or acq request tests that
+# component in isolation, without discovering Eigen through another library.
 
 cmake_minimum_required(VERSION 3.21)
 project(mne_cpp_sdk_consumer LANGUAGES CXX)
@@ -16,20 +17,21 @@ project(mne_cpp_sdk_consumer LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(MNE_CONSUMER_COMPONENTS "core;io;dsp;acq" CACHE STRING "MNE-CPP components the consumer uses (core and io, plus any of acq, dsp, inv)")
-if(MNE_CONSUMER_COMPONENTS STREQUAL "math")
+set(MNE_CONSUMER_COMPONENTS "core;io;dsp;acq" CACHE STRING "SDK profile components, or math or acq alone")
+if(MNE_CONSUMER_COMPONENTS MATCHES "^(math|acq)$")
+    set(_native ${MNE_CONSUMER_COMPONENTS})
     set(CMAKE_DISABLE_FIND_PACKAGE_Eigen3 ON)
-    find_package(MNE-CPP 3.0 REQUIRED COMPONENTS math)
+    find_package(MNE-CPP 3.0 REQUIRED COMPONENTS ${_native})
     if(TARGET Eigen3::Eigen)
-        message(FATAL_ERROR "The math SDK must not require Eigen")
+        message(FATAL_ERROR "The ${_native} SDK must not require Eigen")
     endif()
-    add_executable(sdk_consumer math.cpp)
-    target_link_libraries(sdk_consumer PRIVATE MNE-CPP::math)
+    add_executable(sdk_consumer ${_native}.cpp)
+    target_link_libraries(sdk_consumer PRIVATE MNE-CPP::${_native})
     enable_testing()
-    add_test(NAME sdk_math_native COMMAND sdk_consumer)
+    add_test(NAME sdk_${_native}_native COMMAND sdk_consumer)
     if(WIN32)
-        set_tests_properties(sdk_math_native PROPERTIES ENVIRONMENT
-            "PATH=$<TARGET_FILE_DIR:MNE-CPP::math>\\;$ENV{PATH}")
+        set_tests_properties(sdk_${_native}_native PROPERTIES ENVIRONMENT
+            "PATH=$<TARGET_FILE_DIR:MNE-CPP::${_native}>\\;$ENV{PATH}")
     endif()
     return()
 endif()
