@@ -20,7 +20,7 @@
 #include "mri_global.h"
 
 #include <mne/base/realtime.h>
-#include <mne/math/matrix.h>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -134,11 +134,11 @@ private:
     std::ptrdiff_t m_ny = 0;
     std::ptrdiff_t m_lines = 0;
     bool m_fft = false;
-    Matrix<std::complex<double>> m_readoutTwiddles;     /**< DFT: nx x nx centred kernel; FFT: nx / 2 roots. */
-    std::vector<std::size_t> m_bitReverse;              /**< FFT: bit-reversed index of every sample. */
-    Matrix<std::complex<double>> m_phaseTwiddles;       /**< ny x ny centred kernel of the phase encoding, scaled by 1 / (nx ny). */
-    std::vector<std::complex<double>> m_profile;        /**< The transformed line. */
-    std::vector<Matrix<std::complex<double>>> m_images; /**< One image per coil. */
+    std::vector<std::complex<double>> m_readoutTwiddles;     /**< DFT: nx x nx centred kernel; FFT: nx / 2 roots. */
+    std::vector<std::size_t> m_bitReverse;                   /**< FFT: bit-reversed index of every sample. */
+    std::vector<std::complex<double>> m_phaseTwiddles;       /**< ny x ny centred kernel of the phase encoding, scaled by 1 / (nx ny). */
+    std::vector<std::complex<double>> m_profile;             /**< The transformed line. */
+    std::vector<std::vector<std::complex<double>>> m_images; /**< Column-major pixels, one buffer per coil. */
 };
 
 } // namespace mne

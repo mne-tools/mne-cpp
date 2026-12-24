@@ -30,8 +30,8 @@
       "mne_lines": 2800
     },
     "mne_engine": {
-      "mne_headers": 145,
-      "mne_lines": 9000
+      "mne_headers": 115,
+      "mne_lines": 6900
     },
     "mne_fs": {
       "mne_headers": 17,
@@ -66,8 +66,8 @@
       "mne_lines": 1500
     },
     "mne_mri": {
-      "mne_headers": 16,
-      "mne_lines": 394
+      "mne_headers": 15,
+      "mne_lines": 375
     },
     "mne_network": {
       "mne_headers": 6,

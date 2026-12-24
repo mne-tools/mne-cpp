@@ -40,7 +40,6 @@
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
 #include <mne/engine/node_parameter.h>
-#include <mne/fwd/forward.h>
 #include <mne/inv/inv_types.h>
 
 //=============================================================================================================
@@ -68,6 +67,8 @@
 
 namespace mne
 {
+
+class Forward;
 
 //=============================================================================================================
 /**
@@ -382,10 +383,10 @@ private:
         Eigen::MatrixXd components; /**< Every component of a free-orientation source; empty otherwise. */
     };
 
-    /** Prepares m_given for the settings into m_forward: the channel types if @p pick, surface orientation, orientation prior. */
+    /** Prepares the selected forward solution: the channel types if @p pick, surface orientation, orientation prior. */
     void adopt_forward(bool pick);
 
-    /** @return The operator for @p noiseCov; null if none can be built. Uses m_info, m_forward and m_settings. */
+    /** @return The operator for @p noiseCov and the selected forward solution; null if none can be built. */
     [[nodiscard]] std::shared_ptr<const Operator> build(const Covariance& noiseCov, const Operator* previous) const;
 
     /** @return Rows of an estimate: one per source. */
@@ -394,7 +395,7 @@ private:
     /** Sizes @p workspace for @p op and blocks of up to @p samples. */
     static void allocate_workspace(const Operator& op, Workspace& workspace, Eigen::Index samples);
 
-    /** @return Why an operator of the channels of m_info and m_forward cannot be built: the EEG average reference is missing; empty if it can. */
+    /** @return Why an operator for the common channels cannot be built: the EEG average reference is missing; empty if it can. */
     [[nodiscard]] std::string missing_eeg_reference() const;
 
     /** @return Why the orientation settings do not fit the source spaces of m_given (a volume needs loose 1 and no normal); empty if they do. */
@@ -422,7 +423,6 @@ private:
     Info m_info;                              /**< Measurement info of the data. */
     bool m_infoFromInput = false;             /**< Whether prepare() takes m_info from the input (a node created from Settings). */
     std::shared_ptr<const Forward> m_given;   /**< Forward solution as given or observed, shared with its publisher. */
-    Forward m_forward;                        /**< Forward solution of the channel types, surface-oriented for a loose constraint. */
     Settings m_settings;                      /**< Inverse method and regularization; control side. */
     std::array<double, 3> m_regularization{}; /**< lambda2, loose and depth as the parameters were set. */
     bool m_fixed = false;                     /**< Whether the forward solution has fixed orientations. */

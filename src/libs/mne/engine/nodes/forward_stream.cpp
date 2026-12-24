@@ -24,6 +24,7 @@
 #include <mne/core/covariance.h>
 #include <mne/core/transform.h>
 #include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fwd/forward.h>
 #include <mne/fwd/compute/forward_solver.h>
 #include <mne/fwd/compute/forward_solver_settings.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>

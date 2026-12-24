@@ -36,6 +36,7 @@
 #include <mne/core/projection.h>
 #include <mne/core/constants.h>
 #include <mne/dsp/eeg_reference.h>
+#include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/math/linalg.h>
 #include <mne/math/mne_math.h>
@@ -140,6 +141,7 @@ struct SourceEstimateStream::Shared
     static constexpr std::chrono::milliseconds kPoll{2};
 
     mutable std::mutex lock;
+    Forward forward;                                /**< Selected channels, surface-oriented for a loose constraint. */
     std::shared_ptr<const Operator> live;           /**< The operator process() applies (or applied last before taking next). */
     std::shared_ptr<const Operator> next;           /**< Handed to process(), not yet taken. */
     std::atomic<const Operator*> incoming{nullptr}; /**< next, for process() to take. */
@@ -206,18 +208,19 @@ SourceEstimateStream::~SourceEstimateStream()
 void SourceEstimateStream::adopt_forward(bool pick)
 {
     const std::string& types = m_settings.channel_types;
-    m_forward = !pick || types == "meeg" ? *m_given : m_given->pick_types(types == "meg", types == "eeg");
-    m_fixed = m_forward.isFixedOrient();
+    auto& forward = m_shared->forward;
+    forward = !pick || types == "meeg" ? *m_given : m_given->pick_types(types == "meg", types == "eeg");
+    m_fixed = forward.isFixedOrient();
     // Loose constraints are relative to the cortical normal, as in InverseOperator::make_inverse_operator
     if (!m_fixed && m_settings.loose < 1.0f) {
-        m_forward.convert_to_surf_ori();
+        forward.convert_to_surf_ori();
     }
     m_orient.resize(0);
     if (!m_fixed) {
-        m_orient = m_forward.compute_orient_prior(m_settings.loose).data.col(0);
+        m_orient = forward.compute_orient_prior(m_settings.loose).data.col(0);
     }
     // The source spaces stay with m_given; the operators need the gain and the orientation prior only
-    m_forward.src = SourceSpaces();
+    forward.src = SourceSpaces();
 }
 
 //=============================================================================================================
@@ -270,7 +273,8 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
         Log::warning("[SourceEstimateStream::update] Only MNE, dSPM and sLORETA are supported.");
         return nullptr;
     }
-    if (m_forward.nsource <= 0 || m_info.chs.empty()) {
+    const auto& forward = m_shared->forward;
+    if (forward.nsource <= 0 || m_info.chs.empty()) {
         Log::warning("[SourceEstimateStream::update] An operator needs the measurement info and a forward solution.");
         return nullptr;
     }
@@ -278,7 +282,7 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
     // The channels Forward::prepare_forward selects
     StringList names;
     for (const ChannelInfo& ch : m_info.chs) {
-        if (!has_channel(m_info.bads, ch.ch_name) && !has_channel(noiseCov.bads, ch.ch_name) && has_channel(noiseCov.names, ch.ch_name) && has_channel(m_forward.info.ch_names, ch.ch_name)) {
+        if (!has_channel(m_info.bads, ch.ch_name) && !has_channel(noiseCov.bads, ch.ch_name) && has_channel(noiseCov.names, ch.ch_name) && has_channel(forward.info.ch_names, ch.ch_name)) {
             names.push_back(ch.ch_name);
         }
     }
@@ -299,7 +303,7 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
 
     // Everything that depends on the channel set only is taken over from an operator of the same channels and priors
     if (previous && previous->leads->names == names && previous->loose == op->loose && previous->depth == op->depth && previous->magnitude == op->magnitude &&
-        previous->leads->gain.cols() == m_forward.sol.data.cols()) {
+        previous->leads->gain.cols() == forward.sol.data.cols()) {
         op->leads = previous->leads;
     } else {
         auto leads = std::make_shared<Leads>();
@@ -311,9 +315,9 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
         for (Index i = 0; i < n; ++i) {
             const std::string& name = names[static_cast<std::size_t>(i)];
             leads->picks[static_cast<std::size_t>(i)] = infoIdx[i] = channel_index(m_info.ch_names, name);
-            fwdIdx[static_cast<std::size_t>(i)] = channel_index(m_forward.info.ch_names, name);
+            fwdIdx[static_cast<std::size_t>(i)] = channel_index(forward.info.ch_names, name);
         }
-        leads->gain = m_forward.sol.data(fwdIdx, placeholders::all);
+        leads->gain = forward.sol.data(fwdIdx, placeholders::all);
         if (m_settings.depth > 0) {
             leads->sourcePrior = Forward::compute_depth_prior(leads->gain, m_info.pick_info(infoIdx.transpose()), m_fixed, m_settings.depth, 10.0, MatrixXd(), true).data.col(0);
         } else {
@@ -395,7 +399,7 @@ std::string SourceEstimateStream::missing_eeg_reference() const
     std::vector<int> rows;
     for (int row = 0; row < std::ssize(m_info.chs); ++row) {
         const std::string& name = m_info.chs[static_cast<std::size_t>(row)].ch_name;
-        if (!has_channel(m_info.bads, name) && has_channel(m_forward.info.ch_names, name)) {
+        if (!has_channel(m_info.bads, name) && has_channel(m_shared->forward.info.ch_names, name)) {
             rows.push_back(row);
         }
     }
@@ -498,7 +502,7 @@ MatrixXd SourceEstimateStream::apply(const MatrixXd& data, int nave) const
 Index SourceEstimateStream::source_count() const
 {
     // One row per source: the normal component or the magnitude of a free-orientation source
-    return m_forward.nsource;
+    return m_shared->forward.nsource;
 }
 
 //=============================================================================================================
@@ -680,7 +684,7 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
             shared.forwardVersion = version;
         }
     }
-    if (m_forward.nsource <= 0) {
+    if (m_shared->forward.nsource <= 0) {
         return engine_error(EngineErrorCode::NotReady, "a source estimate needs a forward solution");
     }
     if (const std::string refused = refusal(); !refused.empty()) {
@@ -709,7 +713,7 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
     m_maxSamples = std::max<Index>(1, max_samples);
     m_workspace.picked.resize(std::ssize(m_info.chs), m_maxSamples);
     m_workspace.whitened.resize(std::ssize(m_info.chs), 1);
-    m_workspace.components.resize(m_fixed ? 0 : m_forward.sol.data.cols(), 1);
+    m_workspace.components.resize(m_fixed ? 0 : m_shared->forward.sol.data.cols(), 1);
     m_timePoint = m_settings.time_point;
     m_rejectEog = m_settings.reject_eog;
     m_eogRows.clear();
@@ -1073,7 +1077,7 @@ EngineExpected<std::unique_ptr<ParameterChange>> SourceEstimateStream::stage_par
         return engine_error(EngineErrorCode::InvalidParameter, std::format("a source estimate has no parameter '{}'", id));
     }
     m_shared->rebuild = true;
-    if (!running && m_shared->covariance && m_forward.nsource > 0) {
+    if (!running && m_shared->covariance && m_shared->forward.nsource > 0) {
         // Not running: the operator is built at once
         if (auto op = build(*m_shared->covariance, m_shared->live.get())) {
             m_shared->rebuild = false;

@@ -31,7 +31,6 @@
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
 #include <mne/engine/node_parameter.h>
-#include <mne/fwd/forward.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -56,6 +55,8 @@
 
 namespace mne
 {
+
+class Forward;
 
 //=============================================================================================================
 /**
