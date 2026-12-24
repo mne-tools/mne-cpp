@@ -222,7 +222,7 @@ by MNE-Python (mne.decoding.SPoC, read by `read_spoc()`): its transform is then 
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 332"
+````cpp title="src/examples/ex_decoding/main.cpp, line 347"
 SPoC spoc(1);
 spoc.fit(spocEpochs, target);
 const MatrixXd spocFeatures = spoc.transform(spocEpochs); // epochs x 1, log band power

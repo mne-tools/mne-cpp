@@ -92,7 +92,7 @@ Throws std::invalid_argument for invalid CSC.
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 277"
+````cpp title="src/examples/ex_math/main.cpp, line 282"
 // Accumulate each electrode's contribution to the two channels from its sparse column.
 const mne::SparseMatrix<double> sparseMontage(2, {1.0, -1.0, 1.0, -1.0}, {0, 0, 1, 1}, {0, 1, 3, 4});
 mne::Vector<double> differences(sparseMontage.extent(0));

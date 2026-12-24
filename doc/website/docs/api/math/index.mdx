@@ -27,6 +27,35 @@ target_link_libraries(my_app PRIVATE MNE-CPP::math)
 The math SDK uses native C++23 types. Dense views borrow contiguous columns and sparse matrices own
 compressed columns. Eigen is a private build dependency, not a requirement for applications using the math component.
 
+## Reading a formula
+
+For a real matrix `X` of centred channels by samples, the sample covariance is:
+
+```cpp
+const auto covariance = X * X.T() / (n - 1);
+```
+
+Here `n` is the number of samples, at least two. The equivalent NumPy expression is `X @ X.T / (n - 1)`.
+
+| Operation | MNE-CPP | NumPy |
+|---|---|---|
+| Matrix or matrix–vector product | `A * B`, `A * x` | `A @ B`, `A @ x` |
+| Transpose without conjugation | `A.T()` or `A.transpose()` | `A.T` |
+| Conjugate transpose | `A.H()` | `A.conj().T` |
+| Frobenius or Euclidean norm | `A.norm()`, `x.norm()` | `np.linalg.norm(A)`, `np.linalg.norm(x)` |
+| Scale or divide by a scalar | `2 * A`, `A * 2`, `A / 2` | Same |
+| Residual | `y - A * x` | `y - A @ x` |
+| Update a vector | `x -= rate * gradient` | Same |
+
+These operations work on `Matrix` and `Vector` owners of `float`, `double` or `std::complex<double>`.
+`+` and `-` require matching shapes; there is no broadcasting. Multiplication by a matrix is a linear algebra
+product, not element-wise multiplication. Division takes a scalar, not a matrix. A shape mismatch throws
+`std::invalid_argument`; division by zero throws `std::domain_error`. `+=`, `-=`, `*=` and `/=` update the
+left operand in place. For complex covariance use `X * X.H() / (n - 1)`.
+
+Expressions produce independent results and can allocate. In a real-time callback, prepare the output beforehand
+and use `mne::linalg::matrix_product` or `mne::linalg::matrix_vector_product` with views instead.
+
 ## Class Inventory
 
 | Class | Header | Description | Python |

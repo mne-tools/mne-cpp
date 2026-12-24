@@ -14,24 +14,28 @@ sidebar_position: 48
 Minimal include: `#include <mne/math/matrix.h>`
 
 ```cpp
-template <typename T>
+template <typename Scalar>
 class mne::Matrix
 ```
 
 Owning, value-initialized matrix.
 
-Borrow views only from lvalues; reassignment invalidates them.
+Borrow views only from lvalues; reassignment invalidates them. For offline formulas, `A * B` is matrix multiplication and `A * x` applies A to a vector. `A.T()` transposes; `A.H()` also conjugates. Scalar multiplication works on either side. For example, `X * X.T() / (n - 1)` is the sample covariance of n centred real columns. Use preallocated linalg kernels in real-time code.
 
 ```cpp title="src/examples/ex_math/main.cpp"
 // Two bipolar EEG channels from three electrode potentials, in microvolts.
 mne::Matrix<double> montage(2, 3);
 montage[0, 0] = montage[1, 1] = 1.0;
 montage[0, 1] = montage[1, 2] = -1.0;
-mne::Vector<double> potentials(3), bipolar(2);
+mne::Vector<double> potentials(3);
 potentials[0] = 6.0;
 potentials[1] = 2.0;
 potentials[2] = -1.0;
-const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
+const auto bipolar = montage * potentials;
+
+// Independent electrodes with equal noise variance: adjacent differences share one electrode.
+const double variance = 0.25;
+const auto covariance = variance * (montage * montage.T());
 ```
 
 ---
@@ -70,15 +74,15 @@ const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentia
 
 ---
 
-### operator MatrixView&lt; T &gt;()
+### operator MatrixView&lt; Scalar &gt;()
 
 ---
 
-### operator MatrixView&lt; const T &gt;()
+### operator MatrixView&lt; const Scalar &gt;()
 
 ---
 
-### operator MatrixView&lt; const T &gt;()
+### operator MatrixView&lt; const Scalar &gt;()
 
 ---
 
@@ -113,6 +117,30 @@ Allocating, non-conjugating transpose for offline use.
 **Returns:**
 
 - *Matrix* — A new matrix with rows and columns exchanged.
+
+---
+
+### norm()
+
+**Returns:**
+
+- *decltype(std::abs(Scalar\{\}))* — Frobenius norm, scaled to avoid overflow and underflow of intermediate squares.
+
+---
+
+### T()
+
+**Returns:**
+
+- *Matrix* — Non-conjugating transpose, as in `X.T() * X`.
+
+---
+
+### H()
+
+**Returns:**
+
+- *Matrix* — Hermitian (conjugate) transpose, as in `X.H() * X`.
 
 ---
 
@@ -159,6 +187,79 @@ Incompatible dimensions throw std::invalid_argument.
 
 ---
 
+### operator*(rhs)
+
+**Parameters:**
+
+- **rhs** : *const [Vector](/docs/api/math/vector)&lt; Scalar &gt; &*
+  [`Vector`](/docs/api/math/vector) with one entry per matrix column.
+
+**Returns:**
+
+- *[Vector](/docs/api/math/vector)&lt; Scalar &gt;* — Matrix-vector product with one entry per row.
+
+---
+
+### operator-()
+
+**Returns:**
+
+- *Matrix* — A negated copy of this matrix.
+
+---
+
+### operator+=(rhs)
+
+**Parameters:**
+
+- **rhs** : *const Matrix &*
+  [`Matrix`](/docs/api/math/matrix) of the same shape to add.
+
+**Returns:**
+
+- *Matrix &* — This matrix after addition.
+
+---
+
+### operator-=(rhs)
+
+**Parameters:**
+
+- **rhs** : *const Matrix &*
+  [`Matrix`](/docs/api/math/matrix) of the same shape to subtract.
+
+**Returns:**
+
+- *Matrix &* — This matrix after subtraction.
+
+---
+
+### operator*=(factor)
+
+**Parameters:**
+
+- **factor** : *Scalar*
+  Scalar multiplier.
+
+**Returns:**
+
+- *Matrix &* — This matrix after scaling.
+
+---
+
+### operator/=(divisor)
+
+**Parameters:**
+
+- **divisor** : *Scalar*
+  Nonzero scalar. Zero throws std::domain_error before any change.
+
+**Returns:**
+
+- *Matrix &* — This matrix after division.
+
+---
+
 ## Example
 
 - Start here: [ex_math](../../examples/math/ex_math.mdx) — Math library on inputs with known answers.
@@ -183,6 +284,24 @@ Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tra
 };
 ````
 
+### [ex_decoding](../../examples/ml/ex_decoding.mdx)
+
+K-means clustering, spatial decoding and ICA labelling on synthetic signals.
+
+````cpp title="src/examples/ex_decoding/main.cpp, line 72"
+mne::Matrix<double> centered_epoch(const MatrixXd& epoch)
+{
+    const VectorXd means = epoch.rowwise().mean();
+    mne::Matrix<double> centered(static_cast<std::size_t>(epoch.rows()), static_cast<std::size_t>(epoch.cols()));
+    for (Index t = 0; t < epoch.cols(); ++t) {
+        for (Index ch = 0; ch < epoch.rows(); ++ch) {
+            centered[ch, t] = epoch(ch, t) - means[ch];
+        }
+    }
+    return centered;
+}
+````
+
 ### [ex_math](../../examples/math/ex_math.mdx)
 
 Math library on inputs with known answers.
@@ -192,31 +311,14 @@ Math library on inputs with known answers.
 mne::Matrix<double> montage(2, 3);
 montage[0, 0] = montage[1, 1] = 1.0;
 montage[0, 1] = montage[1, 2] = -1.0;
-mne::Vector<double> potentials(3), bipolar(2);
+mne::Vector<double> potentials(3);
 potentials[0] = 6.0;
 potentials[1] = 2.0;
 potentials[2] = -1.0;
-const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
-ok &= expect(applied && bipolar[0] == 4.0 && bipolar[1] == 3.0, "bipolar EEG differences are 4 and 3 microvolts");
+const auto bipolar = montage * potentials;
 ````
 
-### [ex_warp](../../examples/math/ex_warp.mdx)
-
-Example demonstrating thin-plate-spline (TPS) warping with mne::Warp.
-
-````cpp title="src/examples/ex_warp/main.cpp, line 268"
-//
-// Source landmarks: the eight corners of a unit cube.
-//
-Matrix<float> sourceLm(8, 3);
-for (std::size_t row = 0; row < sourceLm.extent(0); ++row) {
-    for (std::size_t axis = 0; axis < 3; ++axis) {
-        sourceLm[row, axis] = static_cast<float>((row >> axis) & 1U);
-    }
-}
-````
-
-Also used in [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx), [ex_spectral](../../examples/math/ex_spectral.mdx), [ex_ubm_preprocessing](../../examples/ml/ex_ubm_preprocessing.mdx).
+Also used in [ex_warp](../../examples/math/ex_warp.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx), [ex_spectral](../../examples/math/ex_spectral.mdx), [ex_ubm_preprocessing](../../examples/ml/ex_ubm_preprocessing.mdx).
 
 ## Authors of this file
 

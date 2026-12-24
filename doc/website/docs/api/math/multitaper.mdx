@@ -202,7 +202,7 @@ const std::vector<double> freqs(frequencies.view().begin(), frequencies.view().e
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 316"
+````cpp title="src/examples/ex_math/main.cpp, line 321"
 const auto [tapers, weights] = Multitaper::generateTapers(nSamples);
 const auto spectra = Multitaper::computeTaperedSpectraRow(signal, tapers, nSamples);
 const auto psd = Multitaper::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);

@@ -22,14 +22,15 @@ Each trial is a finite symmetric positive-definite covariance matrix in the same
 Prediction never learns. To compare against a frozen calibration, copy the fitted classifier and call `updateSupervised()` only on the copy, after scoring each trial and receiving its independent ground truth. Invalid inputs throw std::invalid_argument, use before fit throws std::logic_error and numerical failure throws std::runtime_error. A rejected fit or update leaves the previous model intact.
 
 ```cpp title="src/examples/ex_decoding/main.cpp"
-std::vector<MatrixXd> covariances(cspEpochs.size());
+std::vector<mne::Matrix<double>> covariances;
 std::vector<MatrixView<const double>> trials;
-for (std::size_t i = 0; i < cspEpochs.size(); ++i) {
-    const MatrixXd& epoch = cspEpochs[i];
-    const MatrixXd centered = epoch.colwise() - epoch.rowwise().mean();
-    covariances[i] = centered * centered.transpose() / static_cast<double>(epoch.cols() - 1);
-    const auto channels = static_cast<std::size_t>(epoch.rows());
-    trials.emplace_back(covariances[i].data(), channels, channels);
+covariances.reserve(cspEpochs.size());
+trials.reserve(cspEpochs.size());
+for (const auto& epoch : cspEpochs) {
+    const auto X = centered_epoch(epoch);
+    const double n = static_cast<double>(epoch.cols());
+    covariances.push_back(X * X.T() / (n - 1));
+    trials.push_back(covariances.back().view());
 }
 RiemannianMDM baseline;
 baseline.fit(std::span(trials).first(38), {classes.data(), 38});
@@ -134,7 +135,7 @@ Move only the labelled mean along its affine-invariant geodesic towards the tria
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 308"
+````cpp title="src/examples/ex_decoding/main.cpp, line 323"
 RiemannianMDM baseline;
 baseline.fit(std::span(trials).first(38), {classes.data(), 38});
 RiemannianMDM adaptive = baseline;

@@ -174,7 +174,7 @@ This measures roughness relative to white noise, not power in a fixed band.
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 394"
+````cpp title="src/examples/ex_decoding/main.cpp, line 409"
 const ICALabel labels = ICALabel::classify(MatrixView<const double>(icaSources.data(), 4, n),
                                            MatrixView<const double>(eog.data(), 1, n),
                                            MatrixView<const double>(ecg.data(), 1, n), kSFreq);

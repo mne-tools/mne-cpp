@@ -20,16 +20,22 @@ class mne::Vector
 
 Owning, value-initialized vector with the same alignment as [`Matrix`](/docs/api/math/matrix).
 
+Use `y - A * x` for a residual or `x -= rate * gradient` for a step. [`Vector`](/docs/api/math/vector) addition and subtraction require equal lengths. Scalar multiplication works on either side.
+
 ```cpp title="src/examples/ex_math/main.cpp"
 // Two bipolar EEG channels from three electrode potentials, in microvolts.
 mne::Matrix<double> montage(2, 3);
 montage[0, 0] = montage[1, 1] = 1.0;
 montage[0, 1] = montage[1, 2] = -1.0;
-mne::Vector<double> potentials(3), bipolar(2);
+mne::Vector<double> potentials(3);
 potentials[0] = 6.0;
 potentials[1] = 2.0;
 potentials[2] = -1.0;
-const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
+const auto bipolar = montage * potentials;
+
+// Independent electrodes with equal noise variance: adjacent differences share one electrode.
+const double variance = 0.25;
+const auto covariance = variance * (montage * montage.T());
 ```
 
 ---
@@ -88,6 +94,100 @@ const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentia
 
 ---
 
+### norm()
+
+**Returns:**
+
+- *decltype(std::abs(T\{\}))* — Euclidean norm, scaled to avoid overflow and underflow of intermediate squares.
+
+---
+
+### operator+(rhs)
+
+**Parameters:**
+
+- **rhs** : *const Vector &*
+  [`Vector`](/docs/api/math/vector) of the same length.
+
+**Returns:**
+
+- *Vector* — Element-wise sum.
+
+---
+
+### operator-(rhs)
+
+**Parameters:**
+
+- **rhs** : *const Vector &*
+  [`Vector`](/docs/api/math/vector) of the same length.
+
+**Returns:**
+
+- *Vector* — Element-wise difference.
+
+---
+
+### operator-()
+
+**Returns:**
+
+- *Vector* — A negated copy of this vector.
+
+---
+
+### operator+=(rhs)
+
+**Parameters:**
+
+- **rhs** : *const Vector &*
+  [`Vector`](/docs/api/math/vector) of the same length to add.
+
+**Returns:**
+
+- *Vector &* — This vector after addition.
+
+---
+
+### operator-=(rhs)
+
+**Parameters:**
+
+- **rhs** : *const Vector &*
+  [`Vector`](/docs/api/math/vector) of the same length to subtract.
+
+**Returns:**
+
+- *Vector &* — This vector after subtraction.
+
+---
+
+### operator*=(factor)
+
+**Parameters:**
+
+- **factor** : *T*
+  Scalar multiplier.
+
+**Returns:**
+
+- *Vector &* — This vector after scaling.
+
+---
+
+### operator/=(divisor)
+
+**Parameters:**
+
+- **divisor** : *T*
+  Nonzero scalar. Zero throws std::domain_error before any change.
+
+**Returns:**
+
+- *Vector &* — This vector after division.
+
+---
+
 ## Example
 
 - Start here: [ex_math](../../examples/math/ex_math.mdx) — Math library on inputs with known answers.
@@ -104,19 +204,18 @@ Math library on inputs with known answers.
 mne::Matrix<double> montage(2, 3);
 montage[0, 0] = montage[1, 1] = 1.0;
 montage[0, 1] = montage[1, 2] = -1.0;
-mne::Vector<double> potentials(3), bipolar(2);
+mne::Vector<double> potentials(3);
 potentials[0] = 6.0;
 potentials[1] = 2.0;
 potentials[2] = -1.0;
-const bool applied = mne::linalg::matrix_vector_product(montage.view(), potentials.view(), bipolar.view());
-ok &= expect(applied && bipolar[0] == 4.0 && bipolar[1] == 3.0, "bipolar EEG differences are 4 and 3 microvolts");
+const auto bipolar = montage * potentials;
 ````
 
 ### [ex_decoding](../../examples/ml/ex_decoding.mdx)
 
 K-means clustering, spatial decoding and ICA labelling on synthetic signals.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 269"
+````cpp title="src/examples/ex_decoding/main.cpp, line 283"
 KMeans clustering(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
 clustering.seed(7);
 mne::Vector<int> groups;
