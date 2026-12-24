@@ -1681,7 +1681,11 @@ public:
     }
     std::vector<ToolReadout> tool_readout() const override
     {
-        return tool == "measure" ? std::vector<ToolReadout>{ToolReadout{"\xCE\x94t", "120.0 ms", "Time between the cursors"}} : std::vector<ToolReadout>{};
+        std::vector<ToolReadout> readouts;
+        if (tool == "measure") {
+            readouts.emplace_back("\xCE\x94t", "120.0 ms", "Time between the cursors");
+        }
+        return readouts;
     }
     std::expected<mne::JSONValue, std::string> apply_tool(const std::string& id, const mne::JSONObject& params) override
     {
