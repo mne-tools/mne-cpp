@@ -26,7 +26,7 @@
 #include <mne/dsp/filter/filter_kernel.h>
 #include <mne/dsp/filter/fir_stream_filter.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/math/mne_math.h>
+#include <mne/math/linalg_kernels.h>
 
 //=============================================================================================================
 // STL INCLUDES

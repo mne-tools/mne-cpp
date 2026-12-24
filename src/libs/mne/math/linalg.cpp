@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "linalg.h"
-#include "mne_math.h"
+#include "linalg_kernels.h"
 #include "private/eigen_bridge.h"
 
 #include <mne/base/thread_pool.h>

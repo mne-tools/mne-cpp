@@ -80,14 +80,18 @@ MNE-CPP requires **C++23** with native `<mdspan>`, multidimensional subscripting
 
 ### Linear algebra SDK
 
-For the math SDK, request `find_package(MNE-CPP 3.0 REQUIRED COMPONENTS math)` and link `MNE-CPP::math`. Include `<mne/math/math.h>` for the full math API or `<mne/math/mne_math.h>` for the numerical kernels. For acquisition without FIFF, request `acq`, link `MNE-CPP::acq` and include `<mne/acq/acq.h>`. Neither component's public headers or CMake interface requires Eigen. Other SDK components still require Eigen during migration.
+For the math SDK, request `find_package(MNE-CPP 3.0 REQUIRED COMPONENTS math)` and link `MNE-CPP::math`.
+Include `<mne/math/math.h>` for the full math API, `<mne/math/matrix.h>` for owners and operators, or
+`<mne/math/linalg_kernels.h>` for products, solves and factorizations on views. For acquisition without FIFF,
+request `acq`, link `MNE-CPP::acq` and include `<mne/acq/acq.h>`. Neither component's public headers or CMake
+interface requires Eigen. Other SDK components still require Eigen during migration.
 
 For offline formulas, write `const auto residual = y - A * x;` using a matrix `A` and vectors `x` and `y`.
 `A.T()` transposes and `A.H()` also conjugates. Matrix multiplication uses `*`, like NumPy's `@`.
 For real-time work, pass preallocated views to the corresponding kernel instead:
 
 ```cpp
-#include <mne/math/mne_math.h>
+#include <mne/math/linalg_kernels.h>
 
 bool project(mne::MatrixView<const double> filters,
              mne::MatrixView<const double> samples,

@@ -19,7 +19,7 @@
 
 #include <mne/base/realtime.h>
 #include <mne/math/matrix.h>
-#include <mne/math/mne_math.h>
+#include <mne/math/linalg_kernels.h>
 
 //=============================================================================================================
 // STL INCLUDES

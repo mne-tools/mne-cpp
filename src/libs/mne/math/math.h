@@ -22,11 +22,11 @@
 
 #include "kmeans.h"
 #include "linalg.h"
+#include "linalg_kernels.h"
 #include "mat_file.h"
 #include "math_global.h"
 #include "matrix.h"
 #include "matrix_io.h"
-#include "mne_math.h"
 #include "multitaper.h"
 #include "numerics.h"
 #include "random_state.h"

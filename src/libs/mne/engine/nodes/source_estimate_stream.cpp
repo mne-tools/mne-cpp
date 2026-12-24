@@ -39,7 +39,7 @@
 #include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/math/linalg.h>
-#include <mne/math/mne_math.h>
+#include <mne/math/linalg_kernels.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

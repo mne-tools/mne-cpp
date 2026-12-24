@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mne_math.h
+ * @file     linalg_kernels.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
@@ -13,8 +13,8 @@
  * writing to the outputs. Only the functions marked MNE_NONBLOCKING are suitable for processing callbacks.
  */
 
-#ifndef MATH_MNE_MATH_H
-#define MATH_MNE_MATH_H
+#ifndef MATH_LINALG_KERNELS_H
+#define MATH_LINALG_KERNELS_H
 
 //=============================================================================================================
 // INCLUDES
@@ -174,4 +174,4 @@ template<ArithmeticScalar T>
 [[nodiscard]] MATHSHARED_EXPORT bool cholesky(std::type_identity_t<MatrixView<const T>> a, MatrixView<T> l);
 } // namespace mne::linalg
 
-#endif // MATH_MNE_MATH_H
+#endif // MATH_LINALG_KERNELS_H

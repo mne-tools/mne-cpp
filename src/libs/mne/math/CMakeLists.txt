@@ -9,8 +9,8 @@ project(mne_math
 
 set(SOURCES
   matrix.cpp
-  mne_math.cpp
   linalg.cpp
+  linalg_kernels.cpp
   numerics.cpp
   simplex_algorithm.cpp
   sphere.cpp
@@ -25,9 +25,9 @@ set(SOURCES
 set(HEADERS
   math.h
   math_global.h
-  mne_math.h
   matrix.h
   linalg.h
+  linalg_kernels.h
   numerics.h
   sphere.h
   warp.h
