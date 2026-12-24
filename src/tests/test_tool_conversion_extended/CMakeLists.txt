@@ -29,8 +29,10 @@ foreach(CLI_TOOL IN ITEMS
     mne_convert_lspcov
     mne_ctf2fiff
     mne_ctf_dig2fiff
+    mne_epochs2mat
     mne_kit2fiff
     mne_make_cor_set
+    mne_raw2mat
     mne_tufts2fiff
 )
     if(TARGET ${CLI_TOOL})

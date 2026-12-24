@@ -138,6 +138,7 @@ public:
     void testKit2FiffOptionsAndErrors();
     void testTufts2FiffMatchesOracle();
     void testTufts2FiffDefaultsAndErrors();
+    void testMatExportErrors();
     void testCtfDig2FiffMatchesNeuromagHeadFrame();
     void testCtfDig2FiffErrors();
     void testMakeCorSetFromMgh();
@@ -220,6 +221,9 @@ void TestToolConversionExtended::testCtfChannelMappingAndData()
     // Calibrated with 1 / (properGain * qGain) as MNE-C and MNE-Python; the I/O gain is not applied
     MNE_COMPARE(data(0, 0), 10.0);
     MNE_COMPARE(data(0, 1), -20.0);
+
+    MNE_VERIFY(std::filesystem::remove(mne::path_from_utf8(meg4Path)));
+    MNE_VERIFY(!readMeg4Data(info, data));
 }
 
 void TestToolConversionExtended::testKitHeaderLayoutTransformAndData()
@@ -838,11 +842,20 @@ void TestToolConversionExtended::testCtf2FiffErrors()
     MNE_VERIFY(writeText(outPath("nomeg4.ds/.hidden.meg4"), "MEG41CP"));
     MNE_VERIFY(writeText(outPath("short.ds/short.res4"), "MEG42RS"));
     MNE_VERIFY(mne::test::copy_file(dataPath("synth.ds/synth.meg4"), outPath("short.ds/short.meg4")));
-    MNE_COMPARE(runTool("mne_ctf2fiff", {"--ds", outPath("empty.ds"), "--out", outPath("x.fif")}), 1);
-    MNE_COMPARE(runTool("mne_ctf2fiff", {"--ds", outPath("nomeg4.ds"), "--out", outPath("x.fif")}), 1);
     std::string log;
+    MNE_COMPARE(runTool("mne_ctf2fiff", {"--ds", outPath("empty.ds"), "--out", outPath("x.fif")}, &log), 1);
+    MNE_VERIFY2(log.contains("No .res4 file found"), log);
+    MNE_COMPARE(runTool("mne_ctf2fiff", {"--ds", outPath("nomeg4.ds"), "--out", outPath("x.fif")}, &log), 1);
+    MNE_VERIFY2(log.contains("No .meg4 file found"), log);
     MNE_COMPARE(runTool("mne_ctf2fiff", {"--ds", outPath("short.ds"), "--out", outPath("x.fif")}, &log), 1);
     MNE_VERIFY2(log.contains("Invalid res4 header"), log);
+    MNE_VERIFY(!std::filesystem::exists(m_tempDir.file_path("x.fif")));
+
+    // A file can disappear after .ds discovery. Exercise this without racing the child process.
+    CtfDatasetInfo missing{};
+    missing.res4Path = ctfFindFile(m_tempDir.file_path("nomeg4.ds"), ".res4");
+    MNE_VERIFY(std::filesystem::remove(mne::path_from_utf8(missing.res4Path)));
+    MNE_VERIFY(!parseRes4(missing));
 
     // An output that cannot be created
     MNE_COMPARE(runTool("mne_ctf2fiff", {"--ds", dataPath("synth.ds"), "--out", outPath("no/such/dir/x.fif")}), 1);
@@ -1003,6 +1016,13 @@ void TestToolConversionExtended::testTufts2FiffDefaultsAndErrors()
     const VectorXd cals = jsonVector(m_oracle["tufts"].to_object()["cals"]);
     MNE_VERIFY(allClose(data, cals.cwiseInverse().asDiagonal() * calibrated, 1e-6, 1e-9));
 
+    // Out-of-range gains must not shift the valid calibrations to different channels.
+    const auto gains = mne::test::read_file(dataPath("synth.cal"));
+    MNE_VERIFY(gains.has_value());
+    MNE_VERIFY(writeText(outPath("range.cal"), "1e50\n1e-50\n" + *gains));
+    MNE_COMPARE(runTool("mne_tufts2fiff", {"--raw", dataPath("synth.tufts"), "--cal", outPath("range.cal"), "--out", outPath("range_raw.fif")}), 0);
+    MNE_VERIFY(allClose(readRawData(outPath("range_raw.fif"), info), calibrated, 1e-6, 0.0));
+
     // A header with a zero sampling period falls back to 250 Hz
     const std::optional<std::string> header = mne::test::read_file(dataPath("synth.tufts"));
     MNE_VERIFY(header.has_value());
@@ -1019,6 +1039,41 @@ void TestToolConversionExtended::testTufts2FiffDefaultsAndErrors()
     MNE_COMPARE(runTool("mne_tufts2fiff", {"--raw", dataPath("synth.tufts")}), 1);
     MNE_COMPARE(runTool("mne_tufts2fiff", {"--raw", outPath("missing.tufts"), "--out", outPath("x.fif")}), 1);
     MNE_COMPARE(runTool("mne_tufts2fiff", {"--raw", dataPath("synth.tufts"), "--out", outPath("no/such/dir/x.fif")}), 1);
+}
+
+//=============================================================================================================
+
+void TestToolConversionExtended::testMatExportErrors()
+{
+    const std::string raw = dataPath("mnecpp_tufts_raw.fif"); // 250 samples at 10 Hz
+    std::string log;
+    MNE_COMPARE(runTool("mne_raw2mat", {"--raw", raw}, &log), 1);
+    MNE_VERIFY2(log.contains("--out is required"), log);
+    MNE_COMPARE(runTool("mne_raw2mat", {"--raw", raw, "--from", "250", "--out", outPath("outside.mat")}, &log), 1);
+    MNE_VERIFY2(log.contains("Cannot read data segment"), log);
+    MNE_VERIFY(!std::filesystem::exists(m_tempDir.file_path("outside.mat")));
+
+    const std::string events = outPath("export.eve");
+    const std::string dir = outPath("epochs");
+    const auto exportEpochs = [&](const std::string& dest) {
+        return runTool("mne_epochs2mat", {"--raw", raw, "--event", events, "--tmin", "-0.1", "--tmax", "0.1", "--event-id", "7", "--out", dest}, &log);
+    };
+    MNE_COMPARE(exportEpochs(dir), 1);
+    MNE_VERIFY2(log.contains("Cannot open event file") && log.contains("export.eve"), log);
+    MNE_VERIFY(std::filesystem::is_empty(mne::path_from_utf8(dir)));
+
+    // Neither exporter may overwrite a directory or continue after the first failed write.
+    MNE_VERIFY(writeText(events, "10 0 7\n20 0 7\n"));
+    MNE_COMPARE(exportEpochs(events), 1);
+    MNE_VERIFY2(log.contains("Cannot create output directory"), log);
+    const std::string blocked = outPath("epochs/epoch_001.mat");
+    MNE_VERIFY(mne::test::make_path(blocked));
+    MNE_COMPARE(exportEpochs(dir), 1);
+    MNE_VERIFY2(log.contains("cannot open") && log.contains("epoch_001.mat"), log);
+    MNE_VERIFY(!std::filesystem::exists(m_tempDir.file_path("epochs/epoch_002.mat")));
+    MNE_COMPARE(runTool("mne_raw2mat", {"--raw", raw, "--out", blocked}, &log), 1);
+    MNE_VERIFY2(log.contains("cannot open") && log.contains("epoch_001.mat"), log);
+    MNE_VERIFY(std::filesystem::is_directory(mne::path_from_utf8(blocked)));
 }
 
 //=============================================================================================================
@@ -1253,4 +1308,4 @@ void TestToolConversionExtended::cleanupTestCase()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolConversionExtended, MNE_TEST(testReadCtfDigBasic), MNE_TEST(testReadCtfDigFiducials), MNE_TEST(testReadCtfDigCoordConversion), MNE_TEST(testComputeHeadTransformIdentity), MNE_TEST(testComputeHeadTransformOrthogonal), MNE_TEST(testComputeHeadTransformRotated), MNE_TEST(testReadElpFileBasic), MNE_TEST(testReadElpFileCoordinates), MNE_TEST(testReadCalibrationBasic), MNE_TEST(testReadCalibrationValues), MNE_TEST(testCtfChannelMappingAndData), MNE_TEST(testKitHeaderLayoutTransformAndData), MNE_TEST(testWriteCorDescription), MNE_TEST(testReadMghFloatAndMgz), MNE_TEST(testParseLspMatrix), MNE_TEST(testParseCtfMarkers), MNE_TEST(testCtf2FiffMatchesReadRawCtf), MNE_TEST(testCtf2FiffErrors), MNE_TEST(testConvertCtfMarkersMatchesReadRawCtf), MNE_TEST(testConvertCtfMarkersSfreqAndErrors), MNE_TEST(testKit2FiffMatchesOracle), MNE_TEST(testKit2FiffOptionsAndErrors), MNE_TEST(testTufts2FiffMatchesOracle), MNE_TEST(testTufts2FiffDefaultsAndErrors), MNE_TEST(testCtfDig2FiffMatchesNeuromagHeadFrame), MNE_TEST(testCtfDig2FiffErrors), MNE_TEST(testMakeCorSetFromMgh), MNE_TEST(testMakeCorSetFromCorDirectory), MNE_TEST(testMakeCorSetErrors), MNE_TEST(testConvertLspcovMatchesMneCovariance), MNE_TEST(testConvertLspcovErrors), MNE_TEST(testOutputsAreTheFilesMnePythonRead))
+MNE_TEST_MAIN(TestToolConversionExtended, MNE_TEST(testReadCtfDigBasic), MNE_TEST(testReadCtfDigFiducials), MNE_TEST(testReadCtfDigCoordConversion), MNE_TEST(testComputeHeadTransformIdentity), MNE_TEST(testComputeHeadTransformOrthogonal), MNE_TEST(testComputeHeadTransformRotated), MNE_TEST(testReadElpFileBasic), MNE_TEST(testReadElpFileCoordinates), MNE_TEST(testReadCalibrationBasic), MNE_TEST(testReadCalibrationValues), MNE_TEST(testCtfChannelMappingAndData), MNE_TEST(testKitHeaderLayoutTransformAndData), MNE_TEST(testWriteCorDescription), MNE_TEST(testReadMghFloatAndMgz), MNE_TEST(testParseLspMatrix), MNE_TEST(testParseCtfMarkers), MNE_TEST(testCtf2FiffMatchesReadRawCtf), MNE_TEST(testCtf2FiffErrors), MNE_TEST(testConvertCtfMarkersMatchesReadRawCtf), MNE_TEST(testConvertCtfMarkersSfreqAndErrors), MNE_TEST(testKit2FiffMatchesOracle), MNE_TEST(testKit2FiffOptionsAndErrors), MNE_TEST(testTufts2FiffMatchesOracle), MNE_TEST(testTufts2FiffDefaultsAndErrors), MNE_TEST(testMatExportErrors), MNE_TEST(testCtfDig2FiffMatchesNeuromagHeadFrame), MNE_TEST(testCtfDig2FiffErrors), MNE_TEST(testMakeCorSetFromMgh), MNE_TEST(testMakeCorSetFromCorDirectory), MNE_TEST(testMakeCorSetErrors), MNE_TEST(testConvertLspcovMatchesMneCovariance), MNE_TEST(testConvertLspcovErrors), MNE_TEST(testOutputsAreTheFilesMnePythonRead))
