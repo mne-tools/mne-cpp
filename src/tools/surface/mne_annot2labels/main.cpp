@@ -113,21 +113,11 @@ static bool processHemisphere(const std::string& subjectsDir, const std::string&
 
         const std::string filename = std::format("{}/{}-{}.label", outDir, labelName, hemi);
 
-        VectorXi verts = label.vertices;
-        MatrixX3f pos(verts.size(), 3);
-        VectorXd values = VectorXd::Zero(verts.size());
-
-        for (int v = 0; v < verts.size(); v++) {
-            int vi = verts(v);
-            if (vi < surface.rr().rows()) {
-                pos(v, 0) = surface.rr()(vi, 0);
-                pos(v, 1) = surface.rr()(vi, 1);
-                pos(v, 2) = surface.rr()(vi, 2);
-            }
-        }
-
+        // toLabels stores the selected surface positions in meters; FreeSurfer label files use millimeters.
+        const MatrixX3f posMm = 1000.0f * label.pos;
+        const VectorXd values = VectorXd::Zero(label.vertices.size());
         const std::string comment = std::format(" {} annotation {} {}", annotName, hemi, labelName);
-        if (writeLabel(filename, comment, verts, pos, values)) {
+        if (writeLabel(filename, comment, label.vertices, posMm, values)) {
             written++;
         }
     }

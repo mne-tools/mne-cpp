@@ -483,17 +483,28 @@ void TestToolForwardSurface::testAnnotationLabels()
         ++files;
         const std::string name = mne::utf8_from_path(entry.path().filename());
         MNE_VERIFY(name.ends_with("-lh.label"));
+        mne::Label loaded;
+        MNE_VERIFY(mne::Label::read(entry.path(), loaded));
+        MNE_COMPARE(loaded.hemi, 0);
         std::ifstream label(entry.path());
         std::string comment;
         std::getline(label, comment);
         int count = 0;
         MNE_VERIFY(label >> count && count > 0);
+        MNE_COMPARE(loaded.vertices.size(), count);
         for (int i = 0; i < count; ++i) {
             std::size_t vertex = 0;
             double x = 0, y = 0, z = 0, value = 0;
             MNE_VERIFY(label >> vertex >> x >> y >> z >> value);
             MNE_VERIFY(vertex < seen.size() && !seen[vertex]);
             seen[vertex] = true;
+            MNE_COMPARE(loaded.vertices(i), vertex);
+            const std::array positionMm = {x, y, z};
+            for (int axis = 0; axis < 3; ++axis) {
+                const double expectedMm = surface->rr_mm(vertex, axis);
+                MNE_VERIFY(std::abs(positionMm[axis] - expectedMm) < 1e-4);
+                MNE_VERIFY(std::abs(loaded.pos(i, axis) - 1e-3 * expectedMm) < 1e-7);
+            }
             const bool anterior = surface->rr(vertex, 1) >= 0;
             const bool superior = surface->rr(vertex, 2) >= 0;
             MNE_VERIFY(x < 0 && (y >= 0) == anterior && (z >= 0) == superior);
