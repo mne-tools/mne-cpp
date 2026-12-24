@@ -32,14 +32,9 @@
 #include <mne/acq/acq.h>
 #include <mne/engine/engine.h>
 #include <mne/io/io.h>
+#include <mne/math/math.h>
 #include <mne/mri/mri.h>
 #include <mne/viz/viz.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -50,17 +45,21 @@
 #include <chrono>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <format>
 #include <memory>
+#include <numeric>
 #include <print>
 #include <random>
+#include <span>
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -68,7 +67,6 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 using namespace std::chrono_literals;
 
 namespace
@@ -80,8 +78,8 @@ constexpr std::size_t kTRs = kMatrix;
 /** What one scan gave. */
 struct ScanResult
 {
-    MatrixXd image;             // magnitude of the engine's reconstruction
-    MatrixXd direct;            // magnitude reconstructed from the readouts without the engine
+    Matrix<double> image;       // magnitude of the engine's reconstruction
+    Matrix<double> direct;      // magnitude reconstructed from the readouts without the engine
     std::vector<double> flip;   // flip angle played per TR
     std::vector<double> yaw;    // yaw of the gradient axes per TR
     std::uint64_t verified = 0; // readouts whose trajectory passed the check
@@ -121,29 +119,31 @@ std::vector<double> read_doubles(StreamReader& reader, std::size_t count, std::s
 }
 
 /** Reconstructs the readouts of @p reader without the engine: decoded into rows, then line by line. */
-MatrixXd reconstruct_directly(StreamReader& reader, MRReadoutDecoder& decoder)
+Matrix<double> reconstruct_directly(StreamReader& reader, MRReadoutDecoder& decoder)
 {
     //! [acq_mri_readout]
     // Every readout as rows: real and imaginary part of the coil, then kx, ky, kz in cycles per field of view, ...
-    MatrixXd rows(static_cast<Index>(decoder.rows()), kMatrix);
+    Matrix<double> rows(decoder.rows(), kMatrix);
     //! [acq_mri_readout]
     //! [mri_kspace_reconstruction]
     KSpaceReconstruction reconstruction(kMatrix, kMatrix);
     std::vector<std::complex<double>> line(kMatrix);
     for (std::size_t tr = 0; tr < kTRs; ++tr) {
         auto view = reader.acquire(kMatrix, 10s, kMatrix);
-        if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data(), decoder.rows(), kMatrix)).ok()) {
+        if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data_handle(), decoder.rows(), kMatrix)).ok()) {
             return {};
         }
         static_cast<void>(reader.release(*view));
-        for (Index s = 0; s < kMatrix; ++s) {
-            line[static_cast<std::size_t>(s)] = {rows(0, s), rows(1, s)};
+        for (std::size_t s = 0; s < kMatrix; ++s) {
+            line[s] = {rows[0, s], rows[1, s]};
         }
-        const auto ky = static_cast<Index>(std::llround(rows(3, 0) + 0.5 * kMatrix));
-        reconstruction.add_line(ky, 0, line);
+        const auto ky = static_cast<std::ptrdiff_t>(std::llround(rows[3, 0] + 0.5 * kMatrix));
+        if (!reconstruction.add_line(ky, 0, line)) {
+            return {};
+        }
         reconstruction.finish_line();
     }
-    MatrixXd magnitude(kMatrix, kMatrix);
+    Matrix<double> magnitude(kMatrix, kMatrix);
     reconstruction.magnitude(magnitude);
     //! [mri_kspace_reconstruction]
     return magnitude;
@@ -207,7 +207,7 @@ ScanResult scan(bool head_moves, bool correct_motion)
     if (reconstruction->latest(frame) == 0 || !frame.complete || played.size() != kTRs * 8) {
         return result;
     }
-    result.image = frame.magnitude;
+    result.image = std::move(frame.magnitude);
     result.direct = reconstruct_directly(*readouts, decoder);
     for (std::size_t tr = 0; tr < kTRs; ++tr) {
         result.flip.push_back(played[tr * 8]);
@@ -221,27 +221,39 @@ ScanResult scan(bool head_moves, bool correct_motion)
 }
 
 /** The normalised cross-correlation of two images, 1 when they agree up to a scale. */
-double fidelity(const MatrixXd& a, const MatrixXd& b)
+double fidelity(MatrixView<const double> a, MatrixView<const double> b)
 {
-    const ArrayXXd da = a.array() - a.mean();
-    const ArrayXXd db = b.array() - b.mean();
-    return (da * db).sum() / std::sqrt((da * da).sum() * (db * db).sum());
+    const std::span first(a.data_handle(), a.size());
+    const std::span second(b.data_handle(), b.size());
+    const double meanA = std::accumulate(first.begin(), first.end(), 0.0) / static_cast<double>(first.size());
+    const double meanB = std::accumulate(second.begin(), second.end(), 0.0) / static_cast<double>(second.size());
+    double aa = 0.0;
+    double bb = 0.0;
+    double ab = 0.0;
+    for (std::size_t i = 0; i < first.size(); ++i) {
+        const double da = first[i] - meanA;
+        const double db = second[i] - meanB;
+        aa += da * da;
+        bb += db * db;
+        ab += da * db;
+    }
+    return ab / std::sqrt(aa * bb);
 }
 
 /** The three images side by side, rows from the top, for an ImagePlot. */
-std::vector<double> montage(const std::vector<const MatrixXd*>& images, int gap)
+std::vector<double> montage(const std::vector<MatrixView<const double>>& images, int gap)
 {
     const int width = static_cast<int>(images.size()) * kMatrix + (static_cast<int>(images.size()) - 1) * gap;
     std::vector<double> values(static_cast<std::size_t>(width * kMatrix), 0.0);
     for (std::size_t i = 0; i < images.size(); ++i) {
-        const MatrixXd& image = *images[i];
-        const double top = image.maxCoeff();
+        const auto image = images[i];
+        const double top = std::ranges::max(std::span(image.data_handle(), image.size()));
         for (int y = 0; y < kMatrix; ++y) {
             for (int x = 0; x < kMatrix; ++x) {
                 // y runs from posterior to anterior; the figure shows anterior on top
                 const int column = static_cast<int>(i) * (kMatrix + gap) + x;
                 const int at = (kMatrix - 1 - y) * width + column;
-                values[static_cast<std::size_t>(at)] = image(y, x) / top;
+                values[static_cast<std::size_t>(at)] = image[static_cast<std::size_t>(y), static_cast<std::size_t>(x)] / top;
             }
         }
     }
@@ -328,22 +340,27 @@ bool real_time_fmri()
         }
     });
     const SignalGeometry& geometry = (*source)->geometry();
-    const auto voxels = static_cast<Index>(geometry.voxel_count());
-    MatrixXd volume(voxels, 1);
-    const std::vector<BlockWriteView> outputs{BlockWriteView(volume.data(), voxels, 1, 0, 1.0 / (*source)->repetition_time())};
-    VectorXd task = VectorXd::Zero(voxels);
-    VectorXd rest = VectorXd::Zero(voxels);
+    const std::size_t voxels = geometry.voxel_count();
+    std::vector<double> volume(voxels);
+    const std::vector<BlockWriteView> outputs{BlockWriteView(volume.data(), static_cast<std::ptrdiff_t>(voxels), 1, 0, 1.0 / (*source)->repetition_time())};
+    std::vector<double> task(voxels);
+    std::vector<double> rest(voxels);
     int delivered = 0;
     std::vector<double> times;
     while ((*source)->acquire(5s) && (*source)->process({}, outputs)) {
-        (task_block(delivered) ? task : rest) += volume.col(0) / (kFmriVolumes / 2.0);
+        auto& average = task_block(delivered) ? task : rest;
+        for (std::size_t i = 0; i < voxels; ++i) {
+            average[i] += volume[i] / (kFmriVolumes / 2.0);
+        }
         times.push_back((*source)->volume_record(static_cast<std::uint64_t>(delivered))->acquisition_time.value_or(0.0));
         ++delivered;
     }
     scanner.join();
     std::filesystem::remove_all(folder, error);
 
-    const VectorXd contrast = task - rest;
+    const auto contrast = [&](std::size_t i) {
+        return task[i] - rest[i];
+    };
     double inside = 0.0;
     double outside = 0.0;
     int insideCount = 0;
@@ -416,7 +433,12 @@ int main()
     }
     const double closedFidelity = fidelity(closed.image, still.image);
     const double openFidelity = fidelity(open.image, still.image);
-    const double direct = (closed.image - closed.direct).cwiseAbs().maxCoeff() / closed.image.maxCoeff();
+    const std::span pixels(closed.image.data_handle(), closed.image.size());
+    double difference = 0.0;
+    for (std::size_t i = 0; i < pixels.size(); ++i) {
+        difference = std::max(difference, std::abs(pixels[i] - closed.direct.data_handle()[i]));
+    }
+    const double direct = difference / std::ranges::max(pixels);
     std::println("  EEG trigger: {} trigger(s), flip angle 30 deg from TR {} on", closed.triggers, firstBoost + 1);
     std::println("  motion correction: the gradient axes turned by {:.1f} deg from TR 13 on", closed.yaw[12]);
     std::println("  fidelity against the still head: {:.4f} with prospective correction, {:.4f} without", closedFidelity, openFidelity);
@@ -429,7 +451,7 @@ int main()
 
     const int gap = 4;
     viz::ImagePlot plot;
-    plot.set_data(kMatrix, 3 * kMatrix + 2 * gap, montage({&still.image, &closed.image, &open.image}, gap));
+    plot.set_data(kMatrix, 3 * kMatrix + 2 * gap, montage({still.image, closed.image, open.image}, gap));
     plot.set_colormap("bone");
     plot.set_color_range(0.0, 1.0);
     plot.set_title("still head | closed loop | motion not corrected");

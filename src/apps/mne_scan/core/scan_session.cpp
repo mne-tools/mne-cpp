@@ -2547,16 +2547,30 @@ EngineExpected<JSONObject> ScanSession::result(std::string_view node, std::strin
     } else if (const auto mri = std::dynamic_pointer_cast<MRIReconstructionStream>(instance); mri && name == "image") {
         MRIImageFrame frame;
         const std::uint64_t version = mri->latest(frame);
+        // The wire format keeps three separate column-major planes of doubles.
+        CborByteArray magnitude(frame.magnitude.size() * sizeof(double));
+        CborByteArray real(frame.image.size() * sizeof(double));
+        CborByteArray imag(frame.image.size() * sizeof(double));
+        if (!magnitude.empty()) {
+            std::memcpy(magnitude.data(), frame.magnitude.data_handle(), magnitude.size());
+        }
+        for (std::size_t i = 0; i < frame.image.size(); ++i) {
+            const auto pixel = frame.image.data_handle()[i];
+            const double re = pixel.real();
+            const double im = pixel.imag();
+            std::memcpy(real.data() + i * sizeof(double), &re, sizeof(double));
+            std::memcpy(imag.data() + i * sizeof(double), &im, sizeof(double));
+        }
         data = CBORMap{{"kind", "image"},
                        {"version", static_cast<std::int64_t>(version)},
                        {"frame", static_cast<std::int64_t>(frame.frame)},
                        {"lines", static_cast<std::int64_t>(frame.lines)},
                        {"complete", frame.complete},
-                       {"rows", static_cast<std::int64_t>(frame.magnitude.rows())},
-                       {"cols", static_cast<std::int64_t>(frame.magnitude.cols())},
-                       {"data", matrix_bytes(frame.magnitude)},
-                       {"real", matrix_bytes(frame.image.real())},
-                       {"imag", matrix_bytes(frame.image.imag())}};
+                       {"rows", static_cast<std::int64_t>(frame.magnitude.extent(0))},
+                       {"cols", static_cast<std::int64_t>(frame.magnitude.extent(1))},
+                       {"data", std::move(magnitude)},
+                       {"real", std::move(real)},
+                       {"imag", std::move(imag)}};
     } else if (const auto connectivity = std::dynamic_pointer_cast<ConnectivityStream>(instance); connectivity && name == "network") {
         ConnectivityStream::Published network;
         const std::uint64_t version = connectivity->latest(network);

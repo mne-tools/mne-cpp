@@ -21,13 +21,8 @@
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
 #include <mne/engine/node_parameter.h>
+#include <mne/math/matrix.h>
 #include <mne/mri/kspace_reconstruction.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -35,6 +30,7 @@
 
 #include <atomic>
 #include <complex>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string_view>
@@ -51,17 +47,20 @@ namespace mne
 /**
  * @brief An image reconstructed from k-space: magnitude and complex image, which image of the stream and how complete.
  *
+ * Both matrices own their pixels in column-major order. Index them as [y, x], with the phase-encode coordinate
+ * first and the readout coordinate second. A frame read by latest() is independent of subsequent publications.
+ *
  * @snippet ex_acq_mri/main.cpp engine_mri_reconstruction
  *
  * @since 3.0.0
  */
 struct MRIImageFrame
 {
-    Eigen::MatrixXd magnitude{}; /**< Coil-combined magnitude (root of the sum of squares), ny rows (y) by nx columns (x). */
-    Eigen::MatrixXcd image{};    /**< Complex image of the first coil, ny by nx. */
-    std::uint64_t frame = 0;     /**< Image of the stream, from 0 (the readouts' repetition). */
-    Eigen::Index lines = 0;      /**< Lines in the image so far. */
-    bool complete = false;       /**< Whether its last line has arrived. */
+    Matrix<double> magnitude{};           /**< Coil-combined magnitude (root of the sum of squares), ny rows (y) by nx columns (x). */
+    Matrix<std::complex<double>> image{}; /**< Complex image of the first coil, ny by nx. */
+    std::uint64_t frame = 0;              /**< Image of the stream, from 0 (the readouts' repetition). */
+    std::ptrdiff_t lines = 0;             /**< Lines in the image so far. */
+    bool complete = false;                /**< Whether its last line has arrived. */
 };
 
 //=============================================================================================================
@@ -86,7 +85,7 @@ struct MRIImageFrame
 class ENGINESHARED_EXPORT MRIReconstructionStream : public Node
 {
 public:
-    static constexpr Eigen::Index trajectory_rows = 10; /**< Rows after the coils: kx, ky, kz, measured kx, ky, kz, readout, sample, samples, flags. */
+    static constexpr std::ptrdiff_t trajectory_rows = 10; /**< Rows after the coils: kx, ky, kz, measured kx, ky, kz, readout, sample, samples, flags. */
 
     /** @brief When images are published and how close the trajectory must be. */
     struct Settings
@@ -124,7 +123,7 @@ public:
      *
      * @return No outputs, or ShapeMismatch (not k-space, rows that are no coils plus trajectory).
      */
-    [[nodiscard]] EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index max_samples) override;
+    [[nodiscard]] EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, std::ptrdiff_t max_samples) override;
 
     //=========================================================================================================
     /**
@@ -206,11 +205,11 @@ private:
     Settings m_settings;                                     /**< Control side; the real-time side reads the copies below. */
     bool m_publishEveryLine = true;                          /**< Real-time side. */
     double m_tolerance = 1e-3;                               /**< Real-time side. */
-    Eigen::Index m_coils = 0;                                /**< Receive coils. */
-    Eigen::Index m_rows = 0;                                 /**< Rows of the input. */
+    std::ptrdiff_t m_coils = 0;                              /**< Receive coils. */
+    std::ptrdiff_t m_rows = 0;                               /**< Rows of the input. */
     KSpaceReconstruction m_reconstruction;                   /**< The image being built (mne_mri). */
     std::vector<std::complex<double>> m_line;                /**< The readout being collected, coil after coil. */
-    Eigen::Index m_lineSamples = 0;                          /**< Samples collected into m_line. */
+    std::ptrdiff_t m_lineSamples = 0;                        /**< Samples collected into m_line. */
     double m_lineError = 0.0;                                /**< Largest trajectory deviation of the readout. */
     std::uint64_t m_frame = 0;                               /**< Image of the stream. */
     bool m_frameDone = false;                                /**< The last image was complete: the next line starts a new one. */

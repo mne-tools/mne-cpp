@@ -26,23 +26,20 @@
 #include <mne/engine/nodes/mri_reconstruction_stream.h>
 #include <mne/engine/nodes/sequence_feedback_output.h>
 #include <mne/engine/nodes/stream_source.h>
+#include <mne/math/matrix.h>
 #include <mne/mri/kspace_reconstruction.h>
 #include <mne/base/json.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <cstring>
 #include <format>
 #include <numbers>
@@ -59,33 +56,45 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 using namespace std::chrono_literals;
 
 namespace
 {
 
 /** The centred inverse DFT of k-space (ny lines of nx samples), straight from its definition. */
-MatrixXcd inverse_dft(const std::vector<std::complex<double>>& kspace, Index nx, Index ny)
+Matrix<std::complex<double>> inverse_dft(const std::vector<std::complex<double>>& kspace, std::ptrdiff_t nx, std::ptrdiff_t ny)
 {
-    MatrixXcd image = MatrixXcd::Zero(ny, nx);
+    Matrix<std::complex<double>> image(static_cast<std::size_t>(ny), static_cast<std::size_t>(nx));
     const auto fx = static_cast<double>(nx);
     const auto fy = static_cast<double>(ny);
-    for (Index y = 0; y < ny; ++y) {
-        for (Index x = 0; x < nx; ++x) {
+    for (std::ptrdiff_t y = 0; y < ny; ++y) {
+        for (std::ptrdiff_t x = 0; x < nx; ++x) {
             std::complex<double> sum;
-            for (Index m = 0; m < ny; ++m) {
-                for (Index s = 0; s < nx; ++s) {
+            for (std::ptrdiff_t m = 0; m < ny; ++m) {
+                for (std::ptrdiff_t s = 0; s < nx; ++s) {
                     const double phase = 2.0 * std::numbers::pi *
                         ((static_cast<double>(s) - 0.5 * fx) * (static_cast<double>(x) - 0.5 * fx) / fx +
                          (static_cast<double>(m) - 0.5 * fy) * (static_cast<double>(y) - 0.5 * fy) / fy);
                     sum += kspace[static_cast<std::size_t>(m * nx + s)] * std::polar(1.0, phase);
                 }
             }
-            image(y, x) = sum / (fx * fy);
+            image[static_cast<std::size_t>(y), static_cast<std::size_t>(x)] = sum / (fx * fy);
         }
     }
     return image;
+}
+
+void check_image(MatrixView<const std::complex<double>> image, MatrixView<const double> magnitude,
+                 MatrixView<const std::complex<double>> expected, double tolerance)
+{
+    MNE_COMPARE(image.extents(), expected.extents());
+    MNE_COMPARE(magnitude.extents(), expected.extents());
+    for (std::size_t x = 0; x < expected.extent(1); ++x) {
+        for (std::size_t y = 0; y < expected.extent(0); ++y) {
+            MNE_VERIFY2(std::abs(image[y, x] - expected[y, x]) < tolerance, std::format("complex pixel [{}, {}]", y, x));
+            MNE_VERIFY2(std::abs(magnitude[y, x] - std::abs(expected[y, x])) < tolerance, std::format("magnitude pixel [{}, {}]", y, x));
+        }
+    }
 }
 
 /** Reads @p samples complex samples of a one-coil k-space stream. */
@@ -135,24 +144,25 @@ std::vector<double> read_doubles(StreamReader& reader, std::size_t count, std::s
 }
 
 /** A one-coil k-space signal as StreamSource delivers it, one column per sample; line @p offsetLine's monitor is off. */
-MatrixXd kspace_rows(const std::vector<std::complex<double>>& kspace, Index nx, Index ny, double measuredOffset = 0.0, Index offsetLine = -1)
+Matrix<double> kspace_rows(const std::vector<std::complex<double>>& kspace, std::ptrdiff_t nx, std::ptrdiff_t ny, double measuredOffset = 0.0, std::ptrdiff_t offsetLine = -1)
 {
-    MatrixXd rows = MatrixXd::Zero(2 + MRIReconstructionStream::trajectory_rows, nx * ny);
-    for (Index line = 0; line < ny; ++line) {
-        for (Index s = 0; s < nx; ++s) {
-            const Index col = line * nx + s;
+    Matrix<double> rows(2 + MRIReconstructionStream::trajectory_rows, static_cast<std::size_t>(nx * ny));
+    for (std::ptrdiff_t line = 0; line < ny; ++line) {
+        for (std::ptrdiff_t s = 0; s < nx; ++s) {
+            const std::ptrdiff_t col = line * nx + s;
             const std::complex<double> value = kspace[static_cast<std::size_t>(col)];
             const double kx = static_cast<double>(s) - 0.5 * static_cast<double>(nx);
             const double ky = static_cast<double>(line) - 0.5 * static_cast<double>(ny);
             const double flags = (line == 0 ? 64.0 : 0.0) + (line == ny - 1 ? 128.0 : 0.0);
-            rows.col(col) << value.real(), value.imag(), kx, ky, 0.0, kx + (line == offsetLine ? measuredOffset : 0.0), ky, 0.0, static_cast<double>(line),
-                static_cast<double>(s), static_cast<double>(nx), flags;
+            const std::array sample{value.real(), value.imag(), kx, ky, 0.0, kx + (line == offsetLine ? measuredOffset : 0.0), ky, 0.0,
+                                    static_cast<double>(line), static_cast<double>(s), static_cast<double>(nx), flags};
+            std::ranges::copy(sample, &rows[0, static_cast<std::size_t>(col)]);
         }
     }
     return rows;
 }
 
-SignalInfo kspace_signal(Index nx, Index ny)
+SignalInfo kspace_signal(std::ptrdiff_t nx, std::ptrdiff_t ny)
 {
     SignalInfo info;
     info.channels = 2 + MRIReconstructionStream::trajectory_rows;
@@ -200,28 +210,36 @@ void TestEngineMRI::kernelMatchesInverseDFT()
     // A power-of-two readout takes the FFT, any other the DFT; both give the centred inverse DFT
     std::mt19937_64 random(7); // NOLINT(bugprone-random-generator-seed): a fixed seed keeps the test reproducible
     std::normal_distribution<double> normal;
-    for (const auto& [nx, ny] : {std::pair<Index, Index>{16, 8}, std::pair<Index, Index>{12, 10}, std::pair<Index, Index>{32, 32}}) {
+    for (const auto& [nx, ny] : {std::pair{16, 8}, std::pair{12, 10}, std::pair{32, 32}, std::pair{7, 5}, std::pair{8, 5}, std::pair{2, 3}}) {
         std::vector<std::complex<double>> kspace(static_cast<std::size_t>(nx * ny));
         for (std::complex<double>& value : kspace) {
             value = {normal(random), normal(random)};
         }
         KSpaceReconstruction reconstruction(nx, ny);
-        MNE_COMPARE(reconstruction.uses_fft(), nx == 16 || nx == 32);
+        MNE_COMPARE(reconstruction.uses_fft(), nx == 2 || nx == 8 || nx == 16 || nx == 32);
         // Lines in reverse order
-        for (Index i = 0; i < ny; ++i) {
-            const Index line = ny - 1 - i;
+        for (std::ptrdiff_t i = 0; i < ny; ++i) {
+            const std::ptrdiff_t line = ny - 1 - i;
             MNE_VERIFY(reconstruction.add_line(line, 0, std::span<const std::complex<double>>(kspace.data() + line * nx, static_cast<std::size_t>(nx))));
             reconstruction.finish_line();
         }
         MNE_COMPARE(reconstruction.lines(), ny);
-        const MatrixXcd expected = inverse_dft(kspace, nx, ny);
-        MNE_VERIFY2((reconstruction.image() - expected).cwiseAbs().maxCoeff() < 1e-12, std::format("{} x {}", nx, ny));
-        MatrixXd magnitude(ny, nx);
+        const Matrix<std::complex<double>> expected = inverse_dft(kspace, nx, ny);
+        const auto image = reconstruction.image();
+        Matrix<double> magnitude(expected.extent(0), expected.extent(1));
         reconstruction.magnitude(magnitude);
-        MNE_VERIFY((magnitude - expected.cwiseAbs()).cwiseAbs().maxCoeff() < 1e-12);
+        check_image(image, magnitude, expected, 1e-12);
+        MNE_VERIFY(reconstruction.image(-1).empty());
+        MNE_VERIFY(reconstruction.image(1).empty());
+        if (nx != ny) {
+            Matrix<double> transposed(expected.extent(1), expected.extent(0));
+            std::fill_n(transposed.data_handle(), transposed.size(), -1.0);
+            reconstruction.magnitude(transposed);
+            MNE_VERIFY(std::ranges::all_of(std::span(transposed.data_handle(), transposed.size()), [](double pixel) { return pixel == -1.0; }));
+        }
         reconstruction.reset();
-        MNE_COMPARE(reconstruction.lines(), Index{0});
-        MNE_COMPARE(reconstruction.image().cwiseAbs().maxCoeff(), 0.0);
+        MNE_COMPARE(reconstruction.lines(), std::ptrdiff_t{0});
+        MNE_VERIFY(std::ranges::all_of(std::span(image.data_handle(), image.size()), [](auto pixel) { return pixel == 0.0; }));
         MNE_VERIFY(!reconstruction.add_line(ny, 0, std::span<const std::complex<double>>(kspace.data(), static_cast<std::size_t>(nx))));
         MNE_VERIFY(!reconstruction.add_line(0, 1, std::span<const std::complex<double>>(kspace.data(), static_cast<std::size_t>(nx))));
         MNE_VERIFY(!reconstruction.add_line(0, 0, std::span<const std::complex<double>>(kspace.data(), static_cast<std::size_t>(nx - 1))));
@@ -234,8 +252,8 @@ void TestEngineMRI::kernelCombinesCoils()
 {
     // Two coils that see the centre of k-space with 3 and 4: a flat image of 5 / 64 combined
     KSpaceReconstruction reconstruction(8, 8, 2);
-    MNE_COMPARE(reconstruction.coils(), Index{2});
-    for (Index line = 0; line < 8; ++line) {
+    MNE_COMPARE(reconstruction.coils(), std::ptrdiff_t{2});
+    for (std::ptrdiff_t line = 0; line < 8; ++line) {
         std::vector<std::complex<double>> first(8);
         std::vector<std::complex<double>> second(8);
         if (line == 4) {
@@ -246,9 +264,9 @@ void TestEngineMRI::kernelCombinesCoils()
         MNE_VERIFY(reconstruction.add_line(line, 1, second));
         reconstruction.finish_line();
     }
-    MatrixXd magnitude(8, 8);
+    Matrix<double> magnitude(8, 8);
     reconstruction.magnitude(magnitude);
-    MNE_VERIFY((magnitude.array() - 5.0 / 64.0).abs().maxCoeff() < 1e-15);
+    MNE_VERIFY(std::ranges::all_of(std::span(magnitude.data_handle(), magnitude.size()), [](double pixel) { return std::abs(pixel - 5.0 / 64.0) < 1e-15; }));
 }
 
 //=============================================================================================================
@@ -268,7 +286,7 @@ void TestEngineMRI::nodeReconstructsBlochsim()
         graph.add("kspace", source).add("image", reconstruction).connect("kspace", "image");
         auto compiled = CompiledGraph::compile(graph, {.block_size = 10});
         MNE_VERIFY(compiled.has_value());
-        MNE_COMPARE(source->prepared_outputs().front().channels, Index{12});
+        MNE_COMPARE(source->prepared_outputs().front().channels, std::ptrdiff_t{12});
         MNE_COMPARE(source->prepared_outputs().front().geometry.kind, SignalGeometryKind::KSpace);
         MNE_VERIFY(device->start().ok());
         MNE_VERIFY(BlockExecutor(*compiled).run());
@@ -281,10 +299,13 @@ void TestEngineMRI::nodeReconstructsBlochsim()
         MNE_VERIFY(reconstruction->latest(frame) > 0);
         MNE_VERIFY(frame.complete);
         MNE_COMPARE(frame.frame, std::uint64_t{1});
-        MNE_COMPARE(frame.lines, Index{matrix});
-        const MatrixXcd expected = inverse_dft(second, matrix, matrix);
-        MNE_VERIFY2((frame.image - expected).cwiseAbs().maxCoeff() < 1e-9 * expected.cwiseAbs().maxCoeff(), std::format("{}", matrix));
-        MNE_VERIFY((frame.magnitude - expected.cwiseAbs()).cwiseAbs().maxCoeff() < 1e-9 * expected.cwiseAbs().maxCoeff());
+        MNE_COMPARE(frame.lines, std::ptrdiff_t{matrix});
+        const Matrix<std::complex<double>> expected = inverse_dft(second, matrix, matrix);
+        double peak = 0.0;
+        for (const auto& pixel : std::span(expected.data_handle(), expected.size())) {
+            peak = std::max(peak, std::abs(pixel));
+        }
+        check_image(frame.image, frame.magnitude, expected, 1e-9 * peak);
 
         // The head turned during the second image: the gradient monitor followed it, every line passed the check
         const MRIReconstructionStream::TrajectoryCheck check = reconstruction->trajectory_check();
@@ -313,7 +334,8 @@ void TestEngineMRI::nodeChecksTrajectory()
         kspace[i] = {std::cos(0.3 * static_cast<double>(i)), std::sin(0.1 * static_cast<double>(i))};
     }
     // Line 3's gradient monitor is 0.01 cycles off; only complete images are published
-    const MatrixXd rows = kspace_rows(kspace, 8, 8, 0.01, 3);
+    constexpr auto channels = 2 + MRIReconstructionStream::trajectory_rows;
+    const Matrix<double> rows = kspace_rows(kspace, 8, 8, 0.01, 3);
     MRIReconstructionStream node(MRIReconstructionStream::Settings{.publish_every_line = false, .trajectory_tolerance = 1e-3});
     SignalInfo sensors;
     sensors.channels = 12;
@@ -324,9 +346,9 @@ void TestEngineMRI::nodeChecksTrajectory()
     MNE_VERIFY(!node.prepare(std::vector<SignalInfo>{odd}, 64).has_value());
     MNE_VERIFY(node.prepare(std::vector<SignalInfo>{kspace_signal(8, 8)}, 64).has_value());
     // Blocks that split readouts
-    const std::vector<BlockView> first{BlockView(rows.data(), rows.rows(), 30, 0, 800.0)};
+    const std::vector<BlockView> first{BlockView(rows.data_handle(), channels, 30, 0, 800.0)};
     MNE_VERIFY(node.process(first, {}).has_value());
-    const std::vector<BlockView> rest{BlockView(rows.data() + 30 * rows.rows(), rows.rows(), 34, 30, 800.0)};
+    const std::vector<BlockView> rest{BlockView(rows.data_handle() + 30 * channels, channels, 34, 30, 800.0)};
     MNE_VERIFY(node.process(rest, {}).has_value());
     const MRIReconstructionStream::TrajectoryCheck check = node.trajectory_check();
     MNE_COMPARE(check.lines_verified, std::uint64_t{7});
@@ -334,7 +356,8 @@ void TestEngineMRI::nodeChecksTrajectory()
     MNE_VERIFY(std::abs(check.largest_error - 0.01) < 1e-12);
     MRIImageFrame frame;
     MNE_COMPARE(node.latest(frame), std::uint64_t{1});
-    MNE_VERIFY((frame.image - inverse_dft(kspace, 8, 8)).cwiseAbs().maxCoeff() < 1e-12);
+    const auto expected = inverse_dft(kspace, 8, 8);
+    check_image(frame.image, frame.magnitude, expected, 1e-12);
     // Live parameters
     MNE_COMPARE(std::get<bool>(*node.parameter("publish_every_line")), false);
     auto change = node.stage_parameter("trajectory_tolerance", 0.1);
@@ -351,13 +374,14 @@ void TestEngineMRI::nodeChecksTrajectory()
 void TestEngineMRI::nodeIsAllocationFree()
 {
     std::vector<std::complex<double>> kspace(32 * 32, std::complex<double>(1.0, 0.5));
-    const MatrixXd rows = kspace_rows(kspace, 32, 32);
+    constexpr auto channels = 2 + MRIReconstructionStream::trajectory_rows;
+    const Matrix<double> rows = kspace_rows(kspace, 32, 32);
     MRIReconstructionStream node;
     MNE_VERIFY(node.prepare(std::vector<SignalInfo>{kspace_signal(32, 32)}, 32).has_value());
     MNE_VERIFY(node.spec().allocation_free);
     std::uint64_t allocations = 0;
-    for (Index line = 0; line < 32; ++line) {
-        const std::vector<BlockView> inputs{BlockView(rows.data() + line * 32 * rows.rows(), rows.rows(), 32, static_cast<std::uint64_t>(line * 32), 3200.0)};
+    for (std::ptrdiff_t line = 0; line < 32; ++line) {
+        const std::vector<BlockView> inputs{BlockView(rows.data_handle() + line * 32 * channels, channels, 32, static_cast<std::uint64_t>(line * 32), 3200.0)};
         mne_test::AllocationScope scope;
         const bool processed = node.process(inputs, {}).has_value();
         allocations += scope.stop();

@@ -32,9 +32,8 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
-static_assert(MRIReconstructionStream::trajectory_rows == static_cast<Index>(MRReadoutDecoder::kTrajectoryRows),
+static_assert(MRIReconstructionStream::trajectory_rows == static_cast<std::ptrdiff_t>(MRReadoutDecoder::kTrajectoryRows),
               "the node reads the rows MRReadoutDecoder writes");
 
 //=============================================================================================================
@@ -45,7 +44,7 @@ namespace
 {
 
 /** Rows after the coils, as MRReadoutDecoder writes them. */
-enum TrajectoryRow : Index
+enum TrajectoryRow : std::ptrdiff_t
 {
     RowKx = 0,
     RowKy = 1,
@@ -96,7 +95,7 @@ NodeSpec MRIReconstructionStream::spec() const
 
 //=============================================================================================================
 
-EngineExpected<std::vector<SignalInfo>> MRIReconstructionStream::prepare(std::span<const SignalInfo> inputs, Index /*max_samples*/)
+EngineExpected<std::vector<SignalInfo>> MRIReconstructionStream::prepare(std::span<const SignalInfo> inputs, std::ptrdiff_t /*max_samples*/)
 {
     if (inputs.size() != 1) {
         return engine_error(EngineErrorCode::ShapeMismatch, std::format("an MRI reconstruction has one input, not {}", inputs.size()));
@@ -106,17 +105,17 @@ EngineExpected<std::vector<SignalInfo>> MRIReconstructionStream::prepare(std::sp
     if (geometry.kind != SignalGeometryKind::KSpace || geometry.shape[0] == 0 || geometry.shape[1] == 0) {
         return engine_error(EngineErrorCode::ShapeMismatch, "an MRI reconstruction needs a k-space signal");
     }
-    const Index coilRows = input.channels - trajectory_rows;
+    const std::ptrdiff_t coilRows = input.channels - trajectory_rows;
     if (coilRows < 2 || coilRows % 2 != 0) {
         return engine_error(EngineErrorCode::ShapeMismatch,
                             std::format("a k-space signal of {} rows is not 2 rows per coil plus {} trajectory rows", input.channels, trajectory_rows));
     }
     m_rows = input.channels;
     m_coils = coilRows / 2;
-    const auto nx = static_cast<Index>(geometry.shape[0]);
-    const auto ny = static_cast<Index>(geometry.shape[1]);
-    m_reconstruction = KSpaceReconstruction(nx, ny, m_coils);
-    m_line.assign(static_cast<std::size_t>(nx * m_coils), std::complex<double>());
+    const std::size_t nx = geometry.shape[0];
+    const std::size_t ny = geometry.shape[1];
+    m_reconstruction = KSpaceReconstruction(geometry.shape[0], geometry.shape[1], m_coils);
+    m_line.assign(nx * static_cast<std::size_t>(m_coils), std::complex<double>());
     m_lineSamples = 0;
     m_lineError = 0.0;
     m_frame = 0;
@@ -126,7 +125,7 @@ EngineExpected<std::vector<SignalInfo>> MRIReconstructionStream::prepare(std::sp
     m_frameGeometry.shape[2] = 1;
     m_frameGeometry.trajectory.clear();
     m_published = std::make_unique<LatestValue<MRIImageFrame>>(
-        MRIImageFrame{.magnitude = MatrixXd::Zero(ny, nx), .image = MatrixXcd::Zero(ny, nx), .frame = 0, .lines = 0, .complete = false});
+        MRIImageFrame{.magnitude = Matrix<double>(ny, nx), .image = Matrix<std::complex<double>>(ny, nx), .frame = 0, .lines = 0, .complete = false});
     return std::vector<SignalInfo>{};
 }
 
@@ -150,15 +149,15 @@ BlockResult MRIReconstructionStream::collect(const BlockView& block) noexcept MN
 {
     // The view's storage is contiguous and column major: one column per sample
     const double* data = block.data().data();
-    const Index nx = m_reconstruction.nx();
-    const Index first = 2 * m_coils;
-    for (Index s = 0; s < block.samples(); ++s) {
+    const std::ptrdiff_t nx = m_reconstruction.nx();
+    const std::ptrdiff_t first = 2 * m_coils;
+    for (std::ptrdiff_t s = 0; s < block.samples(); ++s) {
         const double* column = data + s * m_rows;
         const double* trajectory = column + first;
         if (trajectory[RowReadout] < 0.0) {
             continue; // before the first readout header
         }
-        const auto index = static_cast<Index>(std::llround(trajectory[RowSample]));
+        const auto index = static_cast<std::ptrdiff_t>(std::llround(trajectory[RowSample]));
         if (index == 0) {
             const auto flags = static_cast<std::uint64_t>(trajectory[RowFlags]);
             if ((flags & MRReadoutHeader::kFirstInSlice) != 0 || m_frameDone) {
@@ -168,9 +167,9 @@ BlockResult MRIReconstructionStream::collect(const BlockView& block) noexcept MN
             start_line();
         }
         const double kx = trajectory[RowKx];
-        const auto x = static_cast<Index>(std::llround(kx + 0.5 * static_cast<double>(nx)));
+        const auto x = static_cast<std::ptrdiff_t>(std::llround(kx + 0.5 * static_cast<double>(nx)));
         if (x >= 0 && x < nx) {
-            for (Index c = 0; c < m_coils; ++c) {
+            for (std::ptrdiff_t c = 0; c < m_coils; ++c) {
                 m_line[static_cast<std::size_t>(c * nx + x)] = {column[2 * c], column[2 * c + 1]};
             }
             ++m_lineSamples;
@@ -179,7 +178,7 @@ BlockResult MRIReconstructionStream::collect(const BlockView& block) noexcept MN
                                        std::abs(trajectory[RowMeasuredKx] - kx), std::abs(trajectory[RowMeasuredKy] - trajectory[RowKy]),
                                        std::abs(trajectory[RowMeasuredKz] - trajectory[RowKz])});
         m_lineError = std::max(m_lineError, error);
-        if (index == static_cast<Index>(std::llround(trajectory[RowSamples])) - 1) {
+        if (index == static_cast<std::ptrdiff_t>(std::llround(trajectory[RowSamples])) - 1) {
             finish_line(trajectory, block.first_sample() + static_cast<std::uint64_t>(s) + 1);
         }
     }
@@ -202,10 +201,10 @@ void MRIReconstructionStream::start_line() noexcept MNE_NONBLOCKING
 
 void MRIReconstructionStream::finish_line(const double* trajectory, std::uint64_t sample) noexcept MNE_NONBLOCKING
 {
-    const Index nx = m_reconstruction.nx();
-    const auto y = static_cast<Index>(std::llround(trajectory[RowKy] + 0.5 * static_cast<double>(m_reconstruction.ny())));
+    const std::ptrdiff_t nx = m_reconstruction.nx();
+    const auto y = static_cast<std::ptrdiff_t>(std::llround(trajectory[RowKy] + 0.5 * static_cast<double>(m_reconstruction.ny())));
     if (m_lineSamples == nx && y >= 0 && y < m_reconstruction.ny()) {
-        for (Index c = 0; c < m_coils; ++c) {
+        for (std::ptrdiff_t c = 0; c < m_coils; ++c) {
             static_cast<void>(m_reconstruction.add_line(y, c, std::span<const std::complex<double>>(m_line.data() + c * nx, static_cast<std::size_t>(nx))));
         }
         m_reconstruction.finish_line();
@@ -228,19 +227,18 @@ void MRIReconstructionStream::finish_line(const double* trajectory, std::uint64_
 
 //=============================================================================================================
 
-MNE_NONBLOCKING_UNCHECKED_BEGIN
 void MRIReconstructionStream::publish(std::uint64_t sample, bool complete) noexcept MNE_NONBLOCKING
 {
     // Coefficient-wise writes into the matrices prepare() allocated
     MRIImageFrame& back = m_published->back();
     m_reconstruction.magnitude(back.magnitude);
-    back.image = m_reconstruction.image(0);
+    const auto image = m_reconstruction.image();
+    std::copy_n(image.data_handle(), image.size(), back.image.data_handle());
     back.frame = m_frame;
     back.lines = m_reconstruction.lines();
     back.complete = complete;
     m_published->publish(sample);
 }
-MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 
@@ -351,7 +349,8 @@ EngineExpected<JSONObject> MRIReconstructionStream::result_summary(std::string_v
         summary.insert("frame", static_cast<std::int64_t>(frame.frame));
         summary.insert("lines", static_cast<std::int64_t>(frame.lines));
         summary.insert("complete", frame.complete);
-        summary.insert("peak", frame.magnitude.size() > 0 ? frame.magnitude.maxCoeff() : 0.0);
+        const std::span pixels(frame.magnitude.data_handle(), frame.magnitude.size());
+        summary.insert("peak", pixels.empty() ? 0.0 : std::ranges::max(pixels));
     });
     return summary;
 }

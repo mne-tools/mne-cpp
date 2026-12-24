@@ -14,7 +14,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_io
   mne_base
   mne_viz
-  Eigen3::Eigen
+  mne_math
 )
 
 if(NOT BUILD_SHARED_LIBS)

@@ -30,25 +30,28 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-KSpaceReconstruction::KSpaceReconstruction(Index nx, Index ny, Index coils)
-: m_nx(std::max<Index>(nx, 0))
-, m_ny(std::max<Index>(ny, 0))
+KSpaceReconstruction::KSpaceReconstruction(std::ptrdiff_t nx, std::ptrdiff_t ny, std::ptrdiff_t coils)
+: m_nx(std::max<std::ptrdiff_t>(nx, 0))
+, m_ny(std::max<std::ptrdiff_t>(ny, 0))
 , m_fft(nx >= 2 && std::has_single_bit(static_cast<std::size_t>(nx)))
 , m_profile(static_cast<std::size_t>(m_nx))
-, m_images(static_cast<std::size_t>(std::max<Index>(coils, 0)), MatrixXcd::Zero(m_ny, m_nx))
 {
     const auto n = static_cast<std::size_t>(m_nx);
+    const auto lines = static_cast<std::size_t>(m_ny);
     const double half = 0.5 * static_cast<double>(m_nx);
+    m_images.reserve(static_cast<std::size_t>(std::max<std::ptrdiff_t>(coils, 0)));
+    for (std::ptrdiff_t c = 0; c < coils; ++c) {
+        m_images.emplace_back(lines, n);
+    }
     if (m_fft) {
-        m_readoutTwiddles.reserve(n / 2);
+        m_readoutTwiddles = Matrix<std::complex<double>>(n / 2, 1);
         for (std::size_t k = 0; k < n / 2; ++k) {
-            m_readoutTwiddles.push_back(std::polar(1.0, 2.0 * std::numbers::pi * static_cast<double>(k) / static_cast<double>(n)));
+            m_readoutTwiddles[k, 0] = std::polar(1.0, 2.0 * std::numbers::pi * static_cast<double>(k) / static_cast<double>(n));
         }
         const int bits = std::countr_zero(n);
         m_bitReverse.resize(n);
@@ -60,21 +63,20 @@ KSpaceReconstruction::KSpaceReconstruction(Index nx, Index ny, Index coils)
             m_bitReverse[i] = reversed;
         }
     } else {
-        m_readoutTwiddles.resize(n * n);
+        m_readoutTwiddles = Matrix<std::complex<double>>(n, n);
         for (std::size_t s = 0; s < n; ++s) {
             for (std::size_t p = 0; p < n; ++p) {
-                m_readoutTwiddles[s * n + p] =
+                m_readoutTwiddles[p, s] =
                     std::polar(1.0, 2.0 * std::numbers::pi * (static_cast<double>(s) - half) * (static_cast<double>(p) - half) / static_cast<double>(n));
             }
         }
     }
-    const auto lines = static_cast<std::size_t>(m_ny);
     const double halfY = 0.5 * static_cast<double>(m_ny);
     const double scale = m_nx > 0 && m_ny > 0 ? 1.0 / (static_cast<double>(m_nx) * static_cast<double>(m_ny)) : 0.0;
-    m_phaseTwiddles.resize(lines * lines);
+    m_phaseTwiddles = Matrix<std::complex<double>>(lines, lines);
     for (std::size_t m = 0; m < lines; ++m) {
         for (std::size_t q = 0; q < lines; ++q) {
-            m_phaseTwiddles[m * lines + q] =
+            m_phaseTwiddles[q, m] =
                 std::polar(1.0, 2.0 * std::numbers::pi * (static_cast<double>(m) - halfY) * (static_cast<double>(q) - halfY) / static_cast<double>(m_ny)) * scale;
         }
     }
@@ -82,23 +84,23 @@ KSpaceReconstruction::KSpaceReconstruction(Index nx, Index ny, Index coils)
 
 //=============================================================================================================
 
-Index KSpaceReconstruction::nx() const noexcept MNE_NONBLOCKING
+std::ptrdiff_t KSpaceReconstruction::nx() const noexcept MNE_NONBLOCKING
 {
     return m_nx;
 }
 
 //=============================================================================================================
 
-Index KSpaceReconstruction::ny() const noexcept MNE_NONBLOCKING
+std::ptrdiff_t KSpaceReconstruction::ny() const noexcept MNE_NONBLOCKING
 {
     return m_ny;
 }
 
 //=============================================================================================================
 
-Index KSpaceReconstruction::coils() const noexcept MNE_NONBLOCKING
+std::ptrdiff_t KSpaceReconstruction::coils() const noexcept MNE_NONBLOCKING
 {
-    return static_cast<Index>(m_images.size());
+    return static_cast<std::ptrdiff_t>(m_images.size());
 }
 
 //=============================================================================================================
@@ -110,23 +112,20 @@ bool KSpaceReconstruction::uses_fft() const noexcept MNE_NONBLOCKING
 
 //=============================================================================================================
 
-Index KSpaceReconstruction::lines() const noexcept MNE_NONBLOCKING
+std::ptrdiff_t KSpaceReconstruction::lines() const noexcept MNE_NONBLOCKING
 {
     return m_lines;
 }
 
 //=============================================================================================================
 
-MNE_NONBLOCKING_UNCHECKED_BEGIN
 void KSpaceReconstruction::reset() noexcept MNE_NONBLOCKING
 {
-    // Eigen's setZero() writes in place into the storage the constructor allocated
-    for (MatrixXcd& image : m_images) {
-        image.setZero();
+    for (auto& image : m_images) {
+        std::fill_n(image.data_handle(), image.size(), 0.0);
     }
     m_lines = 0;
 }
-MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 
@@ -140,9 +139,8 @@ void KSpaceReconstruction::transform_line(std::span<const std::complex<double>> 
         }
         for (std::size_t s = 0; s < n; ++s) {
             const std::complex<double> sample = samples[s];
-            const std::complex<double>* row = m_readoutTwiddles.data() + s * n;
             for (std::size_t p = 0; p < n; ++p) {
-                m_profile[p] += sample * row[p];
+                m_profile[p] += sample * m_readoutTwiddles[p, s];
             }
         }
         return;
@@ -156,7 +154,7 @@ void KSpaceReconstruction::transform_line(std::span<const std::complex<double>> 
         const std::size_t halfLength = length / 2;
         for (std::size_t start = 0; start < n; start += length) {
             for (std::size_t j = 0; j < halfLength; ++j) {
-                const std::complex<double> odd = m_profile[start + j + halfLength] * m_readoutTwiddles[j * step];
+                const std::complex<double> odd = m_profile[start + j + halfLength] * m_readoutTwiddles[j * step, 0];
                 const std::complex<double> even = m_profile[start + j];
                 m_profile[start + j] = even + odd;
                 m_profile[start + j + halfLength] = even - odd;
@@ -173,8 +171,7 @@ void KSpaceReconstruction::transform_line(std::span<const std::complex<double>> 
 
 //=============================================================================================================
 
-MNE_NONBLOCKING_UNCHECKED_BEGIN
-bool KSpaceReconstruction::add_line(Index line, Index coil, std::span<const std::complex<double>> samples) noexcept MNE_NONBLOCKING
+bool KSpaceReconstruction::add_line(std::ptrdiff_t line, std::ptrdiff_t coil, std::span<const std::complex<double>> samples) noexcept MNE_NONBLOCKING
 {
     if (line < 0 || line >= m_ny || coil < 0 || coil >= coils() || std::ssize(samples) != m_nx) {
         return false;
@@ -182,18 +179,15 @@ bool KSpaceReconstruction::add_line(Index line, Index coil, std::span<const std:
     transform_line(samples);
     // A rank-one update of the coil's image, column by column, in the storage the constructor allocated
     const auto lines = static_cast<std::size_t>(m_ny);
-    const std::complex<double>* phase = m_phaseTwiddles.data() + static_cast<std::size_t>(line) * lines;
-    std::complex<double>* image = m_images[static_cast<std::size_t>(coil)].data();
+    auto& image = m_images[static_cast<std::size_t>(coil)];
     for (std::size_t p = 0; p < static_cast<std::size_t>(m_nx); ++p) {
         const std::complex<double> value = m_profile[p];
-        std::complex<double>* column = image + p * lines;
         for (std::size_t q = 0; q < lines; ++q) {
-            column[q] += value * phase[q];
+            image[q, p] += value * m_phaseTwiddles[q, static_cast<std::size_t>(line)];
         }
     }
     return true;
 }
-MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 
@@ -204,28 +198,37 @@ void KSpaceReconstruction::finish_line() noexcept MNE_NONBLOCKING
 
 //=============================================================================================================
 
-const MatrixXcd& KSpaceReconstruction::image(Index coil) const noexcept
+MatrixView<const std::complex<double>> KSpaceReconstruction::image(std::ptrdiff_t coil) const& noexcept MNE_NONBLOCKING
 {
-    return m_images[static_cast<std::size_t>(coil)];
+    if (coil < 0 || coil >= coils()) {
+        return {};
+    }
+    return m_images[static_cast<std::size_t>(coil)].view();
 }
 
 //=============================================================================================================
 
-MNE_NONBLOCKING_UNCHECKED_BEGIN
-void KSpaceReconstruction::magnitude(Ref<MatrixXd> out) const noexcept MNE_NONBLOCKING
+void KSpaceReconstruction::magnitude(MatrixView<double> out) const noexcept MNE_NONBLOCKING
 {
-    // Coefficient-wise into the caller's storage
-    if (out.rows() != m_ny || out.cols() != m_nx) {
+    if (out.extent(0) != static_cast<std::size_t>(m_ny) || out.extent(1) != static_cast<std::size_t>(m_nx)) {
         return;
     }
+    double* values = out.data_handle();
     if (m_images.size() == 1) {
-        out = m_images.front().cwiseAbs();
+        const auto* pixels = m_images.front().data_handle();
+        for (std::size_t i = 0; i < out.size(); ++i) {
+            values[i] = std::abs(pixels[i]);
+        }
         return;
     }
-    out.setZero();
-    for (const MatrixXcd& image : m_images) {
-        out += image.cwiseAbs2();
+    std::fill_n(values, out.size(), 0.0);
+    for (const auto& image : m_images) {
+        const auto* pixels = image.data_handle();
+        for (std::size_t i = 0; i < out.size(); ++i) {
+            values[i] += std::norm(pixels[i]);
+        }
     }
-    out = out.cwiseSqrt();
+    for (std::size_t i = 0; i < out.size(); ++i) {
+        values[i] = std::sqrt(values[i]);
+    }
 }
-MNE_NONBLOCKING_UNCHECKED_END

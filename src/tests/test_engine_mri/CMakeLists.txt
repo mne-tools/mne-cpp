@@ -10,7 +10,7 @@ set(SOURCES test_engine_mri.cpp)
 add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
- mne_engine mne_mri mne_acq mne_base Eigen3::Eigen)
+ mne_engine mne_mri mne_acq mne_base mne_math)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
