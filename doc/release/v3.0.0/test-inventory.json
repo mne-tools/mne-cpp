@@ -22,13 +22,13 @@
     "without_labels": 0,
     "without_timeout": 0,
     "requirements": {
-      "freesurfer": 5,
+      "freesurfer": 6,
       "python": 18,
       "sample-data": 59,
       "test-data": 136
     },
     "gui": 3,
-    "with_qskip": 115,
+    "with_qskip": 116,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -12335,7 +12335,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 10,
+      "qskip_sites": 11,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -12394,9 +12394,11 @@
         "parity"
       ],
       "timeout": 120,
-      "requirements": [],
+      "requirements": [
+        "freesurfer"
+      ],
       "gui": false,
-      "qskip_sites": 0,
+      "qskip_sites": 11,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -12493,7 +12495,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 2,
+      "qskip_sites": 6,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -12527,7 +12529,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 3,
+      "qskip_sites": 6,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {

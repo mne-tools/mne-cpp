@@ -53,13 +53,13 @@ classDiagram
 
 ## Public Methods
 
-### SourceSpace(np)
+### SourceSpace(vertexCount)
 
 Constructs the MNE Source Space.
 
 **Parameters:**
 
-- **np** : *int*
+- **vertexCount** : *int*
   Number of vertices; positions, normals and in-use flags are zero-initialized to this size.
 
 ---
@@ -168,13 +168,13 @@ Write this source space to a FIFF stream.
 
 ## Static Methods
 
-### create_source_space(np)
+### create_source_space(vertexCount)
 
 Create a new source space with np vertices and all associated data initialized to defaults.
 
 **Parameters:**
 
-- **np** : *int*
+- **vertexCount** : *int*
   Number of vertices.
 
 **Returns:**
@@ -261,7 +261,7 @@ Create a volumetric source space by laying out a 3D grid of points within the bo
 
 ---
 
-### transform_source_spaces_to(coord_frame, t, spaces)
+### transform_source_spaces_to(targetFrame, t, spaces)
 
 ---
 
@@ -304,7 +304,7 @@ For each vertex of the icosahedron at the requested grade, the nearest vertex in
 
 ---
 
-### gradeToVertices(subjectsDir, subject, grade)
+### gradeToVertices(subjectsDir, subjectName, grade)
 
 Vertices of a subject's surfaces nearest to an icosahedron of the given grade (mne.grade_to_vertices), found on `surf/lh.sphere.reg` and `surf/rh.sphere.reg`.
 
@@ -313,7 +313,7 @@ Vertices of a subject's surfaces nearest to an icosahedron of the given grade (m
 - **subjectsDir** : *const std::filesystem::path &*
   The FreeSurfer subjects directory.
 
-- **subject** : *const std::string &*
+- **subjectName** : *const std::string &*
   The subject.
 
 - **grade** : *int*
