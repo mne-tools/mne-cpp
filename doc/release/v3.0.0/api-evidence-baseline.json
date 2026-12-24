@@ -4,7 +4,7 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 637,
-    "exported_free_functions": 593,
+    "exported_free_functions": 595,
     "registered_classes": 954,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
@@ -2498,6 +2498,16 @@
       "name": "read_mat",
       "header": "io/matlab/matlab_file.h",
       "library": "io"
+    },
+    {
+      "name": "validate_csc",
+      "header": "math/matrix.h",
+      "library": "math"
+    },
+    {
+      "name": "Matrix",
+      "header": "math/matrix.h",
+      "library": "math"
     },
     {
       "name": "inference_device_name",
