@@ -633,9 +633,12 @@ void TestStatsClusterPermutationTest::testFtestMatchesScipy()
 
 void TestStatsClusterPermutationTest::compareCorrections(std::span<const double> actual, std::initializer_list<double> expected)
 {
+    constexpr double kTolerance = 1e-14;
     MNE_COMPARE(actual.size(), expected.size());
     for (std::size_t i = 0; i < actual.size(); ++i) {
-        MNE_VERIFY2(std::abs(actual[i] - expected.begin()[i]) < 1e-14, std::format("index {}: {}", i, actual[i]));
+        const double reference = expected.begin()[i];
+        MNE_VERIFY2(std::abs(actual[i] - reference) < kTolerance,
+                    std::format("index {}: {} differs from {} by at least {}", i, actual[i], reference, kTolerance));
     }
 }
 
