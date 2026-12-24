@@ -34,7 +34,7 @@ mne_volume_source_space [options]
 
 The tool generates a regular 3D grid of source points inside the brain volume, bounded by the inner skull surface from a BEM model. Points too close to the inner skull surface (controlled by `--mindist`) are excluded to avoid numerical issues in forward computation.
 
-The grid spacing controls the density of the source space. Smaller values produce more source points but require more computation time for the forward solution and inverse operator.
+The grid spacing must be finite and positive. The tool rejects invalid spacing before creating or replacing the output file. Smaller values produce more source points but require more computation time for the forward solution and inverse operator.
 
 ### Workflow Context
 

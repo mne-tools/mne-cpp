@@ -29,9 +29,12 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <fstream>
+#include <cmath>
+#include <filesystem>
+#include <limits>
 #include <print>
 #include <string>
+#include <system_error>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -45,6 +48,28 @@ using namespace Eigen;
 //=============================================================================================================
 
 #define PROGRAM_VERSION MNE_CPP_VERSION
+
+//=============================================================================================================
+
+/** Write the FIFF once and remove the incomplete file if source-space serialization fails. */
+static bool write_volume(const std::filesystem::path& path, const SourceSpace& space)
+{
+    auto stream = FIFFStream::start_file(path);
+    if (!stream)
+        return false;
+
+    stream->start_block(FIFFB_MNE);
+    const bool written = space.writeToStream(*stream, false) != FIFF_FAIL;
+    stream->end_block(FIFFB_MNE);
+    if (written)
+        stream->end_file();
+    stream->close();
+    if (!written) {
+        std::error_code error;
+        std::filesystem::remove(path, error);
+    }
+    return written;
+}
 
 //=============================================================================================================
 
@@ -62,7 +87,7 @@ int main(int argc, char* argv[])
 
     const std::string bemFile = parser.value("bem");
     const std::string outFile = parser.value("out");
-    float gridMm = static_cast<float>(to_double(parser.value("grid")).value_or(0.0));
+    const auto spacing = to_double(parser.value("grid"));
     float excludeMm = static_cast<float>(to_double(parser.value("exclude")).value_or(0.0));
     float mindistMm = static_cast<float>(to_double(parser.value("mindist")).value_or(0.0));
 
@@ -77,8 +102,18 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    // Convert mm to meters
-    float grid = gridMm / 1000.0f;
+    if (!spacing || !std::isfinite(*spacing) || *spacing <= 0 || *spacing > std::numeric_limits<float>::max()) {
+        Log::critical("--grid must be a finite, positive spacing in mm.");
+        return 1;
+    }
+
+    // Check the actual divisor as well: a positive spacing can underflow when converted to meters.
+    const float gridMm = static_cast<float>(*spacing);
+    const float grid = gridMm / 1000.0f;
+    if (grid == 0.0f) {
+        Log::critical("--grid is too small to represent in meters.");
+        return 1;
+    }
     float exclude = excludeMm / 1000.0f;
     float mindist = mindistMm / 1000.0f;
 
@@ -116,34 +151,17 @@ int main(int argc, char* argv[])
 
     // Use the existing library function
     const auto sp = SourceSpace::make_volume_source_space(surf, grid, exclude, mindist);
-    if (!sp) {
+    if (!sp || sp->np <= 0) {
         Log::critical("Volume source space creation failed.");
         return 1;
     }
 
     Log::info("Volume source space: {} total points, {} active", sp->np, sp->nuse);
 
-    // Write output
-    // Fail early, as before, if the output cannot be created
-    if (!std::ofstream(path_from_utf8(outFile), std::ios::binary)) {
+    if (!write_volume(path_from_utf8(outFile), *sp)) {
         Log::critical("Cannot write output file: {}", outFile);
         return 1;
     }
-    auto outStream = FIFFStream::start_file(path_from_utf8(outFile));
-    if (!outStream) {
-        Log::critical("Cannot write output file: {}", outFile);
-        return 1;
-    }
-    // writeToStream opens the source space block itself
-    outStream->start_block(FIFFB_MNE);
-    const bool written = sp->writeToStream(*outStream, false) != FIFF_FAIL;
-    outStream->end_block(FIFFB_MNE);
-    if (!written) {
-        outStream->close();
-        Log::critical("Cannot write the source space to {}", outFile);
-        return 1;
-    }
-    outStream->end_file();
     Log::info("Written volume source space to: {}", outFile);
     return 0;
 }

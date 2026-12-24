@@ -368,6 +368,8 @@ void TestToolForwardSurface::testVolumeSourceSpace()
     MNE_COMPARE(made->size(), 1);
     const mne::SourceSpace& sp = (*made)[0];
     const mne::SourceSpace& ref = (*reference)[0];
+    MNE_COMPARE(sp.coord_frame, FIFFV_COORD_MRI);
+    MNE_COMPARE(sp.type, FIFFV_MNE_SPACE_VOLUME);
     MNE_COMPARE(sp.np, ref.np);
     MNE_COMPARE(sp.nuse, ref.nuse);
     MNE_VERIFY(sp.vertno == ref.vertno);
@@ -390,24 +392,25 @@ void TestToolForwardSurface::testVolumeWriteFailures()
 {
     const std::string out = mne::utf8_from_path(m_tempDir.file_path("empty-src.fif"));
     const mne::StringList args = {"--bem", dataFile("vol_bem.fif"), "--out", out};
-    // The inner skull extends to 103.5 mm in +z but less than 95 mm on every other side.
-    // A negative 95 mm step leaves an empty z interval; it must not yield a usable source space.
-    MNE_COMPARE(run("mne_volume_source_space", args + mne::StringList{"--grid", "-95"}), 1);
-    MNE_VERIFY2(m_sLastOutput.contains("Cannot write the source space to " + out), m_sLastOutput);
-    MNE_VERIFY(!m_sLastOutput.contains("Written volume source space"));
-    if (std::filesystem::exists(fsPath(out))) {
-        MNE_VERIFY(!mne::SourceSpaces::read(fsPath(out), false).has_value());
-        MNE_VERIFY(std::filesystem::remove(fsPath(out)));
+    // A -95 mm step used to leave an empty z interval and a header-only FIFF file.
+    for (const std::string& grid : mne::StringList{"-95", "0", "invalid", "nan", "inf", "1e-50"}) {
+        MNE_COMPARE(run("mne_volume_source_space", args + mne::StringList{"--grid", grid}), 1);
+        MNE_VERIFY2(m_sLastOutput.contains(grid == "1e-50" ? "--grid is too small" : "--grid must be a finite, positive spacing"), m_sLastOutput);
+        MNE_VERIFY(!m_sLastOutput.contains("Written volume source space"));
+        MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
     }
+    MNE_VERIFY(mne::test::write_file(out, "original"));
+    MNE_COMPARE(run("mne_volume_source_space", args + mne::StringList{"--grid", "-95"}), 1);
+    MNE_COMPARE(mne::test::read_file(out), std::string("original"));
 
 #ifndef _WIN32
-    // A write-only file allows the initial output probe but not the FIFF writer's read/write open.
-    MNE_VERIFY(mne::test::write_file(out, ""));
+    // A separate write-only probe would truncate the old output before the FIFF read/write open failed.
     std::filesystem::permissions(fsPath(out), std::filesystem::perms::owner_write);
     if (!std::ifstream(fsPath(out))) { // Privileged processes can still read it.
         MNE_COMPARE(run("mne_volume_source_space", args + mne::StringList{"--grid", "20"}), 1);
         MNE_VERIFY2(m_sLastOutput.contains("Cannot write output file: " + out), m_sLastOutput);
-        MNE_COMPARE(std::filesystem::file_size(fsPath(out)), 0u);
+        std::filesystem::permissions(fsPath(out), std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
+        MNE_COMPARE(mne::test::read_file(out), std::string("original"));
     }
 #endif
 }
