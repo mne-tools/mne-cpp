@@ -283,9 +283,19 @@ void TestPythonRunner::testEnsureVenvStartFailure()
     MNE_VERIFY(dir.is_valid());
     PythonRunnerConfig config;
     config.python_exe = (dir.path() / "no_such_python").string();
-    config.venv_dir = dir.path() / "venv";
     PythonRunner runner(config);
 
+    // Without a venv, setup is a no-op and only launching the configured interpreter fails.
+    MNE_VERIFY(runner.venv_python_path().empty());
+    MNE_VERIFY(runner.ensure_venv().success);
+    MNE_VERIFY(runner.python_version().empty());
+    const PythonRunnerResult direct = runner.run_in_venv(dir.path() / "script.py");
+    MNE_VERIFY(!direct.success && !direct.timed_out);
+    MNE_COMPARE(direct.exit_code, -1);
+    MNE_VERIFY(direct.std_err.starts_with("Failed to start Python process:"));
+
+    config.venv_dir = dir.path() / "venv";
+    runner.set_config(config);
     const PythonRunnerResult result = runner.ensure_venv();
     MNE_VERIFY(!result.success);
     MNE_VERIFY(result.std_err.starts_with("Failed to start venv creation"));
