@@ -40,7 +40,6 @@
 #include <cstdlib>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <limits>
 #include <map>
 #include <print>
@@ -547,12 +546,11 @@ int main(int argc, char* argv[])
     if (srcPath.has_parent_path())
         std::filesystem::create_directories(srcPath.parent_path(), ec);
 
-    if (!std::ofstream(srcPath, std::ios::binary)) {
+    auto pStream = FIFFStream::start_file(srcPath);
+    if (!pStream) {
         Log::critical("Error: Could not open output file {}", srcName);
         return 1;
     }
-
-    auto pStream = FIFFStream::start_file(srcPath);
     pStream->start_block(FIFFB_MNE);
     for (const SourceSpaceHemisphere& hemisphere : hemispheres) {
         pStream->start_block(FIFFB_MNE_SOURCE_SPACE);

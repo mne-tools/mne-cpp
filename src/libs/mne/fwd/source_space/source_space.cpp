@@ -1314,6 +1314,9 @@ std::unique_ptr<SourceSpace> SourceSpace::make_volume_source_space(const MeshSur
     int np, nplane, nrow;
     int nneigh;
     int x, y, z;
+    if (surf.np <= 0 || surf.rr.rows() != surf.np || !std::isfinite(grid) || grid <= 0.0f) {
+        return nullptr;
+    }
     /*
         * Figure out the grid size
         */
@@ -1340,6 +1343,12 @@ std::unique_ptr<SourceSpace> SourceSpace::make_volume_source_space(const MeshSur
     mne::Log::info("FreeSurferSurface fits inside a sphere with radius {:6.1f} mm\n", 1000 * maxdist);
     mne::Log::info("FreeSurferSurface extent:\n\tx = {:6.1f} ... {:6.1f} mm\n\ty = {:6.1f} ... {:6.1f} mm\n\tz = {:6.1f} ... {:6.1f} mm\n", 1000 * minV[X], 1000 * maxV[X], 1000 * minV[Y], 1000 * maxV[Y], 1000 * minV[Z], 1000 * maxV[Z]);
     for (c = 0; c < 3; c++) {
+        // Leave room for the bounding voxel and the final loop increment.
+        const float extent = std::max(std::abs(minV[c]), std::abs(maxV[c])) / grid;
+        if (!(static_cast<double>(extent) <= std::numeric_limits<int>::max() - 2)) {
+            mne::Log::critical("Grid spacing is too small for the source-space axes.");
+            return nullptr;
+        }
         if (maxV[c] > 0)
             maxn[c] = floor(std::fabs(maxV[c]) / grid) + 1;
         else
@@ -1354,8 +1363,14 @@ std::unique_ptr<SourceSpace> SourceSpace::make_volume_source_space(const MeshSur
        * Now make the initial grid
        */
     np = 1;
-    for (c = 0; c < 3; c++)
-        np = np * (maxn[c] - minn[c] + 1);
+    for (c = 0; c < 3; c++) {
+        const auto length = static_cast<std::int64_t>(maxn[c]) - minn[c] + 1;
+        if (length <= 0 || length > std::numeric_limits<int>::max() / np) {
+            mne::Log::critical("Grid dimensions exceed the source-space index range.");
+            return nullptr;
+        }
+        np *= static_cast<int>(length);
+    }
     nplane = (maxn[0] - minn[0] + 1) * (maxn[1] - minn[1] + 1);
     nrow = (maxn[0] - minn[0] + 1);
     sp = SourceSpace::create_source_space(np);

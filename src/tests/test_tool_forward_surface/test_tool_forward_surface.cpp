@@ -400,8 +400,10 @@ void TestToolForwardSurface::testVolumeWriteFailures()
         MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
     }
     MNE_VERIFY(mne::test::write_file(out, "original"));
-    MNE_COMPARE(run("mne_volume_source_space", args + mne::StringList{"--grid", "-95"}), 1);
-    MNE_COMPARE(mne::test::read_file(out), std::string("original"));
+    for (const std::string& grid : mne::StringList{"-95", "1e-10", "0.01"}) {
+        MNE_COMPARE(run("mne_volume_source_space", args + mne::StringList{"--grid", grid}), 1);
+        MNE_COMPARE(mne::test::read_file(out), std::string("original"));
+    }
 
 #ifndef _WIN32
     // A separate write-only probe would truncate the old output before the FIFF read/write open failed.
@@ -531,6 +533,9 @@ void TestToolForwardSurface::testSurfaceSpacing()
     MNE_COMPARE(run("mne_make_source_space", {"--surf", "white", "--spacing", "0"}, env), 1);
     MNE_VERIFY2(m_sLastOutput.contains("--spacing must be a positive number"), m_sLastOutput);
     MNE_VERIFY(!std::filesystem::exists(fsPath(subjects + "/tiny/bem")));
+    MNE_COMPARE(run("mne_make_source_space", {"--surf", "white", "--spacing", "33", "--src", subjects}, env), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Could not open output file"), m_sLastOutput);
+    MNE_VERIFY(std::filesystem::is_directory(fsPath(subjects)));
     MNE_COMPARE(run("mne_make_source_space", {"--surf", "white", "--spacing", "33"}, env), 0);
     // Greedy Euclidean separation >= 33 mm in the original ico-3 vertex order,
     // independently computed in mm on the two translated ellipsoids.
