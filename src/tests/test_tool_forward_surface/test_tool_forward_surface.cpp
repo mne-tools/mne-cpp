@@ -16,19 +16,26 @@
  *   - mne_volume_source_space against mne.setup_volume_source_space,
  *   - mne_forward_solution against mne.make_forward_solution with a sphere model,
  *   - mne_average_forward_solutions against mne.average_forward_solutions.
- * Every tool's argument and input errors are run as well.
+ * The additional CLI regressions use the tiny MNE-Python cortical, FLASH, watershed, MRI and CTF fixtures
+ * of the other tool and library tests. Only the local FreeSurfer stub runs, never an installed FreeSurfer.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#ifdef MNE_FREESURFER_STUB
+#include "../common/freesurfer_stub.h"
+#endif
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/process.h>
 #include "../common/test_files.h"
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
+#include <mne/fwd/bem/conductor_model.h>
 #include <mne/fs/label.h>
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/fwd/bem/bem_surface_set.h>
@@ -144,6 +151,13 @@ public:
     void testVolumeWriteFailures();
     void testEegLayout();
     void testAnnotationLabels();
+    void testSurfaceSpacing();
+    void testSphereArguments();
+    void testConstantCollocation();
+    void testFreeSurferLayers();
+    void testMriDestinations();
+    void testWatershedDestinations();
+    void testFlashTriangulation();
     void testForwardSolution();
     void testForwardSolutionOptions();
     void testAverageForward();
@@ -495,6 +509,263 @@ void TestToolForwardSurface::testAnnotationLabels()
 
 //=============================================================================================================
 
+void TestToolForwardSurface::testSurfaceSpacing()
+{
+    if (tool("mne_make_source_space").empty())
+        MNE_SKIP("mne_make_source_space not built");
+    const std::string subjects = mne::utf8_from_path(m_tempDir.file_path("spacing"));
+    MNE_VERIFY(copyTree(dataFile("../../test_tool_screenshot_regression/data/subjects/tiny/surf"), subjects + "/tiny/surf"));
+    const ToolEnvironment env = {{{"SUBJECTS_DIR", subjects}, {"SUBJECT", "tiny"}}, {}};
+    MNE_COMPARE(run("mne_make_source_space", {"--surf", "white", "--spacing", "0"}, env), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("--spacing must be a positive number"), m_sLastOutput);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(subjects + "/tiny/bem")));
+    MNE_COMPARE(run("mne_make_source_space", {"--surf", "white", "--spacing", "33"}, env), 0);
+    // Greedy Euclidean separation >= 33 mm in the original ico-3 vertex order,
+    // independently computed in mm on the two translated ellipsoids.
+    constexpr std::array selected = {0, 2, 4, 6, 9, 33, 138, 242, 566};
+    mne::FIFFStream stream(fsPath(subjects + "/tiny/bem/tiny-spacing-33-src.fif"));
+    MNE_VERIFY2(stream.open(), m_sLastOutput);
+    std::vector<int> hemispheres;
+    int masks = 0;
+    for (const auto& entry : stream.dir()) {
+        if (entry.kind != FIFF_MNE_SOURCE_SPACE_ID && entry.kind != FIFF_MNE_SOURCE_SPACE_SELECTION)
+            continue;
+        const auto tag = stream.read_tag(entry.pos);
+        MNE_VERIFY(tag && tag->to_int());
+        if (entry.kind == FIFF_MNE_SOURCE_SPACE_ID) {
+            MNE_COMPARE(tag->size(), sizeof(std::int32_t));
+            hemispheres.push_back(*tag->to_int());
+        } else {
+            MNE_COMPARE(tag->size(), 642 * sizeof(std::int32_t));
+            ++masks;
+            MNE_COMPARE(std::ssize(hemispheres), masks);
+            for (int i = 0; i < 642; ++i)
+                MNE_COMPARE(tag->to_int()[i], std::ranges::binary_search(selected, i) ? 1 : 0);
+        }
+    }
+    MNE_COMPARE(masks, 2);
+    MNE_VERIFY(hemispheres == (std::vector<int>{FIFFV_MNE_SURF_LEFT_HEMI, FIFFV_MNE_SURF_RIGHT_HEMI}));
+}
+
+//=============================================================================================================
+
+void TestToolForwardSurface::testSphereArguments()
+{
+    if (tool("mne_make_sphere_bem").empty())
+        MNE_SKIP("mne_make_sphere_bem not built");
+    const std::string out = mne::utf8_from_path(m_tempDir.file_path("layers-bem.fif"));
+    const mne::StringList args = {"--ico", "0", "--out", out};
+    MNE_COMPARE(run("mne_make_sphere_bem", args + mne::StringList{"--origin", "1,2"}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("--origin: need x,y,z"), m_sLastOutput);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
+    MNE_COMPARE(run("mne_make_sphere_bem", args + mne::StringList{"--radii", "60,80"}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Number of radii (2) must match number of conductivities (3)"), m_sLastOutput);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
+    MNE_COMPARE(run("mne_make_sphere_bem", {"--ico", "0", "--out", out + "/blocked.fif"}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("cannot write") && m_sLastOutput.contains("blocked.fif"), m_sLastOutput);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
+
+    MNE_COMPARE(run("mne_make_sphere_bem", args + mne::StringList{"--origin", "10,20,30", "--radii", "90,60,75", "--conductivity", "0.4,0.3,0.005"}), 0);
+    auto layers = mne::BEMSurfaceSet::read(fsPath(out));
+    MNE_VERIFY(layers && layers->size() == 3);
+    constexpr std::array ids = {FIFFV_BEM_SURF_ID_BRAIN, FIFFV_BEM_SURF_ID_SKULL, FIFFV_BEM_SURF_ID_HEAD};
+    constexpr std::array sigma = {0.3f, 0.005f, 0.4f};
+    for (int i = 0; i < 3; ++i) {
+        const auto& layer = (*layers)[i];
+        MNE_COMPARE(layer.id, ids[i]);
+        MNE_COMPARE(layer.coord_frame, FIFFV_COORD_HEAD);
+        MNE_COMPARE(layer.sigma, sigma[i]);
+        MNE_COMPARE(layer.np, 12);
+        for (int j = 0; j < layer.np; ++j) {
+            const double radius = std::hypot(layer.rr(j, 0) - 0.010, layer.rr(j, 1) - 0.020, layer.rr(j, 2) - 0.030);
+            MNE_VERIFY(std::abs(radius - (0.060 + i * 0.015)) < 1e-7);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void TestToolForwardSurface::testConstantCollocation()
+{
+    if (tool("mne_prepare_bem_model").empty())
+        MNE_SKIP("mne_prepare_bem_model not built");
+    const std::string bem = mne::utf8_from_path(m_tempDir.file_path("single-bem.fif"));
+    const std::string sol = mne::utf8_from_path(m_tempDir.file_path("single-bem-sol.fif"));
+    MNE_VERIFY(mne::test::copy_file(dataFile("vol_bem.fif"), bem));
+    MNE_COMPARE(run("mne_prepare_bem_model", {"--bem", bem, "--method", "cubic"}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Unknown method: cubic"), m_sLastOutput);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(sol)));
+    const mne::StringList args = {"--bem", bem, "--method", "Constant"};
+    MNE_COMPARE(run("mne_prepare_bem_model", args + mne::StringList{"--sol", sol + "/blocked.fif"}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Cannot write output file") && m_sLastOutput.contains("blocked.fif"), m_sLastOutput);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(sol)));
+    MNE_COMPARE(run("mne_prepare_bem_model", args), 0);
+    auto model = mne::ConductorModel::fwd_bem_load_homog_surface(fsPath(bem));
+    MNE_VERIFY(model);
+    MNE_COMPARE(model->fwd_bem_load_solution(fsPath(sol), mne::FWD_BEM_CONSTANT_COLL), 1);
+    // One unknown per triangle, not per vertex. On a closed homogeneous shell each
+    // solid-angle row sums to 2*pi, so the deflated inverse maps ones to ones.
+    MNE_COMPARE(model->nsol, 320);
+    for (int i = 0; i < model->nsol; ++i) {
+        double sum = 0;
+        for (int j = 0; j < model->nsol; ++j)
+            sum += model->solution(i, j);
+        MNE_VERIFY(std::abs(sum - 1.0) < 1e-5);
+    }
+}
+
+//=============================================================================================================
+
+void TestToolForwardSurface::testFreeSurferLayers()
+{
+    if (tool("mne_setup_forward_model").empty())
+        MNE_SKIP("mne_setup_forward_model not built");
+    const std::string subjects = mne::utf8_from_path(m_tempDir.file_path("geometry"));
+    const std::string bem = subjects + "/small/bem";
+    const std::string model = bem + "/small-320-320-320-bem.fif";
+    const mne::StringList args = {"--subjects-dir", subjects, "--subject", "small", "--surf", "--nosol", "--innershift", "1.5", "--skullc", "0.005"};
+    MNE_VERIFY(mne::test::make_path(fsPath(bem)));
+    const std::string fixtures = dataFile("../../test_mne_flash_bem/data/");
+    for (const std::string& name : mne::StringList{"inner_skull.surf", "outer_skull.surf"})
+        MNE_VERIFY(mne::test::copy_file(fixtures + name, bem + "/" + name));
+    MNE_COMPARE(run("mne_setup_forward_model", args), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Could not find the scalp triangulation"), m_sLastOutput);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(model)));
+    MNE_VERIFY(mne::test::copy_file(fixtures + "outer_skin.surf", bem + "/outer_skin.surf"));
+    MNE_COMPARE(run("mne_setup_forward_model", args), 0);
+    const auto layers = mne::BEMSurfaceSet::read(fsPath(model));
+    MNE_VERIFY(layers && layers->size() == 3);
+    constexpr std::array ids = {FIFFV_BEM_SURF_ID_HEAD, FIFFV_BEM_SURF_ID_SKULL, FIFFV_BEM_SURF_ID_BRAIN};
+    // North pole at z = 28 + 0.95 * radius [mm], plus 1.5 mm only for the inner skull.
+    constexpr std::array pole = {0.1078, 0.1002, 0.0960};
+    for (int i = 0; i < 3; ++i) {
+        const auto& layer = (*layers)[i];
+        MNE_COMPARE(layer.id, ids[i]);
+        MNE_COMPARE(layer.coord_frame, FIFFV_COORD_MRI);
+        MNE_COMPARE(layer.sigma, i == 1 ? 0.005f : 0.3f);
+        MNE_COMPARE(layer.np, 162);
+        MNE_VERIFY(std::abs(layer.rr(0, 0) + 0.00125) < 1e-7);
+        MNE_VERIFY(std::abs(layer.rr(0, 1) - 0.0105) < 1e-7);
+        MNE_VERIFY(std::abs(layer.rr(0, 2) - pole[i]) < 1e-7);
+    }
+    MNE_VERIFY(!std::filesystem::exists(fsPath(bem + "/small-320-320-320-bem-sol.fif")));
+}
+
+//=============================================================================================================
+
+void TestToolForwardSurface::testMriDestinations()
+{
+    if (tool("mne_setup_mri").empty())
+        MNE_SKIP("mne_setup_mri not built");
+    const std::string subjects = mne::utf8_from_path(m_tempDir.file_path("mri-subjects"));
+    const std::string mri = subjects + "/small/mri";
+    const std::string destination = mri + "/T1-neuromag";
+    const std::string cor = destination + "/sets/COR.fif";
+    MNE_VERIFY(mne::test::make_path(fsPath(destination)));
+    MNE_VERIFY(mne::test::copy_file(dataFile("../../test_mne_setup_mri/data/T1.mgz"), mri + "/T1.mgz"));
+    const mne::StringList args = {"--subjects-dir", subjects, "--subject", "small", "--mri", "T1", "--overwrite"};
+    for (const std::string& name : mne::StringList{"sets", "slices"}) {
+        const std::string blocker = destination + "/" + name;
+        MNE_VERIFY(mne::test::write_file(blocker, "existing file"));
+        MNE_COMPARE(run("mne_setup_mri", args), 1);
+        MNE_VERIFY2(m_sLastOutput.contains("Could not create " + name + " directory"), m_sLastOutput);
+        MNE_COMPARE(mne::test::read_file(blocker), std::string("existing file"));
+        MNE_VERIFY(std::filesystem::remove(fsPath(blocker)));
+        MNE_VERIFY(!std::filesystem::exists(fsPath(cor)));
+    }
+    MNE_VERIFY(mne::test::make_path(fsPath(cor)));
+    MNE_COMPARE(run("mne_setup_mri", args), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Failed to write") && m_sLastOutput.contains("COR.fif"), m_sLastOutput);
+    MNE_VERIFY(std::filesystem::is_directory(fsPath(cor)) && std::filesystem::is_empty(fsPath(cor)));
+}
+
+//=============================================================================================================
+
+void TestToolForwardSurface::testWatershedDestinations()
+{
+#ifdef MNE_FREESURFER_STUB
+    if (tool("mne_watershed_bem").empty())
+        MNE_SKIP("mne_watershed_bem not built");
+    const std::string subjects = mne::utf8_from_path(m_tempDir.file_path("watershed"));
+    const std::string bem = subjects + "/small/bem";
+    const std::string volume = subjects + "/small/mri/T1.mgz";
+    FreeSurferStub stub(subjects + "/fs", dataFile("../../test_mne_watershed_bem/data"));
+    MNE_VERIFY(stub.install({"mri_watershed"}));
+    const auto options = stub.processOptions();
+    const ToolEnvironment env = {options.environment, options.removed_environment};
+    const mne::StringList args = {"--subjects-dir", subjects, "--subject", "small"};
+    MNE_VERIFY(mne::test::make_path(fsPath(subjects + "/small/mri")));
+    MNE_VERIFY(mne::test::write_file(volume, "not a gzip-compressed MGH volume"));
+    MNE_VERIFY(mne::test::write_file(bem, "existing model"));
+    MNE_COMPARE(run("mne_watershed_bem", args, env), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Could not create the model directory"), m_sLastOutput);
+    MNE_COMPARE(mne::test::read_file(bem), std::string("existing model"));
+    MNE_VERIFY(std::filesystem::remove(fsPath(bem)));
+    MNE_VERIFY(mne::test::make_path(fsPath(bem)));
+    MNE_VERIFY(mne::test::write_file(bem + "/watershed", "existing watershed"));
+    MNE_COMPARE(run("mne_watershed_bem", args, env), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Could not create the destination directories"), m_sLastOutput);
+    MNE_COMPARE(mne::test::read_file(bem + "/watershed"), std::string("existing watershed"));
+    MNE_VERIFY(stub.calls().empty());
+    MNE_VERIFY(std::filesystem::remove(fsPath(bem + "/watershed")));
+    MNE_COMPARE(run("mne_watershed_bem", args, env), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("Failed to read MGH/MGZ file") && m_sLastOutput.contains("T1.mgz"), m_sLastOutput);
+    MNE_COMPARE(stub.calls().size(), 1u);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(bem + "/small-head.fif")));
+#else
+    MNE_SKIP("FreeSurfer tools not built");
+#endif
+}
+
+//=============================================================================================================
+
+void TestToolForwardSurface::testFlashTriangulation()
+{
+#ifdef MNE_FREESURFER_STUB
+    if (tool("mne_flash_bem").empty())
+        MNE_SKIP("mne_flash_bem not built");
+    const std::string subjects = mne::utf8_from_path(m_tempDir.file_path("flash"));
+    const std::string mri = subjects + "/small/mri";
+    const std::string fixtures = subjects + "/fixtures";
+    MNE_VERIFY(copyTree(dataFile("../../test_mne_flash_bem/data"), fixtures));
+    FreeSurferStub stub(subjects + "/fs", fixtures);
+    MNE_VERIFY(stub.install({"mri_convert", "mri_make_bem_surfaces"}));
+    const auto options = stub.processOptions();
+    const ToolEnvironment env = {options.environment, options.removed_environment};
+    const mne::StringList args = {"--subjects-dir", subjects, "--subject", "small", "--noconvert"};
+    const std::string maps = mri + "/flash/parameter_maps";
+    MNE_VERIFY(mne::test::make_path(fsPath(maps)));
+    for (const std::string& file : mne::StringList{"flash5.mgz", "flash5_reg.mgz"})
+        MNE_VERIFY(mne::test::copy_file(fixtures + "/volume.mgz", maps + "/" + file));
+    for (const std::string& set : mne::StringList{"T1", "brain"}) {
+        MNE_VERIFY(mne::test::make_path(fsPath(mri + "/" + set)));
+        MNE_VERIFY(mne::test::write_file(mri + "/" + set + "/COR-001", "original"));
+    }
+    // The built-in converter must reject each malformed first shell before publishing any surface.
+    const std::pair<std::string, std::string> cases[] = {
+        {"0\n", "Invalid vertex count"},
+        {"3\n0 0 0\n", "Cannot understand the vertex lines"},
+        {"3\n0 0 0\n1 bad 0\n0 1 0\n", "Error reading vertex 1"},
+        {"3\n0 0 0\n1 0 0\n0 1 0\n0\n", "Invalid triangle count"},
+        {"3\n1 0 0 0\n2 1 0 0\n3 0 1 0\n1\n1 1 2 4\n", "Error reading triangle 0"},
+    };
+    for (const auto& [tri, message] : cases) {
+        stub.clearCalls();
+        MNE_VERIFY(mne::test::write_file(fixtures + "/inner_skull.tri", tri));
+        MNE_COMPARE(run("mne_flash_bem", args, env), 1);
+        MNE_VERIFY2(m_sLastOutput.contains(message) && m_sLastOutput.contains("inner_skull.tri"), m_sLastOutput);
+        MNE_COMPARE(stub.calls().size(), 2u);
+        MNE_COMPARE(mne::test::read_file(mri + "/brain/COR-001"), std::string("original"));
+        for (const std::string& shell : mne::StringList{"inner_skull", "outer_skull", "outer_skin"})
+            MNE_VERIFY(!std::filesystem::exists(fsPath(subjects + "/small/bem/flash/" + shell + ".surf")));
+    }
+#else
+    MNE_SKIP("FreeSurfer tools not built");
+#endif
+}
+
+//=============================================================================================================
+
 void TestToolForwardSurface::compareForward(const std::string& made, const std::string& reference, bool fixed)
 {
     auto fwd = mne::Forward::read(fsPath(made));
@@ -627,4 +898,4 @@ void TestToolForwardSurface::testAverageForward()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolForwardSurface, MNE_TEST(testFitSphere), MNE_TEST(testFitSphereErrors), MNE_TEST(testMakeMorphMaps), MNE_TEST(testMorphLabels), MNE_TEST(testVolumeSourceSpace), MNE_TEST(testVolumeWriteFailures), MNE_TEST(testEegLayout), MNE_TEST(testAnnotationLabels), MNE_TEST(testForwardSolution), MNE_TEST(testForwardSolutionOptions), MNE_TEST(testAverageForward))
+MNE_TEST_MAIN(TestToolForwardSurface, MNE_TEST(testFitSphere), MNE_TEST(testFitSphereErrors), MNE_TEST(testMakeMorphMaps), MNE_TEST(testMorphLabels), MNE_TEST(testVolumeSourceSpace), MNE_TEST(testVolumeWriteFailures), MNE_TEST(testEegLayout), MNE_TEST(testAnnotationLabels), MNE_TEST(testSurfaceSpacing), MNE_TEST(testSphereArguments), MNE_TEST(testConstantCollocation), MNE_TEST(testFreeSurferLayers), MNE_TEST(testMriDestinations), MNE_TEST(testWatershedDestinations), MNE_TEST(testFlashTriangulation), MNE_TEST(testForwardSolution), MNE_TEST(testForwardSolutionOptions), MNE_TEST(testAverageForward))

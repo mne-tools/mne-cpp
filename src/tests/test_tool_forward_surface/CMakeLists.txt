@@ -36,11 +36,18 @@ foreach(tool IN LISTS TOOLS)
 endforeach()
 
 # Disabling one of these tools must not disable the original parity cases.
-foreach(tool IN ITEMS mne_annot2labels mne_make_eeg_layout)
+foreach(tool IN ITEMS
+        mne_annot2labels mne_make_eeg_layout mne_make_source_space
+        mne_make_sphere_bem mne_prepare_bem_model mne_setup_forward_model
+        mne_setup_mri mne_flash_bem mne_watershed_bem)
     if(TARGET ${tool})
         add_dependencies(${PROJECT_NAME} ${tool})
     endif()
 endforeach()
+if(TARGET mne_flash_bem OR TARGET mne_watershed_bem)
+    add_dependencies(${PROJECT_NAME} mne_freesurfer_stub)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_FREESURFER_STUB="$<TARGET_FILE:mne_freesurfer_stub>")
+endif()
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
