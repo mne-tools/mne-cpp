@@ -96,9 +96,9 @@ public:
     /**
      * Constructs the MNE Source Space
      *
-     * @param[in] np  Number of vertices; positions, normals and in-use flags are zero-initialized to this size.
+     * @param[in] vertexCount  Number of vertices; positions, normals and in-use flags are zero-initialized to this size.
      */
-    SourceSpace(int np = 0);
+    SourceSpace(int vertexCount = 0);
 
     //=========================================================================================================
     /**
@@ -175,10 +175,10 @@ public:
      * Create a new source space with np vertices and all associated data
      * initialized to defaults.
      *
-     * @param[in] np   Number of vertices.
+     * @param[in] vertexCount   Number of vertices.
      * @return Unique pointer to the newly allocated source space.
      */
-    static std::unique_ptr<SourceSpace> create_source_space(int np);
+    static std::unique_ptr<SourceSpace> create_source_space(int vertexCount);
 
     //=========================================================================================================
     /**
@@ -245,7 +245,7 @@ public:
     static int read_source_spaces(const std::filesystem::path& name,
                                   std::vector<std::unique_ptr<SourceSpace>>& spaces);
 
-    static int transform_source_spaces_to(int coord_frame,
+    static int transform_source_spaces_to(int targetFrame,
                                           const mne::Transform& t,
                                           std::vector<std::unique_ptr<SourceSpace>>& spaces);
 
@@ -297,13 +297,13 @@ public:
      * found on @c surf/lh.sphere.reg and @c surf/rh.sphere.reg.
      *
      * @param[in] subjectsDir   The FreeSurfer subjects directory.
-     * @param[in] subject       The subject.
+     * @param[in] subjectName   The subject.
      * @param[in] grade         Icosahedral subdivision grade.
      *
      * @return Sorted vertex numbers for lh and rh, or an empty list if a sphere cannot be read or the grade
      *         maps two icosahedron vertices onto the same surface vertex.
      */
-    static std::vector<std::vector<mne::VertexIndex>> gradeToVertices(const std::filesystem::path& subjectsDir, const std::string& subject, int grade);
+    static std::vector<std::vector<mne::VertexIndex>> gradeToVertices(const std::filesystem::path& subjectsDir, const std::string& subjectName, int grade);
 
 private:
     /**

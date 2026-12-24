@@ -899,9 +899,9 @@ void filter_source_space(FilterThreadArg* a)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-SourceSpace::SourceSpace(int np)
+SourceSpace::SourceSpace(int vertexCount)
 {
-    this->np = np;
+    np = vertexCount;
     if (np > 0) {
         rr = PointsT::Zero(np, 3);
         nn = NormalsT::Zero(np, 3);
@@ -1170,19 +1170,12 @@ void SourceSpace::rearrange_source_space()
 
 //=============================================================================================================
 
-std::unique_ptr<SourceSpace> SourceSpace::create_source_space(int np)
+std::unique_ptr<SourceSpace> SourceSpace::create_source_space(int vertexCount)
 /*
           * Create a new source space and all associated data
           */
 {
-    auto res = std::make_unique<SourceSpace>();
-    res->np = np;
-    if (np > 0) {
-        res->rr = PointsT::Zero(np, 3);
-        res->nn = NormalsT::Zero(np, 3);
-        res->inuse = VectorXi::Zero(np);
-        res->vertno.assign(static_cast<std::size_t>(np), VertexIndex(0));
-    }
+    auto res = std::make_unique<SourceSpace>(vertexCount);
     res->nuse = 0;
     res->ntri = 0;
     res->tot_area = 0.0;
@@ -2004,7 +1997,7 @@ int SourceSpace::read_source_spaces(const std::filesystem::path& name, std::vect
 
 //=============================================================================================================
 
-int SourceSpace::transform_source_spaces_to(int coord_frame, const mne::Transform& t, std::vector<std::unique_ptr<SourceSpace>>& spaces)
+int SourceSpace::transform_source_spaces_to(int targetFrame, const mne::Transform& t, std::vector<std::unique_ptr<SourceSpace>>& spaces)
 /*
  * Facilitate the transformation of the source spaces
  */
@@ -2015,12 +2008,12 @@ int SourceSpace::transform_source_spaces_to(int coord_frame, const mne::Transfor
 
     for (k = 0; k < nspace; k++) {
         s = spaces[k].get();
-        if (s->coord_frame != coord_frame) {
+        if (s->coord_frame != targetFrame) {
             if (!t.empty()) {
-                if (s->coord_frame == t.from && t.to == coord_frame) {
+                if (s->coord_frame == t.from && t.to == targetFrame) {
                     if (s->transform_source_space(t) != OK)
                         return FAIL;
-                } else if (s->coord_frame == t.to && t.from == coord_frame) {
+                } else if (s->coord_frame == t.to && t.from == targetFrame) {
                     mne::Transform my_t = t.inverted();
                     if (s->transform_source_space(my_t) != OK) {
                         return FAIL;
@@ -2395,12 +2388,12 @@ static Eigen::MatrixX3f generateIcoVertices(int grade)
 
 //=============================================================================================================
 
-std::vector<std::vector<VertexIndex>> SourceSpace::gradeToVertices(const std::filesystem::path& subjectsDir, const std::string& subject, int grade)
+std::vector<std::vector<VertexIndex>> SourceSpace::gradeToVertices(const std::filesystem::path& subjectsDir, const std::string& subjectName, int grade)
 {
     std::vector<std::vector<VertexIndex>> vertices;
     const int nIco = 10 * (1 << (2 * grade)) + 2;
     for (const char* hemi : {"lh", "rh"}) {
-        const std::filesystem::path path = subjectsDir / mne::path_from_utf8(subject) / "surf" / (std::string(hemi) + ".sphere.reg");
+        const std::filesystem::path path = subjectsDir / mne::path_from_utf8(subjectName) / "surf" / (std::string(hemi) + ".sphere.reg");
         const std::unique_ptr<SourceSpace> sphere = load_surface_geom(path, {}, false, false);
         if (!sphere) {
             mne::Log::warning("[SourceSpace::gradeToVertices] Cannot read {}", mne::utf8_from_path(path));
@@ -2411,7 +2404,7 @@ std::vector<std::vector<VertexIndex>> SourceSpace::gradeToVertices(const std::fi
         h.rr = sphere->rr;
         const SourceSpaceHemisphere down = icoDownsample(h, grade);
         if (down.nuse != nIco) {
-            mne::Log::warning("[SourceSpace::gradeToVertices] Cannot use icosahedral grade {} with subject {} (repeated vertices); use a lower grade.", grade, subject);
+            mne::Log::warning("[SourceSpace::gradeToVertices] Cannot use icosahedral grade {} with subject {} (repeated vertices); use a lower grade.", grade, subjectName);
             return {};
         }
         vertices.push_back(down.vertno);
