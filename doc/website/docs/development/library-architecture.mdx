@@ -420,6 +420,10 @@ embedded targets, 3.0 adds:
   the option `MNE_DEAD_CODE_ELIMINATION` (on by default) compiles with function and
   data sections (`-ffunction-sections -fdata-sections`, `/Gy /Gw`) and links with
   section garbage collection (`--gc-sections`, `-dead_strip`, `/OPT:REF /OPT:ICF`).
+- **Pay only for the recording paths you use.** Plain FIFF recording does not link the BIDS sidecar writer.
+  Native `fiff://` replay shares the raw reader's buffer index, including skips and sample offsets, but does not
+  link its calibrated segment reader. Programs that also open BIDS datasets or read calibrated segments still
+  get those features.
 - **A size check in CI** of a minimal static acquisition program,
   `test_acq_minimal_program`: it registers `fiff://` and `brainamp://`, records
   `synthetic://` to FIFF, replays the file, reads a simulated BrainAmp, and checks

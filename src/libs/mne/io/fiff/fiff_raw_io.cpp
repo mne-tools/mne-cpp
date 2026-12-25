@@ -20,6 +20,7 @@
 #include "fiff_raw_io.h"
 
 #include "fiff_dir_node.h"
+#include "fiff_raw_directory_p.h"
 #include "fiff_constants.h"
 #include "fiff_stream.h"
 #include "fiff_tag.h"
@@ -85,24 +86,22 @@ mne::Annotations annotations_of_raw(FIFFStream& stream, const Raw& raw)
     return moved.crop(firstTime, firstTime + end);
 }
 
+} // namespace
+
 //=============================================================================================================
 
-mne::Expected<Raw> readRawFif(std::unique_ptr<FIFFStream> stream, bool allow_maxshield)
+mne::Expected<mne::detail::FIFFRawDirectory> mne::detail::read_raw_directory(FIFFStream& stream, Info& info, bool allowMaxShield)
 {
-    using mne::ErrorCode;
-    using mne::fail;
-    const std::string name = stream->stream_name();
-    if (!stream->open()) {
+    const std::string name = stream.stream_name();
+    if (!stream.open()) {
         return fail(ErrorCode::Io, "cannot open {}", name);
     }
-    if (stream->dirtree()->dir_tree_find(FIFFB_MEAS).empty()) {
+    if (stream.dirtree()->dir_tree_find(FIFFB_MEAS).empty()) {
         return fail(ErrorCode::NotFound, "no measurement in {}", name);
     }
-    Raw data;
-    auto source = std::make_unique<FIFFRawSource>();
-    Info& info = data.info;
+    FIFFRawDirectory index;
     std::shared_ptr<FIFFDirNode> meas;
-    if (!stream->read_meas_info(stream->dirtree(), info, meas)) {
+    if (!stream.read_meas_info(stream.dirtree(), info, meas)) {
         return fail(ErrorCode::Format, "cannot read the measurement info of {}", name);
     }
 
@@ -116,7 +115,7 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FIFFStream> stream, bool allow_max
         if (blocks.empty()) {
             return fail(ErrorCode::NotFound, "no raw data in {}", name);
         }
-        if (!allow_maxshield) {
+        if (!allowMaxShield) {
             return fail(ErrorCode::Format, "{} holds raw Internal Active Shielding data, which must be processed with MaxFilter first", name);
         }
     }
@@ -129,7 +128,7 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FIFFStream> stream, bool allow_max
         return fail(ErrorCode::Format, "the measurement info of {} reports {} channels", name, info.nchan);
     }
     const auto readInt = [&stream](const FIFFDirEntry& entry) -> std::optional<fiff_int_t> {
-        const std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
+        const std::optional<FIFFTag> tag = stream.read_tag(entry.pos);
         const fiff_int_t* value = tag ? tag->to_int() : nullptr;
         return value ? std::optional<fiff_int_t>(*value) : std::nullopt;
     };
@@ -153,7 +152,7 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FIFFStream> stream, bool allow_max
         firstSkip = *value;
     }
 
-    data.first_samp = firstSamp;
+    index.firstSample = firstSamp;
     fiff_int_t nskip = 0;
     for (std::size_t k = first; k < dir.size(); ++k) {
         const FIFFDirEntry& ent = dir[k];
@@ -187,25 +186,44 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FIFFStream> stream, bool allow_max
         const fiff_int_t nsamp = ent.size / (bytesPerValue * info.nchan);
         if (firstSkip > 0) {
             firstSamp += nsamp * firstSkip;
-            data.first_samp = firstSamp;
+            index.firstSample = firstSamp;
             firstSkip = 0;
         }
         if (nskip > 0) {
             // A skip has the default entry (kind -1); readers fill it with zeros
-            source->rawdir.push_back({FIFFDirEntry{}, firstSamp, firstSamp + nskip * nsamp - 1, nskip * nsamp});
+            index.buffers.push_back({FIFFDirEntry{}, firstSamp, firstSamp + nskip * nsamp - 1, nskip * nsamp});
             firstSamp += nskip * nsamp;
             nskip = 0;
         }
-        source->rawdir.push_back({ent, firstSamp, firstSamp + nsamp - 1, nsamp});
+        index.buffers.push_back({ent, firstSamp, firstSamp + nsamp - 1, nsamp});
         firstSamp += nsamp;
     }
-    data.last_samp = firstSamp - 1;
+    index.lastSample = firstSamp - 1;
+    info.filename = name;
+    return index;
+}
 
+//=============================================================================================================
+
+namespace
+{
+
+mne::Expected<Raw> readRawFif(std::unique_ptr<FIFFStream> stream, bool allow_maxshield)
+{
+    Raw data;
+    Info& info = data.info;
+    auto index = mne::detail::read_raw_directory(*stream, info, allow_maxshield);
+    if (!index) {
+        return std::unexpected(index.error());
+    }
+    auto source = std::make_unique<FIFFRawSource>();
+    source->rawdir = std::move(index->buffers);
+    data.first_samp = index->firstSample;
+    data.last_samp = index->lastSample;
     data.cals.resize(info.nchan);
     for (fiff_int_t k = 0; k < info.nchan; ++k) {
         data.cals[k] = static_cast<double>(info.chs[k].range) * info.chs[k].cal;
     }
-    info.filename = name;
     data.annotations = annotations_of_raw(*stream, data);
     source->file = std::move(stream);
     source->file->close();

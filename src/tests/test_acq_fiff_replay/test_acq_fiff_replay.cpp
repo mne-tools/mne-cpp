@@ -100,7 +100,7 @@ double storedValue(fiff_int_t type, int s, int c)
 }
 
 /** Writes a raw file of @p type: buffers 0, 1, a one-buffer skip, buffers 3, 4 (zeros at 100-149). */
-bool writeFixture(const std::string& path, fiff_int_t type, fiff_int_t lastType = -1)
+bool writeFixture(const std::string& path, fiff_int_t type, fiff_int_t lastType = -1, fiff_int_t leadingSkips = 0)
 {
     StreamInfo stream;
     stream.sfreq = 1000.0;
@@ -132,6 +132,9 @@ bool writeFixture(const std::string& path, fiff_int_t type, fiff_int_t lastType 
     }
     const fiff_int_t first = 25800;
     out->write_int(FIFF_FIRST_SAMPLE, &first);
+    if (leadingSkips > 0) {
+        out->write_int(FIFF_DATA_SKIP, &leadingSkips);
+    }
     for (int b = 0; b < kLength / kBuffer; ++b) {
         if (b == 4 && lastType != -1) {
             type = lastType;
@@ -291,6 +294,7 @@ public:
     void initTestCase();
     void replaysNativeFormats_data();
     void replaysNativeFormats();
+    void leadingSkipsShiftOrigin();
     void loopsFromStartOffset();
     void pacesInRealTime();
     void rejectsBadUris();
@@ -348,6 +352,29 @@ void TestAcqFiffReplay::replaysNativeFormats()
     }
     MNE_COMPARE(r.description.backend, std::string("fiff"));
     MNE_COMPARE(r.description.device, path);
+}
+
+//=============================================================================================================
+
+void TestAcqFiffReplay::leadingSkipsShiftOrigin()
+{
+    const std::string path = mne::utf8_from_path(m_dir.file_path("leading_raw.fif"));
+    MNE_VERIFY(writeFixture(path, FIFFT_FLOAT, -1, 2));
+    const auto raw = read_raw_fif(path);
+    MNE_VERIFY(raw);
+    // Two leading buffers advance the original sample number; only the interior skip inserts zeros.
+    constexpr int first = 25800 + 2 * kBuffer;
+    MNE_COMPARE(raw->first_samp, first);
+    MNE_COMPARE(raw->last_samp, first + kLength - 1);
+    auto seek = AcquisitionDevice::open(uriOf(path, "start=0.015"));
+    MNE_VERIFY(seek);
+    MNE_COMPARE(seek->stream().info()->replayFirstSample.value_or(-1), first + 15);
+    const auto replayed = replay(uriOf(path));
+    MNE_VERIFY(bitEqual(replayed.values, reference(m_float)));
+    MNE_COMPARE(replayed.events.size(), kEvents.size());
+    for (std::size_t i = 0; i < kEvents.size(); ++i) {
+        MNE_COMPARE(replayed.events[i].sample, kEvents[i].sample);
+    }
 }
 
 //=============================================================================================================
@@ -483,4 +510,4 @@ void TestAcqFiffReplay::replaysSampleData()
     MNE_VERIFY(!r.events.empty());
 }
 
-MNE_TEST_MAIN(TestAcqFiffReplay, MNE_TEST_DATA(replaysNativeFormats), MNE_TEST(loopsFromStartOffset), MNE_TEST(pacesInRealTime), MNE_TEST(rejectsBadUris), MNE_TEST(recordsReplayBitExact), MNE_TEST(replaysSampleData))
+MNE_TEST_MAIN(TestAcqFiffReplay, MNE_TEST_DATA(replaysNativeFormats), MNE_TEST(leadingSkipsShiftOrigin), MNE_TEST(loopsFromStartOffset), MNE_TEST(pacesInRealTime), MNE_TEST(rejectsBadUris), MNE_TEST(recordsReplayBitExact), MNE_TEST(replaysSampleData))

@@ -23,6 +23,7 @@ set(SOURCES
     fiff/fiff_info_io.cpp
     fiff/fiff_annotations_io.cpp
     fiff/fiff_evoked_io.cpp
+    fiff/fiff_raw_directory_p.h
     fiff/fiff_raw_io.cpp
     fiff/fiff_events_io.cpp
     fiff/fiff_cov_io.cpp

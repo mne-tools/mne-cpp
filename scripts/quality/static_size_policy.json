@@ -4,7 +4,7 @@
   "programs": {
     "test_acq_minimal_program": {
       "Darwin": {
-        "ceiling_bytes": 695392
+        "ceiling_bytes": 691440
       },
       "Linux": {
         "ceiling_bytes": 1400000

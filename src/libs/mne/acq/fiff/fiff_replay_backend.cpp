@@ -24,10 +24,10 @@
 #include "../detail/device_uri_params.h"
 #include <mne/base/string_utils.h>
 #include <mne/core/channel_name.h>
+#include <mne/core/info.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/raw.h>
+#include <mne/io/fiff/fiff_raw_directory_p.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -123,10 +123,10 @@ StreamExpected<Config> parseConfig(const DeviceURI& uri)
 }
 
 /** @return The stream format of the file's data buffers; all must share one type. */
-StreamExpected<SampleFormat> nativeFormat(const Raw& raw)
+StreamExpected<SampleFormat> nativeFormat(const std::vector<FIFFRawDir>& buffers)
 {
     fiff_int_t type = -1;
-    for (const FIFFRawDir& dir : fiff_raw_source(raw)->rawdir) {
+    for (const FIFFRawDir& dir : buffers) {
         if (dir.ent.kind == -1) {
             continue; // skip
         }
@@ -263,24 +263,28 @@ private:
         if (!std::filesystem::exists(mne::path_from_utf8(m_config.path))) {
             return {StreamErrorCode::DeviceNotFound, "fiff://" + m_config.path + ": no such file"};
         }
-        auto raw = read_raw_fif(m_config.path);
-        if (!raw) {
-            return {StreamErrorCode::UnsupportedFormat, m_config.path + " is not a raw FIFF file: " + raw.error().what()};
+        FIFFStream file(mne::path_from_utf8(m_config.path));
+        Info measurement;
+        auto directory = read_raw_directory(file, measurement, false);
+        if (!directory) {
+            return {StreamErrorCode::UnsupportedFormat, m_config.path + " is not a raw FIFF file: " + directory.error().what()};
         }
-        m_raw = std::move(*raw);
-        auto format = nativeFormat(m_raw);
+        file.close();
+        m_buffers = std::move(directory->buffers);
+        auto format = nativeFormat(m_buffers);
         if (!format) {
             return format.error();
         }
         m_sampleBytes = bytes_per_sample(*format);
         m_floats = *format == SampleFormat::Float32;
-        m_channels = static_cast<std::size_t>(m_raw.info.nchan);
+        m_channels = static_cast<std::size_t>(measurement.nchan);
         m_frameBytes = m_channels * m_sampleBytes;
-        m_sfreq = static_cast<double>(m_raw.info.sfreq);
-        m_length = static_cast<std::uint64_t>(static_cast<std::int64_t>(m_raw.last_samp) - m_raw.first_samp + 1);
+        m_sfreq = static_cast<double>(measurement.sfreq);
+        const std::int64_t firstSample = directory->firstSample;
+        m_length = static_cast<std::uint64_t>(directory->lastSample - firstSample + 1);
         std::size_t largest = 0;
-        for (const FIFFRawDir& dir : fiff_raw_source(m_raw)->rawdir) {
-            m_starts.push_back(static_cast<std::uint64_t>(dir.first - m_raw.first_samp));
+        for (const FIFFRawDir& dir : m_buffers) {
+            m_starts.push_back(static_cast<std::uint64_t>(dir.first - firstSample));
             largest = std::max(largest, static_cast<std::size_t>(dir.nsamp));
         }
         m_bytes.resize(largest * m_frameBytes);
@@ -293,20 +297,20 @@ private:
             m_config.block = static_cast<std::size_t>(std::max(1.0, std::round(m_sfreq / 100.0)));
         }
         if (m_config.events) {
-            auto stim = stimChannel(m_raw.info, m_config.stim);
+            auto stim = stimChannel(measurement, m_config.stim);
             if (!stim) {
                 return stim.error();
             }
             if (*stim >= 0) {
-                if (const StreamError error = scanEvents(static_cast<std::size_t>(*stim)); !error.ok()) {
+                if (const StreamError error = scanEvents(measurement, static_cast<std::size_t>(*stim)); !error.ok()) {
                     return error;
                 }
             }
         }
         m_event = firstEventAt(m_position);
 
-        StreamInfo info = from_info(m_raw.info, *format);
-        info.replayFirstSample = static_cast<std::int32_t>(static_cast<std::int64_t>(m_raw.first_samp) + static_cast<std::int64_t>(m_position));
+        StreamInfo info = from_info(measurement, *format);
+        info.replayFirstSample = static_cast<std::int32_t>(firstSample + static_cast<std::int64_t>(m_position));
         info.sourceId = m_config.path;
         SampleStreamOptions options;
         options.capacitySamples = 4 * m_config.block > 65536 ? 4 * m_config.block : 0;
@@ -324,7 +328,7 @@ private:
         if (index == m_loaded) {
             return {};
         }
-        const FIFFRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
+        const FIFFRawDir& dir = m_buffers[index];
         if (dir.ent.kind != -1) {
             const auto bytes = static_cast<std::size_t>(dir.nsamp) * m_frameBytes;
             if (!m_file.is_open()) {
@@ -358,7 +362,7 @@ private:
             if (const StreamError error = loadBuffer(index); !error.ok()) {
                 return error;
             }
-            const FIFFRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
+            const FIFFRawDir& dir = m_buffers[index];
             const std::uint64_t offset = sample - m_starts[index];
             const std::size_t take = static_cast<std::size_t>(
                 std::min<std::uint64_t>(count, static_cast<std::uint64_t>(dir.nsamp) - offset));
@@ -375,9 +379,9 @@ private:
     }
 
     /** Collects the trigger events of the whole file. */
-    StreamError scanEvents(std::size_t channel)
+    StreamError scanEvents(const Info& measurement, std::size_t channel)
     {
-        const ChannelInfo& ch = m_raw.info.chs[channel];
+        const ChannelInfo& ch = measurement.chs[channel];
         const double scale = static_cast<double>(ch.range) * static_cast<double>(ch.cal);
         std::int64_t previous = 0;
         std::uint64_t sample = 0;
@@ -385,7 +389,7 @@ private:
             if (const StreamError error = loadBuffer(index); !error.ok()) {
                 return error;
             }
-            const FIFFRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
+            const FIFFRawDir& dir = m_buffers[index];
             for (std::size_t i = 0; i < static_cast<std::size_t>(dir.nsamp); ++i, ++sample) {
                 std::int64_t value = 0;
                 if (dir.ent.kind != -1) {
@@ -535,7 +539,7 @@ private:
     Config m_config;
     std::string m_uri;
     std::ifstream m_file;
-    Raw m_raw;
+    std::vector<FIFFRawDir> m_buffers;
     std::vector<std::uint64_t> m_starts; // first file sample of every buffer, relative to first_samp
     std::vector<std::byte> m_bytes;      // the loaded buffer in host byte order
     std::size_t m_loaded = static_cast<std::size_t>(-1);
