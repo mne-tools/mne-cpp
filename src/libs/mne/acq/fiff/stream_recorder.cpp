@@ -52,6 +52,7 @@
 #include <cstdint>
 #include <cstring>
 #include <deque>
+#include <functional>
 #include <limits>
 #include <mutex>
 #include <sstream>
@@ -216,7 +217,8 @@ struct StreamRecorder::Impl
     StreamReader reader;
     StreamRecorderOptions options;
     std::unique_ptr<RawWriter> writer;
-    std::optional<BIDSPath> bids;
+    // Only the BIDS overload references the sidecar writer, so static file-only clients can drop it.
+    std::function<StreamError(Impl&)> writeSidecars;
     Info fileInfo;
     std::shared_ptr<const StreamInfo> info;
     ClockModel clock;
@@ -702,13 +704,13 @@ struct StreamRecorder::Impl
     //=========================================================================================================
     // BIDS sidecars (stop()).
 
-    StreamError writeSidecars()
+    StreamError writeBidsSidecars(const BIDSPath& bids)
     {
         BIDSRawData data;
         data.raw.info = fileInfo;
         data.raw.first_samp = static_cast<std::int32_t>(fileSample(firstSample));
         data.raw.last_samp = static_cast<std::int32_t>(fileSample(firstSample) + statSamples.load() - 1);
-        if (bids->extension() != ".fif" && data.raw.first_samp != 0) {
+        if (bids.extension() != ".fif" && data.raw.first_samp != 0) {
             // These files start at sample zero. scans.tsv must date them as their headers do, not at device start.
             const std::chrono::sys_time<std::chrono::microseconds> zero{std::chrono::seconds(fileInfo.meas_date[0]) + std::chrono::microseconds(fileInfo.meas_date[1])};
             data.raw.info.set_meas_date(zero + std::chrono::microseconds(std::llround(data.raw.first_samp * 1e6 / fileInfo.sfreq)));
@@ -736,7 +738,7 @@ struct StreamRecorder::Impl
         write.overwrite = true;
         write.copyData = false;
         write.datasetName = options.datasetName;
-        if (data.write(*bids, {}, write).root().empty()) {
+        if (data.write(bids, {}, write).root().empty()) {
             return StreamError(StreamErrorCode::DeviceIo, "cannot write the BIDS sidecars of " + utf8_from_path(firstPath));
         }
         return {};
@@ -871,7 +873,7 @@ struct StreamRecorder::Impl
         write.resolution = options.resolution;
         write.bufferSamples = bufferSamples;
         write.splitBytes = options.splitBytes;
-        write.bidsSplitNames = bids.has_value();
+        write.bidsSplitNames = static_cast<bool>(writeSidecars);
         write.directIo = options.directIo;
         write.durable = options.durable;
         write.physicalRange.reserve(outChannels);
@@ -958,8 +960,8 @@ struct StreamRecorder::Impl
         readerThread.join();
         writerThread.join();
         recording.store(false, std::memory_order_release);
-        if (bids && !failed.load()) {
-            if (StreamError e = writeSidecars(); !e.ok()) {
+        if (writeSidecars && !failed.load()) {
+            if (StreamError e = writeSidecars(*this); !e.ok()) {
                 fail(e);
             }
         }
@@ -1029,15 +1031,18 @@ StreamExpected<StreamRecorder> StreamRecorder::start(const SampleStream& stream,
     path.set_datatype(datatype);
     path.set_suffix(datatype);
     path.set_extension(extension);
-    auto writer = make_raw_writer(path.file_path());
+    const auto file = path.file_path();
+    auto writer = make_raw_writer(file);
     if (!writer) {
         return StreamError(StreamErrorCode::UnsupportedFormat, writer.error().what());
     }
     auto impl = std::make_unique<Impl>();
     impl->options = options;
-    impl->bids = path;
+    impl->writeSidecars = [destination = std::move(path)](Impl& recorder) {
+        return recorder.writeBidsSidecars(destination);
+    };
     impl->writer = std::move(*writer);
-    if (StreamError e = impl->begin(stream, path.file_path()); !e.ok()) {
+    if (StreamError e = impl->begin(stream, file); !e.ok()) {
         return e;
     }
     return StreamRecorder(std::move(impl));
