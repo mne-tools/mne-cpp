@@ -985,6 +985,42 @@ Covariance Forward::compute_orient_prior(float loose)
 namespace
 {
 
+// Each gain column has three position derivatives (x, y, z per metre in coord_frame), even in the surface basis.
+// The fixed-orientation selection is strictly increasing, so it can compact both matrices in place.
+void select_gain_columns(const Forward& original, Forward& selected, int count, const auto& column)
+{
+    const auto gather = [&](const NamedMatrix& from, NamedMatrix& to, int width) {
+        const bool named = std::ssize(from.col_names) == from.data.cols();
+        if (&from != &to) {
+            to.data.resize(from.data.rows(), width * count);
+            if (named)
+                to.col_names.resize(width * count);
+        }
+        for (int i = 0; i < count; ++i) {
+            const int first = width * column(i);
+            to.data.middleCols(width * i, width) = from.data.middleCols(first, width);
+            for (int j = 0; named && j < width; ++j)
+                to.col_names[width * i + j] = from.col_names[first + j];
+        }
+        to.nrow = static_cast<int>(from.data.rows());
+        to.ncol = width * count;
+        if (&from == &to)
+            to.data.conservativeResize(NoChange, to.ncol);
+        to.col_names.resize(named ? to.ncol : 0);
+    };
+    if (!original.sol_grad.empty()) {
+        if (original.sol_grad.data.rows() == original.sol.data.rows() && original.sol_grad.data.cols() == 3 * original.sol.data.cols()) {
+            gather(original.sol_grad, selected.sol_grad, 3);
+        } else {
+            Log::warning("[Forward] Omitting position gradients: expected three derivatives per gain column for every channel.");
+            selected.sol_grad.clear();
+        }
+    }
+    gather(original.sol, selected.sol, 1);
+}
+
+//=============================================================================================================
+
 Forward picked_channels(Forward fwd, const StringList& include, const StringList& exclude)
 {
     if (include.size() == 0 && exclude.size() == 0)
@@ -1083,17 +1119,12 @@ Forward Forward::pick_regions(const std::vector<Label>& p_qListLabels) const
     const VectorXi selSolIdcs = isFixedOrient() ? selVertices : tripletSelection(selVertices);
 
     MatrixX3f nn(selSolIdcs.size(), 3);
-    MatrixXd G(selectedFwd.sol.data.rows(), selSolIdcs.size());
-    for (std::int32_t i = 0; i < selSolIdcs.size(); ++i) {
+    for (std::int32_t i = 0; i < selSolIdcs.size(); ++i)
         nn.row(i) = selectedFwd.source_nn.row(selSolIdcs[i]);
-        G.col(i) = selectedFwd.sol.data.col(selSolIdcs[i]);
-    }
 
     selectedFwd.source_rr = rr;
     selectedFwd.source_nn = nn;
-    selectedFwd.sol.data = G;
-    selectedFwd.sol.nrow = selectedFwd.sol.data.rows();
-    selectedFwd.sol.ncol = selectedFwd.sol.data.cols();
+    select_gain_columns(*this, selectedFwd, static_cast<int>(selSolIdcs.size()), selSolIdcs);
     selectedFwd.nsource = static_cast<int>(selVertices.size());
 
     selectedFwd.src = selectedFwd.src.pick_regions(p_qListLabels);
@@ -1665,17 +1696,16 @@ void Forward::to_fixed_ori()
         Log::warning("Cannot convert to fixed orientation: requires surface-oriented, free-orientation forward solution");
         return;
     }
-    std::int32_t count = 0;
-    for (std::int32_t i = 2; i < this->sol.data.cols(); i += 3) {
-        this->sol.data.col(count) = this->sol.data.col(i);
-        if (this->source_nn.rows() == this->sol.data.cols())
-            this->source_nn.row(count) = this->source_nn.row(i);
-        ++count;
+    const int count = static_cast<int>(sol.data.cols() / 3);
+    const auto normal = [](int i) {
+        return 3 * i + 2;
+    };
+    if (source_nn.rows() == 3 * count) {
+        for (int i = 0; i < count; ++i)
+            source_nn.row(i) = source_nn.row(normal(i));
+        source_nn.conservativeResize(count, NoChange);
     }
-    this->sol.data.conservativeResize(this->sol.data.rows(), count);
-    if (this->source_nn.rows() == 3 * count)
-        this->source_nn.conservativeResize(count, Eigen::NoChange);
-    this->sol.ncol = this->sol.ncol / 3;
+    select_gain_columns(*this, *this, count, normal);
     this->source_ori = FIFFV_MNE_FIXED_ORI;
     Log::info("\tConverted the forward solution into the fixed-orientation mode.");
 }

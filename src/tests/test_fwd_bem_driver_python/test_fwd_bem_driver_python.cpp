@@ -23,6 +23,8 @@
 #include "../common/mne_test.h"
 #include "../common/scoped_log_capture.h"
 #include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/forward.h>
+#include <mne/fs/label.h>
 #include <mne/base/log.h>
 #include <mne/math/matrix_io.h>
 #include <mne/fwd/compute/sensor_coil_set.h>
@@ -92,6 +94,7 @@ public:
     void gain();
     void gradient_data();
     void gradient();
+    void selectedGradients();
     void saveModel();
 };
 
@@ -256,7 +259,104 @@ void TestFwdBemDriverPython::gradient()
 }
 
 //=============================================================================================================
-// MAIN
+
+void TestFwdBemDriverPython::selectedGradients()
+{
+    // MNE-Python 1.13.2: make_forward_solution on geometry.txt and sphere3-bem-sol.fif, projected onto
+    // the two oblique normals below. Central differences of the projected gain with h = 0.1 mm in head
+    // coordinates. Rows MEG1, MEG3, EEG1, EEG3; x/y/z derivatives per source in T or V per (A m) per metre.
+    constexpr double gradients[4][6] = {
+        {-2.34638232e-5, -5.37682252e-6, -6.01871366e-5, -1.22337622e-4, 2.45959254e-5, -1.09504275e-4},
+        {1.30470646e-4, -1.29486268e-4, 1.94266989e-4, -2.52579262e-6, -2.56918685e-6, -8.34774468e-6},
+        {181.943068, -175.710895, -39.2591204, -436.544051, -193.281264, -78.3571187},
+        {283.725043, 395.291280, 72.5231430, -24.6886906, -227.152262, -372.328867},
+    };
+    const RowVector3f leftNormal(0.6f, 0.8f, 0.0f);
+    const RowVector3f rightNormal = RowVector3f(-2, 1, 2) / 3.0f;
+    Label left, right;
+    left.hemi = 0;
+    left.vertices = VectorXi::Constant(1, 2);
+    right.hemi = 1;
+    right.vertices = VectorXi::Constant(1, 0);
+    for (const bool meg : {true, false}) {
+        auto src = spaces();
+        src[0]->nn.row(2) = leftNormal;
+        src[1]->nn.row(0) = rightNormal;
+        Forward fwd;
+        const int status = meg ? m_model->compute_forward_meg(src, m_meg.get(), nullptr, {}, false, Vector3f::Zero(), false, fwd.sol, fwd.sol_grad, true)
+                               : m_model->compute_forward_eeg(src, m_eeg.get(), false, nullptr, false, fwd.sol, fwd.sol_grad, true);
+        MNE_COMPARE(status, 0);
+        fwd.source_ori = FIFFV_MNE_FREE_ORI;
+        fwd.coord_frame = FIFFV_COORD_HEAD;
+        fwd.nsource = kNSrc;
+        for (const auto& space : src) {
+            space->update_inuse(space->inuse);
+            fwd.src.append(*space);
+        }
+        fwd.nchan = fwd.info.nchan = fwd.sol.nrow;
+        fwd.info.ch_names = fwd.sol.row_names;
+        for (const auto& name : fwd.sol.row_names) {
+            ChannelInfo ch;
+            ch.ch_name = name;
+            ch.kind = meg ? FIFFV_MEG_CH : FIFFV_EEG_CH;
+            fwd.info.chs.push_back(ch);
+        }
+        const StringList names = meg ? StringList{"MEG1", "MEG3"} : StringList{"EEG1", "EEG3"};
+        auto surface = fwd.pick_channels(names);
+        surface.convert_to_surf_ori();
+        MNE_COMPARE(surface.sol_grad.row_names, names);
+        MNE_COMPARE(surface.sol_grad.nrow, 2);
+        MNE_COMPARE(surface.sol_grad.ncol, 9 * kNSrc);
+        for (int s = 0; s < kNSrc; ++s) {
+            for (const char* axis : {"t1", "t2", "n"}) {
+                const auto name = std::format("{}-{}", s, axis);
+                surface.sol.col_names.push_back(name);
+                for (const char derivative : {'x', 'y', 'z'})
+                    surface.sol_grad.col_names.push_back(std::format("{}-{}", name, derivative));
+            }
+        }
+
+        // The right label is listed first, but its vertex 0 is source 3, after left vertex 2.
+        auto selected = surface.pick_regions({right, left});
+        MNE_COMPARE(selected.nsource, 2);
+        MNE_COMPARE(selected.sol_grad.data.cols(), 18);
+        MNE_COMPARE(selected.sol_grad.ncol, 18);
+        MNE_COMPARE(selected.sol_grad.data, surface.sol_grad.data.middleCols(18, 18));
+        selected.to_fixed_ori();
+        MNE_COMPARE(selected.sol_grad.ncol, 6);
+        MNE_COMPARE(selected.sol_grad.data.cols(), 6);
+        MNE_COMPARE(selected.sol_grad.data.rows(), 2);
+        MNE_COMPARE(selected.sol.col_names, StringList({"2-n", "3-n"}));
+        MNE_COMPARE(selected.sol_grad.col_names, StringList({"2-n-x", "2-n-y", "2-n-z", "3-n-x", "3-n-y", "3-n-z"}));
+        MNE_COMPARE(selected.coord_frame, FIFFV_COORD_HEAD);
+        MNE_COMPARE(selected.source_rr, m_srcRr.middleRows(2, 2));
+        MNE_VERIFY((selected.source_nn.row(0) - leftNormal).norm() < 1e-6f);
+        MNE_VERIFY((selected.source_nn.row(1) - rightNormal).norm() < 1e-6f);
+        for (int r = 0; r < 2; ++r) {
+            for (int c = 0; c < 6; ++c) {
+                const double expected = gradients[(meg ? 0 : 2) + r][c];
+                const double actual = selected.sol_grad.data(r, c);
+                MNE_VERIFY2(std::abs(actual - expected) < 1e-3 * std::abs(expected),
+                            std::format("{} derivative {}: {} vs {}", names[r], c, actual, expected));
+            }
+        }
+        surface.sol.col_names.clear();
+        surface.sol_grad.col_names.clear();
+        surface.to_fixed_ori();
+        const auto fixed = surface.pick_regions({right, left});
+        MNE_COMPARE(fixed.sol_grad.data, selected.sol_grad.data);
+        MNE_COMPARE(fixed.sol.data, selected.sol.data);
+
+        // A partial gradient must not silently associate derivatives with the wrong channel or source.
+        surface.sol_grad.data.conservativeResize(meg ? 1 : 2, meg ? 3 * kNSrc : 3 * kNSrc - 1);
+        ScopedLogCapture capture;
+        const auto partial = surface.pick_regions({right, left});
+        MNE_VERIFY(partial.sol_grad.empty());
+        MNE_COMPARE(partial.sol.data, fixed.sol.data);
+        MNE_VERIFY(capture.contains(mne::Log::Level::Warning, "Omitting position gradients"));
+    }
+}
+
 //=============================================================================================================
 
 void TestFwdBemDriverPython::saveModel()
@@ -303,4 +403,4 @@ void TestFwdBemDriverPython::saveModel()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestFwdBemDriverPython, MNE_TEST_DATA(gain), MNE_TEST_DATA(gradient), MNE_TEST(saveModel))
+MNE_TEST_MAIN(TestFwdBemDriverPython, MNE_TEST_DATA(gain), MNE_TEST_DATA(gradient), MNE_TEST(selectedGradients), MNE_TEST(saveModel))
