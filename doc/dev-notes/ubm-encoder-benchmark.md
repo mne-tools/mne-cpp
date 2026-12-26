@@ -139,14 +139,22 @@ Independent equal-prior shrinkage LDA agreed on all predictions. Two runs produc
 | EEG prediction | 4 | 2 | 1 | 3 | 1/4 |
 | MEG prediction | 4 | 2 | 1 | 4 | 2/4 |
 
-Scan reproduced the decisions and scores from **supplied** held-out embeddings. Browse similarity ranks matched
+Scan reproduced all decisions and scores exactly, both from supplied embeddings and by re-encoding the raw
+held-out interval with the frozen training calibration. The raw check omitted all embeddings, predictions and
+accuracy from its inputs. The probe files were unchanged from the earlier runs. Browse similarity ranks matched
 NumPy, and MNE-Python read back all eight predicted labels at the correct samples with attribution and licence.
+
+In one local CPU run (one inference thread), Scan's one-time preparation took 342 ms for EEG and 1372 ms for
+MEG. Window extraction, encoding and pooling took 248–287 ms per EEG event and 864–1218 ms per MEG event
+(four each). The separate probe step took 1.3–7.7 µs. This path preprocesses a whole held-out interval and
+uses six seconds of post-event data; these timings are not acquisition-to-decision latencies.
+
 These are integration results, not evidence of useful classification accuracy. Only one second of tokens was
 pooled but the encoder saw eight seconds. This does not establish tutorial parity, live sliding-window latency,
 physical presentation timing or the full G20 workflows.
 
-Run in the pinned environment with the reference processor's configs cached, local weights, converted encoders
-and a **new** output directory outside the checkout. The script does not download weights.
+Run in the pinned environment with the local checkpoint, converted encoders and a **new** output directory
+outside the checkout. The processor reads the local configuration; no Hub cache or download is required.
 
 ```bash
 python scripts/ml/check_ubm_apps.py --bin out/Release/bin --size xtiny \
