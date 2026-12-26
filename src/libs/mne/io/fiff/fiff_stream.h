@@ -65,6 +65,7 @@
 #include <memory>
 #include <string>
 #include <optional>
+#include <span>
 #include <vector>
 
 //=============================================================================================================
@@ -1011,14 +1012,10 @@ private:
         }
     }
 
-    // Writes the elements of @p mat row by row, as FIFF stores matrices
-    template<typename Derived>
-    void write_row_major(const Eigen::MatrixBase<Derived>& mat)
-    {
-        using Scalar = typename Derived::Scalar;
-        const Eigen::Matrix<Scalar, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> rows = mat;
-        write_values(rows.data(), static_cast<std::size_t>(rows.size()));
-    }
+    template<typename Scalar, typename Element>
+    fiff_long_t write_dense_matrix(fiff_int_t kind, std::size_t rows, std::size_t cols, Element at);
+    fiff_long_t write_named_matrix_data(fiff_int_t kind, const NamedMatrix& mat,
+                                        std::span<const double> rowcals, std::span<const double> colcals);
 
 private:
     std::filesystem::path m_path;             /**< File of the path constructor, opened by open(). */

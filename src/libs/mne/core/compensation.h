@@ -37,15 +37,7 @@
 //=============================================================================================================
 
 #include "core_global.h"
-#include "channel_info.h"
 #include "named_matrix.h"
-#include <mne/base/string_utils.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -53,7 +45,6 @@
 
 #include <cstdint>
 #include <vector>
-#include <memory>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -61,6 +52,8 @@
 
 namespace mne
 {
+
+class ChannelInfo;
 
 //=============================================================================================================
 /**
@@ -125,17 +118,18 @@ public:
      *
      * @param[in] chs   The channels the compensator refers to by name.
      *
-     * @return false if a row or column channel is missing from, or ambiguous in, chs.
+     * @return false without changing the matrix if the names do not match its shape, a required channel
+     *         is missing or ambiguous, or a calibration is zero or non-finite.
      */
     bool calibrate(const std::vector<ChannelInfo>& chs);
 
 public:
-    std::int32_t ctfkind;    /**< CTF kind. */
-    std::int32_t kind;       /**< Fiff kind -> fiff_constants.h. */
-    bool save_calibrated;    /**< If data should be saved calibrated. */
-    Eigen::MatrixXd rowcals; /**< Row calibrations. */
-    Eigen::MatrixXd colcals; /**< Column calibrations. */
-    NamedMatrix data;        /**< Compensation data. */
+    std::int32_t ctfkind;        /**< CTF kind. */
+    std::int32_t kind;           /**< Fiff kind -> fiff_constants.h. */
+    bool save_calibrated;        /**< If data should be saved calibrated. */
+    std::vector<double> rowcals; /**< Range times calibration in matrix row order, or ones if saved calibrated. */
+    std::vector<double> colcals; /**< 1 / (range * cal) in matrix column order, or ones if saved calibrated. */
+    NamedMatrix data;            /**< Compensation data. */
 };
 } // NAMESPACE
 

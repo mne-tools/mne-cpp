@@ -30,6 +30,8 @@
 #include <mne/base/temporary_directory.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/annotations.h>
+#include <mne/core/channel_info.h>
+#include <mne/core/compensation.h>
 #include <mne/core/raw.h>
 #include <mne/core/covariance.h>
 #include <mne/core/digitizer_data.h>
@@ -109,6 +111,8 @@ public:
     void sparseMatrices();
     void intMatrix();
     void namedMatrix();
+    void compensationCalibration();
+    void matrixAcrossChunks();
     void projectors();
     void coordTrans();
     void copiesProcessingHistory();
@@ -242,6 +246,100 @@ void TestFiffStreamPython::namedMatrix()
     MatrixXd expected(2, 3);
     expected << 0.5, -1.0, 2.0, 3.5, 0.0, -4.25;
     MNE_COMPARE(back.data, expected);
+}
+
+//=============================================================================================================
+
+void TestFiffStreamPython::compensationCalibration()
+{
+    std::vector<ChannelInfo> channels;
+    const auto addChannel = [&](const char* name, float range, float cal) {
+        auto& ch = channels.emplace_back();
+        ch.ch_name = name;
+        ch.range = range;
+        ch.cal = cal;
+    };
+    addChannel("C2", 2, 4);
+    addChannel("R1", 4, 0.5f);
+    addChannel("C3", 0.5f, 2);
+    addChannel("R2", 2, 2);
+    addChannel("C1", 2, 0.25f);
+
+    std::vector<Compensation> comps(2);
+    auto& comp = comps.front();
+    comp.ctfkind = 1194410578;
+    MatrixXd stored(2, 3);
+    stored << 0.5, -1, 2, 3.5, 0, -4.25;
+    comp.data = NamedMatrix(2, 3, {"R2", "R1"}, {"C3", "C1", "C2"}, stored);
+    // Generated with MNE-Python 1.13.2, mne._fiff.ctf_comp._calibrate_comp, in matrix name order.
+    MatrixXd expected(2, 3);
+    expected << 2, -8, 1, 7, 0, -1.0625;
+    MNE_VERIFY(comp.calibrate(channels));
+    MNE_COMPARE(comp.data.data, expected);
+    MNE_COMPARE(comp.rowcals, std::vector<double>({4, 2}));
+    MNE_COMPARE(comp.colcals, std::vector<double>({1, 2, 0.125}));
+
+    auto& calibrated = comps.back();
+    calibrated = comp;
+    calibrated.ctfkind = 1194476114;
+    calibrated.save_calibrated = true;
+    const auto path = m_dir.file_path("compensation.fif");
+    {
+        auto writer = FIFFStream::start_file(path);
+        MNE_VERIFY(writer);
+        writer->write_ctf_comp(comps);
+        writer->end_file();
+    }
+    MNE_COMPARE(comp.data.data, expected);
+    FIFFStream reader(path);
+    MNE_VERIFY(reader.open());
+    const auto blocks = reader.dirtree()->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
+    MNE_COMPARE(blocks.size(), 2);
+    NamedMatrix disk;
+    MNE_VERIFY(reader.read_named_matrix(blocks.front(), FIFF_MNE_CTF_COMP_DATA, disk));
+    MNE_COMPARE(disk.data, stored);
+    MNE_COMPARE(disk.row_names, comp.data.row_names);
+    MNE_COMPARE(disk.col_names, comp.data.col_names);
+    const auto back = reader.read_ctf_comp(reader.dirtree(), channels);
+    MNE_COMPARE(back.size(), 2);
+    MNE_COMPARE(back.front().data.data, expected);
+    MNE_VERIFY(back.back().save_calibrated);
+    MNE_COMPARE(back.back().data.data, expected);
+    MNE_COMPARE(back.back().colcals, std::vector<double>({1, 1, 1}));
+
+    channels.back().range = 0;
+    MNE_VERIFY(!comp.calibrate(channels));
+    channels.back().range = 2;
+    addChannel("C1", 2, 0.25f);
+    MNE_VERIFY(!comp.calibrate(channels));
+    comp.data.col_names.pop_back();
+    MNE_VERIFY(!comp.calibrate(channels));
+    MNE_COMPARE(comp.data.data, expected);
+    MNE_COMPARE(comp.colcals, std::vector<double>({1, 2, 0.125}));
+}
+
+//=============================================================================================================
+
+void TestFiffStreamPython::matrixAcrossChunks()
+{
+    for (const int columns : {257, 4101}) {
+        MatrixXf samples(19, columns);
+        for (int row = 0; row < samples.rows(); ++row)
+            for (int col = 0; col < columns; ++col)
+                samples(row, col) = static_cast<float>(row * 10000 + col);
+        const auto path = m_dir.file_path("long-epochs.fif");
+        {
+            auto writer = FIFFStream::start_file(path);
+            MNE_VERIFY(writer);
+            writer->write_float_matrix(FIFF_EPOCH, samples);
+            writer->end_file();
+        }
+        FIFFStream reader(path);
+        MNE_VERIFY(reader.open());
+        const auto tag = reader.dirtree()->find_tag(reader, FIFF_EPOCH);
+        MNE_VERIFY(tag);
+        MNE_COMPARE(MatrixXf(tag->to_float_matrix().transpose()), samples);
+    }
 }
 
 //=============================================================================================================
@@ -851,4 +949,4 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestFiffStreamPython, MNE_TEST_DATA(sparseMatrices), MNE_TEST(intMatrix), MNE_TEST(namedMatrix), MNE_TEST(projectors), MNE_TEST(coordTrans), MNE_TEST(copiesProcessingHistory), MNE_TEST(attachesEnvironment), MNE_TEST(readsFloatCovariance), MNE_TEST(readsMeasInfo), MNE_TEST(readsDamagedMeasInfo), MNE_TEST(readsTagTypes), MNE_TEST(printsDirectoryTree), MNE_TEST(refusesUnwritablePath), MNE_TEST(writesAnnotationsAndDevice))
+MNE_TEST_MAIN(TestFiffStreamPython, MNE_TEST_DATA(sparseMatrices), MNE_TEST(intMatrix), MNE_TEST(namedMatrix), MNE_TEST(compensationCalibration), MNE_TEST(matrixAcrossChunks), MNE_TEST(projectors), MNE_TEST(coordTrans), MNE_TEST(copiesProcessingHistory), MNE_TEST(attachesEnvironment), MNE_TEST(readsFloatCovariance), MNE_TEST(readsMeasInfo), MNE_TEST(readsDamagedMeasInfo), MNE_TEST(readsTagTypes), MNE_TEST(printsDirectoryTree), MNE_TEST(refusesUnwritablePath), MNE_TEST(writesAnnotationsAndDevice))

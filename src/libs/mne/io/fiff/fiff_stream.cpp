@@ -51,6 +51,7 @@
 #include <mne/core/digitizer_data.h>
 #include <mne/base/log.h>
 #include <mne/math/linalg.h>
+#include <mne/math/math_global.h>
 #include <mne/math/numerics.h>
 #include <mne/base/string_utils.h>
 #include <time.h>
@@ -66,7 +67,10 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <memory>
+#include <span>
+#include <type_traits>
 #include <format>
 #include <vector>
 #include <algorithm>
@@ -942,39 +946,18 @@ bool FIFFStream::read_cov(const std::shared_ptr<FIFFDirNode>& p_Node, fiff_int_t
 std::vector<Compensation> FIFFStream::read_ctf_comp(const std::shared_ptr<FIFFDirNode>& p_Node, const std::vector<ChannelInfo>& p_Chs)
 {
     std::vector<Compensation> compdata;
-    std::vector<std::shared_ptr<FIFFDirNode>> t_qListComps = p_Node->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
-
-    std::int32_t k = 0, p = 0;
-    fiff_int_t kind = 0, pos = 0;
-    std::optional<FIFFTag> t_pTag;
-    for (k = 0; k < std::ssize(t_qListComps); ++k) {
-        const std::shared_ptr<FIFFDirNode>& node = t_qListComps[k];
-        //
-        //   Read the data we need
-        //
-        NamedMatrix mat;
-        this->read_named_matrix(node, FIFF_MNE_CTF_COMP_DATA, mat);
-        for (p = 0; p < node->nent(); ++p) {
-            kind = node->dir[p].kind;
-            pos = node->dir[p].pos;
-            if (kind == FIFF_MNE_CTF_COMP_KIND) {
-                t_pTag = this->read_tag(pos);
-                break;
-            }
-        }
-        if (!t_pTag) {
-            Log::warning("Compensation type not found\n");
+    const auto nodes = p_Node->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
+    compdata.reserve(nodes.size());
+    for (const auto& node : nodes) {
+        auto& one = compdata.emplace_back();
+        if (!read_named_matrix(node, FIFF_MNE_CTF_COMP_DATA, one.data))
+            return {};
+        const auto kind = fiff_int_of(node->find_tag(*this, FIFF_MNE_CTF_COMP_KIND));
+        if (!kind) {
+            Log::warning("[FIFFStream::read_ctf_comp] Missing or invalid compensation type");
             return {};
         }
-        //
-        //   Get the compensation kind and map it to a simple number
-        //
-        Compensation one;
-        one.ctfkind = fiff_int_of(t_pTag).value_or(0);
-
-        t_pTag.reset();
-
-        one.kind = -1;
+        one.ctfkind = *kind;
         if (one.ctfkind == 1194410578) //hex2dec('47314252')
             one.kind = 1;
         else if (one.ctfkind == 1194476114) //hex2dec('47324252')
@@ -988,25 +971,9 @@ std::vector<Compensation> FIFFStream::read_ctf_comp(const std::shared_ptr<FIFFDi
         else
             one.kind = one.ctfkind;
 
-        for (p = 0; p < node->nent(); ++p) {
-            kind = node->dir[p].kind;
-            pos = node->dir[p].pos;
-            if (kind == FIFF_MNE_CTF_COMP_CALIBRATED) {
-                t_pTag = this->read_tag(pos);
-                break;
-            }
-        }
-        bool calibrated = false;
-        if (!t_pTag)
-            calibrated = false;
-        else
-            calibrated = fiff_int_of(t_pTag).value_or(0) != 0;
-
-        one.save_calibrated = calibrated;
-        one.data = std::move(mat);
+        one.save_calibrated = fiff_int_of(node->find_tag(*this, FIFF_MNE_CTF_COMP_CALIBRATED)).value_or(0) != 0;
         if (!one.calibrate(p_Chs))
             return {};
-        compdata.push_back(one);
     }
 
     if (compdata.size() > 0)
@@ -1478,7 +1445,7 @@ bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info
 
     info.bads = bads;
     info.projs = projs;
-    info.comps = comps;
+    info.comps = std::move(comps);
     info.acq_pars = acq_pars;
     info.acq_stim = acq_stim;
     info.device_info = device_info;
@@ -2319,34 +2286,18 @@ fiff_long_t FIFFStream::write_ctf_comp(const std::vector<Compensation>& comps)
 {
     fiff_long_t pos = tell();
 
-    if (comps.size() <= 0)
+    if (comps.empty())
         return -1;
-    //
-    //  This is very simple in fact
-    //
     this->start_block(FIFFB_MNE_CTF_COMP);
-    for (std::int32_t k = 0; k < std::ssize(comps); ++k) {
-        Compensation comp(comps[k]);
+    for (const auto& comp : comps) {
         this->start_block(FIFFB_MNE_CTF_COMP_DATA);
-        //
-        //    Write the compensation kind
-        //
         this->write_int(FIFF_MNE_CTF_COMP_KIND, &comp.ctfkind);
-        std::int32_t save_calibrated = comp.save_calibrated;
+        const std::int32_t save_calibrated = comp.save_calibrated;
         this->write_int(FIFF_MNE_CTF_COMP_CALIBRATED, &save_calibrated);
-        //
-        //  Compensators are calibrated in memory; unless they are to be saved that way, undo it
-        //  (mne _write_ctf_comp)
-        //
-        if (!comps[k].save_calibrated) {
-            // A compensator built in memory has no calibration factors to undo
-            if (comp.rowcals.size() == comp.data.data.rows())
-                comp.data.data = comp.rowcals.reshaped().cwiseInverse().asDiagonal() * comp.data.data;
-            if (comp.colcals.size() == comp.data.data.cols())
-                comp.data.data = comp.data.data * comp.colcals.reshaped().cwiseInverse().asDiagonal();
-        }
-
-        this->write_named_matrix(FIFF_MNE_CTF_COMP_DATA, comp.data);
+        if (comp.save_calibrated)
+            write_named_matrix(FIFF_MNE_CTF_COMP_DATA, comp.data);
+        else
+            write_named_matrix_data(FIFF_MNE_CTF_COMP_DATA, comp.data, comp.rowcals, comp.colcals);
         this->end_block(FIFFB_MNE_CTF_COMP_DATA);
     }
     this->end_block(FIFFB_MNE_CTF_COMP);
@@ -2495,31 +2446,61 @@ fiff_long_t FIFFStream::write_float(fiff_int_t kind, const float* data, fiff_int
 
 //=============================================================================================================
 
+template<typename Scalar, typename Element>
+fiff_long_t FIFFStream::write_dense_matrix(fiff_int_t kind, std::size_t rows, std::size_t cols, Element at)
+{
+    const fiff_long_t pos = tell();
+    constexpr auto type = std::is_same_v<Scalar, float> ? FIFFT_MATRIX_FLOAT : FIFFT_MATRIX_INT;
+    write(kind);
+    write(static_cast<fiff_int_t>(type));
+    write(static_cast<fiff_int_t>(sizeof(Scalar) * rows * cols + 3 * sizeof(fiff_int_t)));
+    write(static_cast<fiff_int_t>(FIFFV_NEXT_SEQ));
+
+    // Pack FIFF rows in bounded chunks, fusing conversion and calibration with storage order.
+    std::array<Scalar, 4096> buffer;
+    std::size_t used = 0;
+    std::size_t row = 0;
+    // Read adjacent channels together when four complete rows fit in the buffer.
+    if (cols > 0 && cols <= buffer.size() / 4) {
+        for (; row + 4 <= rows; row += 4) {
+            for (std::size_t col = 0; col < cols; ++col)
+                for (std::size_t i = 0; i < 4; ++i)
+                    buffer[used + i * cols + col] = static_cast<Scalar>(at(row + i, col));
+            used += 4 * cols;
+            if (buffer.size() - used < 4 * cols) {
+                write_values(buffer.data(), used);
+                used = 0;
+            }
+        }
+    }
+    for (; row < rows; ++row) {
+        for (std::size_t col = 0; col < cols;) {
+            const std::size_t count = std::min(cols - col, buffer.size() - used);
+            for (std::size_t i = 0; i < count; ++i)
+                buffer[used + i] = static_cast<Scalar>(at(row, col + i));
+            col += count;
+            used += count;
+            if (used == buffer.size()) {
+                write_values(buffer.data(), used);
+                used = 0;
+            }
+        }
+    }
+    if (used)
+        write_values(buffer.data(), used);
+    write(static_cast<fiff_int_t>(cols));
+    write(static_cast<fiff_int_t>(rows));
+    write(static_cast<fiff_int_t>(2));
+    return pos;
+}
+
+//=============================================================================================================
+
 fiff_long_t FIFFStream::write_float_matrix(fiff_int_t kind, const MatrixXf& mat)
 {
-    fiff_long_t pos = tell();
-
-    std::int32_t numel = mat.rows() * mat.cols();
-
-    fiff_int_t datasize = 4 * numel + 4 * 3;
-
-    write(static_cast<std::int32_t>(kind));
-    write(static_cast<std::int32_t> FIFFT_MATRIX_FLOAT);
-    write(static_cast<std::int32_t>(datasize));
-    write(static_cast<std::int32_t>(FIFFV_NEXT_SEQ));
-
-    write_row_major(mat);
-    std::int32_t i = 0;
-
-    std::int32_t dims[3];
-    dims[0] = mat.cols();
-    dims[1] = mat.rows();
-    dims[2] = 2;
-
-    for (i = 0; i < 3; ++i)
-        write(dims[i]);
-
-    return pos;
+    const MatrixView<const float> values(mat.data(), mat.rows(), mat.cols());
+    return write_dense_matrix<float>(kind, values.extent(0), values.extent(1),
+                                     [values](std::size_t row, std::size_t col) { return values[row, col]; });
 }
 
 //=============================================================================================================
@@ -2833,32 +2814,9 @@ fiff_long_t FIFFStream::write_int(fiff_int_t kind, const fiff_int_t* data, fiff_
 
 fiff_long_t FIFFStream::write_int_matrix(fiff_int_t kind, const MatrixXi& mat)
 {
-    fiff_long_t pos = tell();
-
-    //    std::int32_t FIFFT_MATRIX = 1 << 30;
-    //    std::int32_t FIFFT_MATRIX_INT = FIFFT_INT | FIFFT_MATRIX;
-
-    std::int32_t numel = mat.rows() * mat.cols();
-
-    fiff_int_t datasize = 4 * numel + 4 * 3;
-
-    write(static_cast<std::int32_t>(kind));
-    write(static_cast<std::int32_t> FIFFT_MATRIX_INT);
-    write(static_cast<std::int32_t>(datasize));
-    write(static_cast<std::int32_t>(FIFFV_NEXT_SEQ));
-
-    write_row_major(mat);
-    std::int32_t i = 0;
-
-    std::int32_t dims[3];
-    dims[0] = mat.cols();
-    dims[1] = mat.rows();
-    dims[2] = 2;
-
-    for (i = 0; i < 3; ++i)
-        write(dims[i]);
-
-    return pos;
+    const MatrixView<const int> values(mat.data(), mat.rows(), mat.cols());
+    return write_dense_matrix<fiff_int_t>(kind, values.extent(0), values.extent(1),
+                                          [values](std::size_t row, std::size_t col) { return values[row, col]; });
 }
 
 //=============================================================================================================
@@ -2872,7 +2830,15 @@ fiff_long_t FIFFStream::write_name_list(fiff_int_t kind, const StringList& data)
 
 fiff_long_t FIFFStream::write_named_matrix(fiff_int_t kind, const NamedMatrix& mat)
 {
-    fiff_long_t pos = tell();
+    return write_named_matrix_data(kind, mat, {}, {});
+}
+
+//=============================================================================================================
+
+fiff_long_t FIFFStream::write_named_matrix_data(fiff_int_t kind, const NamedMatrix& mat,
+                                                std::span<const double> rowcals, std::span<const double> colcals)
+{
+    const fiff_long_t pos = tell();
 
     this->start_block(FIFFB_MNE_NAMED_MATRIX);
     this->write_int(FIFF_MNE_NROW, &mat.nrow);
@@ -2881,7 +2847,15 @@ fiff_long_t FIFFStream::write_named_matrix(fiff_int_t kind, const NamedMatrix& m
         this->write_name_list(FIFF_MNE_ROW_NAMES, mat.row_names);
     if (mat.col_names.size() > 0)
         this->write_name_list(FIFF_MNE_COL_NAMES, mat.col_names);
-    this->write_float_matrix(kind, mat.data.cast<float>());
+    const MatrixView<const double> values(mat.data.data(), mat.data.rows(), mat.data.cols());
+    // In-memory compensators may have no factors to undo. Keep the caller's calibrated weights intact.
+    const bool scaleRows = rowcals.size() == values.extent(0);
+    const bool scaleCols = colcals.size() == values.extent(1);
+    write_dense_matrix<float>(kind, values.extent(0), values.extent(1), [&](std::size_t row, std::size_t col) {
+        const double rowFactor = scaleRows ? 1.0 / rowcals[row] : 1.0;
+        const double colFactor = scaleCols ? 1.0 / colcals[col] : 1.0;
+        return rowFactor * values[row, col] * colFactor;
+    });
     this->end_block(FIFFB_MNE_NAMED_MATRIX);
 
     return pos;
