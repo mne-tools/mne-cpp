@@ -590,9 +590,9 @@ void WindowEndpoint::register_tool_commands()
             .handler = [this, id = tool.id](const JSONObject&) -> CommandOutcome {
                 return on_window([this, id]() -> CommandOutcome {
                     // Not through the shell's trigger, which reports the tool's command to the window and so back here
-                    ToolRegistry& tools = m_window.window_layout().shell().tools();
-                    tools.activate(id);
-                    return JSONValue(JSONObject{{"active", tools.active()}});
+                    ToolRegistry& registry = m_window.window_layout().shell().tools();
+                    registry.activate(id);
+                    return JSONValue(JSONObject{{"active", registry.active()}});
                 });
             },
         });
@@ -1297,12 +1297,12 @@ void WindowEndpoint::register_commands()
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const std::string tile = params["tile"].to_std_string();
             const std::string target = params["target"].to_std_string();
-            const std::optional<DockSide> side = dock_side_of(params["side"].to_string("center"));
+            const std::optional<DockSide> requestedSide = dock_side_of(params["side"].to_string("center"));
             const int index = params["index"].to_int(-1);
-            if (!side) {
+            if (!requestedSide) {
                 return std::unexpected(CommandError{"invalid_params", std::format("no side '{}'", params["side"].to_string()), "left, right, top, bottom or center"});
             }
-            return on_window([this, tile, target, side = *side, index]() -> CommandOutcome {
+            return on_window([this, tile, target, side = *requestedSide, index]() -> CommandOutcome {
                 WindowLayout& layout = m_window.window_layout();
                 const TileWorkspace& workspace = layout.shell().workspace();
                 for (const std::string& id : {tile, target}) {
@@ -1392,11 +1392,11 @@ void WindowEndpoint::register_commands()
         .effects = EffectConfigure,
         .examples = {JSONObject{{"mode", "always"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
-            const std::optional<InspectorMode> mode = inspector_mode_from_name(params["mode"].to_string());
-            if (!mode) {
+            const auto requestedMode = inspector_mode_from_name(params["mode"].to_string());
+            if (!requestedMode) {
                 return std::unexpected(CommandError{"invalid_params", std::format("no inspector mode '{}'", params["mode"].to_string()), "automatic, always or hidden"});
             }
-            return on_window([this, mode = *mode]() -> CommandOutcome {
+            return on_window([this, mode = *requestedMode]() -> CommandOutcome {
                 WindowLayout& layout = m_window.window_layout();
                 layout.set_inspector_mode(mode);
                 return JSONValue(JSONObject{{"mode", std::string(inspector_mode_name(mode))}, {"shown", layout.shell().inspector_shown()}});
@@ -1469,11 +1469,11 @@ void WindowEndpoint::register_commands()
         for (const DockGroup& group : shell.dock().groups()) {
             JSONArray panels;
             for (const std::string& panel : group.panels) {
-                const std::string title = shell.panel_title(panel);
-                if (title.empty()) {
+                const std::string panelTitle = shell.panel_title(panel);
+                if (panelTitle.empty()) {
                     continue;
                 }
-                panels.append(JSONObject{{"id", panel}, {"title", title}, {"available", std::ranges::find(there, panel) != there.end()}, {"shown", shell.panel_shown(panel)}});
+                panels.append(JSONObject{{"id", panel}, {"title", panelTitle}, {"available", std::ranges::find(there, panel) != there.end()}, {"shown", shell.panel_shown(panel)}});
             }
             groups.append(JSONObject{{"index", index++}, {"panels", panels}, {"active", group.active}, {"collapsed", group.collapsed}, {"weight", group.weight}});
         }

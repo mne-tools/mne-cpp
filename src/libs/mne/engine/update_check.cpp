@@ -636,9 +636,9 @@ void UpdateChecker::set_fetcher(Fetcher fetcher)
 
 //=============================================================================================================
 
-UpdateChecker::Fetcher UpdateChecker::curl_fetcher(std::string user_agent)
+UpdateChecker::Fetcher UpdateChecker::curl_fetcher(std::string agent)
 {
-    return [user_agent = std::move(user_agent)](const std::string& url, std::chrono::milliseconds timeout, const std::function<bool()>& cancelled) -> Expected<std::string> {
+    return [user_agent = std::move(agent)](const std::string& url, std::chrono::milliseconds timeout, const std::function<bool()>& cancelled) -> Expected<std::string> {
         const auto seconds = std::max<std::int64_t>(1, std::chrono::ceil<std::chrono::seconds>(timeout).count());
         const std::vector<std::string> args{"--disable",
                                             "--fail",

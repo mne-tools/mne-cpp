@@ -390,7 +390,7 @@ EngineExpected<void> mne::register_launcher_commands(viz::Application& applicati
                 LauncherTask task = session.task_for(job, ids);
                 JobPlan plan;
                 plan.label = job_label(id, ids, session.catalog());
-                plan.work = [&session, work, params = std::move(planned), task, job, id](const JobContext& context) -> std::expected<JSONValue, CommandError> {
+                plan.work = [&session, work, arguments = std::move(planned), task, job, id](const JobContext& context) -> std::expected<JSONValue, CommandError> {
                     LauncherTask own = task;
                     own.cancelled = [&context, cancelled = task.cancelled]() {
                         return context.cancelled() || (cancelled && cancelled());
@@ -401,7 +401,7 @@ EngineExpected<void> mne::register_launcher_commands(viz::Application& applicati
                         }
                         context.progress(at.total > 0 ? static_cast<double>(std::min(at.done, at.total)) / static_cast<double>(at.total) : 0.0, at.message);
                     };
-                    CommandOutcome outcome = work(params, own);
+                    CommandOutcome outcome = work(arguments, own);
                     session.job_ended(job, id, outcome);
                     return outcome;
                 };
@@ -884,13 +884,13 @@ void LauncherWindow::start_ubm(bool download)
     if (m_ubm->busy || (download && m_ubm->pending.empty())) {
         return;
     }
-    auto release = std::exchange(m_ubm->pending, {});
+    auto reviewed = std::exchange(m_ubm->pending, {});
     m_ubm->busy = true;
     m_ubm->status = download ? "Starting download…" : "Checking Hugging Face…";
     read_settings();
     const auto lifetime = std::weak_ptr(m_ubm);
     m_ubm->worker = std::jthread([this, lifetime, app = &m_application, launcher = m_session.launcher(), turns = m_session.turns(),
-                                  size = m_ubm->size, release = std::move(release), download](std::stop_token stop) {
+                                  size = m_ubm->size, release = std::move(reviewed), download](std::stop_token stop) {
         LauncherTask task;
         task.cancelled = [stop] {
             return stop.stop_requested();
