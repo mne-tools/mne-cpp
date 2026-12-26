@@ -565,12 +565,12 @@
     },
     {
       "id": "latency",
-      "goal": "Let the replay run for a while and see the processing time per block and node",
+      "goal": "Wait for the four auditory and visual averages before recording, then check processing time per block and node",
       "command": "observe.latency",
       "until": {
         "command": "observe.latency",
         "pointer": "/block/count",
-        "min": 40
+        "min": 60
       },
       "budget_s": 60,
       "expect": [
@@ -582,12 +582,16 @@
         {
           "kind": "value",
           "pointer": "/block/count",
-          "min": 40
+          "min": 60
+        },
+        {
+          "kind": "ui",
+          "tiles_visible": ["raw", "covariance", "topo", "evoked_0", "evoked_1", "evoked_2", "evoked_3"]
         },
         {
           "kind": "value",
           "pointer": "/nodes/average/calls",
-          "min": 40
+          "min": 60
         },
         {
           "kind": "value",
