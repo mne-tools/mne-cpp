@@ -38,7 +38,9 @@
 #include <numbers>
 #include <numeric>
 #include <set>
+#include <type_traits>
 #include <utility>
+#include <variant>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -431,6 +433,28 @@ void BrowseSession::changed(Change change)
 
 //=============================================================================================================
 
+JSONObject mne::browse_annotation_json(const Annotation& annotation)
+{
+    JSONObject row{{"onset", annotation.onset}, {"duration", annotation.duration}, {"description", annotation.description}};
+    if (!annotation.extras.empty()) {
+        JSONObject extras;
+        for (const auto& [key, value] : annotation.extras) {
+            std::visit([&](const auto& item) {
+                if constexpr (std::is_same_v<std::decay_t<decltype(item)>, std::monostate>) {
+                    extras.insert(key, nullptr);
+                } else {
+                    extras.insert(key, item);
+                }
+            },
+                       value);
+        }
+        row.insert("extras", std::move(extras));
+    }
+    return row;
+}
+
+//=============================================================================================================
+
 std::string BrowseSession::saved_form(Change change) const
 {
     std::string form;
@@ -445,7 +469,7 @@ std::string BrowseSession::saved_form(Change change) const
             break;
         case Change::Annotations:
             for (const Annotation& annotation : m_annotations) {
-                form += std::format("{} {} {}\n", annotation.onset, annotation.duration, annotation.description);
+                form += JSONDocument(browse_annotation_json(annotation)).to_json(JSONDocument::Compact);
             }
             break;
         case Change::Projectors:

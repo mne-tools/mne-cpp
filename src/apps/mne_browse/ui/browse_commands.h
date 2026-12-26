@@ -18,7 +18,7 @@
  * | Bad channels | browse.bads.set, browse.bads.replace, browse.bads.load, browse.bads.save, browse.bads.apply |
  * | Filter | browse.filter, browse.filter.toggle, browse.filter.response |
  * | Events | browse.events.find, browse.events.list, browse.events.add, browse.events.remove, browse.events.edit, browse.events.jump, browse.events.load, browse.events.save |
- * | Annotations | browse.annotations.add, browse.annotations.remove, browse.annotations.list, browse.annotations.load, browse.annotations.save |
+ * | Annotations | browse.annotations.add, browse.annotations.remove, browse.annotations.list, browse.annotations.load, browse.annotations.save, browse.ubm.annotate |
  * | Projectors | browse.proj.list, browse.proj.toggle, browse.proj.all, browse.proj.remove, browse.proj.compute, browse.proj.eeg_reference, browse.proj.load, browse.proj.save |
  * | Averaging | browse.average.parameters, browse.average.conditions, browse.average, browse.average.list, browse.average.show, browse.average.load, browse.average.save |
  * | Covariance | browse.covariance.raw, browse.covariance.epochs, browse.covariance.info, browse.covariance.save |

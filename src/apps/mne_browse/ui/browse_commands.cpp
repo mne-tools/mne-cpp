@@ -29,6 +29,7 @@
 #include <cstdlib>
 #include <format>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <numeric>
 #include <optional>
@@ -36,6 +37,7 @@
 #include <system_error>
 #include <tuple>
 #include <utility>
+#include <variant>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -247,6 +249,14 @@ bool unit_embedding(const JSONArray& embedding, std::vector<double>& values)
     return true;
 }
 
+/** @return Whether the supplied raw path and original sample clock match the open recording. @since 3.0.0 */
+bool matches_recording(const BrowseSession& session, std::string_view recording, const JSONObject& clock)
+{
+    return recording == utf8_from_path(session.file()) && clock["first_sample"].is_integer() && clock["last_sample"].is_integer() &&
+        clock["first_sample"].to_integer() == session.first_sample() && clock["last_sample"].to_integer() == session.last_sample() &&
+        std::isfinite(session.sfreq()) && session.sfreq() > 0.0 && clock["sfreq"].to_double() == session.sfreq();
+}
+
 /** Rank supplied pooled UBM windows on the recording's original clock, without changing the session. */
 CommandOutcome search_embeddings(const BrowseSession& session, const JSONObject& params)
 {
@@ -254,8 +264,7 @@ CommandOutcome search_embeddings(const BrowseSession& session, const JSONObject&
         return value.is_integer() ? value.to_integer() : -1;
     };
     const double sfreq = session.sfreq();
-    if (params["file"].to_string() != utf8_from_path(session.file()) || sample(params["first_sample"]) != session.first_sample() ||
-        sample(params["last_sample"]) != session.last_sample() || !std::isfinite(sfreq) || sfreq <= 0.0 || params["sfreq"].to_double() != sfreq) {
+    if (!matches_recording(session, params["file"].to_string(), params)) {
         return std::unexpected(invalid("The embeddings do not match the open recording.", "Check file, first_sample, last_sample and sfreq against browse.info, before resampling."));
     }
 
@@ -318,6 +327,64 @@ CommandOutcome search_embeddings(const BrowseSession& session, const JSONObject&
         matches.append(std::move(match));
     }
     return JSONObject{{"query", location(query->second)}, {"matches", std::move(matches)}};
+}
+
+/** Validate the entire batch before touching the recording or its undo history. @since 3.0.0 */
+std::expected<Annotations, CommandError> prediction_annotations(const BrowseSession& session, const JSONObject& decode)
+{
+    if (!matches_recording(session, decode["recording_id"].to_string(), decode)) {
+        return std::unexpected(invalid("The predictions do not match the open recording.", "Check recording_id against browse.info's file (not the probe file), and first_sample, last_sample and sfreq against its original clock."));
+    }
+    const auto& features = decode["features"];
+    const auto licence = features["mne_cpp.weights_licence"].to_string();
+    const auto attribution = features["mne_cpp.attribution"].to_string();
+    const auto valid = [](std::string_view field) {
+        return field.size() <= 4096 && field.find_first_not_of(" \t\r\n") != std::string_view::npos && !field.contains('\0') && is_utf8(field);
+    };
+    const bool unattributedRandom = licence == "none (random initialisation)" && attribution.empty();
+    if (!valid(features["model_id"].to_string()) || !valid(licence) || (!unattributedRandom && !valid(attribution)) ||
+        (features["mne_cpp.weights"].to_string().starts_with("release ") && licence != "CC-BY-NC-4.0")) {
+        return std::unexpected(invalid("Missing or inconsistent UBM provenance.", "Keep model_id, mne_cpp.weights_licence and mne_cpp.attribution from Analyze's features."));
+    }
+    std::set<int> ids;
+    for (const auto& id : decode["condition_ids"].to_array()) {
+        if (!id.is_integer() || !ids.insert(id.to_int()).second) {
+            return std::unexpected(invalid("Invalid condition_ids.", "Give distinct integer condition IDs in probe order."));
+        }
+    }
+    const auto& decisions = decode["decisions"].to_array();
+    const auto& held = decode["held_out"];
+    const auto& events = held["events"].to_array();
+    const auto begin = held["begin"].to_integer();
+    const auto end = held["end"].to_integer();
+    if (decode.contains("held_out") && (!held["begin"].is_integer() || !held["end"].is_integer() || begin < session.first_sample() || end > static_cast<std::int64_t>(session.last_sample()) + 1 || events.size() != decisions.size())) {
+        return std::unexpected(invalid("Invalid held-out interval or event count.", "Use the original held_out interval and one decision per event."));
+    }
+    Annotations points;
+    std::int64_t previous = static_cast<std::int64_t>(session.first_sample()) - 1;
+    for (std::size_t i = 0; i < decisions.size(); ++i) {
+        const auto& row = decisions[i];
+        const auto sample = row["sample"].to_integer();
+        const auto& predicted = row["predicted"];
+        if (!row["sample"].is_integer() || sample <= previous || sample > session.last_sample() ||
+            (!events.empty() && (!events[i]["sample"].is_integer() || events[i]["sample"].to_integer() != sample || sample < begin || sample >= end))) {
+            return std::unexpected(invalid(std::format("Invalid anchor in decisions[{}].", i), "Use increasing absolute integer samples of the held-out events within the recording."));
+        }
+        if (!predicted.is_integer() || !ids.contains(predicted.to_int())) {
+            return std::unexpected(invalid(std::format("Invalid prediction in decisions[{}].", i), "Use predicted from Analyze, an integer in condition_ids."));
+        }
+        const auto& scores = row["scores"].to_array();
+        if (!scores.empty() && (scores.size() != ids.size() || !std::ranges::all_of(scores, [](const JSONValue& score) { return std::isfinite(score.to_double()); }))) {
+            return std::unexpected(invalid(std::format("Invalid scores in decisions[{}].", i), "Omit scores or supply one finite score per condition."));
+        }
+        previous = sample;
+        Annotation point;
+        point.onset = (sample - session.first_sample()) / session.sfreq();
+        point.description = std::format("UBM/{}", predicted.to_int());
+        point.extras = {{"sample", sample}, {"predicted", predicted.to_integer()}, {"model_id", features["model_id"].to_std_string()}, {"mne_cpp.weights_licence", std::string(licence)}, {"mne_cpp.attribution", std::string(attribution)}};
+        points.push_back(std::move(point));
+    }
+    return points;
 }
 
 /** @return @p params[name] as a number, or none if it is not given. */
@@ -1760,6 +1827,67 @@ void BrowseCommands::add_annotation_commands()
                                    .redo = [this, annotations = std::move(after)]() { m_session.set_annotations(annotations); }};
     };
 
+    const auto sampleNumber = integer("Sample", "Absolute integer sample on the original recording clock.", 0);
+    const JSONObject condition{{"type", "integer"}, {"minimum", 0}, {"maximum", std::numeric_limits<int>::max()}};
+    const JSONObject stringField{{"type", "string"}};
+    const auto array = [](const JSONObject& items, int minimum, int maximum) {
+        return JSONObject{{"type", "array"}, {"items", items}, {"minItems", minimum}, {"maxItems", maximum}};
+    };
+    const auto scores = array(JSONObject{{"type", "number"}}, 2, 16);
+    const auto decision = params_of({{"sample", sampleNumber}, {"predicted", condition}, {"actual", condition}, {"scores", scores}}, {"sample", "predicted"});
+    const auto event = params_of({{"sample", sampleNumber}, {"condition_id", condition}}, {"sample"});
+    const auto heldOut = params_of({{"begin", sampleNumber}, {"end", sampleNumber}, {"events", array(event, 1, 256)}}, {"begin", "end", "events"});
+    auto features = params_of({{"model_id", stringField}, {"mne_cpp.weights_licence", stringField}, {"mne_cpp.attribution", stringField}, {"mne_cpp.weights", stringField}},
+                              {"model_id", "mne_cpp.weights_licence", "mne_cpp.attribution"});
+    features["additionalProperties"] = true;
+    auto decode = params_of({{"recording_id", file("The raw path from Analyze, exactly as opened in Browse.")},
+                             {"first_sample", sampleNumber},
+                             {"last_sample", sampleNumber},
+                             {"sfreq", number("Sampling rate", "Original rate.", "Hz", 0)},
+                             {"features", features},
+                             {"condition_ids", array(condition, 2, 16)},
+                             {"held_out", heldOut},
+                             {"decisions", array(decision, 1, 256)}},
+                            {"recording_id", "first_sample", "last_sample", "sfreq", "features", "condition_ids", "decisions"});
+    // Accept the complete Analyze result without requiring callers to copy embeddings and training data.
+    decode["additionalProperties"] = true;
+    decode["description"] = "The analyze.ubm.decode result or just its required fields.";
+    const auto extras = params_of({{"sample", sampleNumber}, {"predicted", condition}, {"model_id", stringField}, {"mne_cpp.weights_licence", stringField}, {"mne_cpp.attribution", stringField}},
+                                  {"sample", "predicted", "model_id", "mne_cpp.weights_licence", "mne_cpp.attribution"});
+    const auto point = params_of({{"onset", number("Onset", "Time from the first sample.", "s", 0)}, {"duration", number("Duration", "Point event.", "s", 0, 0)}, {"description", stringField}, {"extras", extras}},
+                                 {"onset", "duration", "description", "extras"});
+    const JSONObject exampleFeatures{{"model_id", "synthetic-eeg"}, {"mne_cpp.weights_licence", "none (synthetic)"}, {"mne_cpp.attribution", "Synthetic example"}};
+    const JSONArray exampleRows{JSONObject{{"sample", 110574}, {"predicted", 2}}, JSONObject{{"sample", 116527}, {"predicted", 1}}};
+    const JSONObject example{{"recording_id", "sample_audvis_raw.fif"}, {"first_sample", 25800}, {"last_sample", 192599}, {"sfreq", 600.614990234375}, {"features", exampleFeatures}, {"condition_ids", JSONArray{1, 2, 3, 4}}, {"decisions", exampleRows}};
+    add(CommandEntry{.id = "browse.ubm.annotate",
+                     .label = "Annotate UBM Predictions",
+                     .group = "Annotations",
+                     .description = "Appends one point labelled UBM/ followed by the predicted condition ID per analyze.ubm.decode decision in a single undoable edit. "
+                                    "Uses absolute samples and the original recording clock, never the actual labels. Returns only the new annotations.",
+                     .kind = CommandKind::Command,
+                     .params = params_of({{"decode", decode}}, {"decode"}),
+                     .result = params_of({{"annotations", array(point, 1, 256)}}, {"annotations"}),
+                     .enabled = open,
+                     .effects = EffectConfigure,
+                     .examples = {JSONObject{{"decode", example}}},
+                     .handler = [this, change](const JSONObject& params) -> CommandOutcome {
+                         auto points = prediction_annotations(m_session, params["decode"].to_object());
+                         if (!points) {
+                             return std::unexpected(points.error());
+                         }
+                         JSONArray added;
+                         Annotations before = m_session.annotations();
+                         Annotations after = before;
+                         for (auto& annotation : *points) {
+                             added.append(browse_annotation_json(annotation));
+                             after.push_back(std::move(annotation));
+                         }
+                         m_session.set_annotations(std::move(after));
+                         auto edit = change(std::format("Annotate {} UBM predictions", added.size()), std::move(before));
+                         remember("browse.ubm.annotate", std::move(edit.label), std::move(edit.undo), std::move(edit.redo));
+                         return JSONObject{{"annotations", std::move(added)}};
+                     }});
+
     add_undoable(CommandEntry{.id = "browse.annotations.add",
                               .label = "Add Annotation",
                               .group = "Annotations",
@@ -1811,16 +1939,18 @@ void BrowseCommands::add_annotation_commands()
     add(CommandEntry{.id = "browse.annotations.list",
                      .label = "List Annotations",
                      .group = "Annotations",
-                     .description = "The annotations: index, onset and duration in seconds from the first sample, description.",
+                     .description = "The annotations: index, onset and duration in seconds from the first sample, description and any extras.",
                      .kind = CommandKind::Status,
-                     .result = result_of("{count, annotations: [{index, onset, duration, description}]}"),
+                     .result = result_of("{count, annotations: [{index, onset, duration, description, extras?}]}"),
                      .enabled = open,
                      .effects = EffectObserve,
                      .handler = [this](const JSONObject&) -> CommandOutcome {
                          JSONArray list;
                          int index = 0;
                          for (const Annotation& annotation : m_session.annotations()) {
-                             list.append(JSONObject{{"index", index++}, {"onset", annotation.onset}, {"duration", annotation.duration}, {"description", annotation.description}});
+                             auto row = browse_annotation_json(annotation);
+                             row.insert("index", index++);
+                             list.append(std::move(row));
                          }
                          return JSONValue(JSONObject{{"count", index}, {"annotations", list}});
                      }});
@@ -2496,7 +2626,7 @@ void BrowseCommands::add_session_handlers()
             }
             JSONArray annotations;
             for (const Annotation& annotation : m_session.annotations()) {
-                annotations.append(JSONObject{{"onset", annotation.onset}, {"duration", annotation.duration}, {"description", annotation.description}});
+                annotations.append(browse_annotation_json(annotation));
             }
             const BrowseView& view = m_session.view();
             document.set_section("browse", JSONObject{{"file", utf8_from_path(m_session.file())}, {"bads", bads}, {"filter", raw_filter_json(m_session.filter())}, {"events", events_json(m_session.events())}, {"annotations", annotations}, {"projectors", on}, {"view", JSONObject{{"start", view.start}, {"duration", view.duration}, {"selection", view.selection}}}});
@@ -2516,7 +2646,24 @@ void BrowseCommands::add_session_handlers()
             m_session.set_events(events_of(section["events"]));
             Annotations annotations;
             for (const JSONValue& annotation : section["annotations"].to_array(JSONArray())) {
-                annotations.append(annotation["onset"].to_double(), annotation["duration"].to_double(), annotation["description"].to_std_string());
+                Annotation row;
+                row.onset = annotation["onset"].to_double();
+                row.duration = annotation["duration"].to_double();
+                row.description = annotation["description"].to_std_string();
+                for (const auto& [key, value] : annotation["extras"].to_object()) {
+                    if (value.is_integer()) {
+                        row.extras[key] = value.to_integer();
+                    } else if (value.is_number()) {
+                        row.extras[key] = value.to_double();
+                    } else if (value.is_string()) {
+                        row.extras[key] = value.to_std_string();
+                    } else if (value.is_bool()) {
+                        row.extras[key] = value.to_bool();
+                    } else if (value.is_null()) {
+                        row.extras[key] = std::monostate{};
+                    }
+                }
+                annotations.push_back(std::move(row));
             }
             m_session.set_annotations(std::move(annotations));
             std::vector<Projection> projs = m_session.projectors();

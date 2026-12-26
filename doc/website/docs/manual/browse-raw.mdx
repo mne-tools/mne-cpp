@@ -343,7 +343,7 @@ reference, the ECG projectors and the bad channels written into a copy and into 
 | Bad channels | `browse.bads.set`, `browse.bads.replace`, `browse.bads.save`, `browse.bads.load`, `browse.bads.apply` |
 | Filter | `browse.filter`, `browse.filter.toggle`, `browse.filter.response` |
 | Events | `browse.events.find`, `browse.events.list`, `browse.events.add`, `browse.events.edit`, `browse.events.remove`, `browse.events.jump`, `browse.events.save`, `browse.events.load` |
-| Annotations | `browse.annotations.add`, `browse.annotations.remove`, `browse.annotations.list`, `browse.annotations.save`, `browse.annotations.load` |
+| Annotations | `browse.annotations.add`, `browse.annotations.remove`, `browse.annotations.list`, `browse.annotations.save`, `browse.annotations.load`, `browse.ubm.annotate` |
 | SSP | `browse.proj.list`, `browse.proj.toggle`, `browse.proj.all`, `browse.proj.compute`, `browse.proj.eeg_reference`, `browse.proj.remove`, `browse.proj.save`, `browse.proj.load` |
 | Averaging | `browse.average.parameters`, `browse.average.conditions`, `browse.average`, `browse.average.list`, `browse.average.show`, `browse.average.save`, `browse.average.load` |
 | Covariance | `browse.covariance.raw`, `browse.covariance.epochs`, `browse.covariance.info`, `browse.covariance.save` |
@@ -391,6 +391,31 @@ clock. Supports may overlap. Vectors must be finite, nonzero and equally wide (1
 rejects the request. `matches` excludes the query and returns up to `limit` rows (default 5, range 1–255),
 highest cosine similarity first, earlier anchor first on ties. Here the match has `similarity` 0.6 and `time`
 1 second from the start of the recording, not 3 seconds from sample zero.
+
+### Mark predicted events
+
+Open the same recording as in [Analyze's decoder](analyze.mdx#decode-events-from-a-recording). Pass the
+`analyze.ubm.decode` **result** as `params.decode` to `browse.ubm.annotate`, not the exported probe file.
+For a smaller request, keep just the fields in this synthetic example:
+
+```json
+{"command": "browse.ubm.annotate", "params": {"decode": {
+  "recording_id": "example_raw.fif", "first_sample": 500, "last_sample": 1499, "sfreq": 250,
+  "features": {"model_id": "synthetic-eeg", "mne_cpp.weights_licence": "none (synthetic)",
+               "mne_cpp.attribution": "Synthetic example"},
+  "condition_ids": [41, 7], "decisions": [{"sample": 750, "predicted": 7}]
+}}}
+```
+
+`recording_id` must match `browse.info`'s `file` exactly. Keep the original **inclusive** sample bounds,
+rate and model provenance. Supply 1–256 decisions in increasing absolute sample order; each `predicted`
+must be a condition ID, not an index. If included, `held_out.events` must have the same anchors.
+A mismatch rejects the entire edit. Browse never infers labels from `actual` or scores.
+
+Here `UBM/7` is a point at **1 s** from the first sample: `(750 − 500) / 250`. The result lists just the
+new `annotations`. Their `extras` retain `sample`, `predicted`, model ID, licence and attribution. Review
+all annotations with `browse.annotations.list`, undo or redo the batch with `edit.undo` or `edit.redo`,
+and save a session or a `-annot.fif` file to keep the metadata. No encoder or weights are needed in Browse.
 
 ## Online
 

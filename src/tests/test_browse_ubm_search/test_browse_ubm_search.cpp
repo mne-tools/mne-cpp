@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Browse registry search against closed-form cosines on a synthetic FIFF clock.
+ * @brief    Browse UBM search and predicted annotations on a synthetic FIFF clock.
  */
 
 //=============================================================================================================
@@ -42,6 +42,16 @@ using namespace mne;
 namespace
 {
 constexpr auto command = "browse.ubm.search";
+constexpr auto annotate = "browse.ubm.annotate";
+
+JSONObject decode_report(const JSONValue& recording)
+{
+    const JSONObject features{{"model_id", "universal-brain-xtiny-eeg"}, {"mne_cpp.weights_licence", "CC-BY-NC-4.0"}, {"mne_cpp.attribution", "Example attribution, synthetic test"}, {"mne_cpp.device", "eeg"}};
+    const JSONArray decisions{JSONObject{{"sample", 500}, {"actual", 7}, {"predicted", 41}, {"scores", JSONArray{0, -1}}},
+                              JSONObject{{"sample", 750}, {"actual", 41}, {"predicted", 7}, {"scores", JSONArray{0, 2}}},
+                              JSONObject{{"sample", 1499}, {"predicted", 7}}};
+    return JSONObject{{"recording_id", recording}, {"file", "probe.json"}, {"first_sample", 500}, {"last_sample", 1499}, {"sfreq", 250}, {"features", features}, {"condition_ids", JSONArray{41, 7}}, {"decisions", decisions}};
+}
 
 JSONObject window(int begin, int sample, int end, double x, double y)
 {
@@ -60,6 +70,11 @@ public:
         m_params = JSONObject{{"file", "example_raw.fif"}, {"first_sample", 500}, {"last_sample", 1499}, {"sfreq", 250}, {"query_sample", 500}, {"windows", JSONArray{window(500, 500, 750, 1, 0), window(750, 750, 1000, 3, 4)}}};
         const auto closed = m_app.run(command, m_params);
         MNE_VERIFY(!closed && closed.error().code == "disabled");
+
+        const auto annotationEntry = m_app.registry().find(annotate);
+        MNE_VERIFY(annotationEntry && annotationEntry->effects == EffectConfigure && !annotationEntry->examples.empty());
+        const auto disabled = m_app.run(annotate, annotationEntry->examples.front());
+        MNE_VERIFY(!disabled && disabled.error().code == "disabled");
 
         const auto path = m_dir.file_path("example_raw.fif");
         Info info;
@@ -147,6 +162,92 @@ public:
         MNE_VERIFY(m_session.is_open() && !m_app.history().can_undo() && m_session.unsaved().empty());
     }
 
+    void rejectInvalidPredictions()
+    {
+        auto report = decode_report(m_params["file"]);
+        const auto rejected = [this, &report](const std::string& key, const JSONValue& value) {
+            auto bad = report;
+            bad[key] = value;
+            const auto result = m_app.run(annotate, JSONObject{{"decode", bad}});
+            return !result && result.error().code == "invalid_params" && !result.error().hint.empty() && m_session.annotations().empty() &&
+                !m_app.history().can_undo() && m_session.unsaved().empty();
+        };
+        for (const auto& [key, value] : JSONObject{{"recording_id", "probe.json"}, {"first_sample", 0}, {"last_sample", 1500}, {"sfreq", 200}, {"decisions", JSONArray{}}, {"condition_ids", JSONArray{41, 41}}, {"held_out", JSONObject{}}}) {
+            MNE_VERIFY2(rejected(key, value), key);
+        }
+        for (const auto& [key, value] : JSONObject{{"model_id", " "}, {"mne_cpp.attribution", ""}, {"mne_cpp.weights_licence", ""}}) {
+            auto features = report["features"].to_object();
+            features[key] = value;
+            MNE_VERIFY2(rejected("features", features), key);
+        }
+        const auto first = report["decisions"][0];
+        for (const auto& bad : {JSONObject{{"sample", 500}, {"predicted", 7}}, JSONObject{{"sample", 499}, {"predicted", 7}},
+                                JSONObject{{"sample", 1500}, {"predicted", 7}}, JSONObject{{"sample", 750.0}, {"predicted", 7}},
+                                JSONObject{{"sample", 750}, {"actual", 41}}, JSONObject{{"sample", 750}, {"predicted", 1}},
+                                JSONObject{{"sample", 750}, {"predicted", 7.0}}, JSONObject{{"sample", 750}, {"predicted", 7}, {"scores", JSONArray{0, 1, 2}}}}) {
+            MNE_VERIFY(rejected("decisions", JSONArray{first, bad}));
+        }
+        MNE_VERIFY(rejected("held_out", JSONObject{{"begin", 500}, {"end", 1500}, {"events", JSONArray{JSONObject{{"sample", 500}}, JSONObject{{"sample", 751}}, JSONObject{{"sample", 1499}}}}}));
+    }
+
+    void annotatePredictions()
+    {
+        MNE_VERIFY(m_app.run("browse.annotations.add", JSONObject{{"onset", 0.25}, {"description", "existing"}}));
+        MNE_VERIFY(m_app.run("browse.annotations.save", JSONObject{{"file", utf8_from_path(m_dir.file_path("existing-annot.fif"))}}));
+        MNE_VERIFY(m_session.unsaved().empty());
+        auto report = decode_report(m_params["file"]);
+        report["held_out"] = JSONObject{{"begin", 500}, {"end", 1500}, {"events", JSONArray{JSONObject{{"sample", 500}}, JSONObject{{"sample", 750}}, JSONObject{{"sample", 1499}}}}};
+        const JSONObject params{{"decode", report}};
+        const auto result = m_app.run(annotate, JSONDocument::from_json(JSONDocument(params).to_json()).object());
+        MNE_VERIFY2(result, result.error().message);
+        MNE_VERIFY(check_json_schema(*result, m_app.registry().find(annotate)->result).empty());
+        const auto& rows = (*result)["annotations"].to_array();
+        MNE_COMPARE(rows.size(), 3U);
+        MNE_COMPARE(m_session.annotations().size(), 4U);
+        MNE_VERIFY(!m_session.unsaved().empty() && m_session.bad_spans().empty());
+        // MNE-Python 1.13.2 events_from_annotations at 250 Hz, first_samp=500: samples 500, 750 and 1499.
+        const std::array times{0.0, 1.0, 3.996};
+        const std::array descriptions{"UBM/41", "UBM/7", "UBM/7"};
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            const auto& point = m_session.annotations()[i + 1];
+            MNE_COMPARE(point.onset, times[i]);
+            MNE_COMPARE(point.duration, 0.0);
+            MNE_VERIFY(point.description == descriptions[i]);
+            MNE_VERIFY(rows[i] == browse_annotation_json(point));
+            const auto& extras = rows[i]["extras"];
+            MNE_VERIFY(extras["sample"] == report["decisions"][i]["sample"] && extras["predicted"] == report["decisions"][i]["predicted"]);
+            MNE_VERIFY(!extras.to_object().contains("actual"));
+            for (const auto key : {"model_id", "mne_cpp.weights_licence", "mne_cpp.attribution"}) {
+                MNE_VERIFY(extras[key] == report["features"][key]);
+            }
+        }
+        const auto listed = m_app.run("browse.annotations.list");
+        MNE_VERIFY(listed && (*listed)["annotations"][1]["extras"] == rows[0]["extras"]);
+        MNE_VERIFY(m_app.run("edit.undo"));
+        MNE_VERIFY(m_session.annotations().size() == 1 && m_session.annotations()[0].description == "existing" && m_session.unsaved().empty());
+        report["recording_id"] = "wrong.fif";
+        MNE_VERIFY(!m_app.run(annotate, JSONObject{{"decode", report}}));
+        MNE_VERIFY(m_app.run("edit.redo"));
+        const auto redone = m_app.run("browse.annotations.list");
+        MNE_VERIFY(redone && *redone == *listed);
+
+        const JSONObject document{{"file", utf8_from_path(m_dir.file_path("session.json"))}};
+        MNE_VERIFY(m_app.run("app.save", document));
+        MNE_VERIFY(m_app.run("browse.close", JSONObject{{"discard", true}}));
+        MNE_VERIFY(m_app.run("app.open", document));
+        const auto restored = m_app.run("browse.annotations.list");
+        MNE_VERIFY(restored && *restored == *listed);
+
+        const JSONObject file{{"file", utf8_from_path(m_dir.file_path("predictions-annot.fif"))}};
+        MNE_VERIFY(m_app.run("browse.annotations.save", file));
+        MNE_VERIFY(m_app.run("browse.annotations.load", file));
+        // FIFF sorts by onset: the existing annotation at 0.25 s now follows the first prediction.
+        const auto loaded = m_app.run("browse.annotations.list");
+        MNE_VERIFY(loaded && (*loaded)["annotations"][0]["extras"] == rows[0]["extras"]);
+        MNE_VERIFY((*loaded)["annotations"][3]["extras"] == rows[2]["extras"]);
+        MNE_COMPARE((*loaded)["annotations"][3]["onset"].to_double(), 3.996);
+    }
+
 private:
     TemporaryDirectory m_dir{"test_browse_ubm_search"};
     BrowseSession m_session;
@@ -155,4 +256,4 @@ private:
     JSONObject m_params;
 };
 
-MNE_TEST_MAIN(TestBrowseUBMSearch, MNE_TEST(rankAndLocate), MNE_TEST(refuseInvalidInput))
+MNE_TEST_MAIN(TestBrowseUBMSearch, MNE_TEST(rankAndLocate), MNE_TEST(refuseInvalidInput), MNE_TEST(rejectInvalidPredictions), MNE_TEST(annotatePredictions))

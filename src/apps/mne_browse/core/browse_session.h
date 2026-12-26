@@ -226,6 +226,9 @@ struct BrowseView
  */
 [[nodiscard]] double browse_display_unit(const std::string& type);
 
+/** @return A recording-relative annotation including its provenance, for the registry and session document. @since 3.0.0 */
+[[nodiscard]] JSONObject browse_annotation_json(const Annotation& annotation);
+
 //=============================================================================================================
 /**
  * @brief The open recording of MNE Browse and what was done with it.
