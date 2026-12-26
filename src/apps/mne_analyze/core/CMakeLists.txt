@@ -71,6 +71,10 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_base
     Eigen3::Eigen)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_math mne_ml)
+if(TARGET mne_ml_onnx)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_ml_onnx)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ANALYZE_HAS_ONNX)
+endif()
 set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 if(NOT BUILD_SHARED_LIBS)

@@ -1451,7 +1451,8 @@ Contract analyze_contract()
     // opened again (which closes every file) at the end: the examples name the files the setup and analyze.file.open
     // open (f1 to f8)
     c.last.insert(c.last.begin(), {"analyze.dipoles.forget", "analyze.evoked.average", "analyze.file.close", "analyze.sample.open"});
-    c.failing.insert({{"analyze.anatomy.recon_all", "needs FreeSurfer, which the test machines have not (FREESURFER_HOME); test_analyze_headless runs it with a stand-in"},
+    c.failing.insert({{"analyze.ubm.decode", "the example requires a separately obtained ONNX encoder; no UBM weights ship in the test installation"},
+                      {"analyze.anatomy.recon_all", "needs FreeSurfer, which the test machines have not (FREESURFER_HOME); test_analyze_headless runs it with a stand-in"},
                       {"analyze.anatomy.watershed", "needs FreeSurfer's mri_watershed, which the test machines have not; test_analyze_headless runs it with a stand-in"},
                       {"analyze.morph.compute", "needs fsaverage, which the contract does not copy (300 MB); the scenario mne-analyze/cookbook-auditory morphs"},
                       {"analyze.morph.show", "shows a morph, which needs fsaverage (see analyze.morph.compute)"},

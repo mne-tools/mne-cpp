@@ -12,3 +12,6 @@ endif()
 
 add_executable(${PROJECT_NAME} test_analyze_ubm_probe.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_analyze_core)
+if(TARGET mne_ml_onnx)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ANALYZE_HAS_ONNX)
+endif()

@@ -29,6 +29,8 @@
 //=============================================================================================================
 
 #include <array>
+#include <cmath>
+#include <cstdlib>
 #include <cstdint>
 #include <filesystem>
 #include <limits>
@@ -54,6 +56,7 @@ public:
     {
         MNE_VERIFY(m_dir.is_valid());
         MNE_VERIFY(m_registry.add(analyze_ubm_probe_command()));
+        MNE_VERIFY(m_registry.add(analyze_ubm_decode_command()));
         const auto entry = m_registry.find(command);
         MNE_VERIFY(entry && !entry->examples.empty());
         MNE_VERIFY(entry->effects == EffectWriteFile);
@@ -163,6 +166,59 @@ public:
         MNE_VERIFY(!std::filesystem::exists(file.parent_path()));
     }
 
+    void recordingIntervals()
+    {
+        const auto entry = m_registry.find("analyze.ubm.decode");
+        MNE_VERIFY(entry && entry->effects == EffectWriteFile && !entry->examples.empty());
+        auto params = entry->examples.front();
+        const auto file = m_dir.file_path("missing-model/decoded.json");
+        params["file"] = utf8_from_path(file);
+        params["model"] = utf8_from_path(m_dir.file_path("unavailable.onnx"));
+        const auto absent = m_registry.invoke(entry->id, params);
+        MNE_VERIFY(!absent && absent.error().code == "not_found" && !absent.error().hint.empty());
+        auto held = params["held_out"].to_object();
+        held["begin"] = params["training"]["end"].to_integer() - 1;
+        params["held_out"] = held;
+        const auto overlap = m_registry.invoke(entry->id, params);
+        MNE_VERIFY(!overlap && overlap.error().code == "invalid_params");
+        MNE_VERIFY(!std::filesystem::exists(file.parent_path()));
+    }
+
+    void sampleDecoding()
+    {
+#ifdef MNE_ANALYZE_HAS_ONNX
+        const char* cache = std::getenv("MNE_CPP_UBM_PARITY_DIR");
+        if (!cache || !*cache) {
+            MNE_SKIP("Set MNE_CPP_UBM_PARITY_DIR to the deterministic xtiny encoder cache");
+        }
+        const auto entry = m_registry.find("analyze.ubm.decode");
+        MNE_VERIFY(entry);
+        auto params = entry->examples.front();
+        params["raw"] = utf8_from_path(resource_path("data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"));
+        params["model"] = utf8_from_path(path_from_utf8(cache) / "universal-brain-xtiny-eeg-fp32-seed33.onnx");
+        params["file"] = utf8_from_path(m_dir.file_path("sample-probe.json"));
+        const auto decoded = m_registry.invoke(entry->id, params);
+        MNE_VERIFY2(decoded, decoded.error().message);
+        MNE_VERIFY(check_json_schema(*decoded, entry->result).empty());
+        MNE_COMPARE((*decoded)["training_end"].to_integer(), 90000);
+        MNE_COMPARE((*decoded)["features"]["mne_cpp.weights"].to_string(), std::string_view("random initialisation, seed 33"));
+        MNE_COMPARE((*decoded)["channels"].to_array().size(), 60U);
+        MNE_COMPARE((*decoded)["held_out_embeddings"][0]["sample"].to_integer(), 110574);
+        // MNE-Python 1.13.2, PyTorch xtiny seed 33, float64 mean over tokens 4 and 5, all EEG channels.
+        MNE_VERIFY(std::abs((*decoded)["held_out_embeddings"][0]["embedding"][0].to_double() + 0.01763166) < 1e-5);
+        const std::array predictions{3, 2, 1, 4};
+        for (std::size_t i = 0; i < predictions.size(); ++i) {
+            const auto& decision = (*decoded)["decisions"][i];
+            MNE_COMPARE(decision["sample"].to_integer(), params["held_out"]["events"][i]["sample"].to_integer());
+            MNE_COMPARE(decision["predicted"].to_int(), predictions[i]);
+        }
+        const auto saved = read_text_file(m_dir.file_path("sample-probe.json"));
+        MNE_VERIFY(saved && JSONDocument::from_json(*saved)["training_end"].to_integer() == 90000);
+#else
+        MNE_SKIP("No ONNX backend");
+#endif
+    }
+
     void overwritePermission()
     {
         const auto file = m_dir.file_path("existing.json");
@@ -189,4 +245,4 @@ private:
     JSONObject m_example;
 };
 
-MNE_TEST_MAIN(TestAnalyzeUBMProbe, MNE_TEST(heldOutDecisions), MNE_TEST(invalidInputs), MNE_TEST(overwritePermission))
+MNE_TEST_MAIN(TestAnalyzeUBMProbe, MNE_TEST(heldOutDecisions), MNE_TEST(invalidInputs), MNE_TEST(recordingIntervals), MNE_TEST(sampleDecoding), MNE_TEST(overwritePermission))

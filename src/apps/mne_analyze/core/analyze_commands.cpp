@@ -258,6 +258,7 @@ AnalyzeCommands::AnalyzeCommands(viz::Application& application, AnalyzeSession& 
     register_results_commands();
     register_dipole_commands();
     add(analyze_ubm_probe_command());
+    add(analyze_ubm_decode_command());
     register_view_commands();
     m_application.set_session_handlers([this](viz::ApplicationSession& document) { document.set_section("analyze", m_session.to_json()); },
                                        [this](viz::ApplicationSession& document) {
