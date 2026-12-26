@@ -132,8 +132,9 @@ use the pinned UBM Python environment and run the following from the source chec
 python scripts/ml/export_ubm_onnx.py --sizes xtiny --weights "<verified folder>" --out "<local ONNX folder>"
 ```
 
-The exporter refuses a configuration that differs from the supported revision. A newer checkpoint can be
-available before it has been qualified with MNE-CPP. Keep downloaded and converted files outside the repository.
+The exporter checks both files against the SHA-256 digests in `scripts/ml/ubm_lock.json` before loading the
+checkpoint. A newer revision works if both files are unchanged. If either differs, use the pinned revision or
+an exporter that supports the new files. Keep downloaded and converted files outside the repository.
 The BSD licence of the code does not replace the noncommercial terms of the model.
 
 ### For agents

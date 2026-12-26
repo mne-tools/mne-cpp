@@ -6,7 +6,7 @@
 
 Only local, separately obtained weights are used. Nothing is uploaded or published. This small
 four-condition check is not tutorial accuracy, online inference or a physical timing measurement.
-Run from the repository with the pinned UBM environment and locally cached processor configs.
+Run from the repository with the pinned UBM environment. The processor reads the local weights folder.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def reference(report, device, size, weights):
     raw.pick(['eeg'] if device == 'eeg' else ['mag', 'grad'])
     require(raw.ch_names == [c['name'] for c in report['channels']], 'Channel order differs')
     # Use only the reference processor's spatial features; never scale held-out samples with its whole-file statistics.
-    positions = load_processor(size, device=device)(path, starts=[0.0], duration=8.0)['channel_positions']
+    positions = load_processor(weights, device=device)(path, starts=[0.0], duration=8.0)['channel_positions']
     encoder = export.build_encoder(size, device, weights)
     scaler = RobustScaler()
     embeddings = []

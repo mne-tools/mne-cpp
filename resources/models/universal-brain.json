@@ -85,7 +85,7 @@
       "parity": {
         "reference": "PyTorch 2.15.0, universal_brain 0.1.1, neuraltrain 0.5.0; ONNX Runtime 1.31.0, opset 21",
         "inputs": "4 windows of 8 s of MNE-sample-data/MEG/sample/sample_audvis_raw.fif, universal_brain.load_processor",
-        "weights": "random initialisation, seed 33 (the conversion and the runtime path; the released weights are not converted yet)",
+        "weights": "random initialisation, seed 33 (conversion and runtime parity only; not pretrained accuracy)",
         "max_abs": 2e-05,
         "min_cosine": 0.99999,
         "measured": {
@@ -177,7 +177,7 @@
       "parity": {
         "reference": "PyTorch 2.15.0, universal_brain 0.1.1, neuraltrain 0.5.0; ONNX Runtime 1.31.0, opset 21",
         "inputs": "4 windows of 8 s of MNE-sample-data/MEG/sample/sample_audvis_raw.fif, universal_brain.load_processor",
-        "weights": "random initialisation, seed 33 (the conversion and the runtime path; the released weights are not converted yet)",
+        "weights": "random initialisation, seed 33 (conversion and runtime parity only; not pretrained accuracy)",
         "max_abs": 2e-05,
         "min_cosine": 0.99999,
         "measured": {
@@ -269,7 +269,7 @@
       "parity": {
         "reference": "PyTorch 2.15.0, universal_brain 0.1.1, neuraltrain 0.5.0; ONNX Runtime 1.31.0, opset 21",
         "inputs": "4 windows of 8 s of MNE-sample-data/MEG/sample/sample_audvis_raw.fif, universal_brain.load_processor",
-        "weights": "random initialisation, seed 33 (the conversion and the runtime path; the released weights are not converted yet)",
+        "weights": "random initialisation, seed 33 (conversion and runtime parity only; not pretrained accuracy)",
         "max_abs": 2e-05,
         "min_cosine": 0.99999,
         "measured": {
@@ -361,7 +361,7 @@
       "parity": {
         "reference": "PyTorch 2.15.0, universal_brain 0.1.1, neuraltrain 0.5.0; ONNX Runtime 1.31.0, opset 21",
         "inputs": "4 windows of 8 s of MNE-sample-data/MEG/sample/sample_audvis_raw.fif, universal_brain.load_processor",
-        "weights": "random initialisation, seed 33 (the conversion and the runtime path; the released weights are not converted yet)",
+        "weights": "random initialisation, seed 33 (conversion and runtime parity only; not pretrained accuracy)",
         "max_abs": 2e-05,
         "min_cosine": 0.99999,
         "measured": {
@@ -453,7 +453,7 @@
       "parity": {
         "reference": "PyTorch 2.15.0, universal_brain 0.1.1, neuraltrain 0.5.0; ONNX Runtime 1.31.0, opset 21",
         "inputs": "4 windows of 8 s of MNE-sample-data/MEG/sample/sample_audvis_raw.fif, universal_brain.load_processor",
-        "weights": "random initialisation, seed 33 (the conversion and the runtime path; the released weights are not converted yet)",
+        "weights": "random initialisation, seed 33 (conversion and runtime parity only; not pretrained accuracy)",
         "max_abs": 2e-05,
         "min_cosine": 0.99999,
         "measured": {
@@ -545,7 +545,7 @@
       "parity": {
         "reference": "PyTorch 2.15.0, universal_brain 0.1.1, neuraltrain 0.5.0; ONNX Runtime 1.31.0, opset 21",
         "inputs": "4 windows of 8 s of MNE-sample-data/MEG/sample/sample_audvis_raw.fif, universal_brain.load_processor",
-        "weights": "random initialisation, seed 33 (the conversion and the runtime path; the released weights are not converted yet)",
+        "weights": "random initialisation, seed 33 (conversion and runtime parity only; not pretrained accuracy)",
         "max_abs": 2e-05,
         "min_cosine": 0.99999,
         "measured": {
@@ -637,7 +637,7 @@
       "parity": {
         "reference": "PyTorch 2.15.0, universal_brain 0.1.1, neuraltrain 0.5.0; ONNX Runtime 1.31.0, opset 21",
         "inputs": "4 windows of 8 s of MNE-sample-data/MEG/sample/sample_audvis_raw.fif, universal_brain.load_processor",
-        "weights": "random initialisation, seed 33 (the conversion and the runtime path; the released weights are not converted yet)",
+        "weights": "random initialisation, seed 33 (conversion and runtime parity only; not pretrained accuracy)",
         "max_abs": 2e-05,
         "min_cosine": 0.99999,
         "measured": {
@@ -729,7 +729,7 @@
       "parity": {
         "reference": "PyTorch 2.15.0, universal_brain 0.1.1, neuraltrain 0.5.0; ONNX Runtime 1.31.0, opset 21",
         "inputs": "4 windows of 8 s of MNE-sample-data/MEG/sample/sample_audvis_raw.fif, universal_brain.load_processor",
-        "weights": "random initialisation, seed 33 (the conversion and the runtime path; the released weights are not converted yet)",
+        "weights": "random initialisation, seed 33 (conversion and runtime parity only; not pretrained accuracy)",
         "max_abs": 2e-05,
         "min_cosine": 0.99999,
         "measured": {

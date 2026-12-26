@@ -41,6 +41,13 @@ class UbmManifestTests(unittest.TestCase):
             weights.write_bytes(b"not loaded")
             with self.assertRaisesRegex(SystemExit, "config.json differs"):
                 module.release_folder("xtiny", folder)
+            config = module.LOCK["configs"]["xtiny"]
+            config["sha256"] = module.sha256(folder / "config.json")
+            config["weights_sha256"] = module.sha256(weights)
+            self.assertEqual(module.release_folder("xtiny", folder), folder)
+            weights.write_bytes(b"not loaDed")
+            with self.assertRaisesRegex(SystemExit, "model.safetensors differs"):
+                module.release_folder("xtiny", folder)
 
     def test_committed_manifest_is_generated(self) -> None:
         module = _load()

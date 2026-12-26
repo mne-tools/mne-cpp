@@ -100,7 +100,7 @@ def model(size: str, device: str, oracle: dict) -> dict:
             "reference": (f"PyTorch {LOCK['packages']['torch']}, universal_brain {VERSION}, neuraltrain {LOCK['packages']['neuraltrain']}; "
                           f"ONNX Runtime {oracle['versions']['onnxruntime']}, opset {oracle['opset']}"),
             "inputs": "4 windows of 8 s of MNE-sample-data/MEG/sample/sample_audvis_raw.fif, universal_brain.load_processor",
-            "weights": f"random initialisation, seed {oracle['seed']} (the conversion and the runtime path; the released weights are not converted yet)",
+            "weights": f"random initialisation, seed {oracle['seed']} (conversion and runtime parity only; not pretrained accuracy)",
             "max_abs": 2e-5,
             "min_cosine": 0.99999,
             "measured": {

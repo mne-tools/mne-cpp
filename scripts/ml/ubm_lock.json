@@ -1,5 +1,5 @@
 {
-  "$comment": "Environment and inputs of the Universal Brain Model (UBM) export (scripts/ml/export_ubm_onnx.py) and of its parity oracle (src/tests/test_ml_ubm_encoder_python/data/make_ubm_encoder_oracle.py). The export checks the installed packages against these versions (exactly) and each size's config.json against its revision and SHA-256. Only config.json is read from the Hugging Face Hub: the weights (model.safetensors, CC-BY-NC-4.0) are never downloaded by the script (D53); a human who accepted their licence passes a local folder with --weights.",
+  "$comment": "Environment and inputs of the Universal Brain Model (UBM) export and parity oracle. The exporter checks exact package versions, config.json (sha256) and, for local release weights, model.safetensors (weights_sha256, the publisher's LFS SHA-256 at the pinned revision). Only config.json is fetched from the Hub for random initialisation. The exporter never downloads weights (CC-BY-NC-4.0, D53); a human who accepted their licence passes a local folder with --weights.",
   "python": "3.13",
   "packages": {
     "universal-brain": "0.1.1",
@@ -36,22 +36,26 @@
     "xtiny": {
       "repo": "facebook/universal-brain-xtiny",
       "revision": "7efc94d6b562e96b2ac4f0c1746153bc999e8488",
-      "sha256": "4216eee2d228796e5fb1a997e6bd32ad3995369b46a2864a93559e411a5667fb"
+      "sha256": "4216eee2d228796e5fb1a997e6bd32ad3995369b46a2864a93559e411a5667fb",
+      "weights_sha256": "57b0999d1c163b94de88ecc70562335cf16bbb06eb00045925e2d22d3e54a304"
     },
     "tiny": {
       "repo": "facebook/universal-brain-tiny",
       "revision": "ff11aae548ba58e318f041e2aed581ee69f85383",
-      "sha256": "9536e5d5d472cd0af1983162c87916c95147444831162b947540f628f3e7abfa"
+      "sha256": "9536e5d5d472cd0af1983162c87916c95147444831162b947540f628f3e7abfa",
+      "weights_sha256": "742cbbc2204b4439769296f3aa5e1081d295b8fcfd74ca369e690f3f6d9f100b"
     },
     "small": {
       "repo": "facebook/universal-brain-small",
       "revision": "06466d9424becca14997151837f888865ccfa0f7",
-      "sha256": "58dcf746269195ad181af1ae387fb6576a8205ff67982d54a1454dd8cd67a100"
+      "sha256": "58dcf746269195ad181af1ae387fb6576a8205ff67982d54a1454dd8cd67a100",
+      "weights_sha256": "ad0119b9829333d20a0f6679ffac7dc887fb1924359e020f0d91031762672351"
     },
     "base": {
       "repo": "facebook/universal-brain-base",
       "revision": "dacd78fe5461a94a094c3fbba84858eff74de3a7",
-      "sha256": "e60b67f7346927e7e781cdba48a7d1071793f8095f23703b0cd9bbc25a21b8fb"
+      "sha256": "e60b67f7346927e7e781cdba48a7d1071793f8095f23703b0cd9bbc25a21b8fb",
+      "weights_sha256": "43ff00ec3aa96ea2756def8be94512de01d24df99c53ed02903253e7ef3aad83"
     }
   }
 }

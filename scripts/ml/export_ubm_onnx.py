@@ -116,6 +116,9 @@ def release_folder(size: str, weights: Path | None = None) -> Path:
         path = Path(hf_hub_download(config["repo"], "config.json", revision=config["revision"]))
     if sha256(path) != config["sha256"]:
         raise SystemExit(f"{config['repo']}@{config['revision']} config.json differs from ubm_lock.json")
+    if weights is not None and sha256(weights / "model.safetensors") != config["weights_sha256"]:
+        raise SystemExit(f"model.safetensors differs from {config['repo']}@{config['revision']}. "
+                         "Use the pinned checkpoint or update to an exporter that supports this revision.")
     return path.parent
 
 
@@ -281,7 +284,7 @@ def export_one(size: str, device: str, out: Path, weights: Path | None = None, s
     }
     if weights is not None:
         props["mne_cpp.attribution"] = "Universal Brain Model, Meta FAIR (facebookresearch/universal-brain); converted to ONNX by MNE-CPP"
-        props["mne_cpp.weights_sha256"] = sha256(weights / "model.safetensors")
+        props["mne_cpp.weights_sha256"] = LOCK["configs"][size]["weights_sha256"]
     onnx.helper.set_model_props(model, props)
     onnx.save(model, str(path))
 
