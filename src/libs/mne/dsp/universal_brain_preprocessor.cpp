@@ -19,8 +19,10 @@
 #include "filter/fir_filter.h"
 #include "filter/resample.h"
 
+#include <mne/base/string_utils.h>
 #include <mne/core/constants.h>
 #include <mne/core/info.h>
+#include <mne/core/raw.h>
 #include <mne/math/matrix.h>
 #include <mne/ml/inference_tensor.h>
 #include <mne/ml/robust_scaler.h>
@@ -34,6 +36,7 @@
 #include <cstddef>
 #include <format>
 #include <limits>
+#include <numeric>
 #include <string_view>
 #include <tuple>
 #include <utility>
@@ -77,7 +80,8 @@ Expected<UniversalBrainRecording> process_rows(const UniversalBrainSettings& set
                                                UniversalBrainDevice device,
                                                const MatrixXd& data,
                                                const std::vector<Index>& rows,
-                                               double sfreq)
+                                               double sfreq,
+                                               const UniversalBrainRecording* calibration = nullptr)
 {
     if (rows.empty() || data.cols() == 0 || !(sfreq > 0.0)) {
         return fail(ErrorCode::InvalidArgument, "no {} data to prepare ({} x {} at {} Hz)", device_name(device), rows.size(), data.cols(), sfreq);
@@ -139,6 +143,19 @@ Expected<UniversalBrainRecording> process_rows(const UniversalBrainSettings& set
     recording.device = device;
     recording.sfreq = settings.sfreq;
     recording.clamp = settings.clamp;
+    if (calibration) {
+        if (calibration->device != device || calibration->sfreq != settings.sfreq || calibration->center.size() != nRows ||
+            calibration->scale.size() != nRows || !calibration->center.allFinite() || !calibration->scale.allFinite() ||
+            (calibration->scale.array() <= 0.0).any()) {
+            return fail(ErrorCode::InvalidArgument, "Invalid training calibration for {}", device_name(device));
+        }
+        recording.center = calibration->center;
+        recording.scale = calibration->scale;
+        resampled.colwise() -= recording.center;
+        resampled.array().colwise() /= recording.scale.array();
+        recording.data = resampled.cast<float>();
+        return recording;
+    }
     RobustScaler scaler;
     static_assert(!MatrixXd::IsRowMajor);
     const auto scaled = scaler.fitTransform(MatrixView<const double>(resampled.data(), nRows, nOut));
@@ -369,6 +386,57 @@ Expected<MatrixXf> UniversalBrainPreprocessor::channelFeatures(const Info& info,
         }
     }
     return features;
+}
+
+//=============================================================================================================
+
+Expected<UniversalBrainRecording> UniversalBrainPreprocessor::prepareSegment(const Raw& raw, std::int64_t begin, std::int64_t end,
+                                                                             const UniversalBrainRecording* calibration) const
+{
+    const double rate = raw.info.sfreq;
+    if (begin < 0 || begin < raw.first_samp || end <= begin || end - 1 > raw.last_samp || !std::isfinite(rate) || rate <= 0.0) {
+        return fail(ErrorCode::InvalidArgument, "Invalid UBM interval [{}, {}) for recording samples {} to {}", begin, end, raw.first_samp, raw.last_samp);
+    }
+    for (const auto& annotation : raw.annotations) {
+        const auto label = to_lower(annotation.description);
+        const double onset = std::nearbyint(annotation.onset * rate);
+        if ((label.starts_with("bad") || label.starts_with("edge")) && onset < static_cast<double>(end) &&
+            (onset >= static_cast<double>(begin) || std::nearbyint((annotation.onset + annotation.duration) * rate) > static_cast<double>(begin))) {
+            return fail(ErrorCode::InvalidArgument, "UBM interval intersects annotation '{}'", annotation.description);
+        }
+    }
+    const auto selected = picks(raw.info);
+    if (selected.empty()) {
+        return fail(ErrorCode::InvalidArgument, "the recording has no {} channel", device_name(m_device));
+    }
+    std::vector<std::string> names;
+    for (const int index : selected) {
+        names.push_back(raw.info.chs[index].ch_name);
+    }
+    if (calibration && names != calibration->channelNames) {
+        return fail(ErrorCode::InvalidArgument, "The recording channel order differs from the training calibration");
+    }
+    PositionSet positions;
+    auto features = channelFeatures(raw.info, fsaverageHeadToMni305(), positions);
+    if (!features) {
+        return std::unexpected(features.error());
+    }
+    MatrixXd data, times;
+    const Map<const RowVectorXi> selection(selected.data(), std::ssize(selected));
+    if (!raw.read_raw_segment(data, times, static_cast<int>(begin), static_cast<int>(end - 1), selection) ||
+        data.rows() != std::ssize(selected) || data.cols() != end - begin || !data.allFinite()) {
+        return fail(ErrorCode::Io, "Cannot read a complete, finite UBM interval [{}, {})", begin, end);
+    }
+    std::vector<Index> rows(selected.size());
+    std::iota(rows.begin(), rows.end(), Index{0});
+    auto recording = process_rows(m_settings, m_device, data, rows, rate, calibration);
+    if (!recording) {
+        return recording;
+    }
+    recording->channelNames = std::move(names);
+    recording->channelFeatures = std::move(*features);
+    recording->positions = std::move(positions);
+    return recording;
 }
 
 //=============================================================================================================

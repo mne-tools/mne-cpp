@@ -405,6 +405,23 @@ int main()
     compare_device("eeg", UniversalBrainDevice::Eeg, oracle, *raw, all, subjectHeadToMni305, (*head)[0]);
     compare_device("meg", UniversalBrainDevice::Meg, oracle, *raw, all, subjectHeadToMni305, (*head)[0]);
 
+    // MNE-Python 1.13.2: filter and resample the two crops separately, RobustScaler.fit on the first only.
+    const UniversalBrainPreprocessor eeg(UniversalBrainDevice::Eeg);
+    auto train = eeg.prepareSegment(*raw, 25800, 90000);
+    CHECK(train.has_value());
+    if (!train) {
+        return 1;
+    }
+    CHECK(train->channelNames.front() == "EEG 001");
+    CHECK(std::abs(train->center(0) + 2.48729868041897e-6) < 1e-14);
+    CHECK(std::abs(train->scale(0) - 1.74493386996174e-5) < 1e-14);
+    const auto held = eeg.prepareSegment(*raw, 108000, 150000, &*train);
+    CHECK(held && held->center == train->center && held->scale == train->scale);
+    CHECK(!eeg.prepareSegment(*raw, raw->first_samp - 1, 90000));
+    CHECK(!eeg.prepareSegment(*raw, 108000, raw->last_samp + 2));
+    std::swap(train->channelNames[0], train->channelNames[1]);
+    CHECK(!eeg.prepareSegment(*raw, 108000, 150000, &*train));
+
     if (g_failures > 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);
         return 1;

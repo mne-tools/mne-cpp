@@ -53,6 +53,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -65,6 +66,7 @@ namespace mne
 
 class Info;
 class InferenceTensor;
+class Raw;
 
 //=============================================================================================================
 /**
@@ -178,6 +180,21 @@ public:
      * @since 3.0.0
      */
     explicit UniversalBrainPreprocessor(UniversalBrainDevice device, UniversalBrainSettings settings = {});
+
+    //=========================================================================================================
+    /**
+     * Filter and resample a contiguous interval independently of samples outside it. Use the original
+     * absolute sample clock, not offsets from the start of the file. Window times start at @p begin.
+     *
+     * @param[in] raw           Recording in physical units.
+     * @param[in] begin         First included sample.
+     * @param[in] end           First excluded sample.
+     * @param[in] calibration   Earlier training interval with the same channels, or null to fit this interval.
+     * @return Prepared interval using the training medians and interquartile ranges when supplied.
+     * @since 3.0.0
+     */
+    [[nodiscard]] Expected<UniversalBrainRecording> prepareSegment(const Raw& raw, std::int64_t begin, std::int64_t end,
+                                                                   const UniversalBrainRecording* calibration = nullptr) const;
 
     //=========================================================================================================
     /**
