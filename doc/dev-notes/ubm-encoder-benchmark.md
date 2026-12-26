@@ -7,10 +7,13 @@ Measured on 11 December 2026. Every number below was measured as described; noth
 - **Models.** The eight encoders of Meta FAIR's Universal Brain Model (`universal_brain` 0.1.1; xtiny, tiny, small, base;
   EEG and MEG) exported to ONNX by `scripts/ml/export_ubm_onnx.py` (torch 2.15.0, opset 21, environment
   `scripts/ml/ubm_lock.json`) with `neuraltrain`'s deterministic random initialisation (seed 33). The released weights
-  (CC-BY-NC-4.0) were not downloaded: nobody may accept their licence for MNE-CPP's agents (D53). Latency, memory and
-  the numerical error of the conversion do not depend on the values of the weights; a run with the released weights
-  (by a person who accepted the licence: `export_ubm_onnx.py --weights`) will confirm the parity on activations of
-  trained magnitude.
+  (CC-BY-NC-4.0) were not downloaded. These measurements do not qualify the released weights. A person must obtain
+  the files under their own licence (D53); use `export_ubm_onnx.py --weights <local-folder>` with the matching
+  pinned configuration. Keep the original files, conversions and any licence records outside the repository.
+- **Reproducibility (26 December).** Torch included local file paths and line numbers in node diagnostics. The
+  exporter now removes those diagnostics but preserves the graph and model-level provenance. Regenerating the
+  eight seeded exports changed only their byte sizes and SHA-256 entries in the parity fixture, not the reference
+  tensors or tolerances. Use `--oracle-out <scratch.json>` with the oracle generator for a local check.
 - **Shapes.** Batch 1, one 8-s window (1600 samples at 200 Hz), 129 channels for EEG and 306 for MEG (the channel counts
   of pretraining; fewer channels are padded, as in pretraining): 2064 or 4896 tokens plus 4 registers per window.
 - **Runtime.** ONNX Runtime 1.31.0 (the pinned build of `src/3rdparty/onnxruntime`) through `InferenceBackendRegistry`

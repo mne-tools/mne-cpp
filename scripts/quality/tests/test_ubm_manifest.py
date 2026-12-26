@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -25,6 +26,22 @@ def _load():
 
 
 class UbmManifestTests(unittest.TestCase):
+    def test_local_weights_need_the_pinned_config_for_the_requested_size(self) -> None:
+        spec = importlib.util.spec_from_file_location("export_ubm_onnx", _SCRIPT.with_name("export_ubm_onnx.py"))
+        module = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "config.json").write_text("{}", encoding="utf-8")
+            weights = folder / "model.safetensors"
+            weights.touch()
+            with self.assertRaisesRegex(SystemExit, "empty model.safetensors"):
+                module.release_folder("xtiny", folder)
+            weights.write_bytes(b"not loaded")
+            with self.assertRaisesRegex(SystemExit, "config.json differs"):
+                module.release_folder("xtiny", folder)
+
     def test_committed_manifest_is_generated(self) -> None:
         module = _load()
         committed = json.loads(module.OUT.read_text(encoding="utf-8"))

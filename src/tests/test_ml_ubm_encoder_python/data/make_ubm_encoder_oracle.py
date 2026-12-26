@@ -76,6 +76,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, default=REPO / "build" / "dev" / "ubm_parity")
     parser.add_argument("--sizes", nargs="+", choices=export.SIZES, default=list(export.SIZES))
+    parser.add_argument("--oracle-out", type=Path, default=OUT, help="Reference JSON; use a scratch path for local validation.")
     args = parser.parse_args()
     versions = export.check_environment()
 
@@ -118,7 +119,10 @@ def main() -> None:
             with torch.no_grad():
                 tokens = encoder(torch.from_numpy(x), torch.from_numpy(positions)).numpy()
             record = export.export_one(size, device, args.out)
-            session = onnxruntime.InferenceSession(str(args.out / record["file"]), providers=["CPUExecutionProvider"])
+            options = onnxruntime.SessionOptions()
+            options.intra_op_num_threads = 2
+            options.inter_op_num_threads = 1
+            session = onnxruntime.InferenceSession(str(args.out / record["file"]), sess_options=options, providers=["CPUExecutionProvider"])
             onnx_tokens = []
             for w in range(x.shape[0]):
                 padded_x, padded_positions = export.pad(torch.from_numpy(x[w : w + 1]), torch.from_numpy(positions[w : w + 1]), capacity)
@@ -140,8 +144,8 @@ def main() -> None:
         cache["devices"][device] = cache_device
         oracle["devices"][device] = oracle_device
     (args.out / "ubm_parity.json").write_text(json.dumps(cache, indent=1) + "\n", encoding="utf-8")
-    OUT.write_text(json.dumps(oracle, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"wrote {args.out} and {OUT} ({OUT.stat().st_size / 1024:.0f} KiB)")
+    args.oracle_out.write_text(json.dumps(oracle, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"wrote {args.out} and {args.oracle_out} ({args.oracle_out.stat().st_size / 1024:.0f} KiB)")
 
 
 if __name__ == "__main__":

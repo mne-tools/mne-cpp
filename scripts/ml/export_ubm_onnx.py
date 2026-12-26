@@ -107,10 +107,13 @@ def release_folder(size: str, weights: Path | None = None) -> Path:
         for name in ("config.json", "model.safetensors"):
             if not (weights / name).is_file():
                 raise SystemExit(f"--weights {weights} has no {name}")
-        return weights
-    from huggingface_hub import hf_hub_download
+        path = weights / "config.json"
+        if not (weights / "model.safetensors").stat().st_size:
+            raise SystemExit(f"--weights {weights} has an empty model.safetensors")
+    else:
+        from huggingface_hub import hf_hub_download
 
-    path = Path(hf_hub_download(config["repo"], "config.json", revision=config["revision"]))
+        path = Path(hf_hub_download(config["repo"], "config.json", revision=config["revision"]))
     if sha256(path) != config["sha256"]:
         raise SystemExit(f"{config['repo']}@{config['revision']} config.json differs from ubm_lock.json")
     return path.parent
@@ -258,6 +261,10 @@ def export_one(size: str, device: str, out: Path, weights: Path | None = None, s
     seconds = time.perf_counter() - started
 
     model = onnx.load(str(path))
+    # Torch node diagnostics include absolute workstation paths, line numbers and the invoking module.
+    # Keep the model-level provenance below, not the local exporter's Python stack.
+    for node in model.graph.node:
+        del node.metadata_props[:]
     onnx.checker.check_model(model)
     licence = "CC-BY-NC-4.0" if weights is not None else "none (random initialisation)"
     props = {
@@ -278,7 +285,10 @@ def export_one(size: str, device: str, out: Path, weights: Path | None = None, s
     onnx.helper.set_model_props(model, props)
     onnx.save(model, str(path))
 
-    session = onnxruntime.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = 2
+    options.inter_op_num_threads = 1
+    session = onnxruntime.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])
     tokens = session.run(None, {"x": padded_x.numpy(), "channel_positions": padded_positions.numpy()})[0]
     want = reference.numpy()
     got = tokens[:, :real_tokens]

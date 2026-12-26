@@ -105,7 +105,7 @@ constexpr double cpp_input_abs_tolerance = 1e-4;
 constexpr double cosine_tolerance = 0.99999;
 constexpr double sum_tolerance = 1e-6;
 constexpr double excerpt_tolerance = 1e-6;
-constexpr int encoder_threads = 4;
+constexpr int encoder_threads = 2;
 constexpr double coreml_abs_tolerance = 1e-3;
 constexpr double coreml_cosine_tolerance = 0.99999;
 
