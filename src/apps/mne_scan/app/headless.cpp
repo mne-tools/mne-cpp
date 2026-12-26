@@ -16,6 +16,7 @@
 
 #include "headless.h"
 #include "scan_session.h"
+#include "scan_ubm_replay.h"
 #include <mne/base/base.h>
 #include <mne/engine/engine.h>
 #include <mne/viz/app/window_endpoint.h>
@@ -30,10 +31,13 @@
 #include <chrono>
 #include <csignal>
 #include <cstdio>
+#include <filesystem>
 #include <format>
 #include <fstream>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <thread>
 #include <tuple>
 
@@ -97,6 +101,50 @@ public:
 private:
     bool m_json;
 };
+
+/** Only the local command line reads files. The service accepts inline objects, never client-supplied paths. */
+int replay_ubm(const CommandLineParser& parser, const Reporter& reporter)
+{
+    for (const auto* option : {"setup", "uri", "duration", "record", "control", "grant-agents", "window", "port", "output", "registry-json", "presets"}) {
+        if (parser.is_set(option)) {
+            return reporter.error("usage", std::format("--{} cannot be combined with offline replay", option), ScanExitUsage);
+        }
+    }
+    if (!parser.positional_arguments().empty() || parser.value("ubm-replay").empty() || parser.value("probe").empty()) {
+        return reporter.error("usage", "use --headless --ubm-replay REPORT.json --probe PROBE.json without a project", ScanExitUsage);
+    }
+    JSONObject params;
+    for (const auto* option : {"ubm-replay", "probe"}) {
+        const bool probe = std::string_view(option) == "probe";
+        const auto path = path_from_utf8(parser.value(option));
+        std::error_code error;
+        const auto limit = probe ? 1U : 16U;
+        const auto size = std::filesystem::file_size(path, error);
+        if (error || !std::filesystem::is_regular_file(path, error) || size > limit * 1024U * 1024U) {
+            return reporter.error("io_error", std::format("--{} needs a regular JSON file up to {} MiB", option, limit), ScanExitFailure);
+        }
+        std::ifstream input(path, std::ios::binary);
+        std::string bytes(static_cast<std::size_t>(size), '\0');
+        if (!input.read(bytes.data(), static_cast<std::streamsize>(size)) || input.peek() != std::ifstream::traits_type::eof()) {
+            return reporter.error("io_error", std::format("could not read --{}", option), ScanExitFailure);
+        }
+        const auto document = JSONDocument::from_json(bytes);
+        if (!document.is_object()) {
+            return reporter.error("format", std::format("--{} needs a JSON object", option), ScanExitFailure);
+        }
+        params.insert(probe ? "probe" : "report", document.object());
+    }
+    CommandRegistry registry;
+    if (const auto added = registry.add(scan_ubm_replay_command()); !added) {
+        return reporter.error("failed", added.error().message, ScanExitFailure);
+    }
+    const auto outcome = registry.invoke("scan.ubm.replay", params);
+    if (!outcome) {
+        return reporter.error(outcome.error().code, outcome.error().message + " " + outcome.error().hint, ScanExitFailure);
+    }
+    std::puts(JSONDocument(outcome->to_object()).to_json(JSONDocument::Compact).c_str());
+    return ScanExitSuccess;
+}
 
 /** @return The steady clock in milliseconds, the clock of the window's frames. */
 std::int64_t steady_ms()
@@ -177,6 +225,8 @@ int mne::run_headless(int argc, char* argv[])
     parser.add_option({{"uri"}, "Replace the URI of the setup's reference source, e.g. fiff:///data/raw.fif?realtime=0.", "uri", ""});
     parser.add_option({{"duration"}, "Stop after <seconds> of acquisition; 0 runs until the sources end or a stop.", "seconds", "0"});
     parser.add_option({{"record"}, "Record the setup's recording_output to <file> from the start.", "file", ""});
+    parser.add_option({{"ubm-replay"}, "Score an analyze.ubm.decode result offline with --probe and print JSON. No acquisition.", "report.json", ""});
+    parser.add_option({{"probe"}, "Frozen probe exported with the --ubm-replay report.", "probe.json", ""});
     parser.add_option({{"control"}, "Open the control channel and write the instance file; without a setup, serve until scan.quit.", "", ""});
     parser.add_option({{"grant-agents"}, "With --control: the operator's grant for this session: agents may act from the start (the policy and the consent switch still refuse them; stimulation needs a protocol the operator confirms).", "", ""});
     parser.add_option({{"window"}, "With --control: run the window without showing it, attached to this service, which then serves its ui.* commands (ui.inspect, ui.screenshot); with --registry-json: list them.", "", ""});
@@ -199,6 +249,9 @@ int mne::run_headless(int argc, char* argv[])
         return ScanExitSuccess;
     }
     const Reporter reporter(parser.is_set("json"));
+    if (parser.is_set("ubm-replay") || parser.is_set("probe")) {
+        return replay_ubm(parser, reporter);
+    }
     if (parser.positional_arguments().size() > 1) {
         return reporter.error("usage", "give at most one project", ScanExitUsage);
     }

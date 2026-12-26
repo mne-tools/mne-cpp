@@ -49,6 +49,31 @@ mne_scan --headless [<project.mna>] [options]
 Exit codes: 0 when the run ended normally, non-zero with the reason on standard error (and as a JSON line with
 `--json`).
 
+## Replay Analyze's UBM decisions offline
+
+Save the **result object** of [`analyze.ubm.decode`](analyze.mdx#decode-events-from-a-recording) as `report.json`
+(without the JSON-RPC envelope). Keep its exported `probe.json` alongside it. From the same directory run:
+
+```bash
+mne_scan --headless --ubm-replay report.json --probe probe.json
+```
+
+This prints one JSON object and exits. No setup, encoder, weights, acquisition or service is needed. Use local
+regular files (report up to 16 MiB, probe up to 1 MiB). Over the control channel or MCP, call `scan.ubm.replay`
+with `report` and `probe` **objects**, not file paths. For a self-contained synthetic example, take the entry's
+`examples[0]` from `mne_scan --headless --registry-json registry.json`. It scores three of four correctly.
+
+Scan checks the feature identity (including weights provenance and channel calibration), class order, training
+boundary, event labels and eight-second windows. It scores only `held_out_embeddings`, without fitting or reading
+Analyze's predictions. Compare `accuracy` (fraction correct) and `decisions` with Analyze. Keep the report and
+probe paired: the probe itself has no recording ID and Scan cannot authenticate the reported origin of the data.
+
+- `sample` and `[begin, end)` are the original event anchor and encoder context. `onset_s` is relative to
+  `first_sample`. The context extends six seconds past the event; offline filtering can use still more data.
+- `scores` are log odds relative to the first ID in `condition_ids`, in that order. Ties favor the first maximum.
+- `predict_ns` gives elapsed nanoseconds per frozen prediction in decision order. These measurements vary and
+  exclude parsing, preprocessing and encoding. This is **not** sliding-window, live or physical timing evidence.
+
 ## The control channel
 
 With `--control` the service serves its command registry as JSON-RPC 2.0 over loopback TCP, one message per line. It

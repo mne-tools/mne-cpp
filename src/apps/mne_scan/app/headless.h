@@ -33,6 +33,9 @@ namespace mne
  *     mne_scan --headless [<setup.mna|.mnx>] [--setup NAME] [--uri URI] [--duration s] [--record FILE]
  *              [--control [--port N] [--grant-agents] [--window]] [--output DIR] [--json] [--registry-json FILE]
  *              [--presets FILE]
+ *     mne_scan --headless --ubm-replay REPORT.json --probe PROBE.json [--json]
+ *
+ * --ubm-replay scores Analyze's held-out embeddings offline and prints one JSON result without starting a service.
  *
  * With a project it loads the setup and runs it until its sources end, --duration seconds have passed, a client
  * stops it (scan.stop, scan.quit) or the process receives SIGINT or SIGTERM; then it writes the published results

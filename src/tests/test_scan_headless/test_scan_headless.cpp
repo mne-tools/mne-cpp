@@ -28,6 +28,8 @@
 
 #include "../common/mne_test.h"
 #include "scan_client.h"
+#include "scan_session.h"
+#include <mne/engine/command_schema.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
 #include <mne/base/process.h>
@@ -52,8 +54,10 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 #include <filesystem>
 #include <format>
 #include <map>
@@ -145,6 +149,8 @@ class TestScanHeadless
 public:
     void initTestCase();
     void reportsUsageErrors();
+    void replaysFrozenProbe();
+    void rejectsInvalidReplay();
     void servesItsWindowToGrantedAgents();
     void averagesTheSampleRecordingLikeTheFile();
 
@@ -183,6 +189,147 @@ void TestScanHeadless::reportsUsageErrors()
     const auto lines = json_lines(missing.std_out);
     MNE_VERIFY(lines.contains("error"));
     MNE_COMPARE(lines.find("error")->second["code"].to_std_string(), std::string("setup"));
+}
+
+//=============================================================================================================
+
+void TestScanHeadless::replaysFrozenProbe()
+{
+    ScanSession session(ScanSession::Options{});
+    auto& registry = session.registry();
+    const auto entry = registry.find("scan.ubm.replay");
+    MNE_VERIFY(entry && entry->effects == EffectObserve && !entry->examples.empty());
+    auto params = entry->examples.front();
+    auto report = params["report"].to_object();
+    // Never use the saved predictions as inputs to scoring.
+    report["accuracy"] = 1.0;
+    report["decisions"] = JSONArray{};
+    params["report"] = report;
+    const auto result = registry.invoke(entry->id, params);
+    MNE_VERIFY2(result, result.error().message);
+    MNE_VERIFY(check_json_schema(*result, entry->result).empty());
+    MNE_VERIFY((*result)["features"] == report["features"]);
+    MNE_VERIFY((*result)["condition_ids"] == report["condition_ids"]);
+    MNE_COMPARE((*result)["accuracy"].to_double(), 0.75);
+    // Equal-prior classes with means 0, 4, -4, 8 and unit variance: log odds m*x - m*m/2.
+    const std::array inputs{2, 3, -3, 5};
+    const std::array means{0, 4, -4, 8};
+    const std::array actual{41, 7, 13, 5};
+    const std::array predicted{41, 7, 13, 7}; // First class wins the tie at x=2.
+    MNE_COMPARE((*result)["decisions"].to_array().size(), inputs.size());
+    MNE_COMPARE((*result)["predict_ns"].to_array().size(), inputs.size());
+    for (std::size_t i = 0; i < inputs.size(); ++i) {
+        const auto& decision = (*result)["decisions"][i];
+        const int sample = 1101 + 83 * static_cast<int>(i);
+        MNE_COMPARE(decision["sample"].to_integer(), sample);
+        MNE_COMPARE(decision["begin"].to_integer(), sample - 21);
+        MNE_COMPARE(decision["end"].to_integer(), sample + 62);
+        MNE_COMPARE(decision["onset_s"].to_double(), (sample - 100) / 10.25);
+        MNE_COMPARE(decision["actual"].to_int(), actual[i]);
+        MNE_COMPARE(decision["predicted"].to_int(), predicted[i]);
+        MNE_COMPARE(decision["scores"].to_array().size(), means.size());
+        for (std::size_t k = 0; k < means.size(); ++k) {
+            MNE_COMPARE(decision["scores"][k].to_double(), means[k] * inputs[i] - means[k] * means[k] / 2);
+        }
+    }
+
+    // A 64-bit sample number must never round-trip through seconds or a JSON double.
+    constexpr std::int64_t anchor = 9007199254740993LL;
+    auto later = report;
+    later["held_out"] = JSONObject{{"begin", anchor - 21}, {"end", anchor + 62}, {"events", JSONArray{JSONObject{{"sample", anchor}, {"condition_id", 5}}}}};
+    later["last_sample"] = anchor + 61;
+    later["held_out_embeddings"] = JSONArray{JSONObject{{"begin", anchor - 21}, {"sample", anchor}, {"end", anchor + 62}, {"condition_id", 5}, {"embedding", JSONArray{8}}, {"valid", true}}};
+    const auto shifted = registry.invoke(entry->id, JSONObject{{"report", later}, {"probe", params["probe"]}});
+    MNE_VERIFY(shifted);
+    MNE_COMPARE((*shifted)["decisions"][0]["sample"].to_integer(), anchor);
+    MNE_COMPARE((*shifted)["decisions"][0]["predicted"].to_int(), 5);
+    MNE_COMPARE((*shifted)["accuracy"].to_double(), 1.0);
+
+    const auto file = m_dir.file_path("probe.json");
+    const auto saved = m_dir.file_path("report.json");
+    MNE_VERIFY(write_text_file(file, JSONDocument(params["probe"].to_object()).to_json()));
+    MNE_VERIFY(write_text_file(saved, JSONDocument(report).to_json()));
+    ProcessOptions options;
+    options.timeout = 60s;
+    const std::vector<std::string> args{"--headless", "--ubm-replay", utf8_from_path(saved), "--probe", utf8_from_path(file)};
+    const auto run = run_process(mne_scan(), args, options);
+    MNE_VERIFY2(run.exit_code == 0, run.std_err);
+    const auto replay = JSONDocument::from_json(run.std_out);
+    MNE_VERIFY(replay["decisions"] == (*result)["decisions"]);
+    MNE_COMPARE(replay["accuracy"].to_double(), 0.75);
+    MNE_VERIFY(write_text_file(file, "{}"));
+    MNE_COMPARE(run_process(mne_scan(), args, options).exit_code, 1);
+    MNE_COMPARE(run_process(mne_scan(), std::vector<std::string>{"--headless", "--ubm-replay", utf8_from_path(saved)}, options).exit_code, 2);
+}
+
+//=============================================================================================================
+
+void TestScanHeadless::rejectsInvalidReplay()
+{
+    ScanSession session(ScanSession::Options{});
+    auto& registry = session.registry();
+    const auto entry = registry.find("scan.ubm.replay");
+    MNE_VERIFY(entry && !entry->examples.empty());
+    const auto& params = entry->examples.front();
+    const auto& report = params["report"].to_object();
+    const auto rejected = [&](const JSONObject& changed) {
+        auto input = params;
+        input["report"] = changed;
+        const auto result = registry.invoke(entry->id, input);
+        return !result && result.error().code == "invalid_params" && !result.error().hint.empty();
+    };
+    for (const auto& [key, value] : JSONObject{{"recording_id", " "}, {"training_end", 1081}, {"last_sample", 1410}, {"sfreq", 10.0}, {"condition_ids", JSONArray{7, 41, 13, 5}}, {"shrinkage", 0.2}, {"held_out_embeddings", JSONArray{}}}) {
+        auto changed = report;
+        changed[key] = value;
+        MNE_VERIFY2(rejected(changed), key);
+    }
+    auto identity = report["features"].to_object();
+    identity["mne_cpp.weights_licence"] = "CC-BY-NC-4.0";
+    auto changed = report;
+    changed["features"] = identity;
+    MNE_VERIFY(rejected(changed));
+    changed = report;
+    changed["channels"] = JSONArray{JSONObject{{"name", "MEG 002"}, {"median", 0}, {"iqr_scale", 1}}};
+    MNE_VERIFY(rejected(changed));
+    auto held = report["held_out"].to_object();
+    held["begin"] = 1079;
+    changed = report;
+    changed["held_out"] = held;
+    MNE_VERIFY(rejected(changed));
+    for (const auto& [key, value] : JSONObject{{"begin", 1162}, {"end", 1245}, {"sample", 1184.0}, {"condition_id", 41}, {"valid", false}, {"embedding", JSONArray{0, 1}}}) {
+        auto rows = report["held_out_embeddings"].to_array();
+        auto row = rows[1].to_object();
+        row[key] = value;
+        rows[1] = row;
+        changed = report;
+        changed["held_out_embeddings"] = rows;
+        MNE_VERIFY2(rejected(changed), key);
+    }
+    auto rows = report["held_out_embeddings"].to_array();
+    auto row = rows[3].to_object();
+    row["embedding"] = JSONArray{std::numeric_limits<double>::infinity()};
+    rows[3] = row;
+    changed = report;
+    changed["held_out_embeddings"] = rows;
+    MNE_VERIFY(rejected(changed));
+    auto probe = params["probe"].to_object();
+    probe["weights"] = JSONArray{4};
+    MNE_VERIFY(!registry.invoke(entry->id, JSONObject{{"probe", probe}, {"report", report}}));
+
+    // Even mutually consistent claims of released weights need a digest and attribution.
+    identity["model_id"] = "universal-brain-xtiny-meg";
+    identity["mne_cpp.weights"] = "release facebook/universal-brain-xtiny";
+    probe = params["probe"].to_object();
+    probe["features"] = identity;
+    changed = report;
+    changed["features"] = identity;
+    MNE_VERIFY(!registry.invoke(entry->id, JSONObject{{"probe", probe}, {"report", changed}}));
+    identity["mne_cpp.weights"] = "random initialisation, seed 33";
+    identity["mne_cpp.weights_licence"] = "none (random initialisation)";
+    probe["features"] = identity;
+    identity["mne_cpp.weights"] = "random initialisation, seed 34";
+    changed["features"] = identity;
+    MNE_VERIFY(!registry.invoke(entry->id, JSONObject{{"probe", probe}, {"report", changed}}));
 }
 
 //=============================================================================================================
@@ -333,4 +480,4 @@ void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
     MNE_VERIFY(covariance->nfree > 166000);
 }
 
-MNE_TEST_MAIN(TestScanHeadless, MNE_TEST(reportsUsageErrors), MNE_TEST(servesItsWindowToGrantedAgents), MNE_TEST(averagesTheSampleRecordingLikeTheFile))
+MNE_TEST_MAIN(TestScanHeadless, MNE_TEST(reportsUsageErrors), MNE_TEST(replaysFrozenProbe), MNE_TEST(rejectsInvalidReplay), MNE_TEST(servesItsWindowToGrantedAgents), MNE_TEST(averagesTheSampleRecordingLikeTheFile))
