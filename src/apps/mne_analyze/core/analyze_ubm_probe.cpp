@@ -16,6 +16,7 @@
 
 #include "analyze_ubm_probe.h"
 #include "analyze_schema.h"
+#include "../../ubm_event_p.h"
 
 #include <mne/base/base.h>
 #include <mne/core/core.h>
@@ -33,7 +34,6 @@
 //=============================================================================================================
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -261,8 +261,6 @@ std::expected<JSONArray, CommandError> encode_events(UniversalBrainEncoder& enco
     const auto start = original_sample(interval["begin"]);
     const auto stop = original_sample(interval["end"]);
     const auto positions = recording.channelPositions(1);
-    const auto width = encoder.width();
-    const auto channels = positions.shape(1);
     auto previousEnd = start;
     JSONArray events;
     for (const auto& event : interval["events"].to_array()) {
@@ -277,30 +275,13 @@ std::expected<JSONArray, CommandError> encode_events(UniversalBrainEncoder& enco
         }
         previousEnd = end;
         const double onset = static_cast<double>(sample - start) / rate;
-        auto window = recording.windows({onset - 2.0}, 8.0);
-        if (!window) {
-            return std::unexpected(analyze_error_of(window.error()));
-        }
-        const auto tokens = encoder.encode(*window, positions);
-        if (!tokens) {
-            return std::unexpected(analyze_error_of(tokens.error()));
-        }
-        // The encoder returns channel-major tokens, excluding padded channels. Pool only [0, 1) s.
-        std::vector<double> pooled(static_cast<std::size_t>(width));
-        for (std::int64_t channel = 0; channel < channels; ++channel) {
-            for (const int patch : {4, 5}) {
-                const auto offset = (channel * encoder.tokensPerChannel() + patch) * width;
-                for (std::int64_t feature = 0; feature < width; ++feature) {
-                    pooled[feature] += tokens->data()[offset + feature];
-                }
-            }
+        const auto pooled = mne::detail::encode_ubm_event(encoder, recording, positions, onset);
+        if (!pooled) {
+            return std::unexpected(analyze_error_of(pooled.error()));
         }
         JSONArray embedding;
-        for (const double value : pooled) {
-            if (!std::isfinite(value)) {
-                return std::unexpected(invalid_decode(std::format("Non-finite embedding at sample {}.", sample)));
-            }
-            embedding.append(value / static_cast<double>(2 * channels));
+        for (const double value : *pooled) {
+            embedding.append(value);
         }
         events.append(JSONObject{{"begin", begin}, {"end", end}, {"sample", sample}, {"condition_id", event["condition_id"]}, {"embedding", std::move(embedding)}});
     }
@@ -330,23 +311,11 @@ CommandOutcome decode_recording(const JSONObject& params)
 #ifdef MNE_ANALYZE_HAS_ONNX
     register_onnx_backend();
 #endif
-    const std::array variants{ModelVariant{.file = model, .format = "onnx", .backend = "onnx", .device = InferenceDevice::Cpu, .precision = ModelPrecision::Float32}};
-    auto encoder = UniversalBrainEncoder::load(variants, {}, InferencePlacement{.threads = 1, .spinning = false});
+    auto encoder = mne::detail::load_ubm_event_encoder(model);
     if (!encoder) {
         return std::unexpected(analyze_error_of(encoder.error(), "Use an Analyze build with ONNX Runtime and an encoder exported by scripts/ml/export_ubm_onnx.py."));
     }
     const auto modality = encoder->metadata("mne_cpp.device");
-    const auto size = encoder->metadata("mne_cpp.size");
-    const auto weights = encoder->metadata("mne_cpp.weights");
-    const auto licence = encoder->metadata("mne_cpp.weights_licence");
-    const auto digest = encoder->metadata("mne_cpp.weights_sha256");
-    const auto attribution = encoder->metadata("mne_cpp.attribution");
-    const bool released = weights == "release facebook/universal-brain-" + size && licence == "CC-BY-NC-4.0" && digest.size() == 64 && !attribution.empty();
-    const bool random = weights.starts_with("random initialisation, seed ") && licence == "none (random initialisation)" && digest.empty();
-    if (encoder->metadata("mne_cpp.model") != "universal-brain" || size.empty() || (!released && !random) ||
-        (modality != "meg" && modality != "eeg") || encoder->features() != (modality == "meg" ? 8 : 3) || encoder->samples() != 1600 || encoder->width() > 768) {
-        return std::unexpected(CommandError{"format", "Missing or inconsistent UBM encoder metadata or shape.", "Use the fixed 8 s EEG or MEG export with its original licence and attribution."});
-    }
     const auto raw = read_raw(path_from_utf8(path));
     if (!raw) {
         return std::unexpected(analyze_error_of(raw.error()));
@@ -380,8 +349,7 @@ CommandOutcome decode_recording(const JSONObject& params)
     for (int i = 0; i < count; ++i) {
         channels.append(JSONObject{{"name", train->channelNames[i]}, {"median", train->center(i)}, {"iqr_scale", train->scale(i)}});
     }
-    const auto recipe = "mne-cpp.ubm-event-mean/1:" + to_hex(SHA256::hash(JSONDocument(channels).to_json(JSONDocument::Compact)));
-    const JSONObject features{{"model_id", "universal-brain-" + size + "-" + modality}, {"mne_cpp.device", modality}, {"mne_cpp.weights", weights}, {"mne_cpp.weights_licence", licence}, {"mne_cpp.weights_sha256", digest}, {"mne_cpp.attribution", attribution}, {"feature_id", recipe}, {"dimensions", encoder->width()}};
+    const auto features = mne::detail::ubm_event_features(*encoder, channels);
     const auto split = [&](const JSONArray& rows) {
         return JSONObject{{"recording_id", path}, {"features", features}, {"events", rows}};
     };

@@ -74,6 +74,29 @@ probe paired: the probe itself has no recording ID and Scan cannot authenticate 
 - `predict_ns` gives elapsed nanoseconds per frozen prediction in decision order. These measurements vary and
   exclude parsing, preprocessing and encoding. This is **not** sliding-window, live or physical timing evidence.
 
+### Re-encode held-out EEG or MEG from the recording
+
+With an ONNX Runtime build, pass **both** local paths on the command line. Use the same working directory and
+recording path spelling as Analyze (`recording_id`), and the same trusted eight-second encoder export:
+
+```bash
+mne_scan --headless --ubm-replay report.json --probe probe.json \
+  --ubm-raw sample_audvis_raw.fif --ubm-model universal-brain-xtiny-eeg-fp32.onnx
+```
+
+Scan checks the recording clock, selected channels in order, encoder metadata and probe identity. It filters and
+resamples `held_out` independently, applying the saved training medians and IQRs. It encodes each non-overlapping
+context from two seconds before to six seconds after the event and averages the first second after onset over
+all selected channels. It never fits a model or scaler and ignores saved embeddings and decisions. Use at most
+256 events and 306 selected channels, with at most 40 million selected channel samples at both the original and
+200 Hz rates. The paths must name regular files. The checks do not authenticate the files' contents.
+
+The result has the same decisions and scores as the embedding workflow, with `mode: "offline_raw"` instead of
+`"offline_embeddings"`. `prepare_ns` measures loading the recording and encoder and preparing the held-out
+interval once. `encode_ns` times window extraction, inference and pooling per decision; `predict_ns` still times
+only the frozen probe. This is **offline** evaluation with future samples, not a live stream or latency guarantee.
+The control channel and MCP accept no raw or model paths.
+
 ## The control channel
 
 With `--control` the service serves its command registry as JSON-RPC 2.0 over loopback TCP, one message per line. It

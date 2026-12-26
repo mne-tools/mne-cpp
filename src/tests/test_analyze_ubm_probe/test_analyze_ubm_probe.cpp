@@ -15,9 +15,11 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include "../../apps/ubm_event_p.h"
 #include <analyze_ubm_probe.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
+#include <mne/base/process.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/engine/command_registry.h>
@@ -35,6 +37,7 @@
 #include <filesystem>
 #include <limits>
 #include <string>
+#include <vector>
 
 using namespace mne;
 
@@ -166,6 +169,23 @@ public:
         MNE_VERIFY(!std::filesystem::exists(file.parent_path()));
     }
 
+    void eventPooling()
+    {
+        // Two channels with two features each. Neither channel's surrounding context contributes.
+        InferenceTensor tokens(std::vector<float>(64, 1000.0f), {1, 32, 2});
+        for (int patch : {4, 5, 20, 21}) {
+            tokens.data()[2 * patch] = static_cast<float>(patch);
+            tokens.data()[2 * patch + 1] = static_cast<float>(-2 * patch);
+        }
+        const auto pooled = mne::detail::pool_ubm_event(tokens);
+        MNE_VERIFY(pooled && pooled->size() == 2);
+        MNE_COMPARE((*pooled)[0], 12.5);
+        MNE_COMPARE((*pooled)[1], -25.0);
+        tokens.data()[40] = std::numeric_limits<float>::infinity();
+        MNE_VERIFY(!mne::detail::pool_ubm_event(tokens));
+        MNE_VERIFY(!mne::detail::pool_ubm_event(tokens.reshape({2, 16, 2})));
+    }
+
     void recordingIntervals()
     {
         const auto entry = m_registry.find("analyze.ubm.decode");
@@ -214,6 +234,35 @@ public:
         }
         const auto saved = read_text_file(m_dir.file_path("sample-probe.json"));
         MNE_VERIFY(saved && JSONDocument::from_json(*saved)["training_end"].to_integer() == 90000);
+#ifdef MNE_SCAN_EXECUTABLE
+        const auto file = m_dir.file_path("held-out.json");
+        auto report = decoded->to_object();
+        report.remove("training_embeddings");
+        report.remove("held_out_embeddings");
+        report.remove("decisions");
+        report.remove("accuracy");
+        MNE_VERIFY(write_text_file(file, JSONDocument(report).to_json()));
+        const std::vector<std::string> args{"--headless", "--ubm-replay", utf8_from_path(file), "--probe", params["file"].to_std_string(),
+                                            "--ubm-raw", params["raw"].to_std_string(), "--ubm-model", params["model"].to_std_string()};
+        const auto result = run_process(path_from_utf8(MNE_SCAN_EXECUTABLE), args);
+        MNE_VERIFY2(result.exit_code == 0, result.std_err);
+        const auto replay = JSONDocument::from_json(result.std_out).object();
+        MNE_COMPARE(replay["mode"].to_std_string(), std::string("offline_raw"));
+        MNE_VERIFY(replay["prepare_ns"].is_integer());
+        MNE_COMPARE(replay["encode_ns"].to_array().size(), predictions.size());
+        MNE_COMPARE(replay["predict_ns"].to_array().size(), predictions.size());
+        MNE_COMPARE(replay["accuracy"].to_double(), (*decoded)["accuracy"].to_double());
+        MNE_COMPARE(replay["decisions"].to_array().size(), predictions.size());
+        for (std::size_t i = 0; i < predictions.size(); ++i) {
+            const auto& decision = replay["decisions"][i];
+            MNE_COMPARE(decision["sample"].to_integer(), params["held_out"]["events"][i]["sample"].to_integer());
+            MNE_COMPARE(decision["predicted"].to_int(), predictions[i]);
+            MNE_VERIFY(decision["scores"] == (*decoded)["decisions"][i]["scores"]);
+        }
+        report["first_sample"] = report["first_sample"].to_integer() - 1;
+        MNE_VERIFY(write_text_file(file, JSONDocument(report).to_json()));
+        MNE_COMPARE(run_process(path_from_utf8(MNE_SCAN_EXECUTABLE), args).exit_code, 1);
+#endif
 #else
         MNE_SKIP("No ONNX backend");
 #endif
@@ -245,4 +294,4 @@ private:
     JSONObject m_example;
 };
 
-MNE_TEST_MAIN(TestAnalyzeUBMProbe, MNE_TEST(heldOutDecisions), MNE_TEST(invalidInputs), MNE_TEST(recordingIntervals), MNE_TEST(sampleDecoding), MNE_TEST(overwritePermission))
+MNE_TEST_MAIN(TestAnalyzeUBMProbe, MNE_TEST(heldOutDecisions), MNE_TEST(invalidInputs), MNE_TEST(eventPooling), MNE_TEST(recordingIntervals), MNE_TEST(sampleDecoding), MNE_TEST(overwritePermission))

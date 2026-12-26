@@ -79,13 +79,19 @@ public:
     {
     }
 
+    /** Write one JSON result, including for offline replay without --json. */
+    static void result(const JSONObject& json)
+    {
+        std::fputs((JSONDocument(json).to_json(JSONDocument::Compact) + "\n").c_str(), stdout);
+        std::fflush(stdout);
+    }
+
     /** Writes one JSON line, or the text for people. */
     void line(const std::string& type, JSONObject json, const std::string& text) const
     {
         if (m_json) {
             json["type"] = type;
-            std::fputs((JSONDocument(json).to_json(JSONDocument::Compact) + "\n").c_str(), stdout);
-            std::fflush(stdout);
+            result(json);
         } else if (!text.empty()) {
             std::fputs((text + "\n").c_str(), stderr);
         }
@@ -113,6 +119,10 @@ int replay_ubm(const CommandLineParser& parser, const Reporter& reporter)
     if (!parser.positional_arguments().empty() || parser.value("ubm-replay").empty() || parser.value("probe").empty()) {
         return reporter.error("usage", "use --headless --ubm-replay REPORT.json --probe PROBE.json without a project", ScanExitUsage);
     }
+    const bool fromRaw = parser.is_set("ubm-raw") || parser.is_set("ubm-model");
+    if (fromRaw && (parser.value("ubm-raw").empty() || parser.value("ubm-model").empty())) {
+        return reporter.error("usage", "give both --ubm-raw RAW and --ubm-model MODEL.onnx to re-encode events", ScanExitUsage);
+    }
     JSONObject params;
     for (const auto* option : {"ubm-replay", "probe"}) {
         const bool probe = std::string_view(option) == "probe";
@@ -134,15 +144,22 @@ int replay_ubm(const CommandLineParser& parser, const Reporter& reporter)
         }
         params.insert(probe ? "probe" : "report", document.object());
     }
-    CommandRegistry registry;
-    if (const auto added = registry.add(scan_ubm_replay_command()); !added) {
-        return reporter.error("failed", added.error().message, ScanExitFailure);
-    }
-    const auto outcome = registry.invoke("scan.ubm.replay", params);
+    const auto outcome = [&]() -> CommandOutcome {
+        if (fromRaw) {
+            // Raw readers log file details at info level. Reserve stdout for the single JSON result.
+            Log::set_level(Log::Level::Warning);
+            return scan_replay_raw_ubm(params, parser.value("ubm-raw"), parser.value("ubm-model"));
+        }
+        CommandRegistry registry;
+        if (const auto added = registry.add(scan_ubm_replay_command()); !added) {
+            return std::unexpected(CommandError{"failed", added.error().message, {}});
+        }
+        return registry.invoke("scan.ubm.replay", params);
+    }();
     if (!outcome) {
         return reporter.error(outcome.error().code, outcome.error().message + " " + outcome.error().hint, ScanExitFailure);
     }
-    std::puts(JSONDocument(outcome->to_object()).to_json(JSONDocument::Compact).c_str());
+    Reporter::result(outcome->to_object());
     return ScanExitSuccess;
 }
 
@@ -227,6 +244,8 @@ int mne::run_headless(int argc, char* argv[])
     parser.add_option({{"record"}, "Record the setup's recording_output to <file> from the start.", "file", ""});
     parser.add_option({{"ubm-replay"}, "Score an analyze.ubm.decode result offline with --probe and print JSON. No acquisition.", "report.json", ""});
     parser.add_option({{"probe"}, "Frozen probe exported with the --ubm-replay report.", "probe.json", ""});
+    parser.add_option({{"ubm-raw"}, "With --ubm-model, re-encode held-out events from the original local recording, ignoring saved embeddings.", "raw", ""});
+    parser.add_option({{"ubm-model"}, "Local ONNX encoder used by Analyze for --ubm-raw (offline replay only).", "model.onnx", ""});
     parser.add_option({{"control"}, "Open the control channel and write the instance file; without a setup, serve until scan.quit.", "", ""});
     parser.add_option({{"grant-agents"}, "With --control: the operator's grant for this session: agents may act from the start (the policy and the consent switch still refuse them; stimulation needs a protocol the operator confirms).", "", ""});
     parser.add_option({{"window"}, "With --control: run the window without showing it, attached to this service, which then serves its ui.* commands (ui.inspect, ui.screenshot); with --registry-json: list them.", "", ""});
@@ -249,7 +268,7 @@ int mne::run_headless(int argc, char* argv[])
         return ScanExitSuccess;
     }
     const Reporter reporter(parser.is_set("json"));
-    if (parser.is_set("ubm-replay") || parser.is_set("probe")) {
+    if (parser.is_set("ubm-replay") || parser.is_set("probe") || parser.is_set("ubm-raw") || parser.is_set("ubm-model")) {
         return replay_ubm(parser, reporter);
     }
     if (parser.positional_arguments().size() > 1) {

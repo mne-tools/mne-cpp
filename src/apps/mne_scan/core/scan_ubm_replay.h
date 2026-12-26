@@ -19,10 +19,19 @@
 
 #include <mne/engine/engine.h>
 
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <string>
+
 namespace mne
 {
 /** @return The stateless scan.ubm.replay command with its schemas and a synthetic example. @since 3.0.0 */
 CommandEntry scan_ubm_replay_command();
+
+/** Re-encode held-out events from explicit local CLI paths only. Never registered on the service. @since 3.0.0 */
+CommandOutcome scan_replay_raw_ubm(const JSONObject& params, const std::string& raw, const std::string& model);
 } // namespace mne
 
 #endif // MNE_SCAN_UBM_REPLAY_H

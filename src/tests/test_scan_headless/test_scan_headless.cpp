@@ -29,6 +29,7 @@
 #include "../common/mne_test.h"
 #include "scan_client.h"
 #include "scan_session.h"
+#include "scan_ubm_replay.h"
 #include <mne/engine/command_schema.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
@@ -257,6 +258,19 @@ void TestScanHeadless::replaysFrozenProbe()
     const auto replay = JSONDocument::from_json(run.std_out);
     MNE_VERIFY(replay["decisions"] == (*result)["decisions"]);
     MNE_COMPARE(replay["accuracy"].to_double(), 0.75);
+    auto raw = args;
+    raw.insert(raw.end(), {"--ubm-raw", "recording.fif"});
+    MNE_COMPARE(run_process(mne_scan(), raw, options).exit_code, 2);
+    auto model = args;
+    model.insert(model.end(), {"--ubm-model", "encoder.onnx"});
+    MNE_COMPARE(run_process(mne_scan(), model, options).exit_code, 2);
+    raw.insert(raw.end(), {"--ubm-model", "encoder.onnx", "--json"});
+    // The supplied embeddings are valid. Never fall back to them when raw replay cannot run.
+    const auto refused = run_process(mne_scan(), raw, options);
+    MNE_COMPARE(refused.exit_code, 1);
+    MNE_COMPARE(JSONDocument::from_json(refused.std_out)["code"].to_std_string(), std::string("invalid_params"));
+    raw.push_back("--control");
+    MNE_COMPARE(run_process(mne_scan(), raw, options).exit_code, 2);
     auto live = args;
     live.push_back("--control");
     MNE_COMPARE(run_process(mne_scan(), live, options).exit_code, 2);
@@ -334,6 +348,30 @@ void TestScanHeadless::rejectsInvalidReplay()
     identity["mne_cpp.weights"] = "random initialisation, seed 33";
     identity["mne_cpp.weights_licence"] = "none (random initialisation)";
     probe["features"] = identity;
+    changed["features"] = identity;
+    changed["recording_id"] = utf8_from_path(m_dir.file_path("missing.fif"));
+    changed.remove("held_out_embeddings");
+    const auto reencode = [&](const JSONObject& input) {
+        return scan_replay_raw_ubm(JSONObject{{"probe", probe}, {"report", input}}, changed["recording_id"].to_std_string(), "missing.onnx");
+    };
+    // With or without supplied embeddings, a valid raw request reaches file checks, not scoring.
+    const auto missing = reencode(changed);
+    MNE_VERIFY(!missing && missing.error().code == "io_error");
+    changed["held_out_embeddings"] = "ignored";
+    const auto ignored = reencode(changed);
+    MNE_VERIFY(!ignored && ignored.error().code == "io_error");
+    auto wrong = changed;
+    wrong["recording_id"] = "another.fif";
+    const auto mismatch = reencode(wrong);
+    MNE_VERIFY(!mismatch && mismatch.error().code == "invalid_params");
+    wrong = changed;
+    held = report["held_out"].to_object();
+    held["end"] = 40001081;
+    wrong["held_out"] = held;
+    wrong["last_sample"] = 40001080;
+    const auto oversized = reencode(wrong);
+    MNE_VERIFY(!oversized && oversized.error().code == "invalid_params");
+    changed = report;
     identity["mne_cpp.weights"] = "random initialisation, seed 34";
     changed["features"] = identity;
     MNE_VERIFY(!registry.invoke(entry->id, JSONObject{{"probe", probe}, {"report", changed}}));
