@@ -241,7 +241,9 @@ int download_ubm(const CommandLineParser& parser, Launcher& launcher, const std:
         }
         return kExitOk;
     }
-    std::cerr << details << "Type ACCEPT to agree to these terms and download this revision: " << std::flush;
+    std::fputs(details.c_str(), stderr);
+    std::fputs("Type ACCEPT to agree to these terms and download this revision: ", stderr);
+    std::fflush(stderr);
     std::string answer;
     if (!std::getline(std::cin, answer) || answer != "ACCEPT") {
         return parser.fail("cancelled", "No weights downloaded.", "Review the licence before downloading.", kExitCancelled);

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 MNE-CPP Authors
-# Christoph Dinh <christoph.dinh@mne-cpp.org>
-"""Check the pretrained Analyze → Scan (offline embeddings) and Browse paths on the MNE sample.
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+"""Check pretrained Analyze → Scan (offline raw and embeddings) and Browse on the MNE sample.
 
 Only local, separately obtained weights are used. Nothing is uploaded or published. This small
 four-condition check is not tutorial accuracy, online inference or a physical timing measurement.
@@ -126,6 +126,20 @@ def check(args, device, work):
     replay = json.loads(subprocess.check_output([program('scan'), '--headless', '--ubm-replay', file, '--probe', probe]))
     require(replay['mode'] == 'offline_embeddings' and replay['features'] == features and
             replay['accuracy'] == report['accuracy'], 'Scan identity or accuracy mismatch')
+    # No cached embeddings, labels predicted by Analyze or accuracy are available to the raw replay.
+    inputs = {key: value for key, value in report.items()
+              if key not in ('training_embeddings', 'held_out_embeddings', 'decisions', 'accuracy')}
+    raw_file = work / 'raw-replay.json'
+    raw_file.write_text(json.dumps(inputs), encoding='utf-8')
+    decoded = json.loads(subprocess.check_output([program('scan'), '--headless', '--ubm-replay', raw_file,
+                                                 '--probe', probe, '--ubm-raw', RAW, '--ubm-model', model]))
+    require(decoded['mode'] == 'offline_raw' and decoded['prepare_ns'] > 0, 'Missing raw replay preparation')
+    for key in ('recording_id', 'sfreq', 'first_sample', 'last_sample', 'features', 'training_end',
+                'condition_ids', 'shrinkage', 'accuracy', 'decisions'):
+        require(decoded[key] == replay[key], f'Raw and embedding replay differ: {key}')
+    for key in ('encode_ns', 'predict_ns'):
+        require(len(decoded[key]) == len(report['decisions']) and all(ns >= 0 for ns in decoded[key]),
+                f'Invalid raw replay timings: {key}')
     with closing_app(HeadlessApp(program('browse'), work / 'browse')) as browse:
         info = browse.call('browse.open', {'file': str(RAW)})
         windows = [{k: row[k] for k in ('begin', 'end', 'sample', 'embedding')} for row in report['held_out_embeddings']]
@@ -157,7 +171,8 @@ def check(args, device, work):
         require(browse.call('browse.annotations.list')['count'] == len(added), 'Redo did not restore annotations')
     return {'features': features, 'channels': len(report['channels']), 'max_embedding_error': error,
             'decisions': replay['decisions'], 'predict_ns': replay['predict_ns'], 'accuracy': replay['accuracy'],
-            'onnx_sha256': export.sha256(model), 'mode': 'offline_embeddings'}
+            'onnx_sha256': export.sha256(model), 'mode': 'offline_embeddings',
+            'raw_replay': {key: decoded[key] for key in ('mode', 'prepare_ns', 'encode_ns', 'predict_ns')}}
 
 
 @contextmanager
