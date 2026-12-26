@@ -6,6 +6,10 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Scientific results and command-line tools
 
+- MNE Analyze can decode EEG or MEG events from a raw recording using a local ONNX Universal Brain Model encoder. `analyze.ubm.decode` separates training and evaluation before filtering, freezes the training calibration and exports a probe. Pretrained weights are not bundled.
+- Forward-model selection now keeps the three position derivatives and their names with each selected gain column, including after projection onto cortical normals.
+- CTF compensation factors use native vectors in channel-name order. FIFF matrix writes now pack bounded chunks instead of transposing a full matrix.
+
 - Ledoit–Wolf and OAS covariance shrinkage now retain the same coefficients at MEG sensor scales as in normalized units.
 - The F-distribution CDF keeps representable upper-tail differences at very large statistics and returns one at positive infinity.
 - Changing trial retention no longer double-counts spectra in coherence. Switching phase metrics while adding a trial initializes each statistic independently.
