@@ -198,8 +198,27 @@ LauncherTask make_task(const CommandLineParser& parser)
 
 int download_ubm(const CommandLineParser& parser, Launcher& launcher, const std::vector<std::string>& args)
 {
-    if (args.size() != 1 || parser.is_set("offline") || parser.is_set("yes") || parser.is_set("all") || parser.value("scope") == "all") {
-        return usage(parser, "Use ubm <xtiny|tiny|small|base> [--dry-run]. This is a personal download; --yes and --all do not apply.");
+    if (args.size() != 1 || parser.is_set("yes") || parser.is_set("all") || parser.value("scope") == "all") {
+        return usage(parser, "Use ubm list or ubm <xtiny|tiny|small|base> [--dry-run]. This is a personal download; --yes and --all do not apply.");
+    }
+    if (args.front() == "list") {
+        if (parser.is_set("accept-license") || parser.is_set("dry-run")) {
+            return usage(parser, "ubm list only checks local files. Omit --accept-license and --dry-run.");
+        }
+        const auto rows = launcher.local_ubm();
+        if (parser.json_output()) {
+            parser.print_result(JSONObject{{"checkpoints", rows}});
+        } else if (rows.empty()) {
+            print("No local UBM checkpoints. Review one with mne_launcher ubm xtiny --dry-run.\n");
+        } else {
+            for (const auto& row : rows) {
+                print(std::format("{} {}  {}  {}\n", row["size"].to_string(), row["revision"].to_string().substr(0, 12), row["status"].to_string(), row["folder"].to_string()));
+            }
+        }
+        return kExitOk;
+    }
+    if (parser.is_set("offline")) {
+        return usage(parser, "Reviewing the latest revision needs network access. Use ubm list to check local files.");
     }
     const bool preview = parser.is_set("dry-run");
     const std::string id = "universal-brain-" + args.front();
@@ -512,6 +531,7 @@ int main(int argc, char* argv[])
         "Commands:\n"
         "  install <id>...          install components with their dependencies\n"
         "  ubm <size>               review (--dry-run) or download Meta FAIR's latest checkpoint (xtiny, tiny, small, base)\n"
+        "  ubm list                 verify local checkpoint folders offline against their installation records\n"
         "  update [<id>...|--all]   update components (--all: every installed one)\n"
         "  remove <id>...           remove components the launcher installed\n"
         "  repair [<id>...]         check the files and install damaged components again\n"

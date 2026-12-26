@@ -253,6 +253,9 @@ public:
      */
     [[nodiscard]] LauncherExpected<JSONObject> latest_ubm(std::string_view size, const LauncherTask& task = {}) const;
 
+    /** @return Local UBM revisions and folders, checking both files against the installation record offline. @since 3.0.0 */
+    [[nodiscard]] JSONArray local_ubm() const;
+
     /**
      * Install a reviewed checkpoint in a per-revision ModelStore folder, not in the executable catalog.
      * @param[in] release   The result of latest_ubm().

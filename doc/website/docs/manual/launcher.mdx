@@ -125,6 +125,11 @@ from the publisher, **not** the signed MNE-CPP executable catalog. Launcher pins
 revision and checks their sizes and SHA-256 digests. It reports the verified folder in your personal model store
 (`--root DIR`: `DIR/launcher-state/models/`). `update --all` never updates these checkpoints.
 
+To find a download later, run `mne_launcher ubm list` (or add `--json`). This works offline. **Verified** means
+both files match their recorded sizes and SHA-256 digests; **incomplete** means the installation did not finish;
+**damaged** means an installed file is missing or no longer matches its record. Review the same revision again
+to resume or repair it. Only Launcher-managed checkpoint folders are listed.
+
 The folder contains `config.json` and `model.safetensors`, not an ONNX runtime model. For [Analyze decoding](analyze.mdx#decode-events-from-a-recording),
 use the pinned UBM Python environment and run the following from the source checkout, substituting your paths:
 

@@ -359,6 +359,8 @@ void TestEngineLauncher::reviewsCheckpointBeforeDownload()
     const auto refused = launcher.install_ubm(*release, consent);
     MNE_VERIFY(!refused && refused.error().code == "checksum_mismatch");
     MNE_VERIFY(!std::filesystem::exists(folder / "model.safetensors"));
+    const auto partial = launcher.local_ubm();
+    MNE_VERIFY(partial.size() == 1 && partial[0]["status"].to_string() == "incomplete");
     corrupt = false;
     const auto done = launcher.install_ubm(*release, consent);
     MNE_VERIFY2(done, done ? "" : done.error().message);
@@ -368,6 +370,16 @@ void TestEngineLauncher::reviewsCheckpointBeforeDownload()
     MNE_VERIFY(launcher.install_ubm(*release, consent));
     MNE_COMPARE(requests, (std::vector<std::string>{base + "config.json", base + "model.safetensors", base + "model.safetensors"}));
     MNE_COMPARE(ModelStore(folder.parent_path()).acceptances().size(), std::size_t{2});
+    const auto local = launcher.local_ubm();
+    MNE_VERIFY(local.size() == 1 && local[0]["status"].to_string() == "verified");
+    MNE_VERIFY(local[0]["revision"].to_string() == revision && local[0]["folder"].to_string() == utf8_from_path(folder));
+    MNE_VERIFY(write_text_file(folder / "model.safetensors", std::string(checkpoint.size(), 'x')));
+    MNE_VERIFY(launcher.local_ubm()[0]["status"].to_string() == "damaged");
+    MNE_VERIFY(launcher.install_ubm(*release, consent));
+    MNE_VERIFY(launcher.local_ubm()[0]["status"].to_string() == "verified");
+    MNE_VERIFY(std::filesystem::remove(folder / "config.json"));
+    MNE_VERIFY(launcher.local_ubm()[0]["status"].to_string() == "damaged");
+    MNE_COMPARE(requests.size(), std::size_t{4});
 }
 
 //=============================================================================================================

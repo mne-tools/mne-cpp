@@ -72,6 +72,11 @@ std::unexpected<LauncherError> refuse(std::string code, std::string message, std
     return std::unexpected(launcher_error(std::move(code), std::move(message), std::move(hint), std::move(details)));
 }
 
+std::filesystem::path model_root(const InstallLayout& layout)
+{
+    return layout.state == InstallLayout::for_scope(InstallScope::User).state ? ModelStore::defaultRoot() : layout.state / "models";
+}
+
 bool ubm_size(std::string_view size)
 {
     return size == "xtiny" || size == "tiny" || size == "small" || size == "base";
@@ -772,6 +777,41 @@ LauncherExpected<JSONObject> Launcher::latest_ubm(std::string_view size, const L
 
 //=============================================================================================================
 
+JSONArray Launcher::local_ubm() const
+{
+    JSONArray rows;
+    constexpr std::string_view prefix = "universal-brain-";
+    for (const auto& model : ModelStore(model_root(m_options.user_layout)).list()) {
+        const std::string_view id = model.id;
+        if (!id.starts_with(prefix)) {
+            continue;
+        }
+        const auto separator = id.find('-', prefix.size());
+        if (separator == std::string_view::npos) {
+            continue;
+        }
+        const auto size = id.substr(prefix.size(), separator - prefix.size());
+        const auto revision = id.substr(separator + 1);
+        if (!ubm_size(size) || !lower_hex(revision, 40)) {
+            continue;
+        }
+        const auto intact = [&](const InstalledFile& file) {
+            const auto path = model.folder / path_from_utf8(file.file);
+            std::error_code ec;
+            return file.bytes > 0 && lower_hex(file.sha256, 64) && std::filesystem::is_regular_file(path, ec) && size_of(path) == file.bytes && sha256_of_file(path).value_or("") == file.sha256;
+        };
+        const auto weights = std::ranges::find(model.files, "model.safetensors", &InstalledFile::file);
+        const auto config = std::ranges::find(model.files, "config.json", &InstalledFile::file);
+        const bool complete = weights != model.files.end() && config != model.files.end();
+        const bool verified = complete && model.bundle == "universal-brain" && model.version == revision && model.licence.id == kUBMLicence && intact(*config) && intact(*weights);
+        const auto state = !complete ? "incomplete" : (verified ? "verified" : "damaged");
+        rows.append(JSONObject{{"size", size}, {"revision", revision}, {"folder", utf8_from_path(model.folder)}, {"status", state}, {"partial_bytes", static_cast<std::int64_t>(model.partial_bytes)}});
+    }
+    return rows;
+}
+
+//=============================================================================================================
+
 LauncherExpected<JSONObject> Launcher::install_ubm(const JSONObject& release, const HumanConsent& consent, const LauncherTask& task)
 {
     const auto size = release["size"].to_string();
@@ -818,8 +858,7 @@ LauncherExpected<JSONObject> Launcher::install_ubm(const JSONObject& release, co
     };
     add("config.json", "json", "config_bytes", "config_sha256");
     add("model.safetensors", "safetensors", "bytes", "sha256");
-    const auto& state = m_options.user_layout.state;
-    ModelStore store(state == InstallLayout::for_scope(InstallScope::User).state ? ModelStore::defaultRoot() : state / "models");
+    ModelStore store(model_root(m_options.user_layout));
     if (!store.licenceAccepted(bundle, id)) {
         if (auto accepted = store.acceptLicence(bundle, id, consent); !accepted) {
             return refuse("licence_not_accepted", accepted.error().what());

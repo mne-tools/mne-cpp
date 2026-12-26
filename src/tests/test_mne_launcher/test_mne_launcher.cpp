@@ -284,6 +284,18 @@ void TestMneLauncher::keepsCatalogModelsSeparateFromLicensedCheckpoints()
     const auto before = setup.launcher({"status", "--offline", "--discover", utf8_from_path(checkpoint.parent_path())});
     MNE_VERIFY(before.exit_code == 0 && before.out.contains("No verified manifest yet"));
     MNE_VERIFY(!before.out.contains("model.safetensors"));
+    MNE_VERIFY(setup.launcher({"ubm", "list"}).out.contains("No local UBM checkpoints"));
+    const std::string revision(40, 'b');
+    const auto pending = checkpoint.parent_path().parent_path() / ("universal-brain-tiny-" + revision);
+    std::filesystem::create_directories(pending);
+    MNE_VERIFY(write_text_file(pending / "model.safetensors.part", "first bytes"));
+    const auto inventory = setup.launcher({"ubm", "list", "--offline", "--json"});
+    MNE_COMPARE(inventory.exit_code, 0);
+    const auto rows = inventory.json()["checkpoints"].to_array();
+    MNE_VERIFY(rows.size() == 1 && rows[0]["revision"].to_string() == revision && rows[0]["size"].to_string() == "tiny");
+    MNE_VERIFY(rows[0]["status"].to_string() == "incomplete" && rows[0]["partial_bytes"].to_integer() == 11);
+    MNE_VERIFY(setup.launcher({"ubm", "list"}).out.contains(utf8_from_path(pending)));
+    MNE_COMPARE(setup.launcher({"ubm", "list", "--accept-license", "universal-brain-tiny"}).exit_code, 2);
     FakeComponent catalog{.id = "models", .version = "1.0.0", .kind = "model", .files = {{"index.json", std::string(2048, 'a')}}};
     setup.publish({catalog}, 1);
     const auto available = setup.launcher({"list", "--available"});
