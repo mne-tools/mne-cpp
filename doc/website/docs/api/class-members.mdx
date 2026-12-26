@@ -7,7 +7,7 @@ sidebar_position: 5
 
 # Class Members
 
-Index of 10380 public class members (functions, variables, typedefs, enums) across all documented classes.
+Index of 10384 public class members (functions, variables, typedefs, enums) across all documented classes.
 
 **Jump to:** [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [Q](#q) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [X](#x) · [Y](#y) · [Z](#z)
 
@@ -1315,7 +1315,7 @@ Index of 10380 public class members (functions, variables, typedefs, enums) acro
 - **coils** `[fn]` in [KSpaceReconstruction](/docs/api/mri/k-space-reconstruction)
 - **coils** `[var]` in [SensorCoilSet](/docs/api/fwd/sensor-coil-set) — The coil or electrode positions.
 - **col_names** `[var]` in [NamedMatrix](/docs/api/core/named-matrix) — Column names.
-- **colcals** `[var]` in [Compensation](/docs/api/core/compensation) — Column calibrations.
+- **colcals** `[var]` in [Compensation](/docs/api/core/compensation) — 1 / (range * cal) in matrix column order, or ones if saved calibrated.
 - **collapse_or_ascend** `[fn]` in [ItemTree](/docs/api/viz/item-tree) — Collapses the selected node or, if it is collapsed or has no children, selects its parent, as Left does.
 - **collect_timing** `[fn]` in [CompiledGraph](/docs/api/engine/compiled-graph) — Control side: reads the timing rings into the histograms of `node_stats()` and `block_timing()`.
 - **color** `[var]` in [AverageCategory](/docs/api/core/average-category) — Display color (unused in batch).
@@ -4013,6 +4013,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **install** `[fn]` in [Launcher](/docs/api/engine/launcher) — Installs components of the manifest with their dependencies; one already at the manifest's version is left.
 - **install** `[var]` in [LauncherBackgroundSettings](/docs/api/engine/launcher-background-settings) — "background_install": install downloaded updates when nothing runs.
 - **install** `[fn]` in [ModelStore](/docs/api/ml/model-store) — Installs one file of a model: copies or downloads it into &lt;file&gt;.part (resuming one that exists), checks its size and SHA-256 against `manifest` and moves it into the model's folder.
+- **install_ubm** `[fn]` in [Launcher](/docs/api/engine/launcher) — Install a reviewed checkpoint in a per-revision [`ModelStore`](/docs/api/ml/model-store) folder, not in the executable catalog.
 - **installation** `[var]` in [DiagnosticFacts](/docs/api/engine/diagnostic-facts) — How it was installed and for whom, e.g.
 - **installation** `[fn]` in [UpdateChecker](/docs/api/engine/update-checker)
 - **installed** `[fn]` in [Launcher](/docs/api/engine/launcher)
@@ -4521,6 +4522,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **latest** `[fn]` in [HeadPositionStream](/docs/api/engine/head-position-stream) — Reads the accepted fit the node published last, on any thread while the graph runs.
 - **latest** `[fn]` in [MRIReconstructionStream](/docs/api/engine/mri-reconstruction-stream) — Reads the image the node published last, on any thread while the graph runs.
 - **latest** `[fn]` in [SourceEstimateStream](/docs/api/engine/source-estimate-stream) — Reads the estimate the node published last, on any thread.
+- **latest_ubm** `[fn]` in [Launcher](/docs/api/engine/launcher) — Resolve the current official Meta FAIR Universal Brain Model checkpoint without fetching weights.
 - **LatestValue** `[fn]` in [LatestValue](/docs/api/base/latest-value) — Allocates the three values as copies of `initial`; nothing is published yet.
 - **LatestValue** `[fn]` in [LatestValue](/docs/api/base/latest-value)
 - **LatestValue** `[fn]` in [LatestValue](/docs/api/base/latest-value)
@@ -4672,6 +4674,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **loadStc** `[fn]` in [SourceEstimateOverlay](/docs/api/viz/source-estimate-overlay) — Load a source estimate file (.stc) for a hemisphere.
 - **loadTransformation** `[fn]` in [BrainSceneView](/docs/api/viz/brain-scene-view)
 - **local_name** `[fn]` in [XMLElement](/docs/api/base/xml-element)
+- **local_ubm** `[fn]` in [Launcher](/docs/api/engine/launcher)
 - **locate** `[fn]` in [SourceSpaces](/docs/api/fwd/source-spaces) — Finds a source on the cortex.
 - **locate** `[fn]` in [TopoInterpolator](/docs/api/viz/topo-interpolator)
 - **location** `[var]` in [AutostartEntry](/docs/api/engine/autostart-entry) — The file (macOS, Linux, Windows with a root) or the key.
@@ -6430,6 +6433,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **prepared_outputs** `[fn]` in [Node](/docs/api/engine/node)
 - **prepared_samples** `[fn]` in [Node](/docs/api/engine/node)
 - **prepareDataAndProjectors** `[fn]` in [HPIDataUpdater](/docs/api/inv/hpi-data-updater) — Reduce data to only use good channels.
+- **prepareSegment** `[fn]` in [UniversalBrainPreprocessor](/docs/api/dsp/universal-brain-preprocessor) — Filter and resample a contiguous interval independently of samples outside it.
 - **prepend** `[fn]` in [JSONArray](/docs/api/base/json-array)
 - **preprocessing** `[var]` in [ManifestModel](/docs/api/ml/manifest-model) — Id of the preprocessing its inputs need, e.g.
 - **preset** `[var]` in [PaneCamera](/docs/api/viz/pane-camera) — View preset number.
@@ -7245,7 +7249,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **row_names** `[var]` in [NamedMatrix](/docs/api/core/named-matrix) — Row names.
 - **row_of** `[fn]` in [TraceChannelOrder](/docs/api/viz/trace-channel-order)
 - **rowAlignment** `[var]` in [SampleStreamOptions](/docs/api/acq/sample-stream-options) — Planar rings: byte alignment of every channel row (SIMD).
-- **rowcals** `[var]` in [Compensation](/docs/api/core/compensation) — Row calibrations.
+- **rowcals** `[var]` in [Compensation](/docs/api/core/compensation) — Range times calibration in matrix row order, or ones if saved calibrated.
 - **rowMajor** `[fn]` in [StridedMatrixRef](/docs/api/acq/strided-matrix-ref)
 - **RowMajorView** `[type]` in [InferenceTensor](/docs/api/ml/inference-tensor) — Borrowed C-order view of a two-dimensional tensor.
 - **rows** `[fn]` in [BrainFlowStreamer](/docs/api/acq/brain-flow-streamer)

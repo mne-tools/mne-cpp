@@ -56,6 +56,32 @@ const InferenceTensor megPositions = meg->channelPositions(1); // (windows, chan
 
 ---
 
+### prepareSegment(raw, begin, end, calibration)
+
+Filter and resample a contiguous interval independently of samples outside it.
+
+Use the original absolute sample clock, not offsets from the start of the file. Window times start at `begin`.
+
+**Parameters:**
+
+- **raw** : *const [Raw](/docs/api/core/raw) &*
+  [`Recording`](/docs/api/mna/recording) in physical units.
+
+- **begin** : *std::int64_t*
+  First included sample.
+
+- **end** : *std::int64_t*
+  First excluded sample.
+
+- **calibration** : *const [UniversalBrainRecording](/docs/api/dsp/universal-brain-recording) **
+  Earlier training interval with the same channels, or null to fit this interval.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [UniversalBrainRecording](/docs/api/dsp/universal-brain-recording) &gt;* — Prepared interval using the training medians and interquartile ranges when supplied.
+
+---
+
 ### prepare(info, data)
 
 Prepares a recording: the steps on the whole recording and the channel description, with the head frame reaching MNI305 by `fsaverageHeadToMni305()`.

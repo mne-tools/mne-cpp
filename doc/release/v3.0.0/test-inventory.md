@@ -28,10 +28,10 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/51707688309 (commit 
 |---|---:|
 | freesurfer | 6 |
 | python | 18 |
-| sample-data | 59 |
+| sample-data | 60 |
 | test-data | 136 |
 | GUI (`QTEST_MAIN`) | 3 |
-| Contains `QSKIP` | 116 |
+| Contains `QSKIP` | 117 |
 
 ## Conditional and unregistered tests
 

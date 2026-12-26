@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Scan commands
 
-Every action of [MNE Scan](scan.mdx) is one of these 60 commands of its registry: its window runs them on the acquisition service it attaches to (`mne_scan --headless`), and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_scan --headless --registry-json <file>` writes them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Scan](scan.mdx) is one of these 61 commands of its registry: its window runs them on the acquisition service it attaches to (`mne_scan --headless`), and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_scan --headless --registry-json <file>` writes them all with the JSON Schemas of their parameters and results.
 
 A *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -95,6 +95,12 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `recording.folder.set` | - | command, configures, operator only | `folder` (string, required) | The operator's recording folder, below which agents record and write files; kept in the settings. Only the operator sets it, never an agent. |
+
+## `scan.ubm`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `scan.ubm.replay` | - | command | `probe` (object, required)<br/>`report` (object, required) | Score the held_out_embeddings of an analyze.ubm.decode report with its frozen probe (both JSON objects). Original samples, onset_s from first_sample, log odds in condition_ids order. predict_ns times only the offline probe calls, not encoding, streaming or physical latency. |
 
 ## `setup`
 

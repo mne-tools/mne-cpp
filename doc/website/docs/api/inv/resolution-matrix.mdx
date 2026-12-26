@@ -154,7 +154,7 @@ Extract PSFs for multiple source indices.
 
 **Returns:**
 
-- *Eigen::MatrixXd* — [`Matrix`](/docs/api/math/matrix) where each column is a PSF (n_sources × n_indices).
+- *Eigen::MatrixXd* — One column per requested index, in order. Out-of-range indices give zero columns.
 
 ---
 
@@ -172,7 +172,7 @@ Extract CTFs for multiple source indices.
 
 **Returns:**
 
-- *Eigen::MatrixXd* — [`Matrix`](/docs/api/math/matrix) where each row is a CTF (n_indices × n_sources).
+- *Eigen::MatrixXd* — One row per requested index, in order. Out-of-range indices give zero rows.
 
 ---
 
@@ -180,19 +180,19 @@ Extract CTFs for multiple source indices.
 
 Compute spatial spread (peak-width) metric for each source.
 
-The spatial deviation "sd_ext" of mne.minimum_norm.resolution_metrics: the root-mean-square distance from the true source, weighted by the squared PSF. Pass the transposed resolution matrix for the CTF metric. Distances are in the units of `matPositions` (mne reports cm).
+The spatial deviation "sd_ext" of mne.minimum_norm.resolution_metrics: the root-mean-square distance from the true source, weighted by the squared PSF magnitude. For a free-orientation estimate of fixed sources, each consecutive triple of rows is one source vector. Transpose a square matrix for the CTF metric. Distances use the units of `matPositions` (MNE reports cm).
 
 **Parameters:**
 
 - **matResolution** : *const Eigen::MatrixXd &*
-  Resolution matrix (n_sources × n_sources).
+  Resolution matrix (N × N or 3N × N).
 
 - **matPositions** : *const Eigen::MatrixX3d &*
-  Source positions (n_sources × 3).
+  Source positions (N × 3) in source order.
 
 **Returns:**
 
-- *Eigen::VectorXd* — Spatial spread per source (n_sources).
+- *Eigen::VectorXd* — Spread per source (zero for a null PSF), or an empty vector for mismatched shapes.
 
 ---
 
@@ -200,19 +200,19 @@ The spatial deviation "sd_ext" of mne.minimum_norm.resolution_metrics: the root-
 
 Compute peak localisation error for each source.
 
-Distance between true source location and the location of the maximum of the PSF ("peak_err" of mne.minimum_norm.resolution_metrics; pass the transposed resolution matrix for the CTF metric).
+Distance from the true source to the largest PSF magnitude ("peak_err" of mne.minimum_norm.resolution_metrics). For a free-orientation estimate of fixed sources, each consecutive triple of rows is one source vector. Transpose a square matrix for CTFs.
 
 **Parameters:**
 
 - **matResolution** : *const Eigen::MatrixXd &*
-  Resolution matrix (n_sources × n_sources).
+  Resolution matrix (N × N or 3N × N).
 
 - **matPositions** : *const Eigen::MatrixX3d &*
-  Source positions (n_sources × 3).
+  Source positions (N × 3) in source order.
 
 **Returns:**
 
-- *Eigen::VectorXd* — Peak localisation error per source (n_sources).
+- *Eigen::VectorXd* — Distance per source in position units, or an empty vector for mismatched shapes.
 
 ---
 
@@ -251,7 +251,7 @@ Spatial dispersion of one estimate: the amplitude-weighted mean distance from th
 
 **Returns:**
 
-- *double* — Spatial dispersion value (same unit as positions).
+- *double* — Spatial dispersion in position units, or zero for empty or all-zero amplitudes.
 
 ---
 

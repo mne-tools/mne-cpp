@@ -91,7 +91,7 @@ The factors are kept in rowcals and colcals so that write_ctf_comp can undo them
 
 **Returns:**
 
-- *bool* — false if a row or column channel is missing from, or ambiguous in, chs.
+- *bool* — false without changing the matrix if the names do not match its shape, a required channel is missing or ambiguous, or a calibration is zero or non-finite.
 
 ---
 

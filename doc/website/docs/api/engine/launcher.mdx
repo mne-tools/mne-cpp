@@ -52,6 +52,53 @@ Not thread-safe: one operation at a time per object; between processes a lock fi
 
 ---
 
+### latest_ubm(size, task)
+
+Resolve the current official Meta FAIR Universal Brain Model checkpoint without fetching weights.
+
+**Parameters:**
+
+- **size** : *std::string_view*
+  xtiny, tiny, small or base.
+
+- **task** : *const [LauncherTask](/docs/api/engine/launcher-task) &*
+  Cancellation.
+
+**Returns:**
+
+- *LauncherExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — Revision, source, file digests, size, model id and licence for the person to review.
+
+---
+
+### local_ubm()
+
+**Returns:**
+
+- *[JSONArray](/docs/api/base/json-array)* — Local UBM revisions and folders, checking both files against the installation record offline.
+
+---
+
+### install_ubm(release, consent, task)
+
+Install a reviewed checkpoint in a per-revision [`ModelStore`](/docs/api/ml/model-store) folder, not in the executable catalog.
+
+**Parameters:**
+
+- **release** : *const [JSONObject](/docs/api/base/json-object) &*
+  The result of `latest_ubm()`.
+
+- **consent** : *const [HumanConsent](/docs/api/ml/human-consent) &*
+  The person's decision for this exact model id and licence.
+
+- **task** : *const [LauncherTask](/docs/api/engine/launcher-task) &*
+  Progress, cancellation and acquisition lockout.
+
+**Returns:**
+
+- *LauncherExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — The release with its verified local folder, or the reason the download failed.
+
+---
+
 ### set_lockout(lockout)
 
 **Parameters:**

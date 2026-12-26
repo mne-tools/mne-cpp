@@ -24,11 +24,11 @@
     "requirements": {
       "freesurfer": 6,
       "python": 18,
-      "sample-data": 59,
+      "sample-data": 60,
       "test-data": 136
     },
     "gui": 3,
-    "with_qskip": 116,
+    "with_qskip": 117,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -1045,10 +1045,12 @@
         "unit"
       ],
       "timeout": 60,
-      "requirements": [],
+      "requirements": [
+        "sample-data"
+      ],
       "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
+      "qskip_sites": 2,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
