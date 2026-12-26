@@ -132,7 +132,7 @@ public:
      *
      * @param[in] matResolution   Resolution matrix.
      * @param[in] vecSourceIdx    Source indices.
-     * @return                    Matrix where each column is a PSF (n_sources × n_indices).
+     * @return                    One column per requested index, in order. Out-of-range indices give zero columns.
      */
     static Eigen::MatrixXd getPsfs(const Eigen::MatrixXd& matResolution,
                                    const Eigen::VectorXi& vecSourceIdx);
@@ -143,7 +143,7 @@ public:
      *
      * @param[in] matResolution   Resolution matrix.
      * @param[in] vecSourceIdx    Source indices.
-     * @return                    Matrix where each row is a CTF (n_indices × n_sources).
+     * @return                    One row per requested index, in order. Out-of-range indices give zero rows.
      */
     static Eigen::MatrixXd getCtfs(const Eigen::MatrixXd& matResolution,
                                    const Eigen::VectorXi& vecSourceIdx);
@@ -153,12 +153,13 @@ public:
      * Compute spatial spread (peak-width) metric for each source.
      *
      * The spatial deviation "sd_ext" of mne.minimum_norm.resolution_metrics: the root-mean-square
-     * distance from the true source, weighted by the squared PSF. Pass the transposed resolution
-     * matrix for the CTF metric. Distances are in the units of @p matPositions (mne reports cm).
+     * distance from the true source, weighted by the squared PSF magnitude. For a free-orientation
+     * estimate of fixed sources, each consecutive triple of rows is one source vector. Transpose
+     * a square matrix for the CTF metric. Distances use the units of @p matPositions (MNE reports cm).
      *
-     * @param[in] matResolution   Resolution matrix (n_sources × n_sources).
-     * @param[in] matPositions    Source positions (n_sources × 3).
-     * @return                    Spatial spread per source (n_sources).
+     * @param[in] matResolution   Resolution matrix (N × N or 3N × N).
+     * @param[in] matPositions    Source positions (N × 3) in source order.
+     * @return                    Spread per source (zero for a null PSF), or an empty vector for mismatched shapes.
      */
     static Eigen::VectorXd spatialSpread(const Eigen::MatrixXd& matResolution,
                                          const Eigen::MatrixX3d& matPositions);
@@ -167,13 +168,13 @@ public:
     /**
      * Compute peak localisation error for each source.
      *
-     * Distance between true source location and the location of the
-     * maximum of the PSF ("peak_err" of mne.minimum_norm.resolution_metrics; pass the transposed
-     * resolution matrix for the CTF metric).
+     * Distance from the true source to the largest PSF magnitude ("peak_err" of
+     * mne.minimum_norm.resolution_metrics). For a free-orientation estimate of fixed sources,
+     * each consecutive triple of rows is one source vector. Transpose a square matrix for CTFs.
      *
-     * @param[in] matResolution   Resolution matrix (n_sources × n_sources).
-     * @param[in] matPositions    Source positions (n_sources × 3).
-     * @return                    Peak localisation error per source (n_sources).
+     * @param[in] matResolution   Resolution matrix (N × N or 3N × N).
+     * @param[in] matPositions    Source positions (N × 3) in source order.
+     * @return                    Distance per source in position units, or an empty vector for mismatched shapes.
      */
     static Eigen::VectorXd peakLocalisationError(const Eigen::MatrixXd& matResolution,
                                                  const Eigen::MatrixX3d& matPositions);
@@ -201,7 +202,7 @@ public:
      * @param[in] sourcePositions    Source positions (n_sources x 3).
      * @param[in] peakIndex          Index of the peak source.
      *
-     * @return Spatial dispersion value (same unit as positions).
+     * @return Spatial dispersion in position units, or zero for empty or all-zero amplitudes.
      *
      * @since 2.2.0
      */

@@ -163,63 +163,105 @@ void TestResolutionMatrix::testCtfPeakAtSource()
 
 void TestResolutionMatrix::testPsfsBatch()
 {
-    VectorXi idx(3);
-    idx << 0, 5, 10;
+    // A rectangular matrix distinguishes the number of true sources from the number of estimates.
+    const auto& resolution = m_kernel;
+    const int last = static_cast<int>(resolution.cols()) - 1;
+    VectorXi idx(5);
+    idx << last, -1, 0, last + 1, last;
 
-    MatrixXd psfs = ResolutionMatrix::getPsfs(m_resolution, idx);
-    MNE_COMPARE(static_cast<int>(psfs.rows()), m_nSrc);
-    MNE_COMPARE(static_cast<int>(psfs.cols()), 3);
-
-    // Each column should match individual getPsf
-    for (int i = 0; i < 3; ++i) {
-        VectorXd expected = ResolutionMatrix::getPsf(m_resolution, idx[i]);
-        double diff = (psfs.col(i) - expected).norm();
-        MNE_VERIFY2(diff < 1e-12, "Batch PSF doesn't match individual.");
-    }
+    MatrixXd psfs = ResolutionMatrix::getPsfs(resolution, idx);
+    MNE_COMPARE(psfs.rows(), resolution.rows());
+    MNE_COMPARE(psfs.cols(), idx.size());
+    MNE_VERIFY(psfs.col(0) == resolution.col(last));
+    MNE_VERIFY(psfs.col(1).isZero());
+    MNE_VERIFY(psfs.col(2) == ResolutionMatrix::getPsf(resolution, 0));
+    MNE_VERIFY(psfs.col(3).isZero());
+    MNE_VERIFY(psfs.col(4) == psfs.col(0));
 }
 
 //=============================================================================================================
 
 void TestResolutionMatrix::testCtfsBatch()
 {
-    VectorXi idx(2);
-    idx << 3, 7;
+    const auto& resolution = m_kernel;
+    const int last = static_cast<int>(resolution.rows()) - 1;
+    VectorXi idx(5);
+    idx << last, last + 1, 3, -1, last;
 
-    MatrixXd ctfs = ResolutionMatrix::getCtfs(m_resolution, idx);
-    MNE_COMPARE(static_cast<int>(ctfs.rows()), 2);
-    MNE_COMPARE(static_cast<int>(ctfs.cols()), m_nSrc);
+    MatrixXd ctfs = ResolutionMatrix::getCtfs(resolution, idx);
+    MNE_COMPARE(ctfs.rows(), idx.size());
+    MNE_COMPARE(ctfs.cols(), resolution.cols());
+    MNE_VERIFY(ctfs.row(0) == resolution.row(last));
+    MNE_VERIFY(ctfs.row(1).isZero());
+    MNE_VERIFY(ctfs.row(2) == resolution.row(3));
+    MNE_VERIFY(ctfs.row(3).isZero());
+    MNE_VERIFY(ctfs.row(4) == ctfs.row(0));
 }
 
 //=============================================================================================================
 
 void TestResolutionMatrix::testSpatialSpread()
 {
-    // For identity resolution, spatial spread should be zero
-    int n = 5;
-    MatrixXd R = MatrixXd::Identity(n, n);
-    MatrixX3d pos = MatrixX3d::Random(n, 3);
+    MatrixXd R = MatrixXd::Identity(3, 3);
+    MatrixX3d pos(3, 3);
+    pos << 0, 0, 0, 3, 4, 0, 3, 0, 0;
+    MNE_VERIFY(ResolutionMatrix::spatialSpread(R, pos).isZero());
+    MNE_VERIFY(ResolutionMatrix::peakLocalisationError(R, pos).isZero());
 
-    VectorXd spread = ResolutionMatrix::spatialSpread(R, pos);
-    MNE_COMPARE(static_cast<int>(spread.size()), n);
-
-    for (int i = 0; i < n; ++i)
-        MNE_VERIFY2(spread[i] < 1e-10, "Identity resolution should have zero spread.");
+    // A signed PSF with its peak 5 cm from source 0. A change of amplitude units cannot
+    // change either RMS distance from the source or mean distance from the peak.
+    for (const double scale : {1.0, 1e-18, 2e307}) {
+        R.setZero();
+        R(0, 0) = 3 * scale;
+        R(1, 0) = -4 * scale;
+        const auto spread = ResolutionMatrix::spatialSpread(R, pos);
+        MNE_COMPARE(spread.size(), 3);
+        MNE_COMPARE(spread[0], 4.0); // sqrt(16 * 25 / (9 + 16))
+        MNE_COMPARE(spread[1], 0.0);
+        MNE_COMPARE(spread[2], 0.0);
+        const auto psf = ResolutionMatrix::getPsf(R, 0);
+        const int peak = ResolutionMatrix::findPeakIndex(psf);
+        MNE_COMPARE(peak, 1);
+        MNE_COMPARE(ResolutionMatrix::spatialDispersion(psf, pos, peak), 15.0 / 7.0);
+    }
+    MNE_COMPARE(ResolutionMatrix::spatialDispersion(ResolutionMatrix::getPsf(R, 1), pos, 1), 0.0);
+    MNE_COMPARE(ResolutionMatrix::spatialDispersion({}, {}, 0), 0.0);
 }
 
 //=============================================================================================================
 
 void TestResolutionMatrix::testPeakLocalisationError()
 {
-    // For identity resolution, peak localisation error should be zero
-    int n = 5;
-    MatrixXd R = MatrixXd::Identity(n, n);
-    MatrixX3d pos = MatrixX3d::Random(n, 3);
+    // MNE-Python 1.13.2 resolution_metrics: peak_err on R and sd_ext on the per-location
+    // norms of its XYZ triplets. Source order: LH vertices 1, 3 then RH vertex 2, in cm.
+    MatrixX3d pos(3, 3);
+    pos << 0, 0, 0, 3, 4, 0, 3, 0, 0;
+    MatrixXd R = MatrixXd::Zero(9, 3);
+    R(1, 0) = 4.5;
+    R(3, 0) = -3;
+    R(5, 0) = 4; // The vector peak is at source 1, not the largest individual component at 0.
+    R(5, 1) = 2;
+    R(7, 1) = -3;
+    R(6, 2) = 4;
+    R(0, 2) = -5;
 
-    VectorXd ple = ResolutionMatrix::peakLocalisationError(R, pos);
-    MNE_COMPARE(static_cast<int>(ple.size()), n);
+    const auto ple = ResolutionMatrix::peakLocalisationError(R, pos);
+    MNE_COMPARE(ple.size(), 3);
+    MNE_COMPARE(ple[0], 5.0);
+    MNE_COMPARE(ple[1], 4.0);
+    MNE_COMPARE(ple[2], 3.0);
+    const auto spread = ResolutionMatrix::spatialSpread(R, pos);
+    MNE_COMPARE(spread.size(), 3);
+    MNE_COMPARE(spread[0], 3.7164707312358316);
+    MNE_COMPARE(spread[1], 3.328201177351375);
+    MNE_COMPARE(spread[2], 2.3426064283290913);
 
-    for (int i = 0; i < n; ++i)
-        MNE_VERIFY2(ple[i] < 1e-10, "Identity resolution should have zero PLE.");
+    R.resize(4, 3);
+    MNE_VERIFY(ResolutionMatrix::peakLocalisationError(R, pos).size() == 0);
+    MNE_VERIFY(ResolutionMatrix::spatialSpread(R, pos).size() == 0);
+    R.resize(4, 4);
+    MNE_VERIFY(ResolutionMatrix::peakLocalisationError(R, pos).size() == 0);
+    MNE_VERIFY(ResolutionMatrix::spatialSpread(R, pos).size() == 0);
 }
 
 //=============================================================================================================
@@ -273,6 +315,8 @@ void TestResolutionMatrix::testOutOfRange()
 
     VectorXd ctf = ResolutionMatrix::getCtf(m_resolution, 9999);
     MNE_VERIFY(ctf.size() == 0);
+    MNE_VERIFY(ResolutionMatrix::getPsf(m_resolution, m_nSrc).size() == 0);
+    MNE_VERIFY(ResolutionMatrix::getCtf(m_resolution, -1).size() == 0);
 }
 
 //=============================================================================================================

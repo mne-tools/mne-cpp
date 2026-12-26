@@ -11,9 +11,8 @@
  *
  * Implements the @c K·L product, per-source PSF / CTF extraction,
  * distance-weighted spatial spread and peak-localisation error against
- * a 3-D position table. All operations are dense Eigen matmuls — no
- * iteration is needed because the resolution matrix is computed once
- * per inverse operator and re-used to characterise every source point.
+ * a 3-D position table. Spatial metrics process one column at a time,
+ * combining free-orientation components at each estimated location.
  */
 
 //=============================================================================================================
@@ -33,7 +32,10 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
+#include <span>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -119,25 +121,59 @@ MatrixXd ResolutionMatrix::getCtfs(const MatrixXd& matResolution,
 
 //=============================================================================================================
 
+static bool valid_resolution_shape(std::size_t rows, std::size_t cols, std::size_t sources)
+{
+    if (cols != sources || (rows != sources && rows != 3 * sources)) {
+        mne::Log::warning("Resolution metrics require one column and one or three rows per source; got {} x {} for {} positions.", rows, cols, sources);
+        return false;
+    }
+    return true;
+}
+
+//=============================================================================================================
+
+// Collapse free-orientation components before locating the peak, without copying the full matrix.
+static std::size_t psf_peak(std::span<const double> column, std::span<double> magnitudes)
+{
+    if (column.size() == magnitudes.size()) {
+        std::ranges::transform(column, magnitudes.begin(), [](double value) { return std::abs(value); });
+    } else {
+        for (std::size_t j = 0; j < magnitudes.size(); ++j)
+            magnitudes[j] = std::hypot(column[3 * j], column[3 * j + 1], column[3 * j + 2]);
+    }
+    return static_cast<std::size_t>(std::ranges::max_element(magnitudes) - magnitudes.begin());
+}
+
+//=============================================================================================================
+
 VectorXd ResolutionMatrix::spatialSpread(const MatrixXd& matResolution,
                                          const MatrixX3d& matPositions)
 {
-    const int nSrc = static_cast<int>(matResolution.rows());
-    VectorXd spread(nSrc);
+    const auto nSrc = static_cast<std::size_t>(matPositions.rows());
+    const auto rows = static_cast<std::size_t>(matResolution.rows());
+    if (!valid_resolution_shape(rows, matResolution.cols(), nSrc))
+        return {};
 
-    for (int s = 0; s < nSrc; ++s) {
-        // PSF = column s (or row s for CTF-based; here we use PSF convention)
-        VectorXd psf = matResolution.col(s).cwiseAbs2();
-        double psfSum = psf.sum();
-        if (psfSum < 1e-30) {
+    VectorXd spread(nSrc);
+    std::vector<double> psf(nSrc);
+    for (std::size_t s = 0; s < nSrc; ++s) {
+        const auto peak = psf_peak({matResolution.col(s).data(), rows}, psf);
+        const double scale = psf[peak];
+        if (scale == 0.0) {
             spread[s] = 0.0;
             continue;
         }
 
+        // Normalise before squaring so the result is independent of the amplitude units.
         double weighted = 0.0;
-        for (int j = 0; j < nSrc; ++j)
-            weighted += psf[j] * (matPositions.row(j) - matPositions.row(s)).squaredNorm();
-        spread[s] = std::sqrt(weighted / psfSum);
+        double total = 0.0;
+        for (std::size_t j = 0; j < nSrc; ++j) {
+            const double amplitude = psf[j] / scale;
+            const double weight = amplitude * amplitude;
+            weighted += weight * (matPositions.row(j) - matPositions.row(s)).squaredNorm();
+            total += weight;
+        }
+        spread[s] = std::sqrt(weighted / total);
     }
 
     return spread;
@@ -148,16 +184,16 @@ VectorXd ResolutionMatrix::spatialSpread(const MatrixXd& matResolution,
 VectorXd ResolutionMatrix::peakLocalisationError(const MatrixXd& matResolution,
                                                  const MatrixX3d& matPositions)
 {
-    const int nSrc = static_cast<int>(matResolution.rows());
+    const auto nSrc = static_cast<std::size_t>(matPositions.rows());
+    const auto rows = static_cast<std::size_t>(matResolution.rows());
+    if (!valid_resolution_shape(rows, matResolution.cols(), nSrc))
+        return {};
+
     VectorXd ple(nSrc);
-
-    for (int s = 0; s < nSrc; ++s) {
-        // Find peak of PSF (column s)
-        VectorXd psf = matResolution.col(s).cwiseAbs();
-        Index peakIdx = 0;
-        psf.maxCoeff(&peakIdx);
-
-        ple[s] = (matPositions.row(peakIdx) - matPositions.row(s)).norm();
+    std::vector<double> psf(nSrc);
+    for (std::size_t s = 0; s < nSrc; ++s) {
+        const auto peak = psf_peak({matResolution.col(s).data(), rows}, psf);
+        ple[s] = (matPositions.row(peak) - matPositions.row(s)).norm();
     }
 
     return ple;
@@ -230,22 +266,21 @@ double ResolutionMatrix::spatialDispersion(
     int peakIndex)
 {
     const auto nSources = static_cast<int>(sourceAmplitudes.size());
-    Vector3d peakPos = sourcePositions.row(peakIndex);
+    if (nSources == 0)
+        return 0.0;
+    const double scale = std::abs(sourceAmplitudes(findPeakIndex(sourceAmplitudes)));
+    if (scale == 0.0)
+        return 0.0;
 
+    Vector3d peakPos = sourcePositions.row(peakIndex);
     double weightedSum = 0.0;
     double totalWeight = 0.0;
-
     for (int k = 0; k < nSources; ++k) {
-        double absAmp = std::abs(sourceAmplitudes(k));
-        double dist = (sourcePositions.row(k).transpose() - peakPos).norm();
-        weightedSum += dist * absAmp;
-        totalWeight += absAmp;
+        const double weight = std::abs(sourceAmplitudes(k)) / scale;
+        const double dist = (sourcePositions.row(k).transpose() - peakPos).norm();
+        weightedSum += dist * weight;
+        totalWeight += weight;
     }
-
-    if (totalWeight < 1e-10) {
-        return 0.0;
-    }
-
     return weightedSum / totalWeight;
 }
 
