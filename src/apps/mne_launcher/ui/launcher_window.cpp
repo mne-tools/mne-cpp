@@ -17,6 +17,7 @@
 #include "launcher_window.h"
 
 #include <mne/base/base.h>
+#include <mne/ml/model_store.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -32,6 +33,7 @@
 #include <filesystem>
 #include <format>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <ranges>
 #include <string_view>
@@ -487,12 +489,22 @@ EngineExpected<void> mne::register_launcher_commands(viz::Application& applicati
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
+struct LauncherWindow::UBMDownload
+{
+    std::string size = "xtiny";
+    std::string status = "Meta FAIR · CC BY-NC 4.0";
+    JSONObject pending;
+    bool busy = false;
+    std::jthread worker;
+};
+
 LauncherWindow::LauncherWindow(ApplicationFrame& frame, Application& application, LauncherSession& session, std::span<const TrayBackend> trays)
 : m_frame(frame)
 , m_application(application)
 , m_session(session)
 , m_theme(frame.theme())
 {
+    m_ubm = std::make_shared<UBMDownload>();
     m_figure = std::make_unique<LauncherCatalogFigure>(session.catalog(),
                                                        [this](const std::string& action, const std::string& id, const std::string& value) { act(action, id, value); });
     m_figure->set_text_metrics(&frame.text_metrics());
@@ -867,6 +879,94 @@ void LauncherWindow::choose_channel(const std::string& channel)
 
 //=============================================================================================================
 
+void LauncherWindow::start_ubm(bool download)
+{
+    if (m_ubm->busy || (download && m_ubm->pending.empty())) {
+        return;
+    }
+    auto release = std::exchange(m_ubm->pending, {});
+    m_ubm->busy = true;
+    m_ubm->status = download ? "Starting download…" : "Checking Hugging Face…";
+    read_settings();
+    const auto lifetime = std::weak_ptr(m_ubm);
+    m_ubm->worker = std::jthread([this, lifetime, app = &m_application, launcher = m_session.launcher(), turns = m_session.turns(),
+                                  size = m_ubm->size, release = std::move(release), download](std::stop_token stop) {
+        LauncherTask task;
+        task.cancelled = [stop] {
+            return stop.stop_requested();
+        };
+        task.progress = [this, app, lifetime, last = -1](const LauncherProgress& at) mutable {
+            if (at.message != "model.safetensors" || !at.total) {
+                return;
+            }
+            const int percent = static_cast<int>(100.0 * static_cast<double>(std::min(at.done, at.total)) / static_cast<double>(at.total));
+            if (percent != last) {
+                last = percent;
+                app->post([this, lifetime, percent] {
+                    if (!lifetime.expired()) {
+                        m_ubm->status = percent < 100 ? std::format("Downloading… {}%", percent) : "Verifying SHA-256…";
+                        read_settings();
+                    }
+                });
+            }
+        };
+        const auto work = [&]() -> LauncherExpected<JSONObject> {
+            const std::unique_lock lock(*turns, std::try_to_lock);
+            if (!lock.owns_lock()) {
+                return std::unexpected(LauncherError{"busy", "Launcher is busy", "Finish the current update, then try again.", {}});
+            }
+            if (!download) {
+                return launcher->latest_ubm(size, task);
+            }
+            const auto consent = HumanConsent::fromDialog(release["model_id"].to_std_string(), release["licence"].to_std_string());
+            return launcher->install_ubm(release, consent, task);
+        };
+        app->post([this, lifetime, download, outcome = work()] {
+            if (!lifetime.expired()) {
+                finish_ubm(download, outcome);
+            }
+        });
+    });
+}
+
+//=============================================================================================================
+
+void LauncherWindow::finish_ubm(bool download, const LauncherExpected<JSONObject>& outcome)
+{
+    m_ubm->busy = false;
+    if (!outcome) {
+        const auto& error = outcome.error();
+        const bool cancelled = error.code == "cancelled";
+        m_ubm->status = cancelled ? "Cancelled" : "Check failed";
+        if (!cancelled) {
+            fail(download ? "Model download failed" : "Model lookup failed", error.message, error.hint);
+        }
+    } else if (download) {
+        m_ubm->status = std::format("Verified · {}", (*outcome)["revision"].to_string().substr(0, 10));
+        m_frame.notify("UBM checkpoint downloaded", (*outcome)["folder"].to_std_string(), StatusSeverity::Info);
+    } else if (!m_frame.shell().dialog() && settings_form()) {
+        m_ubm->pending = *outcome;
+        m_ubm->status = "Review the licence";
+        ConfirmationDialog dialog;
+        dialog.id = "launcher.ubm";
+        dialog.title = "Download UBM " + m_ubm->size + "?";
+        dialog.message = (*outcome)["notice"].to_std_string();
+        const auto bytes = (*outcome)["bytes"].to_integer();
+        dialog.details = {row_of("Source", "Meta FAIR on Hugging Face"),
+                          row_of("Revision", std::string((*outcome)["revision"].to_string().substr(0, 12))),
+                          row_of("Download", bytes < 100000 ? std::format("{} bytes", bytes) : std::format("{:.1f} MB", static_cast<double>(bytes) / 1e6)),
+                          row_of("Licence", "CC BY-NC 4.0")};
+        dialog.acknowledgement = "I accept CC BY-NC 4.0 for noncommercial use.";
+        dialog.confirm_label = "Download";
+        m_frame.shell().show_dialog(dialog);
+    } else {
+        m_ubm->status = "Review again to download";
+    }
+    read_settings();
+}
+
+//=============================================================================================================
+
 void LauncherWindow::restart()
 {
     // The background process runs the old version: it ends, and the new window shows the icon and starts it again
@@ -1006,6 +1106,16 @@ bool LauncherWindow::chrome_command(const std::string& command)
         } else {
             act("primary", id, {});
         }
+        return true;
+    }
+    if (command == "dialog.confirm.launcher.ubm") {
+        start_ubm(true);
+        return true;
+    }
+    if (command == "dialog.cancel.launcher.ubm") {
+        m_ubm->pending = {};
+        m_ubm->status = "No download started";
+        read_settings();
         return true;
     }
     if (command == "dialog.confirm.launcher.channel") {
@@ -1249,6 +1359,17 @@ void LauncherWindow::build_settings(SettingsForm& form)
     segmented("scope", "Install for", {SettingChoice{"user", "Only me"}, SettingChoice{"all", "Everyone"}}, "Installation");
     form.add_info("folder", "Folder", "", "Installation");
 
+    segmented("ubm_size", "Model size", {{"xtiny", "XTiny"}, {"tiny", "Tiny"}, {"small", "Small"}, {"base", "Base"}}, "Universal Brain Model");
+    form.add_info("ubm_status", "", "", "Universal Brain Model");
+    form.add_link("ubm_licence", "Read the CC BY-NC 4.0 licence", "Universal Brain Model");
+    SettingField model;
+    model.key = "ubm_download";
+    model.label = "Review latest checkpoint";
+    model.kind = SettingField::Kind::Action;
+    model.group = "Universal Brain Model";
+    model.tooltip = "Check Meta FAIR's latest release. No weights are downloaded until you confirm the licence.";
+    form.add(model);
+
     toggle("background", "Run in the background", "Keeps MNE-CPP in the menu bar when its window closes: checks for updates once a day, downloads them and keeps the MCP gateway ready",
            "Background");
     toggle("metered", "Download on metered connections", "Also on mobile data and connections with a limit", "Background");
@@ -1291,7 +1412,23 @@ void LauncherWindow::on_setting(const std::string& key, const SettingValue& valu
     const auto text = [&value]() {
         return std::holds_alternative<std::string>(value) ? std::get<std::string>(value) : std::string();
     };
-    if (key == "channel") {
+    if (key == "ubm_licence") {
+        const std::string url = "https://creativecommons.org/licenses/by-nc/4.0/";
+        if (m_session.environment().open_url) {
+            m_session.environment().open_url(url);
+        } else if (auto opened = open_web_page(url); !opened) {
+            fail("The licence did not open", url);
+        }
+    } else if (key == "ubm_size" && !m_ubm->busy && m_ubm->pending.empty()) {
+        m_ubm->size = text();
+        m_ubm->status = "Meta FAIR · CC BY-NC 4.0";
+    } else if (key == "ubm_download") {
+        if (m_ubm->busy) {
+            m_ubm->worker.request_stop();
+        } else if (m_ubm->pending.empty()) {
+            start_ubm(false);
+        }
+    } else if (key == "channel") {
         choose_channel(text());
     } else if (key == "scope") {
         run("launcher.scope", JSONObject{{"value", text()}});
@@ -1353,6 +1490,10 @@ void LauncherWindow::read_settings()
     form.set_value("catalog", catalog_text());
     form.set_value("scope", listing.default_scope());
     form.set_value("folder", short_folder(listing.components_folder()));
+    form.set_value("ubm_size", m_ubm->size);
+    form.set_value("ubm_status", m_ubm->status);
+    form.set_enabled("ubm_size", !m_ubm->busy && m_ubm->pending.empty());
+    form.set_label("ubm_download", m_ubm->busy ? "Cancel" : "Review latest checkpoint");
     const JSONObject background = m_session.background_status();
     const JSONValue& settings = background["settings"];
     form.set_value("background", background["enabled"].to_bool());

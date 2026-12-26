@@ -418,6 +418,7 @@ public:
     void catalogOrdersFiltersAndTracksProgress();
     void sessionRefreshesAndReportsJobs();
     void windowDrivesTheCatalogWithCommandsAndClicks();
+    void reviewsModelInSettings();
     void drawsIconsAndTheTrayImage();
     void runsTheBackgroundWithATrayIcon();
     void managesItselfFromTheMenuBar();
@@ -641,6 +642,61 @@ void TestLauncherWindow::sessionRefreshesAndReportsJobs()
     MNE_COMPARE(launcher_programs_dir(bin / "mne_launcher_gui.app" / "Contents" / "MacOS"), bin);
     MNE_COMPARE(launcher_programs_dir(bin), bin);
     MNE_COMPARE(launcher_programs_dir(bin / "Contents" / "MacOS"), bin / "Contents" / "MacOS");
+}
+
+//=============================================================================================================
+
+void TestLauncherWindow::reviewsModelInSettings()
+{
+    const TemporaryDirectory dir("test_launcher_ubm_window");
+    MNE_VERIFY(dir.is_valid());
+    const auto seed = mne::test::make_test_key();
+    const auto manifest = mne::test::publish(dir.path() / "repo", {runtime("1.0.0")}, 1, seed);
+    LauncherSession session(environment_of(dir.path(), manifest, seed));
+    viz::Application application(launcher_application_description(), dir.path() / "window");
+    SessionPosting post(session, application);
+    MNE_VERIFY(register_launcher_commands(application, session));
+    std::unique_ptr<LauncherWindow> owner;
+    viz::ApplicationFrame frame(application, viz::ApplicationFrame::Options{});
+    owner = std::make_unique<LauncherWindow>(frame, application, session);
+    frame.start();
+    MNE_VERIFY(pump(frame, [&]() { return !session.refreshing() && !session.catalog().cards().empty(); }));
+    const std::string config = R"({"test":true})";
+    const std::string payload = "synthetic checkpoint";
+    session.launcher()->set_text_fetcher([config, payload](const std::string& url, auto, const auto&) -> Expected<std::string> {
+        if (url.ends_with("config.json"))
+            return config;
+        return JSONDocument(mne::test::ubm_metadata("tiny", std::string(40, 'c'), config, payload)).to_json();
+    });
+    session.launcher()->set_file_fetcher([config, payload](const std::string& url, const std::filesystem::path& part, const auto& progress, const auto&) -> Expected<void> {
+        const auto& contents = url.ends_with("config.json") ? config : payload;
+        progress(contents.size());
+        return write_text_file(part, contents);
+    });
+    MNE_VERIFY(owner->chrome_command("rail.settings"));
+    auto* settings = owner->settings_form();
+    MNE_VERIFY(settings);
+    settings->set_value("ubm_size", std::string("tiny"));
+    const auto review = [&]() {
+        settings->trigger("ubm_download");
+        return pump(frame, [&]() { return frame.shell().dialog() && frame.shell().dialog()->id == "launcher.ubm"; });
+    };
+    MNE_VERIFY(review());
+    MNE_VERIFY(frame.shell().dialog()->acknowledgement.contains("CC BY-NC 4.0"));
+    const auto target = session.launcher()->layout(InstallScope::User).state / "models" / ("universal-brain-tiny-" + std::string(40, 'c')) / "model.safetensors";
+    frame.shell().trigger("dialog.confirm.launcher.ubm");
+    MNE_VERIFY(frame.shell().dialog() && !std::filesystem::exists(target));
+    if (const char* output = std::getenv("MNE_CPP_FIGURE_DIR"); output && *output) {
+        const auto file = path_from_utf8(output) / "ubm-review.png";
+        MNE_VERIFY(application.run("ui.screenshot", JSONObject{{"file", utf8_from_path(file)}, {"width", 1440}, {"height", 900}}));
+    }
+    frame.shell().trigger("dialog.cancel.launcher.ubm");
+    MNE_VERIFY(!std::filesystem::exists(target) && !frame.shell().dialog());
+    MNE_VERIFY(review());
+    frame.shell().trigger("dialog.acknowledge.launcher.ubm");
+    frame.shell().trigger("dialog.confirm.launcher.ubm");
+    MNE_VERIFY(pump(frame, [&]() { return settings->is_enabled("ubm_size") && std::filesystem::exists(target); }));
+    MNE_COMPARE(read_text_file(target).value_or(""), payload);
 }
 
 //=============================================================================================================
@@ -1170,7 +1226,7 @@ int main(int argc, char* argv[])
     using MneTestSuite = TestLauncherWindow;
     return mne::test::run<TestLauncherWindow>("TestLauncherWindow",
                                               {MNE_TEST(catalogOrdersFiltersAndTracksProgress), MNE_TEST(sessionRefreshesAndReportsJobs),
-                                               MNE_TEST(windowDrivesTheCatalogWithCommandsAndClicks), MNE_TEST(drawsIconsAndTheTrayImage),
+                                               MNE_TEST(windowDrivesTheCatalogWithCommandsAndClicks), MNE_TEST(reviewsModelInSettings), MNE_TEST(drawsIconsAndTheTrayImage),
                                                MNE_TEST(runsTheBackgroundWithATrayIcon), MNE_TEST(managesItselfFromTheMenuBar)},
                                               argc, argv);
 }

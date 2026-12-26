@@ -104,9 +104,41 @@ the outline. The launcher itself has no card: it is managed from its icon in the
 An administrator's policy may decide the channel, the background process and the agents switch; the window shows them
 and does not change them.
 
+### Download the Universal Brain Model
+
+In **Settings → Universal Brain Model**, choose **XTiny**, **Tiny**, **Small** or **Base**. Select **Review latest
+checkpoint** to look up the current revision on Meta FAIR's Hugging Face repository. XTiny and Tiny are different
+checkpoints. Start with XTiny for the smallest download. Review the source, size and [CC BY-NC 4.0 licence](https://creativecommons.org/licenses/by-nc/4.0/).
+Only after you acknowledge the noncommercial restriction and select **Download** does Launcher fetch weights.
+Cancel stops a transfer; reviewing the same revision again lets the store resume it.
+
+The terminal equivalent is:
+
+```bash
+mne_launcher ubm xtiny --dry-run
+mne_launcher ubm xtiny --accept-license universal-brain-xtiny
+```
+
+Read the revision and terms printed in the terminal and type `ACCEPT` to confirm. `--yes`, pipes and remote
+commands cannot confirm. The preview reads public metadata and configuration only. The checkpoint comes directly
+from the publisher, **not** the signed MNE-CPP executable catalog. Launcher pins both files to the reviewed
+revision and checks their sizes and SHA-256 digests. It reports the verified folder in your personal model store
+(`--root DIR`: `DIR/launcher-state/models/`). `update --all` never updates these checkpoints.
+
+The folder contains `config.json` and `model.safetensors`, not an ONNX runtime model. For [Analyze decoding](analyze.mdx#decode-events-from-a-recording),
+use the pinned UBM Python environment and run the following from the source checkout, substituting your paths:
+
+```bash
+python scripts/ml/export_ubm_onnx.py --sizes xtiny --weights "<verified folder>" --out "<local ONNX folder>"
+```
+
+The exporter refuses a configuration that differs from the supported revision. A newer checkpoint can be
+available before it has been qualified with MNE-CPP. Keep downloaded and converted files outside the repository.
+The BSD licence of the code does not replace the noncommercial terms of the model.
+
 ### For agents
 
-Every action of the window is a registry command (`launcher.*`, below), so [`mne_mcp`](tools-mcp.mdx) offers MNE
+Component actions are registry commands (`launcher.*`, below), so [`mne_mcp`](tools-mcp.mdx) offers MNE
 Launcher to agents as the tool `mne_app_launcher`: an agent lists the catalog, installs and updates with progress, opens
 an application and arranges the view (`launcher.view`), while the person watches the same window. The workflow
 scenario `mne-launcher/install-and-update` installs and updates against a local channel this way.
@@ -188,6 +220,7 @@ nothing is changed and the exit code is 2). Ctrl+C stops a download; installing 
 | Command | Does |
 |---|---|
 | `install <id>...` | Installs components with their dependencies (the shared runtime); one already at the channel's version is left as it is. |
+| `ubm <size>` | [Review or download a UBM checkpoint](#download-the-universal-brain-model) (`xtiny`, `tiny`, `small` or `base`). |
 | `update <id>...` / `update --all` | Updates components to the channel's versions, the launcher first; adopted copies get a copy managed by the launcher. |
 | `remove <id>...` | Removes components the launcher installed, all their versions; refused for one another component needs. |
 | `repair [<id>...]` | Checks every file against the hashes taken at installation and installs a damaged version again. |
@@ -216,8 +249,9 @@ nothing is changed and the exit code is 2). Ctrl+C stops a download; installing 
 | `--all` | With `update`: every installed component with a newer version. |
 | `--available` | With `list`: the components that can be installed too. |
 | `--offline` | With `status`: use the last verified manifest; fetch nothing. |
-| `--yes` | Change without asking (needed without a terminal). |
-| `--dry-run` | With `add-to`, `remove-from` and `background`: report what would change and write nothing (`background`: register nothing, start nothing). |
+| `--yes` | Change without asking (needed without a terminal). Does not apply to `ubm`. |
+| `--accept-license <id>` | With `ubm`: name the requested model, e.g. `universal-brain-xtiny`, and confirm in the terminal. |
+| `--dry-run` | With `ubm`: look up the release without downloading weights. With `add-to`, `remove-from` and `background`: report what would change and write nothing. |
 | `--registry-json <file>` | Write the `launcher.*` commands of the registry as JSON to this file and exit. |
 | `--describe-json` | Describes the tool as JSON (options, arguments, effects) and exits. |
 | `-h`, `--help` | Displays help on commandline options. |

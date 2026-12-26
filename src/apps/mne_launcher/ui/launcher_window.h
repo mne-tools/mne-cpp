@@ -218,6 +218,8 @@ private:
     void fail(const std::string& title, const std::string& hint, const std::string& detail = {});
     void alert_catalog();
     void choose_channel(const std::string& channel);
+    void start_ubm(bool download);
+    void finish_ubm(bool download, const LauncherExpected<JSONObject>& outcome);
     [[nodiscard]] std::string version() const;
     [[nodiscard]] std::vector<viz::RailEntry> rail_entries() const;
 
@@ -243,8 +245,10 @@ private:
     bool m_applying = false;
     bool m_restartAfterUpdate = false; /**< The update of the launcher itself runs: restart when it ends. */
     bool m_restarting = false;         /**< The new version starts: the icon is not handed over. */
-    std::string m_pendingChannel;      /**< The pre-release channel waiting for the person's confirmation. */
-    std::string m_catalogAlert;        /**< The catalog's failure in the alert centre, once per cause. */
+    struct UBMDownload;
+    std::shared_ptr<UBMDownload> m_ubm;
+    std::string m_pendingChannel; /**< The pre-release channel waiting for the person's confirmation. */
+    std::string m_catalogAlert;   /**< The catalog's failure in the alert centre, once per cause. */
     int m_alertCount = 0;
 };
 

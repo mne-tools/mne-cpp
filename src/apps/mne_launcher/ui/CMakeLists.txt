@@ -14,7 +14,7 @@ add_library(${PROJECT_NAME} STATIC
     launcher_menu_bar.cpp launcher_menu_bar.h
     launcher_window.cpp launcher_window.h)
 target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(${PROJECT_NAME} PUBLIC mne_launcher_core mne_viz mne_engine mne_base)
+target_link_libraries(${PROJECT_NAME} PUBLIC mne_launcher_core mne_viz mne_engine mne_base PRIVATE mne_ml)
 
 # The icons of the window (the brain of the MNE-CPP logo), of its menu-bar and tray icon and of the applications and
 # components in the catalog, compiled in: the launcher shows them before anything is installed

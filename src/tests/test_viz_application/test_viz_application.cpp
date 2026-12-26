@@ -1905,6 +1905,13 @@ void test_control_channel(const std::filesystem::path& dir)
         const CommandOutcome refused = call_while_pumping(frame, [&]() { return a.call(consent, JSONObject{{"always", true}}); });
         CHECK(!refused && refused.error().code == "forbidden" && !refused.error().hint.empty());
     }
+    // Model acceptance is local to the window even for operator control clients.
+    for (const char* button : {"dialog.acknowledge.launcher.ubm", "dialog.confirm.launcher.ubm"}) {
+        const auto denied = call_while_pumping(frame, [&]() { return a.call("ui.invoke", JSONObject{{"command", button}}); });
+        CHECK(!denied && denied.error().code == "forbidden");
+        const auto remote = call_while_pumping(frame, [&]() { return o.call("ui.invoke", JSONObject{{"command", button}}); });
+        CHECK(!remote && remote.error().code == "forbidden");
+    }
     // Nor through the window: ui.invoke refuses it the commands, dialogs and badge of consent, also while the
     // operator's grant dialog is open
     CHECK(write_remembered_grant(user_settings_file(), "test_viz_application", false).has_value());

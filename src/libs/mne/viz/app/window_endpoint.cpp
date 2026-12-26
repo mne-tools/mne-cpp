@@ -927,6 +927,9 @@ void WindowEndpoint::register_commands()
         .examples = {JSONObject{{"command", "palette.open"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const std::string command(params["command"].to_string());
+            if (command.starts_with("dialog.") && command.ends_with(".launcher.ubm")) {
+                return std::unexpected(CommandError{"forbidden", "Only the person at the window can review a model licence.", "Use the licence dialog in MNE Launcher."});
+            }
             // An agent runs what the grant lets it run, also through the window: a registry command by its effects;
             // the dialogs and the badge by which the person grants or revokes are theirs alone
             if (const std::optional<ControlCaller> caller = ControlServer::calling_client(); caller && caller->client.kind == ControlClientKind::Agent) {
