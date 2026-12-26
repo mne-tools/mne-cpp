@@ -4,6 +4,11 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+### Universal Brain Model
+
+- MNE Launcher can review and download Meta FAIR's latest UBM checkpoint for each size. The window and `mne_launcher ubm` require personal licence confirmation and verify both files at one immutable revision. Pretrained files stay outside the application packages.
+- MNE Scan can replay a frozen Analyze probe on held-out embeddings. MNE Browse imports predicted labels at their original samples with model attribution, undo and redo. Offline classifier timings do not include encoding or acquisition.
+
 ### Scientific results and command-line tools
 
 - MNE Analyze can decode EEG or MEG events from a raw recording using a local ONNX Universal Brain Model encoder. `analyze.ubm.decode` separates training and evaluation before filtering, freezes the training calibration and exports a probe. Pretrained weights are not bundled.
