@@ -640,14 +640,15 @@ UpdateChecker::Fetcher UpdateChecker::curl_fetcher(std::string user_agent)
 {
     return [user_agent = std::move(user_agent)](const std::string& url, std::chrono::milliseconds timeout, const std::function<bool()>& cancelled) -> Expected<std::string> {
         const auto seconds = std::max<std::int64_t>(1, std::chrono::ceil<std::chrono::seconds>(timeout).count());
-        const std::vector<std::string> args{"--fail",
+        const std::vector<std::string> args{"--disable",
+                                            "--fail",
                                             "--location",
                                             "--silent",
                                             "--show-error",
                                             "--proto",
                                             "=https,http,file",
                                             "--proto-redir",
-                                            "=https,http",
+                                            url.starts_with("https://") ? "=https" : "=https,http",
                                             "--max-time",
                                             std::to_string(seconds),
                                             "--user-agent",

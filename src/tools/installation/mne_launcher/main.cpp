@@ -19,6 +19,7 @@
 #include <mne/base/base.h>
 #include <mne/engine/engine.h>
 #include <mne/engine/mcp_clients.h>
+#include <mne/ml/model_store.h>
 #if defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -193,6 +194,50 @@ LauncherTask make_task(const CommandLineParser& parser)
         parser.progress(static_cast<double>(percent) / 100.0, std::format("{} {}: {}", at.component, at.stage, at.message));
     };
     return task;
+}
+
+int download_ubm(const CommandLineParser& parser, Launcher& launcher, const std::vector<std::string>& args)
+{
+    if (args.size() != 1 || parser.is_set("offline") || parser.is_set("yes") || parser.is_set("all") || parser.value("scope") == "all") {
+        return usage(parser, "Use ubm <xtiny|tiny|small|base> [--dry-run]. This is a personal download; --yes and --all do not apply.");
+    }
+    const bool preview = parser.is_set("dry-run");
+    const std::string id = "universal-brain-" + args.front();
+    if (!preview && (!interactive() || parser.value("accept-license") != id)) {
+        return usage(parser, std::format("Review the model with ubm {} --dry-run, then use --accept-license {} in a terminal.", args.front(), id));
+    }
+    const auto task = make_task(parser);
+    auto release = launcher.latest_ubm(args.front(), task);
+    if (!release) {
+        return report(parser, release.error());
+    }
+    const auto details = std::format("Meta FAIR Universal Brain Model {} ({})\n{}\n{}: {}\n{}\nSHA-256: {}\n", args.front(),
+                                     human_size((*release)["bytes"].to_integer()), (*release)["source"].to_string(), (*release)["licence"].to_string(),
+                                     (*release)["licence_url"].to_string(), (*release)["notice"].to_string(), (*release)["sha256"].to_string());
+    if (preview) {
+        if (parser.json_output()) {
+            parser.print_result(*release);
+        } else {
+            print(details);
+        }
+        return kExitOk;
+    }
+    std::cerr << details << "Type ACCEPT to agree to these terms and download this revision: " << std::flush;
+    std::string answer;
+    if (!std::getline(std::cin, answer) || answer != "ACCEPT") {
+        return parser.fail("cancelled", "No weights downloaded.", "Review the licence before downloading.", kExitCancelled);
+    }
+    const auto consent = HumanConsent::fromCommandLine((*release)["model_id"].to_std_string(), (*release)["licence"].to_std_string());
+    auto installed = launcher.install_ubm(*release, consent, task);
+    if (!installed) {
+        return report(parser, installed.error());
+    }
+    if (parser.json_output()) {
+        parser.print_result(*installed);
+    } else {
+        print(std::format("Verified checkpoint: {}\nUse this folder with export_ubm_onnx.py --sizes {} --weights <folder> --out <output>.\n", (*installed)["folder"].to_string(), args.front()));
+    }
+    return kExitOk;
 }
 
 std::string installed_text(const JSONValue& row)
@@ -466,6 +511,7 @@ int main(int argc, char* argv[])
         "that runs and changes nothing while MNE Scan acquires.\n\n"
         "Commands:\n"
         "  install <id>...          install components with their dependencies\n"
+        "  ubm <size>               review (--dry-run) or download Meta FAIR's latest checkpoint (xtiny, tiny, small, base)\n"
         "  update [<id>...|--all]   update components (--all: every installed one)\n"
         "  remove <id>...           remove components the launcher installed\n"
         "  repair [<id>...]         check the files and install damaged components again\n"
@@ -487,8 +533,8 @@ int main(int argc, char* argv[])
     parser.add_version_option();
     parser.add_json_option();
     parser.add_progress_option();
-    parser.add_positional_argument("command", "install, update, remove, repair, rollback, status, list, channel, scope, agents, add-to, remove-from, background or open.",
-                                   CommandLineValueInfo::one_of({"install", "update", "remove", "repair", "rollback", "status", "list", "channel", "scope", "agents", "add-to", "remove-from", "background", "open"}));
+    parser.add_positional_argument("command", "install, ubm, update, remove, repair, rollback, status, list, channel, scope, agents, add-to, remove-from, background or open.",
+                                   CommandLineValueInfo::one_of({"install", "ubm", "update", "remove", "repair", "rollback", "status", "list", "channel", "scope", "agents", "add-to", "remove-from", "background", "open"}));
     parser.add_positional_argument("arguments", "Component ids, a channel, a scope, on|off|status, MCP clients or a component and its arguments.");
     parser.add_option({{"manifest"}, "The manifest: a URL or a file (mirrors, tests); default: the channel's on mne-cpp.github.io or the policy's.", "url|file", ""});
     parser.add_option({{"channel"}, "The channel for this run (stable, beta, nightly); 'channel <name>' keeps it.", "name", "", CommandLineValueInfo::one_of({"stable", "beta", "nightly"})});
@@ -500,7 +546,8 @@ int main(int argc, char* argv[])
     parser.add_option({{"available"}, "With list: the components that can be installed too.", "", ""});
     parser.add_option({{"offline"}, "With status: use the last verified manifest; fetch nothing.", "", ""});
     parser.add_option({{"yes"}, "Change without asking (needed without a terminal).", "", ""});
-    parser.add_option({{"dry-run"}, "With add-to, remove-from and background: report what would change and write nothing (background: register nothing, start nothing).", "", ""});
+    parser.add_option({{"dry-run"}, "With ubm: review the revision and licence without fetching weights. With add-to, remove-from and background: report what would change and write nothing.", "", ""});
+    parser.add_option({{"accept-license"}, "With ubm: model id, e.g. universal-brain-xtiny. Requires personal confirmation in a terminal.", "id", ""});
     parser.add_option({{"registry-json"}, "Write the launcher.* commands of the registry as JSON to this file and exit.", "file", "", CommandLineValueInfo::output_file()});
     parser.set_effects({"observe", "configure", "network", "write_file"});
     if (!parser.parse(argc, argv)) {
@@ -562,6 +609,13 @@ int main(int argc, char* argv[])
     const std::string& command = positional.front();
     const std::vector<std::string> args(positional.begin() + 1, positional.end());
     std::signal(SIGINT, on_interrupt);
+
+    if (command == "ubm") {
+        return download_ubm(parser, *launcher, args);
+    }
+    if (parser.is_set("accept-license")) {
+        return usage(parser, "--accept-license is for the ubm command only.");
+    }
 
     // A version of the launcher staged by the last update is switched to now
     if (auto applied = launcher->apply_staged_update(); applied && applied->has_value() && !parser.json_output()) {

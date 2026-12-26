@@ -25,6 +25,8 @@
 #include <mne/engine/project_links.h>
 #include <mne/engine/update_check.h>
 #include <mne/engine/user_settings.h>
+#include <mne/ml/model_manifest.h>
+#include <mne/ml/model_store.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -69,6 +71,20 @@ std::unexpected<LauncherError> refuse(std::string code, std::string message, std
 {
     return std::unexpected(launcher_error(std::move(code), std::move(message), std::move(hint), std::move(details)));
 }
+
+bool ubm_size(std::string_view size)
+{
+    return size == "xtiny" || size == "tiny" || size == "small" || size == "base";
+}
+
+bool lower_hex(std::string_view value, std::size_t length)
+{
+    return value.size() == length && value.find_first_not_of("0123456789abcdef") == std::string_view::npos;
+}
+
+constexpr std::string_view kUBMLicence = "CC-BY-NC-4.0";
+constexpr std::string_view kUBMLicenceUrl = "https://creativecommons.org/licenses/by-nc/4.0/";
+constexpr std::string_view kUBMNotice = "Universal Brain Model by Meta FAIR. Noncommercial use only. Retain attribution and indicate changes. The checkpoint requires conversion before inference.";
 
 std::string now_iso()
 {
@@ -653,9 +669,9 @@ Launcher::Launcher(Options options)
         }
         // curl resumes a part that is there; a server that cannot resume (exit code 33) sends it again
         const auto run = [&](bool resume) {
-            std::vector<std::string> args{"--fail", "--location", "--silent", "--show-error", "--retry", "2", "--proto", "=https,http", "--output", utf8_from_path(part)};
+            std::vector<std::string> args{"--disable", "--fail", "--location", "--silent", "--show-error", "--retry", "2", "--proto", url.starts_with("https://") ? "=https" : "=https,http", "--output", utf8_from_path(part)};
             if (resume) {
-                args.insert(args.begin(), {"--continue-at", "-"});
+                args.insert(args.end(), {"--continue-at", "-"});
             }
             args.push_back(url);
             ProcessOptions process;
@@ -703,6 +719,133 @@ void Launcher::set_text_fetcher(TextFetcher fetcher)
 void Launcher::set_file_fetcher(FileFetcher fetcher)
 {
     m_fileFetcher = std::move(fetcher);
+}
+
+//=============================================================================================================
+
+LauncherExpected<JSONObject> Launcher::latest_ubm(std::string_view size, const LauncherTask& task) const
+{
+    if (!ubm_size(size)) {
+        return refuse("invalid_argument", "Unknown UBM size", "Choose xtiny, tiny, small or base.");
+    }
+    const auto repo = std::format("facebook/universal-brain-{}", size);
+    const auto metadata = m_textFetcher("https://huggingface.co/api/models/" + repo + "?blobs=true", kManifestTimeout, task.cancelled);
+    if (!metadata) {
+        return refuse(metadata.error().code == ErrorCode::Cancelled ? "cancelled" : "manifest_unavailable", metadata.error().what(), "Check access to huggingface.co and try again.");
+    }
+    const auto info = JSONDocument::from_json(*metadata).object();
+    const auto revision = info["sha"].to_std_string();
+    if (info["id"].to_string() != repo || !lower_hex(revision, 40) || info["cardData"]["license"].to_string() != "cc-by-nc-4.0" ||
+        !info["gated"].is_bool() || info["gated"].to_bool() || info["disabled"].to_bool() || info["private"].to_bool()) {
+        return refuse("manifest_invalid", "UBM repository, access or licence changed", "Review Meta FAIR's model card before downloading.");
+    }
+    std::int64_t bytes = 0, configBytes = 0;
+    std::string digest;
+    for (const auto& file : info["siblings"].to_array()) {
+        if (file["rfilename"].to_string() == "model.safetensors") {
+            if (bytes != 0 || !file["size"].is_integer() || file["size"].to_integer() <= 0 || file["size"] != file["lfs"]["size"]) {
+                return refuse("manifest_invalid", "Ambiguous UBM checkpoint size");
+            }
+            bytes = file["size"].to_integer();
+            digest = file["lfs"]["sha256"].to_std_string();
+        } else if (file["rfilename"].to_string() == "config.json") {
+            if (configBytes != 0 || !file["size"].is_integer() || file["size"].to_integer() <= 0) {
+                return refuse("manifest_invalid", "Ambiguous UBM configuration size");
+            }
+            configBytes = file["size"].to_integer();
+        }
+    }
+    if (!lower_hex(digest, 64) || bytes <= 0 || configBytes <= 0 || configBytes > 1024 * 1024) {
+        return refuse("manifest_invalid", "Missing UBM configuration, checkpoint or SHA-256", "Check the model files on Hugging Face.");
+    }
+    // The configuration is public metadata. Resolve it at the same immutable revision as the weights.
+    const auto source = "https://huggingface.co/" + repo;
+    const auto config = m_textFetcher(source + "/resolve/" + revision + "/config.json", kManifestTimeout, task.cancelled);
+    if (!config) {
+        return refuse(config.error().code == ErrorCode::Cancelled ? "cancelled" : "manifest_unavailable", config.error().what());
+    }
+    if (std::ssize(*config) != configBytes || JSONDocument::from_json(*config).object().empty()) {
+        return refuse("manifest_invalid", "Incomplete or invalid UBM configuration");
+    }
+    return JSONObject{{"model_id", std::format("universal-brain-{}-{}", size, revision)}, {"size", size}, {"revision", revision}, {"source", source + "/tree/" + revision}, {"bytes", bytes}, {"sha256", digest}, {"config_bytes", configBytes}, {"config_sha256", to_hex(SHA256::hash(*config))}, {"licence", kUBMLicence}, {"licence_url", kUBMLicenceUrl}, {"notice", kUBMNotice}};
+}
+
+//=============================================================================================================
+
+LauncherExpected<JSONObject> Launcher::install_ubm(const JSONObject& release, const HumanConsent& consent, const LauncherTask& task)
+{
+    const auto size = release["size"].to_string();
+    const auto revision = release["revision"].to_string();
+    const auto id = std::format("universal-brain-{}-{}", size, revision);
+    const auto source = std::format("https://huggingface.co/facebook/universal-brain-{}", size);
+    if (!ubm_size(size) || !lower_hex(revision, 40) || release["model_id"].to_string() != id || release["licence"].to_string() != kUBMLicence ||
+        release["source"].to_string() != source + "/tree/" + std::string(revision) || !lower_hex(release["sha256"].to_string(), 64) ||
+        !lower_hex(release["config_sha256"].to_string(), 64) || release["bytes"].to_integer() <= 0 || release["config_bytes"].to_integer() <= 0) {
+        return refuse("manifest_invalid", "Invalid UBM download details", "Check the latest model again.");
+    }
+    if (UnattendedScope::active() || consent.modelId() != id || consent.licenceId() != kUBMLicence) {
+        return refuse("licence_not_accepted", "This UBM revision needs the person's agreement", "Review the licence in MNE Launcher.");
+    }
+    if (task.cancelled && task.cancelled()) {
+        return refuse("cancelled", "UBM download cancelled");
+    }
+    auto lock = OperationLock::take(m_options.user_layout.state / "launcher.lock");
+    if (!lock) {
+        return std::unexpected(lock.error());
+    }
+    if (auto free = wait_until_free({}, task); !free) {
+        return std::unexpected(free.error());
+    }
+    ModelManifest bundle;
+    bundle.id = "universal-brain";
+    bundle.title = "Universal Brain Model";
+    bundle.version = revision;
+    bundle.publisher = "Meta FAIR";
+    bundle.homepage = source;
+    bundle.licence = {std::string(kUBMLicence), std::string(kUBMLicenceUrl), std::string(kUBMNotice), true, true};
+    auto& model = bundle.models.emplace_back();
+    model.id = id;
+    model.title = std::format("Universal Brain Model {}", size);
+    model.task = "checkpoint";
+    const auto add = [&](const char* file, const char* format, const char* length, const char* hash) {
+        auto& item = model.variants.emplace_back();
+        item.file = file;
+        item.format = format;
+        item.urls = {source + "/resolve/" + bundle.version + "/" + file};
+        item.bytes = static_cast<std::uint64_t>(release[length].to_integer());
+        item.sha256 = release[hash].to_std_string();
+        item.published = true;
+    };
+    add("config.json", "json", "config_bytes", "config_sha256");
+    add("model.safetensors", "safetensors", "bytes", "sha256");
+    const auto& state = m_options.user_layout.state;
+    ModelStore store(state == InstallLayout::for_scope(InstallScope::User).state ? ModelStore::defaultRoot() : state / "models");
+    if (!store.licenceAccepted(bundle, id)) {
+        if (auto accepted = store.acceptLicence(bundle, id, consent); !accepted) {
+            return refuse("licence_not_accepted", accepted.error().what());
+        }
+    }
+    store.setFetcher([this](const std::string& url, const std::filesystem::path& part, const InstallOptions& options) {
+        return m_fileFetcher(url, part, [&](std::uint64_t done) { options.progress({utf8_from_path(part.stem()), done, std::nullopt}); }, options.cancelled);
+    });
+    for (const auto& item : model.variants) {
+        InstallOptions options;
+        options.cancelled = task.cancelled;
+        options.progress = [&](const InstallProgress& at) {
+            if (task.progress) {
+                task.progress({id, "download", at.done, *item.bytes, item.file});
+            }
+        };
+        if (auto installed = store.install(bundle, id, item.file, options); !installed) {
+            const auto code = installed.error().code;
+            return refuse(code == ErrorCode::Cancelled ? "cancelled" : code == ErrorCode::Format ? "checksum_mismatch"
+                                                                                                 : "download_failed",
+                          installed.error().what(), "Check the network and free space, then resume the download.");
+        }
+    }
+    auto result = release;
+    result.insert("folder", utf8_from_path(store.root() / path_from_utf8(id)));
+    return result;
 }
 
 //=============================================================================================================

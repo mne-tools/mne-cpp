@@ -72,6 +72,16 @@ inline TrustedKey trusted(const Ed25519Seed& seed)
     return TrustedKey{.id = launcher_key_id(key), .key = key, .source = "test"};
 }
 
+/** A synthetic UBM release: two tiny files, never any published weights or licence records. */
+inline JSONObject ubm_metadata(std::string size, const std::string& revision, const std::string& config, const std::string& checkpoint)
+{
+    const auto bytes = static_cast<std::int64_t>(checkpoint.size());
+    const JSONObject lfs{{"size", bytes}, {"sha256", to_hex(SHA256::hash(checkpoint))}};
+    const JSONArray files{JSONObject{{"rfilename", "config.json"}, {"size", static_cast<std::int64_t>(config.size())}},
+                          JSONObject{{"rfilename", "model.safetensors"}, {"size", bytes}, {"lfs", lfs}}};
+    return JSONObject{{"id", "facebook/universal-brain-" + size}, {"sha", revision}, {"gated", false}, {"cardData", JSONObject{{"license", "cc-by-nc-4.0"}}}, {"siblings", files}};
+}
+
 /** A component version to publish. */
 struct FakeComponent
 {

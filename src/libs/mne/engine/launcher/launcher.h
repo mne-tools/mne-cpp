@@ -77,6 +77,8 @@
 namespace mne
 {
 
+class HumanConsent;
+
 //=============================================================================================================
 /**
  * @brief Why a launcher operation failed: a stable code, a message and a hint for people and agents, and details.
@@ -241,6 +243,25 @@ public:
 
     /** @param[in] fetcher Downloads archives; the default runs curl for http(s), with resume. @since 3.0.0 */
     void set_file_fetcher(FileFetcher fetcher);
+
+    /**
+     * Resolve the current official Meta FAIR Universal Brain Model checkpoint without fetching weights.
+     * @param[in] size   xtiny, tiny, small or base.
+     * @param[in] task   Cancellation.
+     * @return Revision, source, file digests, size, model id and licence for the person to review.
+     * @since 3.0.0
+     */
+    [[nodiscard]] LauncherExpected<JSONObject> latest_ubm(std::string_view size, const LauncherTask& task = {}) const;
+
+    /**
+     * Install a reviewed checkpoint in a per-revision ModelStore folder, not in the executable catalog.
+     * @param[in] release   The result of latest_ubm().
+     * @param[in] consent   The person's decision for this exact model id and licence.
+     * @param[in] task      Progress, cancellation and acquisition lockout.
+     * @return The release with its verified local folder, or the reason the download failed.
+     * @since 3.0.0
+     */
+    [[nodiscard]] LauncherExpected<JSONObject> install_ubm(const JSONObject& release, const HumanConsent& consent, const LauncherTask& task = {});
 
     /**
      * @param[in] lockout   Says why nothing may change now; the default reads the instance files of the running

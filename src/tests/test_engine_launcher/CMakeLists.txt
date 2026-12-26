@@ -11,6 +11,7 @@ add_executable(${PROJECT_NAME} test_engine_launcher.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_engine
+  mne_ml
   mne_network
   mne_base
 )

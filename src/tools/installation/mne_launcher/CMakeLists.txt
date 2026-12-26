@@ -8,7 +8,7 @@ project(mne_launcher LANGUAGES CXX)
 
 add_executable(${PROJECT_NAME} main.cpp)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_engine mne_base)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_engine mne_base mne_ml)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     MACOSX_BUNDLE FALSE

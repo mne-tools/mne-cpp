@@ -37,6 +37,7 @@
 #include <mne/engine/launcher/launcher_commands.h>
 #include <mne/engine/mcp_clients.h>
 #include <mne/engine/user_settings.h>
+#include <mne/ml/model_store.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -165,6 +166,7 @@ public:
     void parsesAndChecksManifests();
     void verifiesSignaturesAndRotatesKeys();
     void installsUpdatesRollsBackAndRemoves();
+    void reviewsCheckpointBeforeDownload();
     void refusesTamperedArchivesAndManifests();
     void waitsForRunningApplicationsAndAcquisition();
     void resumesAnInterruptedDownload();
@@ -300,6 +302,72 @@ void TestEngineLauncher::verifiesSignaturesAndRotatesKeys()
     MNE_VERIFY(!verify_archive_signature(sha, archiveSignature, trustNew));
     MNE_VERIFY(!verify_archive_signature(to_hex(SHA256::hash("other")), archiveSignature, trustOld));
     MNE_VERIFY(!verify_archive_signature(sha, "not base64!", trustOld));
+}
+
+//=============================================================================================================
+
+void TestEngineLauncher::reviewsCheckpointBeforeDownload()
+{
+    const TemporaryDirectory dir("test_launcher_ubm");
+    MNE_VERIFY(dir.is_valid());
+    Launcher launcher(options_for(dir.path(), "", mne::test::make_test_key()));
+    const std::string revision(40, 'a');
+    const std::string config = R"({"test":true})";
+    const std::string checkpoint = "not model weights";
+    const std::string base = "https://huggingface.co/facebook/universal-brain-xtiny/resolve/" + revision + "/";
+    auto metadata = mne::test::ubm_metadata("xtiny", revision, config, checkpoint);
+    launcher.set_text_fetcher([&](const std::string& url, auto, const auto&) -> Expected<std::string> {
+        if (url == "https://huggingface.co/api/models/facebook/universal-brain-xtiny?blobs=true")
+            return JSONDocument(metadata).to_json();
+        if (url == base + "config.json")
+            return config;
+        return fail(ErrorCode::Io, "Unexpected metadata URL");
+    });
+    bool corrupt = true;
+    std::vector<std::string> requests;
+    launcher.set_file_fetcher([&](const std::string& url, const std::filesystem::path& part, const auto& progress, const auto&) -> Expected<void> {
+        requests.push_back(url);
+        const auto& bytes = url == base + "config.json" ? config : checkpoint;
+        progress(bytes.size());
+        return write_text_file(part, corrupt && url.ends_with("safetensors") ? std::string(bytes.size(), 'x') : bytes);
+    });
+    MNE_VERIFY(!launcher.latest_ubm("other"));
+    const auto release = launcher.latest_ubm("xtiny");
+    MNE_VERIFY(release && requests.empty());
+    const auto modelId = release->value("model_id").to_std_string();
+    const auto consent = HumanConsent::fromDialog(modelId, "CC-BY-NC-4.0");
+    const auto folder = launcher.layout(InstallScope::User).state / "models" / modelId;
+    metadata["sha"] = std::string(40, 'b');
+    MNE_VERIFY(!launcher.latest_ubm("xtiny"));
+    metadata["cardData"] = JSONObject{{"license", "other"}};
+    MNE_VERIFY(!launcher.latest_ubm("xtiny"));
+    metadata = mne::test::ubm_metadata("xtiny", revision, config, checkpoint);
+    metadata["gated"] = true;
+    MNE_VERIFY(!launcher.latest_ubm("xtiny"));
+    metadata["gated"] = false;
+    metadata["siblings"] = JSONArray{};
+    MNE_VERIFY(!launcher.latest_ubm("xtiny"));
+    {
+        UnattendedScope unattended;
+        MNE_VERIFY(!launcher.install_ubm(*release, consent));
+    }
+    MNE_VERIFY(!launcher.install_ubm(*release, HumanConsent::fromCommandLine("another-version", "CC-BY-NC-4.0")));
+    launcher.set_lockout([] { return std::string("active device"); });
+    MNE_VERIFY(!launcher.install_ubm(*release, consent));
+    MNE_VERIFY(requests.empty() && !std::filesystem::exists(folder));
+    launcher.set_lockout({});
+    const auto refused = launcher.install_ubm(*release, consent);
+    MNE_VERIFY(!refused && refused.error().code == "checksum_mismatch");
+    MNE_VERIFY(!std::filesystem::exists(folder / "model.safetensors"));
+    corrupt = false;
+    const auto done = launcher.install_ubm(*release, consent);
+    MNE_VERIFY2(done, done ? "" : done.error().message);
+    MNE_COMPARE(done->value("folder").to_std_string(), utf8_from_path(folder));
+    MNE_COMPARE(text_of(folder / "config.json"), config);
+    MNE_COMPARE(text_of(folder / "model.safetensors"), checkpoint);
+    MNE_VERIFY(launcher.install_ubm(*release, consent));
+    MNE_COMPARE(requests, (std::vector<std::string>{base + "config.json", base + "model.safetensors", base + "model.safetensors"}));
+    MNE_COMPARE(ModelStore(folder.parent_path()).acceptances().size(), std::size_t{2});
 }
 
 //=============================================================================================================
@@ -1309,7 +1377,7 @@ int main(int argc, char* argv[])
     using MneTestSuite = TestEngineLauncher;
     return mne::test::run<TestEngineLauncher>("TestEngineLauncher",
                                               {MNE_TEST(parsesAndChecksManifests), MNE_TEST(verifiesSignaturesAndRotatesKeys), MNE_TEST(installsUpdatesRollsBackAndRemoves),
-                                               MNE_TEST(refusesTamperedArchivesAndManifests), MNE_TEST(waitsForRunningApplicationsAndAcquisition),
+                                               MNE_TEST(reviewsCheckpointBeforeDownload), MNE_TEST(refusesTamperedArchivesAndManifests), MNE_TEST(waitsForRunningApplicationsAndAcquisition),
                                                MNE_TEST(resumesAnInterruptedDownload), MNE_TEST(adoptsCopiesInstalledByHand), MNE_TEST(repairsDamagedFiles),
                                                MNE_TEST(stagesItsOwnUpdate), MNE_TEST(keepsScopesAndHandsOffElevation), MNE_TEST(runsTheRegistryCommands),
                                                MNE_TEST(handlesLocksUrlsLeftoversAndArchiveSignatures), MNE_TEST(registersAtLoginOnEveryPlatform),

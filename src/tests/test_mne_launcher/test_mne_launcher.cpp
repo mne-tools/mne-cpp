@@ -192,6 +192,7 @@ class TestMneLauncher
 {
 public:
     void installsUpdatesAndRemovesHeadless();
+    void keepsCatalogModelsSeparateFromLicensedCheckpoints();
     void reportsErrorsWithExitCodes();
     void switchesAgentConsentThatMneMcpHonours();
     void installsTheBuildsToolsFromAGeneratedManifest();
@@ -272,11 +273,55 @@ void TestMneLauncher::installsUpdatesAndRemovesHeadless()
 
 //=============================================================================================================
 
+void TestMneLauncher::keepsCatalogModelsSeparateFromLicensedCheckpoints()
+{
+    const TemporaryDirectory dir("launcher_model_catalog");
+    MNE_VERIFY(dir.is_valid());
+    Setup setup(dir.path());
+    const auto checkpoint = dir.path() / "prefix" / "launcher-state" / "models" / "existing" / "model.safetensors";
+    std::filesystem::create_directories(checkpoint.parent_path());
+    MNE_VERIFY(write_text_file(checkpoint, "local checkpoint"));
+    const auto before = setup.launcher({"status", "--offline", "--discover", utf8_from_path(checkpoint.parent_path())});
+    MNE_VERIFY(before.exit_code == 0 && before.out.contains("No verified manifest yet"));
+    MNE_VERIFY(!before.out.contains("model.safetensors"));
+    FakeComponent catalog{.id = "models", .version = "1.0.0", .kind = "model", .files = {{"index.json", std::string(2048, 'a')}}};
+    setup.publish({catalog}, 1);
+    const auto available = setup.launcher({"list", "--available"});
+    MNE_VERIFY(available.exit_code == 0 && available.out.contains("models") && available.out.contains("1.0.0"));
+    MNE_COMPARE(setup.launcher({"install", "models", "--yes"}).exit_code, 0);
+    MNE_VERIFY(setup.launcher({"install", "models", "--yes"}).out.contains("up to date"));
+    const auto index = dir.path() / "prefix" / "models" / "1.0.0" / "index.json";
+    MNE_VERIFY(write_text_file(index, "damaged"));
+    MNE_COMPARE(setup.launcher({"repair", "models"}).exit_code, 2);
+    const auto repaired = setup.launcher({"repair", "models", "--yes"});
+    MNE_VERIFY(repaired.exit_code == 0 && repaired.out.contains("repaired models"));
+    MNE_COMPARE(read_text_file(index).value_or(""), catalog.files.front().second);
+    MNE_VERIFY(setup.launcher({"repair", "models", "--yes"}).out.contains("is intact"));
+    catalog.version = "2.0.0";
+    setup.publish({catalog}, 2);
+    MNE_VERIFY(setup.launcher({"list", "--available"}).out.contains("update available"));
+    MNE_COMPARE(setup.launcher({"update", "--all"}).exit_code, 2);
+    MNE_COMPARE(setup.launcher({"update", "--all", "--yes"}).exit_code, 0);
+    MNE_COMPARE(setup.launcher({"remove", "models"}).exit_code, 2);
+    const auto removed = setup.launcher({"remove", "models", "--yes"});
+    MNE_VERIFY(removed.exit_code == 0 && removed.out.contains("removed models") && removed.out.contains("freed"));
+    MNE_COMPARE(read_text_file(checkpoint).value_or(""), std::string("local checkpoint"));
+}
+
+//=============================================================================================================
+
 void TestMneLauncher::reportsErrorsWithExitCodes()
 {
     const TemporaryDirectory dir("test_mne_launcher");
     MNE_VERIFY(dir.is_valid());
     Setup setup(dir.path());
+    MNE_COMPARE(setup.launcher({"ubm", "xtiny", "--yes"}).exit_code, 2);
+    MNE_COMPARE(setup.launcher({"ubm", "xtiny", "--accept-license", "universal-brain-xtiny"}).exit_code, 2);
+    MNE_COMPARE(setup.launcher({"ubm", "xtiny", "--offline", "--dry-run"}).exit_code, 2);
+    MNE_COMPARE(setup.launcher({"ubm", "xtiny", "--accept-license", "universal-brain-tiny"}).exit_code, 2);
+    MNE_COMPARE(setup.launcher({"ubm", "unknown", "--dry-run"}).exit_code, 1);
+    MNE_COMPARE(setup.launcher({"install", "tools", "--accept-license", "universal-brain-xtiny"}).exit_code, 2);
+    MNE_VERIFY(!std::filesystem::exists(dir.path() / "prefix" / "launcher-state" / "models"));
     setup.publish({runtime("1.0.0"), tools("1.0.0")}, 1);
 
     // A change needs --yes when nobody can confirm it
@@ -507,5 +552,5 @@ void TestMneLauncher::switchesTheBackgroundProcessAndOpensComponents()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestMneLauncher, MNE_TEST(installsUpdatesAndRemovesHeadless), MNE_TEST(reportsErrorsWithExitCodes), MNE_TEST(switchesAgentConsentThatMneMcpHonours),
+MNE_TEST_MAIN(TestMneLauncher, MNE_TEST(installsUpdatesAndRemovesHeadless), MNE_TEST(keepsCatalogModelsSeparateFromLicensedCheckpoints), MNE_TEST(reportsErrorsWithExitCodes), MNE_TEST(switchesAgentConsentThatMneMcpHonours),
               MNE_TEST(installsTheBuildsToolsFromAGeneratedManifest), MNE_TEST(switchesTheBackgroundProcessAndOpensComponents))
