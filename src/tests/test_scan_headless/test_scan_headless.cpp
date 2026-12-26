@@ -257,7 +257,14 @@ void TestScanHeadless::replaysFrozenProbe()
     const auto replay = JSONDocument::from_json(run.std_out);
     MNE_VERIFY(replay["decisions"] == (*result)["decisions"]);
     MNE_COMPARE(replay["accuracy"].to_double(), 0.75);
+    auto live = args;
+    live.push_back("--control");
+    MNE_COMPARE(run_process(mne_scan(), live, options).exit_code, 2);
+    MNE_VERIFY(write_text_file(file, "not a probe"));
+    MNE_COMPARE(run_process(mne_scan(), args, options).exit_code, 1);
     MNE_VERIFY(write_text_file(file, "{}"));
+    MNE_COMPARE(run_process(mne_scan(), args, options).exit_code, 1);
+    MNE_VERIFY(std::filesystem::remove(file));
     MNE_COMPARE(run_process(mne_scan(), args, options).exit_code, 1);
     MNE_COMPARE(run_process(mne_scan(), std::vector<std::string>{"--headless", "--ubm-replay", utf8_from_path(saved)}, options).exit_code, 2);
 }

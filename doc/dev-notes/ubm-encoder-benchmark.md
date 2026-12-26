@@ -121,6 +121,38 @@ Not measured: on macOS it needs administrator rights, which the benchmark did no
 and take the mean package power during each configuration's timed runs; the energy per window is the mean power times
 the mean latency, less the idle power measured before.
 
+## Pretrained xtiny offline check
+
+26 December 2026, Meta FAIR `facebook/universal-brain-xtiny`, CC BY-NC 4.0, converted locally to EEG and MEG ONNX
+with `scripts/ml/export_ubm_onnx.py`. Checkpoint SHA-256 `57b0999d1c163b94de88ecc70562335cf16bbb06eb00045925e2d22d3e54a304`.
+This is **xtiny**, not `tiny`. No weights or personal consent record are included.
+
+`analyze.ubm.decode` used the full sample recording (first sample 25800, 600.614990234375 Hz), eight training
+events and four later test events on separate filtered intervals, with median and scale fitted on training alone.
+MNE-Python 1.13.2 verified stimulus codes, channel order and timing. Against PyTorch and float64 pooling, the
+maximum absolute embedding errors were 9.74e-7 or less for EEG (60 channels) and 1.89e-6 or less for MEG (306).
+Independent equal-prior shrinkage LDA agreed on all predictions. Two runs produced byte-identical frozen probes.
+
+| Original samples | 110574 | 116527 | 121800 | 127705 | Correct |
+|---|---:|---:|---:|---:|---:|
+| Stimulus ID | 1 | 2 | 3 | 4 | — |
+| EEG prediction | 4 | 2 | 1 | 3 | 1/4 |
+| MEG prediction | 4 | 2 | 1 | 4 | 2/4 |
+
+Scan reproduced the decisions and scores from **supplied** held-out embeddings. Browse similarity ranks matched
+NumPy, and MNE-Python read back all eight predicted labels at the correct samples with attribution and licence.
+These are integration results, not evidence of useful classification accuracy. Only one second of tokens was
+pooled but the encoder saw eight seconds. This does not establish tutorial parity, live sliding-window latency,
+physical presentation timing or the full G20 workflows.
+
+Run in the pinned environment with the reference processor's configs cached, local weights, converted encoders
+and a **new** output directory outside the checkout. The script does not download weights.
+
+```bash
+python scripts/ml/check_ubm_apps.py --bin out/Release/bin --size xtiny \
+    --weights /path/to/xtiny --models /path/to/onnx/xtiny --out /path/to/new-results
+```
+
 ## Reproduce
 
     ~/.mnecpp-agent/ubmenv/bin/python src/tests/test_ml_ubm_encoder_python/data/make_ubm_encoder_oracle.py --out build/dev/ubm_parity
