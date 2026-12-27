@@ -132,9 +132,10 @@ std::multimap<std::string, JSONObject> json_lines(const std::string& text)
     std::istringstream in(text);
     for (std::string line; std::getline(in, line);) {
         const JSONDocument document = JSONDocument::from_json(line);
-        if (document.is_object()) {
-            lines.emplace(document.object()["type"].to_std_string(), document.object());
+        if (!document.is_object()) {
+            return {};
         }
+        lines.emplace(document.object()["type"].to_std_string(), document.object());
     }
     return lines;
 }
@@ -183,6 +184,15 @@ void TestScanHeadless::reportsUsageErrors()
     MNE_COMPARE(run({"--headless"}).exit_code, 2);                                // neither a project nor --control
     MNE_COMPARE(run({"--headless", "--duration", "soon", "x.mna"}).exit_code, 2); // not a number
     MNE_COMPARE(run({"--headless", "--unknown"}).exit_code, 2);
+    MNE_COMPARE(run({"--headless", "first.mna", "second.mna"}).exit_code, 2);
+    for (const auto* invalid : {"--duration=nan", "--duration=inf", "--duration=0.5s", "--port=65536", "--port=80x"}) {
+        const auto rejected = run({"--headless", "--json", invalid, "x.mna"});
+        MNE_COMPARE(rejected.exit_code, 2);
+        MNE_COMPARE(JSONDocument::from_json(rejected.std_out)["code"].to_std_string(), std::string("usage"));
+    }
+    const auto unwritable = run({"--headless", "--json", "--registry-json", utf8_from_path(m_dir.path())});
+    MNE_COMPARE(unwritable.exit_code, 1);
+    MNE_COMPARE(JSONDocument::from_json(unwritable.std_out)["code"].to_std_string(), std::string("io"));
     MNE_COMPARE(run({"--version"}).exit_code, 0);
     MNE_VERIFY(run({"--help"}).std_out.find("--control") != std::string::npos);
     const ProcessResult missing = run({"--headless", "--json", mne::utf8_from_path(m_dir.file_path("none.mna"))});

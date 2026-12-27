@@ -29,6 +29,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <filesystem>
@@ -146,8 +147,6 @@ int replay_ubm(const CommandLineParser& parser, const Reporter& reporter)
     }
     const auto outcome = [&]() -> CommandOutcome {
         if (fromRaw) {
-            // Raw readers log file details at info level. Reserve stdout for the single JSON result.
-            Log::set_level(Log::Level::Warning);
             return scan_replay_raw_ubm(params, parser.value("ubm-raw"), parser.value("ubm-model"));
         }
         CommandRegistry registry;
@@ -267,6 +266,10 @@ int mne::run_headless(int argc, char* argv[])
         std::fputs(std::format("{} {}\n", kName, kVersion).c_str(), stdout);
         return ScanExitSuccess;
     }
+    // Keep registry and raw-reader diagnostics out of the machine-readable stream.
+    if ((parser.is_set("json") || parser.is_set("ubm-replay")) && Log::level() < Log::Level::Warning) {
+        Log::set_level(Log::Level::Warning);
+    }
     const Reporter reporter(parser.is_set("json"));
     if (parser.is_set("ubm-replay") || parser.is_set("probe") || parser.is_set("ubm-raw") || parser.is_set("ubm-model")) {
         return replay_ubm(parser, reporter);
@@ -274,16 +277,13 @@ int mne::run_headless(int argc, char* argv[])
     if (parser.positional_arguments().size() > 1) {
         return reporter.error("usage", "give at most one project", ScanExitUsage);
     }
-    double duration = 0.0;
-    int port = 0;
-    try {
-        duration = std::stod(parser.value("duration"));
-        port = std::stoi(parser.value("port"));
-    } catch (const std::exception&) {
-        return reporter.error("usage", "--duration and --port take numbers", ScanExitUsage);
+    const double duration = to_double(parser.value("duration")).value_or(-1.0);
+    const int port = to_int(parser.value("port")).value_or(-1);
+    if (!std::isfinite(duration) || duration < 0.0) {
+        return reporter.error("usage", "--duration requires a finite, non-negative number of seconds", ScanExitUsage);
     }
-    if (duration < 0.0 || port < 0 || port > 65535) {
-        return reporter.error("usage", "--duration must not be negative and --port must be a port number", ScanExitUsage);
+    if (port < 0 || port > 65535) {
+        return reporter.error("usage", "--port requires an integer from 0 to 65535", ScanExitUsage);
     }
     const std::string project = parser.positional_arguments().empty() ? std::string() : parser.positional_arguments().front();
     const bool control = parser.is_set("control");
