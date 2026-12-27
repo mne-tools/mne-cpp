@@ -836,6 +836,7 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
             }
             break;
         case AnalyzeSession::Change::Selection:
+            open_raw();
             m_structure->set_file(m_session.file(m_session.selected_file()) ? m_session.file(m_session.selected_file())->content.get() : nullptr);
             focus_view_of_selection();
             update_rail();
@@ -1091,7 +1092,10 @@ void AnalyzeWindow::update_scene_tiles()
 
 void AnalyzeWindow::open_raw()
 {
-    const AnalyzeSession::File* file = m_session.latest(AnalyzeFileKind::Raw);
+    const auto* file = m_session.file(m_session.selected_file());
+    if (!file || file->content->kind != AnalyzeFileKind::Raw) {
+        file = m_session.latest(AnalyzeFileKind::Raw);
+    }
     const auto content = file ? file->content : nullptr;
     if (content == m_rawFile) {
         return;
@@ -1111,7 +1115,7 @@ void AnalyzeWindow::open_raw()
     if (!content || !content->info || !content->raw_samples) {
         return;
     }
-    // Use the metadata already read by the session. Only the latest raw has a browser, with at most a minute
+    // Use the metadata already read by the session. Only the displayed raw has a browser, with at most a minute
     // and about 48 MB of float traces, even when several preprocessing results are open.
     const Info& info = *content->info;
     const auto channels = static_cast<std::int64_t>(info.chs.size());
@@ -2512,6 +2516,37 @@ void AnalyzeWindow::update_inspector()
     }
     // The file shown in the File contents tile: its metadata and frames
     if (const AnalyzeSession::File* file = m_session.file(m_session.selected_file())) {
+        if (!file->processing.empty()) {
+            InspectorSection history;
+            history.id = "processing";
+            history.title = "Processing history";
+            history.chip = std::format("{} step{}", file->processing.size(), file->processing.size() == 1 ? "" : "s");
+            for (const auto& node : file->processing) {
+                const auto& result = node["result"];
+                std::string operation = "Unknown";
+                std::string summary = "Unavailable";
+                if (node["op_type"].to_string() == "analyze.preprocess.resample" && result["sfreq"].is_number()) {
+                    operation = "Resample";
+                    summary = std::format("{:g} Hz", result["sfreq"].to_double());
+                } else if (node["op_type"].to_string() == "analyze.preprocess.filter" && result["l_freq"].is_number() && result["h_freq"].is_number()) {
+                    const double low = result["l_freq"].to_double();
+                    const double high = result["h_freq"].to_double();
+                    operation = "Filter";
+                    if (low > 0 && high > 0) {
+                        operation = low < high ? "Band-pass" : "Band-stop";
+                        summary = std::format("{:g}–{:g} Hz", std::min(low, high), std::max(low, high));
+                    } else if (low > 0 || high > 0) {
+                        operation = low > 0 ? "High-pass" : "Low-pass";
+                        summary = std::format("{:g} Hz", std::max(low, high));
+                    }
+                    if (!result["notch"].to_array().empty()) {
+                        summary = low > 0 || high > 0 ? summary + " + notch" : "Notch";
+                    }
+                }
+                history.rows.push_back(InspectorRow{std::format("{}. {}", history.rows.size() + 1, operation), summary, StatusSeverity::Neutral, false, -1.0});
+            }
+            sections.push_back(std::move(history));
+        }
         const AnalyzeFileReport& report = file->content->report;
         InspectorSection section;
         section.id = "file";
@@ -2715,7 +2750,9 @@ void AnalyzeWindow::update_inspector()
     const std::optional<AnalyzePick>& pick = m_session.last_pick();
     const AnalyzeSession::File* selected = m_session.file(m_session.selected_file());
     std::string title = "Inspector";
-    if (step == "dipoles" && dipoles != nullptr && dipoles->selected >= 0) {
+    if (step == "data" && selected && selected->content->kind == AnalyzeFileKind::Raw) {
+        title = utf8_from_path(selected->content->path.filename());
+    } else if (step == "dipoles" && dipoles != nullptr && dipoles->selected >= 0) {
         title = "Dipole";
     } else if (pick) {
         title = pick->label.empty() ? std::format("{} vertex {}", pick->hemisphere == 0 ? "lh" : "rh", pick->vertex) : pick->label;

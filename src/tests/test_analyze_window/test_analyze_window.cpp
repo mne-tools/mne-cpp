@@ -823,6 +823,29 @@ int main()
         CHECK(traces->value_at(312, 17324) == 32.0f);
     }
 
+    // Comparing the input and a resampled branch must change both the inspector and the traces.
+    const auto originalId = session.selected_file();
+    CHECK(application.run("analyze.preprocess.resample", JSONObject{{"measurement", originalId}, {"sfreq", 100.0}, {"file", utf8_from_path(dir.path() / "preview_raw.fif")}}).has_value());
+    CHECK(pump(frame, job_ended));
+    const auto resampledId = session.selected_file();
+    CHECK(resampledId != originalId);
+    const auto check_preview = [&](const std::string& id, int first, int count, bool history) {
+        CHECK(session.select_file(id));
+        frame.update(now_ms());
+        // A raw preview reads its samples lazily on the first rendered frame.
+        shoot(application, frame, "mne_analyze_preview_" + id, "raw", 900, 600);
+        const auto* tile = frame.workspace().tile("raw");
+        const auto* preview = tile ? dynamic_cast<const TraceBrowserClient*>(tile->client) : nullptr;
+        const auto* visible = preview ? preview->source() : nullptr;
+        CHECK(visible && visible->first_sample() == first && visible->sample_count() == count);
+        CHECK(std::ranges::any_of(frame.shell().inspector_sections(), [](const InspectorSection& section) { return section.id == "processing"; }) == history);
+    };
+    check_preview(resampledId, 4296, 2000, true);
+    shoot(application, frame, "mne_analyze_processing");
+    check_preview(originalId, 12900, 6007, false);
+    check_preview(resampledId, 4296, 2000, true);
+    CHECK(application.run("edit.undo").has_value());
+
     // The dark theme
     CHECK(application.run("view.theme", JSONObject{{"theme", "dark"}}).has_value() && frame.theme().name == "Dark");
     CHECK(window.chrome_command("step.results"));

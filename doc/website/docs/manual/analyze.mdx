@@ -104,7 +104,7 @@ The panel of a step shows the last job of that step, or **Idle** if it ran none.
 | **File contents** | The structure of the selected file: the FIFF block and tag tree, the MNA document, or the parts of a file. |
 | **Brain** | The cortex (pial, white, inflated, sphere, orig or smoothwm, both hemispheres or one) with the aparc parcellation and the source estimate at the time shown, dipoles, sensors and digitizer points by kind, the MEG and EEG field on the helmet or the scalp, BEM surfaces layer by layer and the source space. Without anything to show it says what fills it. |
 | **Multimodal** | The scene of the former MNE Inspect: the pial surface around the three MRI slices through the crosshair, intracranial electrodes with their values and a camera frame. |
-| **Raw data** | The first minute of the raw file opened last. |
+| **Raw data** | Up to one minute of the selected raw recording, or the most recently opened raw recording when another kind of file is selected. |
 | **MRI** | The axial, coronal and sagittal planes of the T1 through the crosshair, in the neurological convention with the directions at the edges, and the crosshair in MRI surface RAS, scanner RAS and voxels. A click moves the crosshair. |
 | **Evoked responses** | A butterfly plot of the gradiometers, magnetometers or EEG of the condition shown, the mean before the stimulus subtracted and the bad channels left out (as MNE-Python's `Evoked.plot()`), with the time shown and the peak of the estimate. |
 | **Label time courses** | The time course of each label and mode of the Labels step. |
@@ -413,6 +413,34 @@ transform to 10⁻¹⁰ (`test_dsp_filter_python`), `maxwell_filter` (SSS and tS
 finds MEG 2443, the known bad channel (`test_dsp_maxwell_python`), ICA finds the same EOG and ECG components with the
 same topographies (`test_dsp_ica_python`), the ECG and EOG projectors equal MNE-Python's up to their sign and the bad
 EEG 053 is interpolated with MNE-Python's spline weights (`test_dsp_preprocessing_python`).
+
+### Compare two preprocessing branches
+
+Select a filtered or resampled recording in **Files**. The traces and **Inspector → Processing history** follow
+that recording. Each row shows an operation and its frequencies in Hz. Selecting the original shows its own
+traces again. To choose a particular input for a command, pass its file ID as `measurement`.
+
+For example, filter the original recording from 1 to 40 Hz, then resample the filtered result at 100 Hz.
+To compare that with a 30 Hz low-pass edge, run `analyze.history.list` and find the two-step result. Send
+these parameters to `analyze.history.branch`, substituting the actual IDs and a new destination:
+
+```json
+{
+  "measurement": "f1",
+  "result": "f3",
+  "step": 1,
+  "changes": {"h_freq": 30},
+  "file": "comparison_raw.fif"
+}
+```
+
+Analyze checks the original recording's SHA-256, then runs the chain from the start with the edited step.
+The new result uses the 1–30 Hz band and the same 100 Hz sampling rate. The earlier results remain open.
+Undo closes the new result without deleting its file; redo reopens it. The file must still be available.
+
+The session and `.mna` or `.mnx` project retain the steps, parameters, software version and file digests.
+Opening a project never runs the steps. Only **Filter** and **Resample** currently form replayable chains;
+other operations start a new history. This is not automatic recomputation of epochs or source estimates.
 
 ## Forward
 
