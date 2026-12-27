@@ -9,6 +9,7 @@ project(mne_browse_core LANGUAGES CXX)
 set(SOURCES
     browse_sample_cache.cpp
     browse_session.cpp
+    browse_ubm.cpp
 )
 
 set(HEADERS
@@ -25,6 +26,10 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_core
     mne_base
     Eigen3::Eigen)
+if(TARGET mne_ml_onnx)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_ml mne_ml_onnx)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_BROWSE_HAS_ONNX)
+endif()
 set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 if(NOT BUILD_SHARED_LIBS)

@@ -36,6 +36,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <vector>
 
 using namespace mne;
 
@@ -162,6 +163,83 @@ public:
         MNE_VERIFY(m_session.is_open() && !m_app.history().can_undo() && m_session.unsaved().empty());
     }
 
+    void extractFrozenWindows()
+    {
+        BrowseSession session;
+        viz::Application app{browse_application_description(), m_dir.file_path("extract-settings")};
+        BrowseCommands commands{app, session};
+        const auto entry = app.registry().find("browse.ubm.extract");
+        MNE_VERIFY(entry && app.computes(entry->id) && !entry->examples.empty());
+        auto params = entry->examples.front();
+        const auto disabled = app.run(entry->id, params);
+        MNE_VERIFY(!disabled && disabled.error().code == "disabled");
+
+        Info info;
+        info.nchan = 1;
+        info.sfreq = 500;
+        info.lowpass = 250;
+        info.ch_names.push_back("Cz");
+        info.chs.push_back(mne::detail::make_channel("Cz", "eeg", 0));
+        const auto path = m_dir.file_path("synthetic_raw.fif");
+        FIFFRawWriter writer;
+        RawWriterOptions options;
+        options.firstSample = 500;
+        const std::vector<float> data(40000, 0.0f);
+        MNE_VERIFY(writer.begin(path, info, options));
+        MNE_VERIFY(writer.append(0, RawBlockView(data.data(), 1, 40000, 1, 1)));
+        MNE_VERIFY(writer.finish());
+        MNE_VERIFY(app.run("browse.open", JSONObject{{"file", utf8_from_path(path)}}));
+        auto decode = params["decode"].to_object();
+        decode["recording_id"] = utf8_from_path(path);
+        decode["held_out_embeddings"] = JSONArray{window(0, 1, 2, 1, 0)};
+        params["decode"] = decode;
+#ifdef MNE_UBM_TEST_DATA
+        params["model"] = MNE_UBM_TEST_DATA "test_only_eeg_moments.onnx";
+        const auto result = app.run(entry->id, params);
+        MNE_VERIFY2(result, result.error().message);
+        MNE_VERIFY(check_json_schema(*result, entry->result).empty());
+        MNE_VERIFY((*result)["features"] == decode["features"] && (*result)["model_sha256"] == params["model_sha256"]);
+        // The weight-free graph returns mean and mean square. Zero input with the supplied training
+        // median 6 and scale 3 gives (-2, 4); refitting on this interval would give (0, 0).
+        const JSONArray expected{window(20500, 21500, 24500, -2, 4), window(21000, 22000, 25000, -2, 4), window(36500, 37500, 40500, -2, 4)};
+        MNE_VERIFY((*result)["windows"].to_array() == expected);
+        auto search = result->to_object();
+        search.remove("features");
+        search.remove("model_sha256");
+        search["query_sample"] = 37500;
+        const auto ranked = app.run(command, search);
+        MNE_VERIFY2(ranked, ranked.error().message);
+        MNE_COMPARE((*ranked)["matches"][0]["sample"].to_int(), 21500);
+        MNE_COMPARE((*ranked)["matches"][1]["time"].to_double(), 43.0);
+        MNE_VERIFY(std::abs((*ranked)["matches"][1]["similarity"].to_double() - 1) < 1e-14);
+
+        const auto rejected = [&](const std::string& key, const JSONValue& value) {
+            auto bad = params;
+            bad[key] = value;
+            const auto outcome = app.run(entry->id, bad);
+            return !outcome && outcome.error().code == "invalid_params" && !outcome.error().hint.empty();
+        };
+        MNE_VERIFY(rejected("model_sha256", std::string(64, '0')));
+        for (const auto& anchors : {JSONArray{21499, 22000}, JSONArray{21500, 37501}, JSONArray{21500, 21501}, JSONArray{21500, 22000.0}, JSONArray{21500}}) {
+            MNE_VERIFY(rejected("samples", anchors));
+        }
+        auto changed = decode["features"].to_object();
+        changed["mne_cpp.weights"] = "random initialisation, seed 33";
+        for (const auto& [key, value] : JSONObject{{"recording_id", "other.fif"}, {"first_sample", 0}, {"sfreq", 200}, {"training_end", 20499}, {"held_out", JSONObject{{"begin", 20499}, {"end", 40500}}}, {"features", changed}, {"channels", JSONArray{JSONObject{{"name", "Cz"}, {"median", 5}, {"iqr_scale", 3}}}}}) {
+            auto bad = decode;
+            bad[key] = value;
+            MNE_VERIFY2(rejected("decode", bad), key);
+        }
+        MNE_VERIFY(!app.history().can_undo() && session.unsaved().empty());
+        MNE_VERIFY(app.run("browse.annotations.add", JSONObject{{"onset", 40.0}, {"description", "BAD movement"}}));
+        const auto contaminated = app.run(entry->id, params);
+        MNE_VERIFY(!contaminated && contaminated.error().message.contains("BAD movement"));
+#else
+        const auto unavailable = app.run(entry->id, params);
+        MNE_VERIFY(!unavailable && unavailable.error().message.contains("ONNX Runtime"));
+#endif
+    }
+
     void rejectInvalidPredictions()
     {
         auto report = decode_report(m_params["file"]);
@@ -256,4 +334,4 @@ private:
     JSONObject m_params;
 };
 
-MNE_TEST_MAIN(TestBrowseUBMSearch, MNE_TEST(rankAndLocate), MNE_TEST(refuseInvalidInput), MNE_TEST(rejectInvalidPredictions), MNE_TEST(annotatePredictions))
+MNE_TEST_MAIN(TestBrowseUBMSearch, MNE_TEST(rankAndLocate), MNE_TEST(refuseInvalidInput), MNE_TEST(extractFrozenWindows), MNE_TEST(rejectInvalidPredictions), MNE_TEST(annotatePredictions))

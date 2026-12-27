@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Browse commands
 
-Every action of [MNE Browse](browse-raw.mdx) is one of these 67 commands of its registry: the menus, the command palette (`Ctrl+K`) and the panels run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_browse --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Browse](browse-raw.mdx) is one of these 68 commands of its registry: the menus, the command palette (`Ctrl+K`) and the panels run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_browse --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -126,6 +126,7 @@ A *query* only reports. Parameters are given by name; the defaults apply where o
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `browse.ubm.annotate` | - | command, configures | `decode` (object, required) | Appends one point labelled UBM/ followed by the predicted condition ID per analyze.ubm.decode decision in a single undoable edit. Uses absolute samples and the original recording clock, never the actual labels. Returns only the new annotations. |
+| `browse.ubm.extract` | - | command, configures | `decode` (object, required)<br/>`model` (string, required)<br/>`model_sha256` (string, required)<br/>`samples` (array, required) | Encode offline [-2, 6) s windows from the original recording with a trusted local ONNX export and Analyze's training calibration. Pool [0, 1) s and pass windows to browse.ubm.search. No download or fitting. The example uses a weight-free test graph. |
 | `browse.ubm.search` | - | query | `file` (string, required)<br/>`first_sample` (integer, required)<br/>`last_sample` (integer, required)<br/>`limit` (integer, default `5`)<br/>`query_sample` (integer, required)<br/>`sfreq` (number, Hz, required)<br/>`windows` (array, required) | Ranks supplied pooled embeddings from one feature recipe by descending cosine similarity, then earlier sample. Use file and clock from browse.info and absolute [begin, end) windows with unique sample anchors. Excludes the query itself. |
 
 ## `dock.show`

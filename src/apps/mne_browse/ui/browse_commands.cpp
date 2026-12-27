@@ -723,6 +723,18 @@ void BrowseCommands::watch_analysis(std::function<bool()> proceed)
 
 void BrowseCommands::add_analysis(CommandEntry entry, BrowseSession::Change result, Analysis compute)
 {
+    add_computation(std::move(entry), result, [work = std::move(compute)](BrowseSession& snapshot, const JSONObject& params) -> CommandOutcome {
+        if (const auto done = work(snapshot, params); !done) {
+            return std::unexpected(done.error());
+        }
+        return JSONObject{};
+    });
+}
+
+//=============================================================================================================
+
+void BrowseCommands::add_computation(CommandEntry entry, std::optional<BrowseSession::Change> result, Computation compute)
+{
     const auto plan = [this, command = entry.id, reveals = entry.ui_hints["reveals"].to_std_string(), result, work = std::move(compute)](const JSONObject& params) -> std::expected<viz::ComputePlan, CommandError> {
         // Different commands can target the same result. Keep only one recording-sized computation in flight.
         if (!m_runningAnalysis.expired()) {
@@ -734,19 +746,28 @@ void BrowseCommands::add_analysis(CommandEntry entry, BrowseSession::Change resu
         const auto revision = m_session.analysis_revision();
         auto snapshot = m_session.analysis_snapshot();
         m_runningAnalysis = snapshot;
+        auto response = std::make_shared<JSONValue>();
         return viz::ComputePlan{
-            .compute = [snapshot, params, work]() -> std::expected<void, CommandError> {
+            .compute = [snapshot, params, work, response]() -> std::expected<void, CommandError> {
                 try {
-                    return work(*snapshot, params);
+                    auto computed = work(*snapshot, params);
+                    if (!computed) {
+                        return std::unexpected(computed.error());
+                    }
+                    *response = std::move(*computed);
+                    return {};
                 } catch (const AnalysisCancelled&) {
                     return std::unexpected(CommandError{"cancelled", "Analysis cancelled", "Run the analysis again to restart it."});
                 }
             },
-            .commit = [this, command, reveals, snapshot, revision, result]() -> CommandOutcome {
+            .commit = [this, command, reveals, snapshot, revision, result, response]() -> CommandOutcome {
                 if (m_session.analysis_revision() != revision) {
                     return std::unexpected(CommandError{"stale", "The recording or analysis settings changed during computation", "Run the analysis again on the current data."});
                 }
-                CommandOutcome outcome = commit_analysis(command, result, *snapshot);
+                if (!result) {
+                    return std::move(*response);
+                }
+                CommandOutcome outcome = commit_analysis(command, *result, *snapshot);
                 // Unlike add_command, the frame's compute path does not apply the registry's reveal hint.
                 if (outcome && !reveals.empty() && m_application.frame()) {
                     auto& workspace = m_application.frame()->workspace();
@@ -956,6 +977,44 @@ void BrowseCommands::add_recording_commands()
     const auto query = params_of({{"begin", sampleNumber}, {"end", sampleNumber}, {"sample", sampleNumber}, {"time", time}}, {"begin", "end", "sample", "time"});
     const auto match = params_of({{"begin", sampleNumber}, {"end", sampleNumber}, {"sample", sampleNumber}, {"time", time}, {"similarity", number("Similarity", "Cosine similarity to the query.", {}, -1, 1)}},
                                  {"begin", "end", "sample", "time", "similarity"});
+    const JSONObject stringField{{"type", "string"}};
+    const JSONObject numeric{{"type", "number"}};
+    auto interval = params_of({{"begin", sampleNumber}, {"end", sampleNumber}}, {"begin", "end"});
+    interval["additionalProperties"] = true;
+    const auto channel = params_of({{"name", stringField}, {"median", numeric}, {"iqr_scale", numeric}}, {"name", "median", "iqr_scale"});
+    const auto identity = params_of({{"model_id", stringField}, {"mne_cpp.device", stringField}, {"mne_cpp.weights", stringField}, {"mne_cpp.weights_licence", stringField}, {"mne_cpp.weights_sha256", stringField}, {"mne_cpp.attribution", stringField}, {"feature_id", stringField}, {"dimensions", JSONObject{{"type", "integer"}, {"minimum", 1}, {"maximum", 768}}}},
+                                    {"model_id", "mne_cpp.device", "mne_cpp.weights", "mne_cpp.weights_licence", "mne_cpp.weights_sha256", "mne_cpp.attribution", "feature_id", "dimensions"});
+    auto decode = params_of({{"recording_id", stringField}, {"first_sample", sampleNumber}, {"last_sample", sampleNumber}, {"sfreq", numeric}, {"training", interval}, {"training_end", sampleNumber}, {"held_out", interval}, {"features", identity}, {"channels", JSONObject{{"type", "array"}, {"items", channel}, {"minItems", 1}, {"maxItems", 306}}}},
+                            {"recording_id", "first_sample", "last_sample", "sfreq", "training", "training_end", "held_out", "features", "channels"});
+    decode["additionalProperties"] = true;
+    decode["description"] = "Analyze's analyze.ubm.decode result or just its required fields. Embeddings and decisions are ignored.";
+    const JSONObject exampleIdentity{{"model_id", "universal-brain-xtiny-eeg"}, {"mne_cpp.device", "eeg"}, {"mne_cpp.weights", "random initialisation, seed 0"}, {"mne_cpp.weights_licence", "none (random initialisation)"}, {"mne_cpp.weights_sha256", ""}, {"mne_cpp.attribution", ""}, {"feature_id", "mne-cpp.ubm-event-mean/1:7676616393111d80f45a35b09704771bf59a1d3ef927c822057b8f8062aabae4"}, {"dimensions", 2}};
+    const JSONObject exampleDecode{{"recording_id", "synthetic_raw.fif"}, {"first_sample", 500}, {"last_sample", 40499}, {"sfreq", 500}, {"training", JSONObject{{"begin", 500}, {"end", 20500}}}, {"training_end", 20500}, {"held_out", JSONObject{{"begin", 20500}, {"end", 40500}}}, {"features", exampleIdentity}, {"channels", JSONArray{JSONObject{{"name", "Cz"}, {"median", 6}, {"iqr_scale", 3}}}}};
+    add_computation(CommandEntry{.id = "browse.ubm.extract",
+                                 .label = "Extract UBM Embeddings",
+                                 .group = "Search",
+                                 .description = "Encode offline [-2, 6) s windows from the original recording with a trusted local ONNX export and Analyze's training calibration. "
+                                                "Pool [0, 1) s and pass windows to browse.ubm.search. No download or fitting. The example uses a weight-free test graph.",
+                                 .kind = CommandKind::Command,
+                                 .params = params_of({{"model", file("Local EEG or MEG .onnx encoder used in Analyze.")},
+                                                      {"model_sha256", text("Encoder SHA-256", "Lowercase sha256 from the trusted ONNX export record, not the weights digest.")},
+                                                      {"decode", decode},
+                                                      {"samples", JSONObject{{"type", "array"}, {"items", sampleNumber}, {"minItems", 2}, {"maxItems", 64}}}},
+                                                     {"model", "model_sha256", "decode", "samples"}),
+                                 .result = params_of({{"file", stringField}, {"first_sample", sampleNumber}, {"last_sample", sampleNumber}, {"sfreq", numeric}, {"features", identity}, {"model_sha256", stringField}, {"windows", JSONObject{{"type", "array"}, {"items", window}, {"minItems", 2}, {"maxItems", 64}}}},
+                                                     {"file", "first_sample", "last_sample", "sfreq", "features", "model_sha256", "windows"}),
+                                 .enabled = open,
+                                 .effects = EffectConfigure,
+                                 .examples = {JSONObject{{"model", "test_only_eeg_moments.onnx"}, {"model_sha256", "4e29955b83079f8502e73b39ce05d4351b5ccb84db750bd845bd0a19e3af4854"}, {"decode", exampleDecode}, {"samples", JSONArray{21500, 22000, 37500}}}}},
+                    std::nullopt,
+                    [](BrowseSession& snapshot, const JSONObject& params) -> CommandOutcome {
+                        auto result = snapshot.extract_ubm_windows(params);
+                        if (!result) {
+                            return std::unexpected(failed(result.error(), "Use the original recording, trusted encoder and unmodified Analyze calibration. Check the held-out window bounds."));
+                        }
+                        return std::move(*result);
+                    });
+
     add(CommandEntry{.id = "browse.ubm.search",
                      .label = "Find Similar Windows",
                      .group = "Search",

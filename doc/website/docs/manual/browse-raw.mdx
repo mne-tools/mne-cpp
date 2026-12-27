@@ -338,7 +338,7 @@ reference, the ECG projectors and the bad channels written into a copy and into 
 | Group | Commands |
 |---|---|
 | File | `browse.open`, `browse.sample.open`, `browse.close`, `browse.info`, `browse.data`, `browse.raw.save` |
-| Search | `browse.ubm.search` |
+| Search | `browse.ubm.extract`, `browse.ubm.search` |
 | View | `browse.view`, `browse.scroll`, `browse.page.next`, `browse.page.previous`, `browse.selection`, `browse.scales`, `browse.display`, `browse.step` |
 | Bad channels | `browse.bads.set`, `browse.bads.replace`, `browse.bads.save`, `browse.bads.load`, `browse.bads.apply` |
 | Filter | `browse.filter`, `browse.filter.toggle`, `browse.filter.response` |
@@ -372,9 +372,41 @@ runs, and starts it without a window when a command needs it:
 
 ### Find similar windows
 
-After `browse.open`, check the source of your embeddings against `browse.info`. Supply its exact `file`,
-`first_sample`, `last_sample` (inclusive) and `sfreq` (Hz). Browse compares the supplied vectors only: it does
-not run an encoder, move the view or add annotations. Use one pooling recipe for all windows.
+After `browse.open`, either supply embeddings or compute them from the open recording. Neither operation
+moves the view or adds annotations.
+
+#### Extract windows locally
+
+With a native ONNX Runtime build, use the same recording and trusted local EEG or MEG encoder as
+[Analyze's decoder](analyze.mdx#decode-events-from-a-recording). Pass its **result** as `decode`, not the probe
+file. Use the `sha256` from the trusted JSON export record beside the standalone `.onnx` file (up to 1 GiB),
+**not** the digest of the original weights. Browse verifies the file before loading it and checks the encoder
+metadata, ordered channel names and training calibration against the result. Nothing is downloaded or fitted.
+
+For example, with `call` sending a command and returning its result through the control channel:
+
+```python
+extracted = call("browse.ubm.extract", {
+    "model": str(encoder_path), "model_sha256": export_record["sha256"],
+    "decode": decode, "samples": [110574, 110874, 116527, 121800, 127705],
+})
+search = {key: extracted[key] for key in ("file", "first_sample", "last_sample", "sfreq", "windows")}
+matches = call("browse.ubm.search", dict(search, query_sample=110574))["matches"]
+```
+
+Choose 2–64 absolute integer anchors, including unlabelled times if desired. Each must yield a distinct
+200 Hz window with its entire `[-2, 6)` second context inside `held_out`. Overlap is allowed. This is **offline**:
+six seconds of future context are required. Browse prepares the held-out interval once, independently of
+training, using the recording's original samples rather than display filters or projectors. It rejects BAD or
+EDGE annotations in that interval and more than 40 million selected channel samples at either rate.
+The returned `windows` preserve the requested anchors and outward-rounded original sample bounds. Each vector
+averages the first second after the anchor over all selected channels. Keep `features` and `model_sha256` for
+provenance. Existing embeddings, predictions and labels in `decode` are not used.
+
+#### Compare embeddings
+
+Use the exact `file`, `first_sample`, `last_sample` (inclusive) and `sfreq` (Hz) from `browse.info`. The search
+itself does not require an encoder. Use one pooling recipe for all windows.
 
 ```json
 {"command": "browse.ubm.search", "params": {
@@ -415,7 +447,7 @@ A mismatch rejects the entire edit. Browse never infers labels from `actual` or 
 Here `UBM/7` is a point at **1 s** from the first sample: `(750 − 500) / 250`. The result lists just the
 new `annotations`. Their `extras` retain `sample`, `predicted`, model ID, licence and attribution. Review
 all annotations with `browse.annotations.list`, undo or redo the batch with `edit.undo` or `edit.redo`,
-and save a session or a `-annot.fif` file to keep the metadata. No encoder or weights are needed in Browse.
+and save a session or a `-annot.fif` file to keep the metadata. Annotating predictions needs no encoder or weights.
 
 ## Online
 

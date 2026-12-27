@@ -871,7 +871,7 @@ void BrowseWindow::update_status()
 
 void BrowseWindow::on_job(const JobStatus& job)
 {
-    if (job.command != "browse.average" && job.command != "browse.covariance.raw" && job.command != "browse.covariance.epochs" && job.command != "browse.proj.compute") {
+    if (job.command != "browse.average" && job.command != "browse.covariance.raw" && job.command != "browse.covariance.epochs" && job.command != "browse.proj.compute" && job.command != "browse.ubm.extract") {
         return;
     }
     if (job.state == JobState::Running && m_jobId != job.id) {

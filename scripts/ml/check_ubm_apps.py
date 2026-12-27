@@ -131,7 +131,51 @@ def reference(report, device, size, weights, sliding, stride):
         np.testing.assert_allclose(window['onset_s'], raw.times[anchor - raw.first_samp], atol=1e-12, rtol=0)
         vectors.append(vector)
     check_scores(np.stack(vectors), sliding['windows'])
-    return raw, error
+
+    # Include an unlabelled, overlapping context unavailable in Analyze's event report.
+    browse_vectors = dict(event_windows.values())
+    extra = min(browse_vectors) + round(rate / 2)
+    browse_vectors[extra] = encode(scaled, round(((extra - start) / rate - 2) * 200))
+    return raw, error, browse_vectors
+
+
+def check_browse_extraction(browse, model, report, raw, vectors):
+    """Check Browse's own pooled windows and all query rankings against PyTorch and NumPy."""
+    import numpy as np
+
+    digest = json.loads(model.with_suffix('.json').read_text(encoding='utf-8'))['sha256']
+    require(digest == export.sha256(model), 'Local encoder differs from the export record')
+    fields = ('recording_id', 'first_sample', 'last_sample', 'sfreq', 'channels', 'features', 'training_end')
+    decode = {key: report[key] for key in fields}
+    for split in ('training', 'held_out'):
+        decode[split] = {key: report[split][key] for key in ('begin', 'end')}
+    params = dict(model=str(model), model_sha256=digest, decode=decode, samples=list(vectors))
+    extracted = browse.call('browse.ubm.extract', params)
+    require(extracted['model_sha256'] == digest and extracted['features'] == report['features'],
+            'Lost Browse encoder provenance')
+    rate = raw.info['sfreq']
+    require((extracted['file'], extracted['first_sample'], extracted['last_sample'], extracted['sfreq']) ==
+            (report['recording_id'], raw.first_samp, raw.last_samp, rate), 'Wrong Browse clock')
+    samples = np.array(list(vectors))
+    expected = np.stack(list(vectors.values()))
+    windows = extracted['windows']
+    for at, window in zip(samples, windows, strict=True):
+        require((window['begin'], window['sample'], window['end']) ==
+                (at - math.ceil(2 * rate), at, at + math.ceil(6 * rate)), 'Wrong Browse support')
+    actual = np.array([window['embedding'] for window in windows])
+    np.testing.assert_allclose(actual, expected, atol=1e-5, rtol=0)
+    unit = expected / np.linalg.norm(expected, axis=1, keepdims=True)
+    search = {key: extracted[key] for key in ('file', 'first_sample', 'last_sample', 'sfreq', 'windows')}
+    for i, at in enumerate(samples):
+        ranked = browse.call('browse.ubm.search', dict(search, query_sample=int(at), limit=len(windows) - 1))
+        cosine = unit @ unit[i]
+        order = [j for j in np.lexsort((samples, -cosine)) if j != i]
+        require(ranked['query']['sample'] == at, 'Wrong Browse query')
+        np.testing.assert_array_equal([m['sample'] for m in ranked['matches']], samples[order])
+        np.testing.assert_allclose([m['time'] for m in ranked['matches']], raw.times[samples[order] - raw.first_samp],
+                                   atol=1e-12, rtol=0)
+        np.testing.assert_allclose([m['similarity'] for m in ranked['matches']], cosine[order], atol=1e-5, rtol=0)
+    return {'windows': len(windows), 'max_embedding_error': float(np.max(np.abs(actual - expected)))}
 
 
 def check(args, device, work):
@@ -174,7 +218,7 @@ def check(args, device, work):
     require(sliding['mode'] == 'offline_raw_sliding' and sliding['causal'] is False and
             sliding['decisions'] == decoded['decisions'] and sliding['accuracy'] == decoded['accuracy'] and
             sliding['features'] == features, 'Sliding replay changed event scores or provenance')
-    raw, error = reference(report, device, args.size, args.weights, sliding, stride)
+    raw, error, browse_vectors = reference(report, device, args.size, args.weights, sliding, stride)
     (work / 'sliding.json').write_text(json.dumps(sliding, indent=2) + '\n', encoding='utf-8')
     require(decoded['mode'] == 'offline_raw' and decoded['prepare_ns'] > 0, 'Missing raw replay preparation')
     for key in ('recording_id', 'sfreq', 'first_sample', 'last_sample', 'features', 'training_end',
@@ -185,6 +229,7 @@ def check(args, device, work):
                 f'Invalid raw replay timings: {key}')
     with closing_app(HeadlessApp(program('browse'), work / 'browse')) as browse:
         info = browse.call('browse.open', {'file': str(RAW)})
+        extraction = check_browse_extraction(browse, model, report, raw, browse_vectors)
         windows = [{k: row[k] for k in ('begin', 'end', 'sample', 'embedding')} for row in report['held_out_embeddings']]
         clock = {k: info[k] for k in ('file', 'first_sample', 'last_sample', 'sfreq')}
         matches = browse.call('browse.ubm.search', dict(clock, windows=windows, query_sample=windows[0]['sample']))['matches']
@@ -215,7 +260,7 @@ def check(args, device, work):
     return {'features': features, 'channels': len(report['channels']), 'max_embedding_error': error,
             'decisions': replay['decisions'], 'predict_ns': replay['predict_ns'], 'accuracy': replay['accuracy'],
             'onnx_sha256': export.sha256(model), 'mode': 'offline_embeddings',
-            'sliding_windows': len(sliding['windows']), 'stride_samples': stride,
+            'sliding_windows': len(sliding['windows']), 'stride_samples': stride, 'browse_extraction': extraction,
             'raw_replay': {key: decoded[key] for key in ('mode', 'prepare_ns', 'encode_ns', 'predict_ns')}}
 
 

@@ -13,3 +13,7 @@ endif()
 
 add_executable(${PROJECT_NAME} test_browse_ubm_search.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_browse_ui)
+if(TARGET mne_ml_onnx)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE
+        MNE_UBM_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/../test_ml_ubm_encoder/data/")
+endif()

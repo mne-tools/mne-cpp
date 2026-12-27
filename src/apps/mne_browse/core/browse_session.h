@@ -677,7 +677,10 @@ public:
     /** @return A detached computation session sharing the immutable recording, without views, listeners or prior results. @since 3.0.0 */
     [[nodiscard]] std::shared_ptr<BrowseSession> analysis_snapshot() const;
 
-    /** Called by the snapshot's worker after reading an epoch, before rejection. Set before starting it. @since 3.0.0 */
+    /** Encode held-out windows of the original recording with Analyze's frozen training calibration. @since 3.0.0 */
+    [[nodiscard]] Expected<JSONObject> extract_ubm_windows(const JSONObject& params) const;
+
+    /** Called by the snapshot's worker after reading an epoch or encoding a window. Set before starting it. @since 3.0.0 */
     void set_epoch_listener(std::function<void()> listener)
     {
         m_epochListener = std::move(listener);

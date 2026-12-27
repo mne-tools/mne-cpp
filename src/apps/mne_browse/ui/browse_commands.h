@@ -13,7 +13,7 @@
  * | Group | Commands |
  * |---|---|
  * | Recording | browse.open, browse.sample.open, browse.close, browse.info, browse.data, browse.raw.save |
- * | Search | browse.ubm.search |
+ * | Search | browse.ubm.extract, browse.ubm.search |
  * | View | browse.view, browse.scroll, browse.scales, browse.selection, browse.display, browse.step |
  * | Bad channels | browse.bads.set, browse.bads.replace, browse.bads.load, browse.bads.save, browse.bads.apply |
  * | Filter | browse.filter, browse.filter.toggle, browse.filter.response |
@@ -154,6 +154,8 @@ public:
 
 private:
     using Analysis = std::function<std::expected<void, CommandError>(BrowseSession&, const JSONObject&)>;
+    using Computation = std::function<CommandOutcome(BrowseSession&, const JSONObject&)>;
+    void add_computation(CommandEntry entry, std::optional<BrowseSession::Change> result, Computation compute);
     void add_analysis(CommandEntry entry, BrowseSession::Change result, Analysis compute);
     CommandOutcome commit_analysis(const std::string& command, BrowseSession::Change result, BrowseSession& snapshot);
     void add(CommandEntry entry);
