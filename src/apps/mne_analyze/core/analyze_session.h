@@ -528,7 +528,7 @@ public:
      */
     Expected<std::vector<std::string>> reopen_file(const std::filesystem::path& path, const std::string& id);
 
-    /** Attach the processing nodes to an opened raw result. Never executes saved operations. @since 3.0.0 */
+    /** Attach the processing nodes to a raw, evoked or covariance result. Never runs saved operations. @since 3.0.0 */
     void set_processing(const std::string& id, const JSONArray& processing);
 
     /** @param[in] id   A file. @return Whether it was open. */
@@ -548,6 +548,9 @@ public:
 
     /** @param[in] kind  A kind. @return The file of that kind opened last, or nullptr. */
     [[nodiscard]] const File* latest(AnalyzeFileKind kind) const;
+
+    /** @return The selected evoked response, otherwise the most recently opened one. @since 3.0.0 */
+    [[nodiscard]] const File* displayed_evoked() const;
 
     /**
      * @param[in] kind  A kind.
@@ -570,7 +573,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Applies the inverse operator opened last to a condition of the evoked responses opened last, as
+     * Applies the inverse operator opened last to a condition of the displayed evoked responses, as
      * mne.minimum_norm.apply_inverse with pick_ori=None: the mean of @p baseline subtracted, lambda2 = 1 / SNR^2.
      *
      * @param[in] method        "dSPM", "sLORETA", "MNE" or "eLORETA".
@@ -818,7 +821,7 @@ public:
         return m_network.get();
     }
 
-    /** @return The times the views play through: of the estimate shown, else of the evoked responses opened last; nothing without either. @since 3.0.0 */
+    /** @return The displayed estimate's clock, or the evoked clock when comparing another response. @since 3.0.0 */
     [[nodiscard]] std::optional<AnalyzeTimeline> timeline() const;
 
     /**

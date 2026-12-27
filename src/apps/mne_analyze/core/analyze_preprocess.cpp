@@ -105,8 +105,6 @@ Outcome write_recording(const LoadedRaw& recording, const std::filesystem::path&
     return JSONValue(utf8_from_path(path));
 }
 
-using RawPlanner = std::expected<viz::JobPlan, CommandError> (*)(const JSONObject&, const std::filesystem::path&);
-
 std::unexpected<CommandError> invalid_history(std::string message)
 {
     return std::unexpected(CommandError{"invalid_params", std::move(message), "Choose a result from analyze.history.list, its original recording and a new output file."});
@@ -204,79 +202,94 @@ JSONArray peak_channels(const Eigen::VectorXd& weights, const StringList& names,
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
+std::expected<std::filesystem::path, CommandError> AnalyzeCommands::recording_input(const JSONObject& params) const
+{
+    const std::string given = params["measurement"].to_std_string();
+    if (!given.empty()) {
+        if (const AnalyzeSession::File* file = m_session.file(given)) {
+            if (file->content->kind != AnalyzeFileKind::Raw) {
+                return std::unexpected(CommandError{"invalid_params", "The measurement is not raw data.", "Choose a raw file id from analyze.files."});
+            }
+            return file->content->path;
+        }
+        std::filesystem::path path = path_from_utf8(given);
+        if (std::error_code error; !std::filesystem::is_regular_file(path, error)) {
+            return std::unexpected(CommandError{"not_found", std::format("there is no raw data for measurement {}", given),
+                                                "give an opened file's id (analyze.files) or a raw FIFF file that exists; empty for the raw data opened last"});
+        }
+        return path;
+    }
+    for (auto it = m_session.files().rbegin(); it != m_session.files().rend(); ++it) {
+        if (it->content->kind == AnalyzeFileKind::Raw) {
+            return it->content->path;
+        }
+    }
+    return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
+}
+
+//=============================================================================================================
+
+viz::JobPlan::Finish AnalyzeCommands::open_recording_result(const std::string& command, const std::string& label, AnalyzeFileKind output)
+{
+    return [this, command, label, output](const JSONValue& result) -> Outcome {
+        JSONObject json = result.to_object(JSONObject());
+        const std::filesystem::path file = path_from_utf8(json["file"].to_std_string());
+        const std::string before = m_session.selected_file();
+        Expected<std::vector<std::string>> ids = m_session.open_file(file);
+        if (!ids) {
+            json.insert("open_error", std::string(ids.error().what()));
+            return JSONValue(json);
+        }
+        json.insert("id", ids->front());
+        const auto processing = result["processing"].to_array();
+        m_session.set_processing(ids->front(), processing);
+        m_session.select_file(ids->front());
+        m_session.set_step(output == AnalyzeFileKind::Raw ? "data" : "covariance");
+        auto current = std::make_shared<std::string>(ids->front());
+        m_application.history().push(viz::UndoableChange{.command = command,
+                                                         .label = label,
+                                                         .undo =
+                                                             [this, current, before]() {
+                                                                 m_session.close_file(*current);
+                                                                 m_session.select_file(before);
+                                                                 m_application.session().set_dirty();
+                                                             },
+                                                         .redo =
+                                                             [this, current, file, processing]() {
+                                                                 // Under the id the result named: agents hold it
+                                                                 if (Expected<std::vector<std::string>> again = m_session.reopen_file(file, *current); again) {
+                                                                     *current = again->front();
+                                                                     m_session.set_processing(*current, processing);
+                                                                     m_session.select_file(*current);
+                                                                 }
+                                                                 m_application.session().set_dirty();
+                                                             }});
+        m_application.session().set_dirty();
+        return JSONValue(json);
+    };
+}
+
+//=============================================================================================================
+
+namespace
+{
+const std::string undone = " Opens the result and selects it; edit.undo closes it again.";
+
+JSONObject preprocess_schema(std::initializer_list<std::pair<const std::string, JSONValue>> more)
+{
+    JSONObject properties{{"measurement", analyze_file_property("Raw data", "An opened file's id or a raw FIFF; empty for the raw data opened last.")}};
+    for (const auto& [key, value] : more) {
+        properties.insert(key, value);
+    }
+    properties.insert("file", analyze_file_property("File", "Where to write the result; empty for a file next to the data."));
+    properties.insert("overwrite", analyze_overwrite_property());
+    return analyze_object_schema(properties);
+}
+} // namespace
+
 void AnalyzeCommands::register_preprocess_commands()
 {
-    // The raw data: an opened file's id or a file, else the raw data opened last; checked before a job starts
-    const auto raw_input = [this](const JSONObject& params) -> std::expected<std::filesystem::path, CommandError> {
-        const std::string given = params["measurement"].to_std_string();
-        if (!given.empty()) {
-            if (const AnalyzeSession::File* file = m_session.file(given)) {
-                return file->content->path;
-            }
-            std::filesystem::path path = path_from_utf8(given);
-            if (std::error_code error; !std::filesystem::is_regular_file(path, error)) {
-                return std::unexpected(CommandError{"not_found", std::format("there is no raw data {}", given),
-                                                    "give an opened file's id (analyze.files) or a raw FIFF file that exists; empty for the raw data opened last"});
-            }
-            return path;
-        }
-        for (auto it = m_session.files().rbegin(); it != m_session.files().rend(); ++it) {
-            if (it->content->kind == AnalyzeFileKind::Raw) {
-                return it->content->path;
-            }
-        }
-        return std::unexpected(CommandError{"not_found", "no raw data", "open raw data first"});
-    };
-    // Opens the recording a command wrote and selects it; edit.undo closes it and selects the file selected before
-    const auto opened = [this](const std::string& command, const std::string& label) {
-        return [this, command, label](const JSONValue& result) -> Outcome {
-            JSONObject json = result.to_object(JSONObject());
-            const std::filesystem::path file = path_from_utf8(json["file"].to_std_string());
-            const std::string before = m_session.selected_file();
-            Expected<std::vector<std::string>> ids = m_session.open_file(file);
-            if (!ids) {
-                json.insert("open_error", std::string(ids.error().what()));
-                return JSONValue(json);
-            }
-            json.insert("id", ids->front());
-            const auto processing = result["processing"].to_array();
-            m_session.set_processing(ids->front(), processing);
-            m_session.select_file(ids->front());
-            m_session.set_step("data");
-            auto current = std::make_shared<std::string>(ids->front());
-            m_application.history().push(viz::UndoableChange{.command = command,
-                                                             .label = label,
-                                                             .undo =
-                                                                 [this, current, before]() {
-                                                                     m_session.close_file(*current);
-                                                                     m_session.select_file(before);
-                                                                     m_application.session().set_dirty();
-                                                                 },
-                                                             .redo =
-                                                                 [this, current, file, processing]() {
-                                                                     // Under the id the result named: agents hold it
-                                                                     if (Expected<std::vector<std::string>> again = m_session.reopen_file(file, *current); again) {
-                                                                         *current = again->front();
-                                                                         m_session.set_processing(*current, processing);
-                                                                         m_session.select_file(*current);
-                                                                     }
-                                                                     m_application.session().set_dirty();
-                                                                 }});
-            m_application.session().set_dirty();
-            return JSONValue(json);
-        };
-    };
-    const JSONObject measurement{{"measurement", analyze_file_property("Raw data", "An opened file's id or a raw FIFF; empty for the raw data opened last.")}};
-    const auto with = [&measurement](std::initializer_list<std::pair<const std::string, JSONValue>> more) {
-        JSONObject properties = measurement;
-        for (const auto& [key, value] : more) {
-            properties.insert(key, value);
-        }
-        properties.insert("file", analyze_file_property("File", "Where to write the result; empty for a file next to the data."));
-        properties.insert("overwrite", analyze_overwrite_property());
-        return analyze_object_schema(properties);
-    };
-    const std::string undone = " Opens the result and selects it; edit.undo closes it again.";
+    const auto with = preprocess_schema;
 
     //=========================================================================================================
     // Filter
@@ -343,7 +356,7 @@ void AnalyzeCommands::register_preprocess_commands()
         if (const std::string problem = raw_filter_problem(measured->sfreq, settings); !problem.empty()) {
             return std::unexpected(CommandError{"invalid_params", problem, std::format("the recording is sampled at {:g} Hz: keep the band and the notches below {:g} Hz", measured->sfreq, measured->sfreq / 2.0)});
         }
-        auto file = analyze_output_file(params, beside(input, "_filt"));
+        auto file = analyze_output_file(params, {});
         if (!file) {
             return std::unexpected(file.error());
         }
@@ -431,7 +444,7 @@ void AnalyzeCommands::register_preprocess_commands()
     const auto plan_resample = [](const JSONObject& params, const std::filesystem::path& input) -> std::expected<viz::JobPlan, CommandError> {
         const double sfreq = params["sfreq"].to_double(100.0);
         const std::string method = params["method"].to_std_string().empty() ? std::string("fft") : params["method"].to_std_string();
-        auto file = analyze_output_file(params, beside(input, "_resamp"));
+        auto file = analyze_output_file(params, {});
         if (!file) {
             return std::unexpected(file.error());
         }
@@ -466,62 +479,81 @@ void AnalyzeCommands::register_preprocess_commands()
         return plan;
     };
 
-    const auto track = [this, raw_input, opened](CommandEntry entry, RawPlanner planner) {
-        const auto command = entry.id;
-        const auto finish = opened(command, entry.label);
-        add_job(std::move(entry), [this, raw_input, planner, command, finish](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-            const auto input = raw_input(params);
-            if (!input) {
-                return std::unexpected(input.error());
-            }
-            std::error_code ec;
-            const auto source = std::filesystem::absolute(*input, ec).lexically_normal();
-            const auto target = params["file"].to_string().empty() ? beside(source, command == "analyze.preprocess.filter" ? "_filt" : "_resamp") : path_from_utf8(params["file"].to_string());
-            if (std::filesystem::equivalent(source, target, ec)) {
-                return invalid_history("The output must not replace the input recording.");
-            }
-            auto plan = planner(params, source);
-            if (!plan) {
-                return plan;
-            }
-            JSONArray previous;
-            for (const auto& file : m_session.files()) {
-                if (file.content->path == source) {
-                    previous = file.processing;
-                    break;
-                }
-            }
-            plan->work = [work = std::move(plan->work), previous, source, params, command](const viz::JobContext& job) -> Outcome {
-                const auto digest = file_sha256(source);
-                if (!digest) {
-                    return std::unexpected(analyze_error_of(digest.error()));
-                }
-                if (!previous.empty() && previous[previous.size() - 1]["output_sha256"].to_string() != *digest) {
-                    return invalid_history("The input result has changed on disk. Reopen it before processing.");
-                }
-                auto steps = previous;
-                auto result = run_step(job, work, command, params, *digest, steps);
-                if (!result) {
-                    return result;
-                }
-                auto json = result->to_object();
-                json.insert("processing", std::move(steps));
-                return json;
-            };
-            plan->finish = finish;
-            return plan;
-        });
-    };
-    const auto filterSchema = filter.params;
-    const auto resampleSchema = resample.params;
-    track(std::move(filter), plan_filter);
-    track(std::move(resample), plan_resample);
+    add_recording_job(std::move(filter), plan_filter, AnalyzeFileKind::Raw);
+    add_recording_job(std::move(resample), plan_resample, AnalyzeFileKind::Raw);
+    register_cleaning_commands();
+}
 
+//=============================================================================================================
+
+void AnalyzeCommands::add_recording_job(CommandEntry entry, RecordingPlanner planner, AnalyzeFileKind output)
+{
+    const auto command = entry.id;
+    m_recordingOperations.emplace(command, RecordingOperation{entry.params, planner, output});
+    const auto finish = open_recording_result(command, entry.label, output);
+    add_job(std::move(entry), [this, planner, command, finish, output](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const auto input = recording_input(params);
+        if (!input) {
+            return std::unexpected(input.error());
+        }
+        std::error_code ec;
+        const auto source = std::filesystem::absolute(*input, ec).lexically_normal();
+        auto target = path_from_utf8(params["file"].to_string());
+        if (target.empty()) {
+            if (output == AnalyzeFileKind::Raw) {
+                target = beside(source, command == "analyze.preprocess.filter" ? "_filt" : "_resamp");
+            } else {
+                const auto suffix = output == AnalyzeFileKind::Evoked ? "-ave.fif" : (params["source"].to_string() == "raw" ? "_raw-cov.fif" : "-cov.fif");
+                target = source.parent_path() / path_from_utf8(analyze_fiff_stem(source) + suffix);
+            }
+        }
+        if (std::filesystem::equivalent(source, target, ec)) {
+            return invalid_history("The output must not replace the input recording.");
+        }
+        auto options = params;
+        options.insert("file", utf8_from_path(target));
+        auto plan = planner(options, source);
+        if (!plan) {
+            return plan;
+        }
+        JSONArray previous;
+        for (const auto& file : m_session.files()) {
+            if (file.content->path == source) {
+                previous = file.processing;
+                break;
+            }
+        }
+        plan->work = [work = std::move(plan->work), previous, source, params, command](const viz::JobContext& job) -> Outcome {
+            const auto digest = file_sha256(source);
+            if (!digest) {
+                return std::unexpected(analyze_error_of(digest.error()));
+            }
+            if (!previous.empty() && previous[previous.size() - 1]["output_sha256"].to_string() != *digest) {
+                return invalid_history("The input result has changed on disk. Reopen it before processing.");
+            }
+            auto steps = previous;
+            auto result = run_step(job, work, command, params, *digest, steps);
+            if (!result) {
+                return result;
+            }
+            auto json = result->to_object();
+            json.insert("processing", std::move(steps));
+            return json;
+        };
+        plan->finish = finish;
+        return plan;
+    });
+}
+
+//=============================================================================================================
+
+void AnalyzeCommands::register_history_commands()
+{
     add(CommandEntry{
         .id = "analyze.history.list",
         .label = "Processing history",
         .group = "History",
-        .description = "List open filter and resample results with their ordered MNA batch nodes, parameters, version and input/output SHA-256 digests. No files are read or executed.",
+        .description = "List open raw, evoked and covariance results with their ordered MNA batch nodes, parameters, version and input/output SHA-256 digests. No files are read or executed.",
         .kind = CommandKind::Status,
         .params = analyze_object_schema(),
         .result = analyze_result_schema("{results: [{id, file, processing: [node, ...]}]}; steps are numbered from 1 within each result."),
@@ -541,32 +573,40 @@ void AnalyzeCommands::register_preprocess_commands()
     branch.id = "analyze.history.branch";
     branch.label = "Recompute a processing branch";
     branch.group = "History";
-    branch.description = "Recompute a filter/resample chain from the original recording, changing parameters at one step (1-based). Writes a new recording without replacing the old branch. Undo closes only the new result.";
-    branch.params = analyze_object_schema(JSONObject{{"result", analyze_file_property("Result", "An open result id from analyze.history.list.")},
-                                                     {"measurement", analyze_file_property("Original recording", "The original raw file or its open id. Its SHA-256 must match the first input.")},
+    branch.description = "Recompute filtering, resampling and any final evoked average or covariance from the original recording. Change one step (1-based). Writes a new file without replacing the old branch. Undo closes only the new result.";
+    branch.params = analyze_object_schema(JSONObject{{"result", analyze_file_property("Result", "An open result id from analyze.history.list.").without({"default"})},
+                                                     {"measurement", analyze_file_property("Original recording", "The original raw file or its open id. Its SHA-256 must match the first input.").without({"default"})},
                                                      {"step", JSONObject{{"type", "integer"}, {"minimum", 1}}},
                                                      {"changes", JSONObject{{"type", "object"}, {"description", "Processing parameters to replace at this step; no file or overwrite options."}}},
-                                                     {"file", analyze_file_property("New recording", "A new output FIFF file.")}},
+                                                     {"file", analyze_file_property("New result", "A new FIFF file: _raw.fif, -ave.fif or -cov.fif according to the last step.").without({"default"})}},
                                           {"result", "measurement", "step", "changes", "file"});
     branch.result = analyze_result_schema("{job, label}; the job returns the new file, id, final operation result and processing nodes.");
     branch.effects = EffectConfigure | EffectWriteFile;
     branch.examples = {JSONObject{{"result", "f2"}, {"measurement", "f1"}, {"step", 1}, {"changes", JSONObject{{"h_freq", 30.0}}}, {"file", "branch_raw.fif"}}};
-    add_job(std::move(branch), [raw_input, opened, this, filterSchema, resampleSchema, plan_filter, plan_resample](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+    add_job(std::move(branch), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const auto* result = m_session.file(params["result"].to_std_string());
         const auto step = params["step"].to_integer();
         if (!result || step < 1 || step > std::ssize(result->processing) || params["measurement"].to_string().empty() || params["file"].to_string().empty()) {
             return invalid_history("Specify an open result, a step in its history, the original measurement and a new file.");
         }
-        const auto input = raw_input(params);
+        const auto input = recording_input(params);
         if (!input) {
             return std::unexpected(input.error());
         }
-        // Project metadata is data, not a command queue. Only the two local planners below may run.
-        JSONArray nodes;
+        // Project metadata is not a command queue. Resolve only recording planners on the application thread.
+        struct Stage
+        {
+            std::string command;
+            JSONObject attributes;
+            RecordingPlanner plan;
+            AnalyzeFileKind output;
+        };
+        std::vector<Stage> nodes;
         for (std::size_t i = 0; i < result->processing.size(); ++i) {
             const auto& node = result->processing[i];
-            const bool filtering = node["op_type"].to_string() == "analyze.preprocess.filter";
-            if ((!filtering && node["op_type"].to_string() != "analyze.preprocess.resample") || node["exec_mode"].to_string() != "batch" || !node["attributes"].is_object() ||
+            const auto operation = m_recordingOperations.find(node["op_type"].to_std_string());
+            const auto expected = i + 1 == result->processing.size() ? result->content->kind : AnalyzeFileKind::Raw;
+            if (operation == m_recordingOperations.end() || operation->second.output != expected || node["exec_mode"].to_string() != "batch" || !node["attributes"].is_object() ||
                 node["output_sha256"].to_string().size() != 64 || (i && node["verification"]["provenance"]["input_hashes"]["measurement"] != result->processing[i - 1]["output_sha256"])) {
                 return invalid_history("Unsupported or disconnected processing history.");
             }
@@ -579,10 +619,10 @@ void AnalyzeCommands::register_preprocess_commands()
             if (attributes.contains("measurement") || attributes.contains("file") || attributes.contains("overwrite")) {
                 return invalid_history("Processing steps cannot choose input or output files.");
             }
-            if (const auto errors = check_json_schema(attributes, filtering ? filterSchema : resampleSchema); !errors.empty()) {
+            if (const auto errors = check_json_schema(attributes, operation->second.schema); !errors.empty()) {
                 return invalid_history(std::format("Step {}: {}", i + 1, errors.front()));
             }
-            nodes.append(JSONObject{{"op_type", node["op_type"]}, {"attributes", attributes}});
+            nodes.push_back({operation->first, std::move(attributes), operation->second.plan, expected});
         }
         const auto output = analyze_output_file(params, {});
         if (!output) {
@@ -591,7 +631,7 @@ void AnalyzeCommands::register_preprocess_commands()
         viz::JobPlan plan;
         plan.label = std::format("Recomputing {} steps", nodes.size());
         const auto originalHash = result->processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_std_string();
-        plan.work = [nodes, originalHash, source = *input, destination = *output, plan_filter, plan_resample](const viz::JobContext& job) -> Outcome {
+        plan.work = [stages = std::move(nodes), originalHash, source = *input, destination = *output](const viz::JobContext& job) -> Outcome {
             const auto digest = file_sha256(source);
             if (!digest || *digest != originalHash) {
                 return invalid_history("The original measurement does not match the recorded SHA-256.");
@@ -604,16 +644,16 @@ void AnalyzeCommands::register_preprocess_commands()
             auto current = source;
             auto inputHash = originalHash;
             JSONObject last;
-            for (const auto& node : nodes) {
-                const auto operation = node["op_type"].to_std_string();
-                auto options = node["attributes"].to_object();
-                const auto next = scratch.file_path(std::format("step-{}_raw.fif", steps.size() + 1));
+            for (const auto& node : stages) {
+                auto options = node.attributes;
+                const auto suffix = node.output == AnalyzeFileKind::Raw ? "_raw.fif" : (node.output == AnalyzeFileKind::Evoked ? "-ave.fif" : "-cov.fif");
+                const auto next = scratch.file_path(std::format("step-{}{}", steps.size() + 1, suffix));
                 options.insert("file", utf8_from_path(next));
-                const auto stage = operation == "analyze.preprocess.filter" ? plan_filter(options, current) : plan_resample(options, current);
+                const auto stage = node.plan(options, current);
                 if (!stage) {
                     return std::unexpected(stage.error());
                 }
-                const auto done = run_step(job, stage->work, operation, options, inputHash, steps);
+                const auto done = run_step(job, stage->work, node.command, options, inputHash, steps);
                 if (!done) {
                     return done;
                 }
@@ -636,10 +676,22 @@ void AnalyzeCommands::register_preprocess_commands()
             last.insert("processing", steps);
             return last;
         };
-        plan.finish = opened("analyze.history.branch", "Recompute a processing branch");
+        plan.finish = open_recording_result("analyze.history.branch", "Recompute a processing branch", result->content->kind);
         return plan;
     });
+}
 
+//=============================================================================================================
+
+void AnalyzeCommands::register_cleaning_commands()
+{
+    const auto with = preprocess_schema;
+    const auto raw_input = [this](const JSONObject& params) {
+        return recording_input(params);
+    };
+    const auto opened = [this](const std::string& command, const std::string& label) {
+        return open_recording_result(command, label, AnalyzeFileKind::Raw);
+    };
     //=========================================================================================================
     // Maxwell filter
     //=========================================================================================================

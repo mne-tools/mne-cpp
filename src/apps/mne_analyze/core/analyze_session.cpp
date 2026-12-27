@@ -726,8 +726,11 @@ Expected<std::vector<std::string>> AnalyzeSession::reopen_file(const std::filesy
 void AnalyzeSession::set_processing(const std::string& id, const JSONArray& processing)
 {
     const auto found = std::ranges::find(m_files, id, &File::id);
-    if (found != m_files.end() && found->content->kind == AnalyzeFileKind::Raw) {
-        found->processing = processing;
+    if (found != m_files.end()) {
+        const auto kind = found->content->kind;
+        if (kind == AnalyzeFileKind::Raw || kind == AnalyzeFileKind::Evoked || kind == AnalyzeFileKind::Covariance) {
+            found->processing = processing;
+        }
     }
 }
 
@@ -899,6 +902,14 @@ const AnalyzeSession::File* AnalyzeSession::file(const std::string& id) const
 
 //=============================================================================================================
 
+const AnalyzeSession::File* AnalyzeSession::displayed_evoked() const
+{
+    const auto* selected = file(m_selected);
+    return selected && selected->content->kind == AnalyzeFileKind::Evoked ? selected : latest(AnalyzeFileKind::Evoked);
+}
+
+//=============================================================================================================
+
 const AnalyzeSession::File* AnalyzeSession::latest(AnalyzeFileKind kind) const
 {
     for (auto it = m_files.rbegin(); it != m_files.rend(); ++it) {
@@ -998,7 +1009,7 @@ Expected<AnalyzeSession::EstimateState> AnalyzeSession::apply_inverse(const std:
 Expected<AnalyzeSession::EstimateRequest> AnalyzeSession::plan_estimate(const std::string& method, double snr, int condition, bool baseline, bool normal) const
 {
     const File* inverseFile = latest(AnalyzeFileKind::Inverse);
-    const File* evokedFile = latest(AnalyzeFileKind::Evoked);
+    const File* evokedFile = displayed_evoked();
     if (inverseFile == nullptr || evokedFile == nullptr) {
         return fail(ErrorCode::NotFound, "an inverse operator (-inv.fif) and evoked responses (-ave.fif) must be open");
     }
@@ -1766,12 +1777,14 @@ void AnalyzeSession::set_network(ConnectivityNetwork network)
 
 std::optional<AnalyzeTimeline> AnalyzeSession::timeline() const
 {
-    if (m_estimate && m_estimate->stc.times.size() > 0) {
+    const auto* evoked = displayed_evoked();
+    const bool comparing = evoked && evoked->id == m_selected && m_estimate && m_estimate->evoked_id != m_selected;
+    if (!comparing && m_estimate && m_estimate->stc.times.size() > 0) {
         const SourceEstimate& stc = m_estimate->stc;
         const double tstep = stc.times.size() > 1 ? static_cast<double>(stc.times(1) - stc.times(0)) : static_cast<double>(stc.tstep);
         return AnalyzeTimeline{static_cast<double>(stc.times(0)), static_cast<double>(stc.times(stc.times.size() - 1)), tstep, "estimate"};
     }
-    if (const File* evoked = latest(AnalyzeFileKind::Evoked)) {
+    if (evoked) {
         const std::vector<Evoked>& conditions = evoked->content->evoked->evoked;
         const std::size_t condition = std::clamp<std::size_t>(static_cast<std::size_t>(std::max(m_view.condition, 0)), 0, conditions.empty() ? 0 : conditions.size() - 1);
         if (!conditions.empty() && conditions[condition].times.size() > 1) {

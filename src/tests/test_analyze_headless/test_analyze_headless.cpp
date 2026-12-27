@@ -41,6 +41,7 @@
 #include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/raw_reader.h>
 
@@ -867,6 +868,51 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     CHECK(std::abs(samples(eeg, 100) - (-3.77435066e-6)) < 1e-11);
     CHECK(std::abs(samples(eeg, 500) - 9.08783186e-6) < 1e-11);
     CHECK(samples(trigger, 4657 - recording->first_samp) == 0.0 && samples(trigger, 4658 - recording->first_samp) == 2.0);
+
+    // Recompute each dependent from the edited filter, not the old 40 Hz result.
+    for (const auto& [command, suffix] : {std::pair{"analyze.evoked.average", "-ave.fif"}, {"analyze.covariance.compute", "-cov.fif"}}) {
+        const bool averaging = std::string_view(suffix) == "-ave.fif";
+        JSONObject options{{"measurement", original["result"]["id"]}, {"events", JSONArray{1, 2, 3, 4}}, {"file", utf8_from_path(dir / (std::string("initial") + suffix))}};
+        if (!averaging) {
+            options.insert("regularize", false);
+        }
+        const auto initial = run_job(client, command, options);
+        CHECK(initial["state"].to_string() == "done");
+        const auto revisedFile = dir / (std::string("edited") + suffix);
+        branch["result"] = initial["result"]["id"];
+        branch["file"] = utf8_from_path(revisedFile);
+        const auto edited = run_job(client, "analyze.history.branch", branch);
+        const auto& result = edited["result"];
+        CHECK(edited["state"].to_string() == "done" && result["processing"].to_array().size() == 3);
+        CHECK(result["processing"][2]["op_type"].to_string() == command && result["processing"][0]["attributes"]["h_freq"].to_double() == 30.0);
+        CHECK(result["processing"][2]["verification"]["provenance"]["input_hashes"]["measurement"] == result["processing"][1]["output_sha256"]);
+        const auto editedId = result["id"].to_std_string();
+        CHECK(!call(client, "edit.undo").is_null() && !is_open(client, editedId));
+        CHECK(!call(client, "edit.redo").is_null() && is_open(client, editedId));
+        const auto freshFile = dir / (std::string("fresh") + suffix);
+        options["measurement"] = changed["result"]["id"];
+        options["file"] = utf8_from_path(freshFile);
+        CHECK(run_job(client, command, options)["state"].to_string() == "done");
+        if (averaging) {
+            const auto revised = read_evoked(revisedFile, 0);
+            const auto fresh = read_evoked(freshFile, 0);
+            CHECK(revised && fresh && revised->info.ch_names == fresh->info.ch_names && revised->data == fresh->data);
+            const JSONArray accepted{4719, 4790, 4865, 4937, 4999, 5070, 5135, 5201, 5272, 5345, 5414, 5483, 5548, 5613, 5820, 5899, 5969, 6029, 6090, 6161, 6237};
+            CHECK(result["epoch_samples"].to_array() == accepted && result["sfreq"].to_double() == 100.0);
+            CHECK(revised && revised->nave == 21 && revised->data.cols() == 71);
+            const auto row = revised ? revised->info.channelIndex("EEG 001") : -1;
+            CHECK(row >= 0 && std::abs(revised->data(row, 30) + 1.69599251e-6) < 1e-11);
+        } else {
+            const auto revised = read_cov(revisedFile);
+            const auto fresh = read_cov(freshFile);
+            CHECK(revised && fresh && revised->names == fresh->names && revised->data == fresh->data);
+            CHECK(revised && revised->nfree == 440 && result["epochs"].to_integer() == 21);
+            if (revised) {
+                const auto row = std::ranges::find(revised->names, "EEG 001") - revised->names.begin();
+                CHECK(row < revised->data.rows() && std::abs(revised->data(row, row) - 2.62902747639505e-11) < 1e-17);
+            }
+        }
+    }
 }
 
 /** The analyze.preprocess.* jobs on the truncated sample recording: their files equal the library's results, undo. */
@@ -885,6 +931,27 @@ void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
     CHECK(input->read_raw_segment(data, times, input->first_samp, input->last_samp));
     const Info& info = input->info;
     const std::vector<int> picks = data_channel_picks(info, true);
+
+    // With first_samp 12900, the BAD interval at absolute sample 14826 excludes just one good epoch.
+    const auto annotated = dir / "annotated_raw.fif";
+    Annotations annotations;
+    annotations.append(14826.0 / info.sfreq, 0.01, "bAd_movement");
+    CHECK(save_raw(annotated, info, input->first_samp, data, annotations).has_value());
+    for (const auto& [command, suffix] : {std::pair{"analyze.evoked.average", "-ave.fif"}, {"analyze.covariance.compute", "-cov.fif"}}) {
+        JSONObject params{{"measurement", utf8_from_path(annotated)}, {"events", JSONArray{1, 1}}, {"file", utf8_from_path(dir / (std::string("annotated") + suffix))}};
+        const auto duplicate = client.call(command, params, 60s);
+        CHECK(!duplicate && duplicate.error().code == "invalid_params");
+        params["events"] = JSONArray{1, 2, 3, 4};
+        const auto status = run_job(client, command, params);
+        CHECK(status["state"].to_string() == "done");
+        const auto& result = status["result"];
+        if (std::string_view(suffix) == "-ave.fif") {
+            const JSONArray accepted{14172, 14385, 14609, 15012, 15225, 15419, 15620, 15832, 16050, 16259, 16467, 16662, 16856, 17478, 17714, 17925, 18105, 18288, 18503, 18730};
+            CHECK(result["epoch_samples"].to_array() == accepted && result["nave"].to_int() == 20);
+        } else {
+            CHECK(result["epochs"].to_int() == 20);
+        }
+    }
 
     // analyze.preprocess.filter: raw.filter(1, 40) with MNE-Python's FIR defaults; undone and redone
     const JSONValue filtered = run_job(client, "analyze.preprocess.filter",

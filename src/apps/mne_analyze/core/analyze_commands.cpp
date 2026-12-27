@@ -88,7 +88,7 @@ CommandError error_of(const Error& error, std::string hint = {})
 std::string apply_inverse_hint(const AnalyzeSession& session, const Error& error, int condition, double snr)
 {
     const AnalyzeSession::File* inverse = session.latest(AnalyzeFileKind::Inverse);
-    const AnalyzeSession::File* evoked = session.latest(AnalyzeFileKind::Evoked);
+    const AnalyzeSession::File* evoked = session.displayed_evoked();
     if (inverse == nullptr && evoked == nullptr) {
         return "open an -inv.fif and an -ave.fif (analyze.file.open), or make the inverse operator (analyze.inverse.make)";
     }
@@ -255,6 +255,7 @@ AnalyzeCommands::AnalyzeCommands(viz::Application& application, AnalyzeSession& 
     register_coreg_commands();
     register_preprocess_commands();
     register_inverse_commands();
+    register_history_commands();
     register_results_commands();
     register_dipole_commands();
     add(analyze_ubm_probe_command());
@@ -636,7 +637,7 @@ void AnalyzeCommands::register_workflow_commands()
         .label = "Compute source estimate",
         .group = "Results",
         .menu_path = "Results/Compute Source Estimate\xE2\x80\xA6",
-        .description = "Applies the inverse operator opened last to a condition of the evoked responses opened last, as mne.minimum_norm.apply_inverse "
+        .description = "Applies the last opened inverse operator to the selected evoked file (otherwise the last opened one), as mne.minimum_norm.apply_inverse "
                        "(pick_ori None for the norm of the orientations or \"normal\" for the component normal to the cortex, lambda2 = 1/SNR^2, the "
                        "pre-stimulus mean subtracted), and shows the estimate on the cortex at its peak.",
         .kind = CommandKind::Command,
@@ -1085,7 +1086,7 @@ void AnalyzeCommands::register_view_commands()
                           .examples = {JSONObject{{"condition", 1}}}},
              [this](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  const int condition = static_cast<int>(params["condition"].to_integer(0));
-                 const AnalyzeSession::File* evoked = m_session.latest(AnalyzeFileKind::Evoked);
+                 const AnalyzeSession::File* evoked = m_session.displayed_evoked();
                  if (evoked == nullptr || condition >= std::ssize(evoked->content->evoked->evoked)) {
                      return std::unexpected(CommandError{"invalid_params", std::format("there is no condition {}", condition), "analyze.file.contents lists them"});
                  }

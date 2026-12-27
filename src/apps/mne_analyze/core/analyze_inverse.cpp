@@ -301,6 +301,33 @@ void pick_channel_types(Info& info, Eigen::MatrixXd& data, const std::string& ch
     });
 }
 
+std::vector<BadSpan> bad_segments(const Raw& raw)
+{
+    const auto [onsets, ends] = raw.get_annotation_spans();
+    std::vector<BadSpan> spans;
+    for (std::size_t i = 0; i < raw.annotations.size(); ++i) {
+        const auto& description = raw.annotations[i].description;
+        if (to_lower(description).starts_with("bad")) {
+            spans.push_back({onsets(i), ends(i), description});
+        }
+    }
+    return spans;
+}
+
+std::expected<std::vector<int>, CommandError> epoch_ids(const JSONArray& given)
+{
+    std::vector<int> ids;
+    std::set<int> seen;
+    for (const auto& value : given) {
+        const int id = value.to_int(-1);
+        if (!value.is_integer() || id < 0 || !seen.insert(id).second) {
+            return std::unexpected(CommandError{"invalid_params", "Invalid or repeated event ID.", "Give each non-negative event ID once, or leave events empty for all IDs."});
+        }
+        ids.push_back(id);
+    }
+    return ids;
+}
+
 /** @return The schema of the rank of the covariance. */
 JSONObject rank_property()
 {
@@ -710,19 +737,11 @@ void AnalyzeCommands::register_inverse_commands()
     covariance.examples = {JSONObject{{"measurement", "MEG/sample/ernoise_raw.fif"}, {"source", "raw"}, {"reject", JSONObject{{"grad", 4000e-13}, {"mag", 4e-12}}}, {"overwrite", true}},
                            JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1}}, {"channels", "meg"}, {"method", JSONArray{"shrunk", "empirical"}}, {"file", "MEG/sample/sample_audvis_shrunk-cov.fif"}, {"overwrite", true}},
                            JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1, 2, 3, 4}}, {"file", "MEG/sample/sample_audvis_events-cov.fif"}, {"overwrite", true}}};
-    add_job(std::move(covariance), [input, show, missing_input](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        if (std::optional<CommandError> missing = missing_input(params, {"measurement"})) {
-            return std::unexpected(*missing);
-        }
-        const std::optional<InputFile> raw = input(params, "measurement", {AnalyzeFileKind::Raw}, {});
-        if (!raw) {
-            return std::unexpected(CommandError{"not_found", "no raw data", "open the raw data (or the empty-room recording) first"});
-        }
+    const auto plan_covariance = [](const JSONObject& params, const std::filesystem::path& recording) -> std::expected<viz::JobPlan, CommandError> {
         const bool epochs = params["source"].to_std_string() != "raw";
-        std::vector<int> ids;
-        const JSONArray given = params["events"].to_array(JSONArray());
-        for (std::size_t i = 0; i < given.size(); ++i) {
-            ids.push_back(static_cast<int>(given.at(i).to_integer()));
+        const auto ids = epoch_ids(params["events"].to_array());
+        if (!ids) {
+            return std::unexpected(ids.error());
         }
         EpochParameters parameters;
         parameters.tmin = params["tmin"].to_double(-0.2);
@@ -749,13 +768,13 @@ void AnalyzeCommands::register_inverse_commands()
         }
         // The estimators other than the sample covariance regularise themselves
         const bool regularize = regularizeAsked && estimators->methods.size() == 1 && estimators->methods.front() == CovarianceMethod::Empirical;
-        auto file = analyze_output_file(params, raw->path.parent_path() / path_from_utf8(analyze_fiff_stem(raw->path) + (epochs ? "" : "_raw") + "-cov.fif"));
+        auto file = analyze_output_file(params, {});
         if (!file) {
             return std::unexpected(file.error());
         }
         viz::JobPlan plan;
-        plan.label = std::format("Computing the noise covariance of {}", utf8_from_path(raw->path.filename()));
-        plan.work = [in = raw->path, out = *file, epochs, ids, parameters, covTmax, tstep, rawReject, regularize, mag, grad, eeg, channels,
+        plan.label = std::format("Computing the noise covariance of {}", utf8_from_path(recording.filename()));
+        plan.work = [in = recording, out = *file, epochs, eventIds = *ids, parameters, covTmax, tstep, rawReject, regularize, mag, grad, eeg, channels,
                      estimation = *estimators](const viz::JobContext& job) -> Outcome {
             job.progress(0.02, std::format("Reading {}", utf8_from_path(in.filename())));
             Expected<Raw> read = read_raw(in);
@@ -786,7 +805,7 @@ void AnalyzeCommands::register_inverse_commands()
                 if (!found) {
                     return std::unexpected(analyze_error_of(found.error()));
                 }
-                std::vector<int> use = ids;
+                std::vector<int> use = eventIds;
                 if (use.empty()) {
                     std::set<int> all;
                     for (Eigen::Index k = 0; k < found->events.rows(); ++k) {
@@ -800,7 +819,7 @@ void AnalyzeCommands::register_inverse_commands()
                 }
                 int used = 0;
                 job.progress(0.6, "Estimating the covariance");
-                Expected<Covariance> computed = epochs_covariance(data, info, read->first_samp, found->events, use, parameters, ssp_projector(info), {}, std::nullopt, covTmax,
+                Expected<Covariance> computed = epochs_covariance(data, info, read->first_samp, found->events, use, parameters, ssp_projector(info), bad_segments(*read), std::nullopt, covTmax,
                                                                   &estimation, &used, &estimates);
                 if (computed) {
                     cov = std::move(*computed);
@@ -816,7 +835,7 @@ void AnalyzeCommands::register_inverse_commands()
             } else {
                 job.progress(0.5, "Computing the covariance of the segments");
                 int segments = 0;
-                Expected<Covariance> computed = raw_covariance(data, info, read->first_samp, 0.0, std::nullopt, tstep, rawReject, {}, {}, &estimation, &segments, &estimates);
+                Expected<Covariance> computed = raw_covariance(data, info, read->first_samp, 0.0, std::nullopt, tstep, rawReject, {}, bad_segments(*read), &estimation, &segments, &estimates);
                 if (computed) {
                     cov = std::move(*computed);
                 } else {
@@ -861,13 +880,9 @@ void AnalyzeCommands::register_inverse_commands()
             result.insert("diagonal_mean", diagonal_mean_json(*cov, info));
             return JSONValue(result);
         };
-        plan.finish = [show](const JSONValue& result) -> Outcome {
-            JSONObject json = result.to_object(JSONObject());
-            show(path_from_utf8(json["file"].to_std_string()), "covariance", json);
-            return JSONValue(json);
-        };
         return plan;
-    });
+    };
+    add_recording_job(std::move(covariance), plan_covariance, AnalyzeFileKind::Covariance);
 
     //=========================================================================================================
     // Evoked response
@@ -893,23 +908,15 @@ void AnalyzeCommands::register_inverse_commands()
                    {"comment", JSONObject{{"type", "string"}, {"title", "Name"}, {"default", ""}, {"description", "The name of the response; empty for the event ids."}}},
                    {"file", analyze_file_property("File", "Where to write it; empty for <stem>-ave.fif next to the data.")},
                    {"overwrite", analyze_overwrite_property()}});
-    average.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"events\", \"comment\", \"nave\" (epochs averaged), "
+    average.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"events\", \"epoch_samples\" (accepted absolute onsets at \"sfreq\" Hz), \"comment\", \"nave\" (epochs averaged), "
                                            "\"dropped\" (epochs rejected or outside the data), \"channels\": {\"meg\", \"eeg\"}, \"tmin\", \"tmax\", \"samples\"}");
     average.effects = EffectConfigure | EffectWriteFile;
     average.examples = {JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1}}, {"channels", "meg"}, {"comment", "aud_l"}, {"file", "MEG/sample/sample_audvis_aud_l-ave.fif"}, {"overwrite", true}},
                         JSONObject{{"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"events", JSONArray{1, 2, 3, 4}}, {"file", "MEG/sample/sample_audvis_avg-ave.fif"}, {"overwrite", true}}};
-    add_job(std::move(average), [input, show, missing_input](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        if (std::optional<CommandError> missing = missing_input(params, {"measurement"})) {
-            return std::unexpected(*missing);
-        }
-        const std::optional<InputFile> raw = input(params, "measurement", {AnalyzeFileKind::Raw}, {});
-        if (!raw) {
-            return std::unexpected(CommandError{"not_found", "no raw data", "open the raw data first"});
-        }
-        std::vector<int> ids;
-        const JSONArray given = params["events"].to_array(JSONArray());
-        for (std::size_t i = 0; i < given.size(); ++i) {
-            ids.push_back(static_cast<int>(given.at(i).to_integer()));
+    const auto plan_average = [](const JSONObject& params, const std::filesystem::path& recording) -> std::expected<viz::JobPlan, CommandError> {
+        const auto ids = epoch_ids(params["events"].to_array());
+        if (!ids) {
+            return std::unexpected(ids.error());
         }
         EpochParameters parameters;
         parameters.tmin = params["tmin"].to_double(-0.2);
@@ -921,13 +928,13 @@ void AnalyzeCommands::register_inverse_commands()
         parameters.proj = true;
         const std::string channels = params["channels"].to_std_string();
         const std::string comment = params["comment"].to_std_string();
-        auto file = analyze_output_file(params, raw->path.parent_path() / path_from_utf8(analyze_fiff_stem(raw->path) + "-ave.fif"));
+        auto file = analyze_output_file(params, {});
         if (!file) {
             return std::unexpected(file.error());
         }
         viz::JobPlan plan;
-        plan.label = std::format("Averaging the epochs of {}", utf8_from_path(raw->path.filename()));
-        plan.work = [in = raw->path, out = *file, ids, parameters, channels, comment](const viz::JobContext& job) -> Outcome {
+        plan.label = std::format("Averaging the epochs of {}", utf8_from_path(recording.filename()));
+        plan.work = [in = recording, out = *file, eventIds = *ids, parameters, channels, comment](const viz::JobContext& job) -> Outcome {
             job.progress(0.02, std::format("Reading {}", utf8_from_path(in.filename())));
             Expected<Raw> read = read_raw(in);
             if (!read) {
@@ -952,7 +959,7 @@ void AnalyzeCommands::register_inverse_commands()
             }
             Info info = read->info;
             pick_channel_types(info, data, channels);
-            std::vector<int> use = ids;
+            std::vector<int> use = eventIds;
             if (use.empty()) {
                 std::set<int> all;
                 for (Eigen::Index k = 0; k < found->events.rows(); ++k) {
@@ -965,10 +972,11 @@ void AnalyzeCommands::register_inverse_commands()
                 proj.active = true;
             }
             const Eigen::MatrixXd projector = ssp_projector(info);
+            const auto bad = bad_segments(*read);
             EpochGroup epochs;
             std::string name;
             for (const int id : use) {
-                EpochGroup one = cut_epochs(data, info, read->first_samp, found->events, id, parameters, projector);
+                EpochGroup one = cut_epochs(data, info, read->first_samp, found->events, id, parameters, projector, bad);
                 if (epochs.sum.size() == 0) {
                     epochs = std::move(one);
                 } else {
@@ -999,8 +1007,15 @@ void AnalyzeCommands::register_inverse_commands()
             for (const int id : use) {
                 usedIds.append(id);
             }
+            std::ranges::sort(epochs.events);
+            JSONArray samples;
+            for (const int sample : epochs.events) {
+                samples.append(sample);
+            }
             return JSONValue(JSONObject{{"file", utf8_from_path(out)},
                                         {"events", usedIds},
+                                        {"epoch_samples", samples},
+                                        {"sfreq", static_cast<double>(info.sfreq)},
                                         {"comment", evoked.comment},
                                         {"nave", evoked.nave},
                                         {"dropped", static_cast<std::int64_t>(epochs.dropped.size())},
@@ -1009,13 +1024,9 @@ void AnalyzeCommands::register_inverse_commands()
                                         {"tmax", static_cast<double>(evoked.times(evoked.times.size() - 1))},
                                         {"samples", static_cast<std::int64_t>(evoked.times.size())}});
         };
-        plan.finish = [show](const JSONValue& result) -> Outcome {
-            JSONObject json = result.to_object(JSONObject());
-            show(path_from_utf8(json["file"].to_std_string()), "covariance", json);
-            return JSONValue(json);
-        };
         return plan;
-    });
+    };
+    add_recording_job(std::move(average), plan_average, AnalyzeFileKind::Evoked);
 
     //=========================================================================================================
     // EEG average reference

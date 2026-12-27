@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -147,8 +148,21 @@ private:
     void show_anatomy(const std::filesystem::path& file, const std::string& layer, JSONObject& result);
     void register_anatomy_commands();
     void register_coreg_commands();
+    using RecordingPlanner = std::expected<viz::JobPlan, CommandError> (*)(const JSONObject&, const std::filesystem::path&);
+    struct RecordingOperation
+    {
+        JSONObject schema;
+        RecordingPlanner plan;
+        AnalyzeFileKind output;
+    };
+    std::map<std::string, RecordingOperation> m_recordingOperations;
+    void add_recording_job(CommandEntry entry, RecordingPlanner planner, AnalyzeFileKind output);
+    [[nodiscard]] std::expected<std::filesystem::path, CommandError> recording_input(const JSONObject& params) const;
+    [[nodiscard]] viz::JobPlan::Finish open_recording_result(const std::string& command, const std::string& label, AnalyzeFileKind output);
     void register_inverse_commands();
     void register_preprocess_commands();
+    void register_cleaning_commands();
+    void register_history_commands();
     void register_results_commands();
     void register_dipole_commands();
     void push_dipoles_undo(const std::string& command, const std::string& label, std::optional<AnalyzeDipoles> before, AnalyzeViewState view_before);
