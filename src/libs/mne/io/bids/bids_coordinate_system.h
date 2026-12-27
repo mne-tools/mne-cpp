@@ -38,12 +38,12 @@
 
 #include <mne/io/io_global.h>
 #include <mne/core/constants.h>
-#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -73,11 +73,8 @@ struct IOSHARED_EXPORT BIDSCoordinateSystem
     std::string processingDescription; /**< How coordinates were obtained (RECOMMENDED). */
     std::string associatedImagePath;   /**< Relative path to associated T1w image (OPTIONAL). */
 
-    /** Column-major 4×4 affine, identity by default. Translation (indices 12–14) is in @c units. */
-    Transform3D<double> transform{1, 0, 0, 0,
-                                  0, 1, 0, 0,
-                                  0, 0, 1, 0,
-                                  0, 0, 0, 1};
+    /** Column-major 4×4 affine (the storage of Transform3D<double>). Translation at indices 12–14 is in @c units. */
+    std::array<double, 16> transform{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
 
     /**
      * @brief Read a BIDS *_coordsystem.json file.

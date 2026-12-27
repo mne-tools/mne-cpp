@@ -20,6 +20,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/transform.h>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
