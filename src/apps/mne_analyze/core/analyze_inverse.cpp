@@ -27,6 +27,8 @@
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
+#include <mne/ml/model_store.h>
+#include <mne/mna/mna.h>
 #include <mne/stats/stats.h>
 
 //=============================================================================================================
@@ -34,6 +36,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <format>
@@ -1140,67 +1143,19 @@ void AnalyzeCommands::register_inverse_commands()
             return std::unexpected(CommandError{"not_found", "no measurement", "open the evoked responses or the raw data the operator is for"});
         }
         const bool fixed = params["fixed"].to_bool(false);
-        const double loose = fixed ? 0.0 : params["loose"].to_double(0.2);
-        const double depth = params["depth"].to_double(0.8);
         auto file = analyze_output_file(params, analyze_inverse_file(fwd->path, fixed));
         if (!file) {
             return std::unexpected(file.error());
         }
         viz::JobPlan plan;
         plan.label = std::format("Making the inverse operator of {}", utf8_from_path(fwd->path.filename()));
-        plan.work = [fwdFile = fwd->path, covFile = cov->path, measFile = meas->path, out = *file, fixed, loose, depth](const viz::JobContext& job) -> Outcome {
-            job.progress(0.05, "Reading the forward solution, the noise covariance and the measurement info");
-            Expected<Forward> forwardRead = Forward::read(fwdFile, Forward::ReadOptions{.surf_ori = true});
-            if (!forwardRead) {
-                return std::unexpected(analyze_error_of(forwardRead.error()));
-            }
-            Expected<Covariance> noiseCov = read_cov(covFile);
-            if (!noiseCov) {
-                return std::unexpected(analyze_error_of(noiseCov.error()));
-            }
-            Expected<Info> info = read_info(measFile);
-            if (!info) {
-                return std::unexpected(analyze_error_of(info.error()));
-            }
-            // The EEG forward model is of average-referenced data: as MNE-Python's apply_inverse(), the operator needs
-            // the projector (MNE-Python's make_inverse_operator() only warns; the estimate would be wrong)
-            if (std::string issue = analyze_eeg_reference_error(*info, forwardRead->info.ch_names, utf8_from_path(measFile.filename())); !issue.empty()) {
-                return std::unexpected(CommandError{"eeg_reference_missing",
-                                                    std::move(issue),
-                                                    "add it to the evoked responses (analyze.evoked.eeg_reference, MNE-Python's set_eeg_reference(projection=True)) and "
-                                                    "make the operator for them, or leave the EEG out of the forward solution (analyze.forward.compute eeg false)"});
-            }
-            if (job.cancelled()) {
-                return std::unexpected(CommandError{"cancelled", "cancelled", {}});
-            }
-            job.progress(0.3, "Whitening, depth weighting and decomposing the gain matrix");
-            const InverseOperator op =
-                InverseOperator::make_inverse_operator(*info, std::move(*forwardRead), *noiseCov, static_cast<float>(loose), static_cast<float>(depth), fixed, true);
-            if (op.nsource <= 0) {
-                return std::unexpected(CommandError{"failed", "the inverse operator could not be made", "the forward solution and the covariance must share channels"});
-            }
-            job.progress(0.95, std::format("Writing {}", utf8_from_path(out.filename())));
-            if (auto written = op.write(out); !written) {
-                return std::unexpected(analyze_error_of(written.error()));
-            }
-            JSONArray sing;
-            for (Eigen::Index i = 0; i < std::min<Eigen::Index>(5, op.sing.size()); ++i) {
-                sing.append(static_cast<double>(op.sing(i)));
-            }
-            return JSONValue(JSONObject{{"file", utf8_from_path(out)},
-                                        {"channels", op.nchan},
-                                        {"sources", op.nsource},
-                                        {"orientation", fixed ? "fixed" : (loose >= 1.0 ? "free" : "loose")},
-                                        {"loose", loose},
-                                        {"depth", depth},
-                                        {"singular_values", sing},
-                                        {"rank", static_cast<std::int64_t>(op.sing.size())}});
-        };
+        plan.work = inverse_work(fwd->path, cov->path, meas->path, *file, params, false);
         plan.finish = [this](const JSONValue& result) -> Outcome {
             JSONObject json = result.to_object(JSONObject());
             Expected<std::vector<std::string>> opened = m_session.open_file(path_from_utf8(json["file"].to_std_string()));
             if (opened) {
                 json.insert("id", opened->front());
+                m_session.set_processing(opened->front(), json["processing"].to_array());
                 m_session.select_file(opened->front());
             } else {
                 json.insert("open_error", std::string(opened.error().what()));
@@ -1210,4 +1165,100 @@ void AnalyzeCommands::register_inverse_commands()
         };
         return plan;
     });
+}
+
+//=============================================================================================================
+
+viz::JobPlan::Work AnalyzeCommands::inverse_work(const std::filesystem::path& fwdFile, const std::filesystem::path& covFile,
+                                                 const std::filesystem::path& measFile, const std::filesystem::path& out, const JSONObject& params, bool checkGeometry)
+{
+    const bool fixed = params["fixed"].to_bool(false);
+    const double loose = fixed ? 0.0 : params["loose"].to_double(0.2);
+    const double depth = params["depth"].to_double(0.8);
+    return [fwdFile, covFile, measFile, out, fixed, loose, depth, checkGeometry](const viz::JobContext& job) -> Outcome {
+        job.progress(0.05, "Reading the forward solution, the noise covariance and the measurement info");
+        PipelineNode node;
+        node.id = "inverse";
+        node.op_type = "analyze.inverse.make";
+        node.attributes = JSONObject{{"loose", loose}, {"depth", depth}, {"fixed", fixed}};
+        node.tool_version = MNE_CPP_VERSION;
+        node.verification.provenance.mne_cpp_version = node.tool_version;
+        for (const auto& [role, path] : {std::pair{"forward", fwdFile}, std::pair{"covariance", covFile}, std::pair{"measurement", measFile}}) {
+            std::error_code ec;
+            if (std::filesystem::equivalent(path, out, ec)) {
+                return std::unexpected(CommandError{"invalid_params", "An inverse cannot replace one of its inputs.", "Choose a different output file."});
+            }
+            const auto hash = file_sha256(path);
+            if (!hash) {
+                return std::unexpected(analyze_error_of(hash.error()));
+            }
+            node.verification.provenance.input_hashes[role] = *hash;
+        }
+        Expected<Forward> forwardRead = Forward::read(fwdFile, Forward::ReadOptions{.surf_ori = true});
+        if (!forwardRead) {
+            return std::unexpected(analyze_error_of(forwardRead.error()));
+        }
+        Expected<Covariance> noiseCov = read_cov(covFile);
+        if (!noiseCov) {
+            return std::unexpected(analyze_error_of(noiseCov.error()));
+        }
+        Expected<Info> info = read_info(measFile);
+        if (!info) {
+            return std::unexpected(analyze_error_of(info.error()));
+        }
+        if (checkGeometry) {
+            const auto& model = forwardRead->info;
+            for (const auto& ch : model.chs) {
+                if (ch.kind != FIFFV_MEG_CH && ch.kind != FIFFV_EEG_CH) {
+                    continue;
+                }
+                const int index = info->channelIndex(ch.ch_name);
+                if (index < 0) {
+                    continue;
+                }
+                const auto& sensor = info->chs[static_cast<std::size_t>(index)];
+                if (sensor.kind != ch.kind || sensor.unit != ch.unit || !(sensor.chpos == ch.chpos) ||
+                    (ch.kind == FIFFV_MEG_CH && (model.dev_head_t.empty() || info->dev_head_t.empty() || model.dev_head_t.from != info->dev_head_t.from || model.dev_head_t.to != info->dev_head_t.to || !model.dev_head_t.trans.isApprox(info->dev_head_t.trans, 1e-6f)))) {
+                    return std::unexpected(CommandError{"invalid_params", std::format("Incompatible forward geometry at {}.", ch.ch_name), "Use a forward solution for this recording and head position."});
+                }
+            }
+        }
+        // The EEG forward model is of average-referenced data: as MNE-Python's apply_inverse(), the operator needs
+        // the projector (MNE-Python's make_inverse_operator() only warns; the estimate would be wrong)
+        if (std::string issue = analyze_eeg_reference_error(*info, forwardRead->info.ch_names, utf8_from_path(measFile.filename())); !issue.empty()) {
+            return std::unexpected(CommandError{"eeg_reference_missing",
+                                                std::move(issue),
+                                                "add it to the evoked responses (analyze.evoked.eeg_reference, MNE-Python's set_eeg_reference(projection=True)) and "
+                                                "make the operator for them, or leave the EEG out of the forward solution (analyze.forward.compute eeg false)"});
+        }
+        if (job.cancelled()) {
+            return std::unexpected(CommandError{"cancelled", "cancelled", {}});
+        }
+        job.progress(0.3, "Whitening, depth weighting and decomposing the gain matrix");
+        const InverseOperator op =
+            InverseOperator::make_inverse_operator(*info, std::move(*forwardRead), *noiseCov, static_cast<float>(loose), static_cast<float>(depth), fixed, true);
+        if (op.nsource <= 0) {
+            return std::unexpected(CommandError{"failed", "the inverse operator could not be made", "the forward solution and the covariance must share channels"});
+        }
+        job.progress(0.95, std::format("Writing {}", utf8_from_path(out.filename())));
+        if (auto written = op.write(out); !written) {
+            return std::unexpected(analyze_error_of(written.error()));
+        }
+        JSONArray sing;
+        for (Eigen::Index i = 0; i < std::min<Eigen::Index>(5, op.sing.size()); ++i) {
+            sing.append(static_cast<double>(op.sing(i)));
+        }
+        JSONObject result{{"channels", op.nchan}, {"sources", op.nsource}, {"orientation", fixed ? "fixed" : (loose >= 1.0 ? "free" : "loose")}, {"loose", loose}, {"depth", depth}, {"singular_values", sing}, {"rank", static_cast<std::int64_t>(op.sing.size())}};
+        const auto hash = file_sha256(out);
+        if (!hash) {
+            return std::unexpected(analyze_error_of(hash.error()));
+        }
+        node.executed_at = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
+        node.dirty = false;
+        node.extras.insert("output_sha256", *hash);
+        node.extras.insert("result", result);
+        result.insert("processing", JSONArray{node.to_json()});
+        result.insert("file", utf8_from_path(out));
+        return result;
+    };
 }

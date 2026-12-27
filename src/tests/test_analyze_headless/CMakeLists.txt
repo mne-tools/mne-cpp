@@ -66,7 +66,7 @@ mne_add_test(${PROJECT_NAME}_preprocess
     LABELS integration parity
     TIMEOUT 900
     REQUIRES_TARGETS mne_analyze
-    REQUIRES_DATA ${HEADLESS_DATA} mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif)
+    REQUIRES_DATA ${HEADLESS_DATA} mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-fwd.fif)
 if(MNE_TEST_SKIPPED)
     return()
 endif()

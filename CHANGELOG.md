@@ -11,6 +11,10 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Scientific results and command-line tools
 
+- `analyze.history.recompute` edits a shared recording branch once, updates the evoked average, noise
+  covariance and inverse, and displays the new dSPM peak. Undo restores the earlier results without
+  deleting files. The branch records its input hashes and typed dependencies in the project.
+
 - MNE Analyze can decode EEG or MEG events from a raw recording using a local ONNX Universal Brain Model encoder. `analyze.ubm.decode` separates training and evaluation before filtering, freezes the training calibration and exports a probe. Pretrained weights are not bundled.
 - Forward-model selection now keeps the three position derivatives and their names with each selected gain column, including after projection onto cortical normals.
 - CTF compensation factors use native vectors in channel-name order. FIFF matrix writes now pack bounded chunks instead of transposing a full matrix.

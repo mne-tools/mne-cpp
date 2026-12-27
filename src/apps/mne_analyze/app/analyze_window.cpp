@@ -2537,6 +2537,12 @@ void AnalyzeWindow::update_inspector()
                     } else if (result["segments"].is_integer()) {
                         summary = std::format("{} segments", result["segments"].to_integer());
                     }
+                } else if (node["op_type"].to_string() == "analyze.inverse.make" && result["sources"].is_integer()) {
+                    operation = "Inverse";
+                    summary = std::format("{} sources", result["sources"].to_integer());
+                } else if (node["op_type"].to_string() == "analyze.results.apply_inverse" && result["samples"].is_integer()) {
+                    operation = node["attributes"]["method"].to_std_string();
+                    summary = std::format("{} samples", result["samples"].to_integer());
                 } else if (node["op_type"].to_string() == "analyze.preprocess.resample" && result["sfreq"].is_number()) {
                     operation = "Resample";
                     summary = std::format("{:g} Hz", result["sfreq"].to_double());

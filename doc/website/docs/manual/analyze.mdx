@@ -445,9 +445,40 @@ the clock of the recording used for epoching (`sfreq` in Hz). Both commands reje
 annotations, regardless of case. Give each event ID only once.
 
 Select an evoked file in **Files** to compare its waveform and time axis with another branch. The **Covariance**
-step shows the evoked response beside the raw preview. The original and recomputed results remain separate:
-to update both the average and the covariance, branch each one, then build the inverse operator with those
-new files. A branch does not silently replace an existing inverse operator or source estimate.
+step shows the evoked response beside the raw preview. A single-file branch does not replace an inverse
+operator or a source estimate.
+
+### Recompute a shared branch through dSPM
+
+For a source comparison, compute the average and noise covariance from **the same resampled file**.
+Open the matching forward solution. Run `analyze.inverse.make` with the average as `measurement`,
+the covariance and the forward solution. Use the resulting inverse ID as `result` below. The other IDs
+are the original raw recording, the average, the covariance and the forward solution, respectively.
+
+```json
+{
+  "result": "f7",
+  "measurement": "f1",
+  "evoked": "f4",
+  "covariance": "f5",
+  "forward": "f6",
+  "step": 1,
+  "changes": {"h_freq": 30},
+  "directory": "comparison-30Hz"
+}
+```
+
+Send these parameters to `analyze.history.recompute` with a **new** directory. Analyze verifies the files
+against the recorded hashes, processes the recording once, then cuts epochs separately for the average
+and covariance. A separate empty-room or imported noise covariance is reused, not re-estimated from
+the task recording. The new inverse keeps the original orientation and depth settings. Results shows
+the dSPM orientation norm at SNR 3, with a pre-stimulus baseline. This command does not replay other
+source methods or change their files.
+
+Keep the same document and selection while the job runs. Cancelling or changing the selection discards
+the staged results. Undo restores the earlier estimate and keeps the new files on disk. For another edit,
+use the returned `inverse`, `evoked` and `covariance` IDs and choose another directory. The input hashes
+and graph travel with the inverse in a saved project; opening it does not run the graph.
 
 The session and `.mna` or `.mnx` project retain the steps, parameters, software version and file digests.
 Opening a project never runs the steps. Only the operations described above form replayable chains.

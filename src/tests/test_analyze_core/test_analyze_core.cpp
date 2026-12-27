@@ -526,6 +526,20 @@ void test_projects(const std::filesystem::path& dir)
             CHECK(reopened.latest(AnalyzeFileKind::Raw) && reopened.latest(AnalyzeFileKind::Raw)->processing == nodes);
         }
     }
+    AnalyzeSession branched;
+    const auto inverse = branched.open_file(data("MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif"));
+    CHECK(inverse.has_value());
+    if (inverse) {
+        const JSONArray graph{JSONObject{{"id", "average"}, {"op_type", "analyze.evoked.average"}},
+                              JSONObject{{"op_type", "analyze.inverse.make"}, {"inputs", JSONArray{JSONObject{{"name", "measurement"}, {"source_node", "average"}}}}}};
+        branched.set_processing(inverse->front(), graph);
+        for (const char* name : {"branch.mna", "branch.mnx"}) {
+            CHECK(branched.write_project(dir / name).has_value());
+            AnalyzeSession reopened;
+            CHECK(reopened.open_file(dir / name).has_value());
+            CHECK(reopened.latest(AnalyzeFileKind::Inverse) && reopened.latest(AnalyzeFileKind::Inverse)->processing == graph && !reopened.estimate());
+        }
+    }
     // A file written again since it was opened is read again when it is opened again, and is the one opened last
     // (a BEM solution made again with other conductivities was the stale one); unchanged, it is not read again
     const std::filesystem::path copied = dir / "again-ave.fif";
@@ -1217,6 +1231,24 @@ void test_estimate_parts()
     CHECK(first && !first->estimate && first->view.surface == "white" && session.view().surface == "inflated");
     session.set_view(white);
     CHECK(session.apply_inverse("MNE", 3.0, 1).has_value() && session.view().surface == "white");
+
+    // Saving after opening another inverse must not silently replace the operator or baseline on restore.
+    {
+        CHECK(session.apply_inverse("dSPM", 3.0, 1, false).has_value());
+        const auto peak = session.peak();
+        auto saved = session.to_json();
+        auto files = saved["files"].to_array();
+        files.append(JSONObject{{"path", utf8_from_path(meg / "sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif")}, {"kind", "inverse"}});
+        saved.insert("files", files);
+        AnalyzeSession restored;
+        CHECK(restored.from_json(saved).empty());
+        CHECK(peak && restored.peak() && restored.peak()->to_json() == peak->to_json());
+        CHECK(restored.estimate() && !restored.estimate()->baseline && restored.estimate()->inverse_id != restored.latest(AnalyzeFileKind::Inverse)->id);
+        auto binding = saved["estimate"].to_object();
+        binding.insert("inverse", utf8_from_path(meg / "missing-inv.fif"));
+        saved.insert("estimate", binding);
+        CHECK(!restored.from_json(saved).empty() && !restored.estimate());
+    }
 
     // The stepper marks the steps done whose results the session has: the operator holds the alignment; the source
     // space and the BEM solution are the anatomy

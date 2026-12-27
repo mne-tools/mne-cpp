@@ -489,6 +489,7 @@ void AnalyzeSession::remove_listener(int id)
 
 void AnalyzeSession::notify(Change change)
 {
+    ++m_revision;
     if (change == Change::Estimate) {
         m_autoThresholds.reset();
     }
@@ -723,13 +724,32 @@ Expected<std::vector<std::string>> AnalyzeSession::reopen_file(const std::filesy
 
 //=============================================================================================================
 
+void AnalyzeSession::append_results(std::vector<File>& files)
+{
+    if (files.empty()) {
+        return;
+    }
+    for (auto& result : files) {
+        if (result.id.empty()) {
+            result.id = std::format("f{}", m_nextFile++);
+        }
+        m_files.push_back(result);
+    }
+    m_selected = files.back().id;
+    notify(Change::Files);
+    notify(Change::Selection);
+}
+
+//=============================================================================================================
+
 void AnalyzeSession::set_processing(const std::string& id, const JSONArray& processing)
 {
     const auto found = std::ranges::find(m_files, id, &File::id);
     if (found != m_files.end()) {
         const auto kind = found->content->kind;
-        if (kind == AnalyzeFileKind::Raw || kind == AnalyzeFileKind::Evoked || kind == AnalyzeFileKind::Covariance) {
+        if (kind == AnalyzeFileKind::Raw || kind == AnalyzeFileKind::Evoked || kind == AnalyzeFileKind::Covariance || kind == AnalyzeFileKind::Inverse) {
             found->processing = processing;
+            ++m_revision;
         }
     }
 }
@@ -993,7 +1013,13 @@ bool AnalyzeSession::select_file(const std::string& id)
 
 Expected<AnalyzeSession::EstimateState> AnalyzeSession::apply_inverse(const std::string& method, double snr, int condition, bool baseline, bool normal)
 {
-    Expected<EstimateRequest> request = plan_estimate(method, snr, condition, baseline, normal);
+    return apply_planned_estimate(plan_estimate(method, snr, condition, baseline, normal));
+}
+
+//=============================================================================================================
+
+Expected<AnalyzeSession::EstimateState> AnalyzeSession::apply_planned_estimate(Expected<EstimateRequest> request)
+{
     if (!request) {
         return std::unexpected(request.error());
     }
@@ -1008,8 +1034,13 @@ Expected<AnalyzeSession::EstimateState> AnalyzeSession::apply_inverse(const std:
 
 Expected<AnalyzeSession::EstimateRequest> AnalyzeSession::plan_estimate(const std::string& method, double snr, int condition, bool baseline, bool normal) const
 {
-    const File* inverseFile = latest(AnalyzeFileKind::Inverse);
-    const File* evokedFile = displayed_evoked();
+    return plan_estimate_for(latest(AnalyzeFileKind::Inverse), displayed_evoked(), method, snr, condition, baseline, normal);
+}
+
+//=============================================================================================================
+
+Expected<AnalyzeSession::EstimateRequest> AnalyzeSession::plan_estimate_for(const File* inverseFile, const File* evokedFile, const std::string& method, double snr, int condition, bool baseline, bool normal) const
+{
     if (inverseFile == nullptr || evokedFile == nullptr) {
         return fail(ErrorCode::NotFound, "an inverse operator (-inv.fif) and evoked responses (-ave.fif) must be open");
     }
@@ -1112,6 +1143,8 @@ Expected<AnalyzeSession::ComputedEstimate> AnalyzeSession::compute_estimate(cons
     estimate.stc = std::move(stc);
     estimate.method = request.method;
     estimate.condition = stored.comment;
+    estimate.condition_index = request.condition;
+    estimate.baseline = request.baseline;
     estimate.snr = request.snr;
     estimate.inverse_id = request.inverse_id;
     estimate.evoked_id = request.evoked_id;
@@ -1145,6 +1178,7 @@ Expected<AnalyzeSession::EstimateState> AnalyzeSession::show_estimate(const Esti
     // Nothing has changed so far: what the estimate replaces goes to the caller, moved, not copied
     EstimateState replaced;
     replaced.labels = std::exchange(m_labels, std::nullopt);
+    replaced.network = std::exchange(m_network, nullptr);
     replaced.pick = m_pick;
     replaced.view = m_view;
     replaced.morph_shown = m_morphShown;
@@ -1217,7 +1251,7 @@ void AnalyzeSession::exchange_estimate(EstimateState& state)
     }
     std::swap(own, state.estimate);
     std::swap(m_labels, state.labels);
-    m_network.reset();
+    std::swap(m_network, state.network);
     std::swap(m_pick, state.pick);
     std::swap(m_view, state.view);
     const bool sides = state.morph_shown != m_morphShown && m_morphOther.has_value();
@@ -1831,6 +1865,7 @@ Expected<AnalyzeSession::EstimateState> AnalyzeSession::show_estimate_file(const
     EstimateState replaced;
     replaced.estimate = m_estimate;
     replaced.labels = m_labels;
+    replaced.network = m_network;
     replaced.pick = m_pick;
     replaced.view = m_view;
     if (Expected<void> loaded = load_estimate_files(*chosen); !loaded) {
@@ -1984,7 +2019,14 @@ JSONObject AnalyzeSession::to_json() const
                     {"view", m_view.to_json()},
                     {"step", m_step}};
     if (m_estimate && m_estimate->method != "file") {
-        json.insert("estimate", JSONObject{{"method", m_estimate->method}, {"snr", m_estimate->snr}, {"condition", m_view.condition}, {"pick_ori", m_estimate->normal ? "normal" : "none"}});
+        JSONObject estimate{{"method", m_estimate->method}, {"snr", m_estimate->snr}, {"condition", m_estimate->condition_index}, {"baseline", m_estimate->baseline}, {"pick_ori", m_estimate->normal ? "normal" : "none"}};
+        const auto* inverse = file(m_estimate->inverse_id);
+        const auto* evoked = file(m_estimate->evoked_id);
+        if (inverse && evoked) {
+            estimate.insert("inverse", utf8_from_path(inverse->content->path));
+            estimate.insert("evoked", utf8_from_path(evoked->content->path));
+        }
+        json.insert("estimate", estimate);
     }
     if (m_pick) {
         json.insert("pick", JSONObject{{"hemisphere", m_pick->hemisphere}, {"vertex", m_pick->vertex}});
@@ -2047,10 +2089,21 @@ std::vector<std::string> AnalyzeSession::from_json(const JSONObject& json)
     AnalyzeViewState view;
     view.merge(json["view"].to_object(JSONObject()));
     if (const JSONObject estimate = json["estimate"].to_object(JSONObject()); !estimate.empty()) {
-        if (auto made = apply_inverse(std::string(estimate["method"].to_string("dSPM")), estimate["snr"].to_double(3.0), static_cast<int>(estimate["condition"].to_integer(0)), true,
-                                      estimate["pick_ori"].to_std_string() == "normal");
-            !made) {
+        const auto dependency = [&](const char* key, AnalyzeFileKind kind) -> const File* {
+            if (!estimate.contains("inverse") && !estimate.contains("evoked")) {
+                return latest(kind);
+            }
+            const auto path = path_from_utf8(estimate[key].to_string());
+            const auto found = std::ranges::find_if(m_files, [&](const File& f) { return f.content->kind == kind && f.content->path == path; });
+            return found == m_files.end() ? nullptr : &*found;
+        };
+        const auto* evoked = dependency("evoked", AnalyzeFileKind::Evoked);
+        auto request = plan_estimate_for(dependency("inverse", AnalyzeFileKind::Inverse), evoked, std::string(estimate["method"].to_string("dSPM")), estimate["snr"].to_double(3.0),
+                                         static_cast<int>(estimate["condition"].to_integer(0)), estimate["baseline"].to_bool(true), estimate["pick_ori"].to_std_string() == "normal");
+        if (auto made = apply_planned_estimate(std::move(request)); !made) {
             problems.push_back(made.error().what());
+        } else if (evoked && evoked != displayed_evoked()) {
+            select_file(evoked->id);
         }
     }
     set_view(view);

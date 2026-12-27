@@ -273,6 +273,8 @@ struct AnalyzeEstimate
     std::array<std::filesystem::path, 2> files; /**< The files of an estimate read from them, left and right. */
     std::string method;                         /**< "dSPM", "sLORETA", "MNE", "eLORETA", or "file". */
     std::string condition;                      /**< The evoked condition it was computed from. */
+    int condition_index = 0;                    /**< Index in the original evoked set, independent of view selection. */
+    bool baseline = true;                       /**< Whether apply_inverse removed the pre-stimulus mean. */
     double snr = 3.0;                           /**< The SNR it was computed with (lambda2 = 1 / SNR^2). */
     std::string inverse_id;                     /**< The file id of the inverse operator. */
     std::string evoked_id;                      /**< The file id of the evoked responses. */
@@ -396,11 +398,12 @@ public:
      */
     struct EstimateState
     {
-        std::optional<AnalyzeEstimate> estimate;   /**< The estimate on the cortex of the subject's own; none before one. */
-        std::optional<AnalyzeLabelCourses> labels; /**< The label time courses shown. */
-        std::optional<AnalyzePick> pick;           /**< The pick. */
-        AnalyzeViewState view;                     /**< The view. */
-        bool morph_shown = false;                  /**< Whether the morph of show_morph() was shown. */
+        std::optional<AnalyzeEstimate> estimate;            /**< The estimate on the cortex of the subject's own; none before one. */
+        std::optional<AnalyzeLabelCourses> labels;          /**< The label time courses shown. */
+        std::shared_ptr<const ConnectivityNetwork> network; /**< Connectivity derived from the replaced estimate. */
+        std::optional<AnalyzePick> pick;                    /**< The pick. */
+        AnalyzeViewState view;                              /**< The view. */
+        bool morph_shown = false;                           /**< Whether the morph of show_morph() was shown. */
     };
 
     /**
@@ -528,7 +531,16 @@ public:
      */
     Expected<std::vector<std::string>> reopen_file(const std::filesystem::path& path, const std::string& id);
 
-    /** Attach the processing nodes to a raw, evoked or covariance result. Never runs saved operations. @since 3.0.0 */
+    /** @return Revision used to discard staged work if its document changed. @since 3.0.0 */
+    [[nodiscard]] std::uint64_t revision() const
+    {
+        return m_revision;
+    }
+
+    /** Install a verified set of new files, assigning stable IDs on first use. @since 3.0.0 */
+    void append_results(std::vector<File>& files);
+
+    /** Attach the processing nodes to a recording, evoked, covariance or inverse result. Never runs saved operations. @since 3.0.0 */
     void set_processing(const std::string& id, const JSONArray& processing);
 
     /** @param[in] id   A file. @return Whether it was open. */
@@ -941,6 +953,8 @@ public:
 
 private:
     void notify(Change change);
+    [[nodiscard]] Expected<EstimateRequest> plan_estimate_for(const File* inverseFile, const File* evokedFile, const std::string& method, double snr, int condition, bool baseline, bool normal) const;
+    Expected<EstimateState> apply_planned_estimate(Expected<EstimateRequest> request);
     void swap_morph_sides();
     std::string add_file(std::shared_ptr<const AnalyzeFileContent> content, const std::string& project, const std::string& subject);
     [[nodiscard]] std::string subject_of(const AnalyzeFileContent& content, const std::string& given) const;
@@ -963,6 +977,7 @@ private:
     AnalyzeCoregistration m_coreg;
     std::string m_step{"data"};
     std::string m_selected;
+    std::uint64_t m_revision = 0;
     int m_nextFile = 1;
     std::string m_reopenedId; /**< The id the next added file takes (reopen_file()); empty for a new one. */
     std::map<int, std::function<void(Change)>> m_listeners;

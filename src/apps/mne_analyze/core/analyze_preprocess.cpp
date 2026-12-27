@@ -131,6 +131,20 @@ Outcome run_step(const viz::JobContext& job, const viz::JobPlan::Work& work, con
     node.tool_version = MNE_CPP_VERSION;
     node.executed_at = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
     node.dirty = false;
+    PipelinePort input;
+    input.name = "measurement";
+    input.data_kind = PortDataKind::FiffRaw;
+    if (!steps.empty()) {
+        input.source_node_id = steps[steps.size() - 1]["id"].to_std_string();
+        input.source_port_name = "result";
+    }
+    node.inputs.push_back(input);
+    PipelinePort output;
+    output.name = "result";
+    output.direction = PortDirection::Output;
+    output.data_kind = command == "analyze.evoked.average" ? PortDataKind::Evoked : (command == "analyze.covariance.compute" ? PortDataKind::Covariance : PortDataKind::FiffRaw);
+    output.cached_result_hash = *digest;
+    node.outputs.push_back(output);
     node.verification.provenance.input_hashes["measurement"] = inputHash;
     node.verification.provenance.mne_cpp_version = node.tool_version;
     node.extras.insert("output_sha256", *digest);
@@ -547,13 +561,59 @@ void AnalyzeCommands::add_recording_job(CommandEntry entry, RecordingPlanner pla
 
 //=============================================================================================================
 
+std::expected<std::vector<AnalyzeCommands::RecordingStage>, CommandError> AnalyzeCommands::recording_stages(const AnalyzeSession::File& result, std::size_t step, const JSONObject& changes) const
+{
+    // Project metadata is not a command queue. Resolve only recording planners on the application thread.
+    std::vector<RecordingStage> nodes;
+    for (std::size_t i = 0; i < result.processing.size(); ++i) {
+        const auto& node = result.processing[i];
+        const auto operation = m_recordingOperations.find(node["op_type"].to_std_string());
+        const auto expected = i + 1 == result.processing.size() ? result.content->kind : AnalyzeFileKind::Raw;
+        if (operation == m_recordingOperations.end() || operation->second.output != expected || node["exec_mode"].to_string() != "batch" || !node["attributes"].is_object() ||
+            node["output_sha256"].to_string().size() != 64 || (i && node["verification"]["provenance"]["input_hashes"]["measurement"] != result.processing[i - 1]["output_sha256"])) {
+            return invalid_history("Unsupported or disconnected processing history.");
+        }
+        auto attributes = node["attributes"].to_object();
+        if (i + 1 == step) {
+            for (const auto& change : changes) {
+                attributes.insert(change.key(), change.value());
+            }
+        }
+        if (attributes.contains("measurement") || attributes.contains("file") || attributes.contains("overwrite")) {
+            return invalid_history("Processing steps cannot choose input or output files.");
+        }
+        if (const auto errors = check_json_schema(attributes, operation->second.schema); !errors.empty()) {
+            return invalid_history(std::format("Step {}: {}", i + 1, errors.front()));
+        }
+        nodes.push_back({operation->first, std::move(attributes), operation->second.plan, expected});
+    }
+    return nodes;
+}
+
+//=============================================================================================================
+
+CommandOutcome AnalyzeCommands::run_recording_stage(const viz::JobContext& job, const RecordingStage& stage, const std::filesystem::path& input,
+                                                    const std::filesystem::path& output, const std::string& inputHash, JSONArray& steps)
+{
+    auto options = stage.attributes;
+    options.insert("file", utf8_from_path(output));
+    const auto plan = stage.plan(options, input);
+    if (!plan) {
+        return std::unexpected(plan.error());
+    }
+    return run_step(job, plan->work, stage.command, options, inputHash, steps);
+}
+
+//=============================================================================================================
+
 void AnalyzeCommands::register_history_commands()
 {
+    register_recompute_command();
     add(CommandEntry{
         .id = "analyze.history.list",
         .label = "Processing history",
         .group = "History",
-        .description = "List open raw, evoked and covariance results with their ordered MNA batch nodes, parameters, version and input/output SHA-256 digests. No files are read or executed.",
+        .description = "List open raw, evoked, covariance and inverse results with their MNA batch nodes, parameters, version and input/output SHA-256 digests. No files are read or executed.",
         .kind = CommandKind::Status,
         .params = analyze_object_schema(),
         .result = analyze_result_schema("{results: [{id, file, processing: [node, ...]}]}; steps are numbered from 1 within each result."),
@@ -593,45 +653,18 @@ void AnalyzeCommands::register_history_commands()
         if (!input) {
             return std::unexpected(input.error());
         }
-        // Project metadata is not a command queue. Resolve only recording planners on the application thread.
-        struct Stage
-        {
-            std::string command;
-            JSONObject attributes;
-            RecordingPlanner plan;
-            AnalyzeFileKind output;
-        };
-        std::vector<Stage> nodes;
-        for (std::size_t i = 0; i < result->processing.size(); ++i) {
-            const auto& node = result->processing[i];
-            const auto operation = m_recordingOperations.find(node["op_type"].to_std_string());
-            const auto expected = i + 1 == result->processing.size() ? result->content->kind : AnalyzeFileKind::Raw;
-            if (operation == m_recordingOperations.end() || operation->second.output != expected || node["exec_mode"].to_string() != "batch" || !node["attributes"].is_object() ||
-                node["output_sha256"].to_string().size() != 64 || (i && node["verification"]["provenance"]["input_hashes"]["measurement"] != result->processing[i - 1]["output_sha256"])) {
-                return invalid_history("Unsupported or disconnected processing history.");
-            }
-            auto attributes = node["attributes"].to_object();
-            if (i + 1 == static_cast<std::size_t>(step)) {
-                for (const auto& change : params["changes"].to_object()) {
-                    attributes.insert(change.key(), change.value());
-                }
-            }
-            if (attributes.contains("measurement") || attributes.contains("file") || attributes.contains("overwrite")) {
-                return invalid_history("Processing steps cannot choose input or output files.");
-            }
-            if (const auto errors = check_json_schema(attributes, operation->second.schema); !errors.empty()) {
-                return invalid_history(std::format("Step {}: {}", i + 1, errors.front()));
-            }
-            nodes.push_back({operation->first, std::move(attributes), operation->second.plan, expected});
+        auto nodes = recording_stages(*result, static_cast<std::size_t>(step), params["changes"].to_object());
+        if (!nodes) {
+            return std::unexpected(nodes.error());
         }
         const auto output = analyze_output_file(params, {});
         if (!output) {
             return std::unexpected(output.error());
         }
         viz::JobPlan plan;
-        plan.label = std::format("Recomputing {} steps", nodes.size());
+        plan.label = std::format("Recomputing {} steps", nodes->size());
         const auto originalHash = result->processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_std_string();
-        plan.work = [stages = std::move(nodes), originalHash, source = *input, destination = *output](const viz::JobContext& job) -> Outcome {
+        plan.work = [stages = std::move(*nodes), originalHash, source = *input, destination = *output](const viz::JobContext& job) -> Outcome {
             const auto digest = file_sha256(source);
             if (!digest || *digest != originalHash) {
                 return invalid_history("The original measurement does not match the recorded SHA-256.");
@@ -645,15 +678,9 @@ void AnalyzeCommands::register_history_commands()
             auto inputHash = originalHash;
             JSONObject last;
             for (const auto& node : stages) {
-                auto options = node.attributes;
                 const auto suffix = node.output == AnalyzeFileKind::Raw ? "_raw.fif" : (node.output == AnalyzeFileKind::Evoked ? "-ave.fif" : "-cov.fif");
                 const auto next = scratch.file_path(std::format("step-{}{}", steps.size() + 1, suffix));
-                options.insert("file", utf8_from_path(next));
-                const auto stage = node.plan(options, current);
-                if (!stage) {
-                    return std::unexpected(stage.error());
-                }
-                const auto done = run_step(job, stage->work, node.command, options, inputHash, steps);
+                const auto done = run_recording_stage(job, node, current, next, inputHash, steps);
                 if (!done) {
                     return done;
                 }

@@ -35,6 +35,7 @@
 #include <span>
 #include <string>
 #include <utility>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -162,7 +163,20 @@ private:
     void register_inverse_commands();
     void register_preprocess_commands();
     void register_cleaning_commands();
+    struct RecordingStage
+    {
+        std::string command;
+        JSONObject attributes;
+        RecordingPlanner plan;
+        AnalyzeFileKind output;
+    };
+    [[nodiscard]] std::expected<std::vector<RecordingStage>, CommandError> recording_stages(const AnalyzeSession::File& result, std::size_t step, const JSONObject& changes) const;
+    [[nodiscard]] static viz::JobPlan::Work inverse_work(const std::filesystem::path& forward, const std::filesystem::path& covariance,
+                                                         const std::filesystem::path& measurement, const std::filesystem::path& output, const JSONObject& params, bool checkGeometry);
     void register_history_commands();
+    static std::expected<JSONValue, CommandError> run_recording_stage(const viz::JobContext& job, const RecordingStage& stage, const std::filesystem::path& input,
+                                                                      const std::filesystem::path& output, const std::string& inputHash, JSONArray& steps);
+    void register_recompute_command();
     void register_results_commands();
     void register_dipole_commands();
     void push_dipoles_undo(const std::string& command, const std::string& label, std::optional<AnalyzeDipoles> before, AnalyzeViewState view_before);

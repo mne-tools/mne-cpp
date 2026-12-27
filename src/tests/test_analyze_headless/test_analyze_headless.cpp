@@ -915,6 +915,86 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     }
 }
 
+/** MNE-Python 1.13.2: crop(tmax=120) includes the endpoint. Reopen single-precision FIFF at each raw stage. */
+void check_source_branch(ControlClient& client, const std::filesystem::path& sample, const std::filesystem::path& dir, const std::filesystem::path& shots)
+{
+    const auto meg = sample / "MEG" / "sample";
+    const auto original = dir / "auditory_raw.fif";
+    {
+        auto raw = read_raw(meg / "sample_audvis_raw.fif");
+        Eigen::MatrixXd samples, times;
+        if (!raw || !raw->read_raw_segment(samples, times, 25800, 97874) || !save_raw(original, raw->info, 25800, samples, raw->annotations)) {
+            CHECK(false);
+            return;
+        }
+    }
+    const auto forward = call(client, "analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "sample_audvis-meg-oct-6-fwd.fif")}})["ids"][0].to_std_string();
+    const auto make = [&](const std::string& command, JSONObject options, const std::string& filename) {
+        options.insert("file", utf8_from_path(dir / filename));
+        const auto status = run_job(client, command, options);
+        CHECK(status["state"].to_string() == "done");
+        return status["result"]["id"].to_std_string();
+    };
+    const auto filtered = make("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(original)}, {"l_freq", 1.0}, {"h_freq", 40.0}}, "auditory_filt_raw.fif");
+    const auto recording = make("analyze.preprocess.resample", JSONObject{{"measurement", filtered}, {"sfreq", 100.0}}, "auditory_100_raw.fif");
+    const auto average = make("analyze.evoked.average", JSONObject{{"measurement", recording}, {"events", JSONArray{1}}, {"channels", "meg"}}, "auditory-ave.fif");
+    const auto noise = make("analyze.covariance.compute", JSONObject{{"measurement", recording}, {"events", JSONArray{1, 2, 3, 4}}, {"channels", "meg"}}, "auditory-cov.fif");
+    const auto inverse = make("analyze.inverse.make", JSONObject{{"measurement", average}, {"covariance", noise}, {"forward", forward}}, "auditory-inv.fif");
+    const auto originalPeak = call(client, "analyze.results.apply_inverse")["peak"];
+    const auto before = call(client, "analyze.history.list");
+    const auto destination = dir / "comparison";
+    const std::string command = "analyze.history.recompute";
+    JSONObject params{{"measurement", utf8_from_path(original)}, {"result", inverse}, {"evoked", average}, {"covariance", noise}, {"forward", forward}, {"step", 1}, {"changes", JSONObject{{"h_freq", 30.0}}}, {"directory", utf8_from_path(destination)}};
+    auto wrong = params;
+    wrong["measurement"] = filtered;
+    CHECK(run_job(client, command, wrong)["state"].to_string() == "failed");
+    wrong = params;
+    wrong["changes"] = JSONObject{{"file", utf8_from_path(original)}};
+    CHECK(!client.call(command, wrong, 60s));
+    const auto stale = call(client, command, params);
+    call(client, "analyze.file.select", JSONObject{{"id", filtered}});
+    CHECK(call(client, "app.job", JSONObject{{"job", stale["job"]}, {"wait_s", 600}}, 620s)["state"].to_string() == "failed");
+    CHECK(!std::filesystem::exists(destination) && call(client, "analyze.history.list") == before);
+    const auto cancelled = call(client, command, params);
+    call(client, "app.cancel", JSONObject{{"job", cancelled["job"]}});
+    CHECK(call(client, "app.job", JSONObject{{"job", cancelled["job"]}, {"wait_s", 600}}, 620s)["state"].to_string() == "cancelled");
+    CHECK(!std::filesystem::exists(destination));
+    const auto edited = run_job(client, command, params);
+    if (edited["state"].to_string() != "done") {
+        CHECK(false);
+        return;
+    }
+    const auto& result = edited["result"];
+    const auto& graph = result["processing"];
+    CHECK(graph.to_array().size() == 6 && graph[2]["inputs"][0]["source_node"] == graph[1]["id"] && graph[3]["inputs"][0]["source_node"] == graph[1]["id"]);
+    CHECK(graph[4]["inputs"][1]["source_node"] == graph[3]["id"] && graph[5]["inputs"][1]["source_node"] == graph[4]["id"]);
+    CHECK(graph[4]["verification"]["provenance"]["input_hashes"]["measurement"] == graph[2]["output_sha256"]);
+    CHECK(graph[4]["verification"]["provenance"]["input_hashes"]["covariance"] == graph[3]["output_sha256"]);
+    CHECK(graph[3]["result"]["epochs"].to_integer() == 137 && graph[2]["result"]["nave"].to_integer() == 33);
+    CHECK(graph[2]["result"]["epoch_samples"][24].to_integer() == 13354 && graph[2]["result"]["epoch_samples"][31].to_integer() == 15889);
+    const auto ave = read_evoked(destination / "comparison-ave.fif", 0);
+    const auto cov = read_cov(destination / "comparison-cov.fif");
+    CHECK(ave && ave->info.ch_names.front() == "MEG 0113" && std::abs(ave->data(0, 31) - 4.5275829322e-12) < 1e-17);
+    CHECK(cov && cov->nfree == 2876 && cov->names.front() == "MEG 0113" && std::abs(cov->data(0, 0) - 2.5346987522e-23) < 1e-28);
+    const JSONObject peak{{"hemi", 0}, {"vertex", 66907}, {"label", "superiortemporal"}, {"position_mm", JSONArray{-40.8850174, -24.48256683, 31.604105}}, {"value", 23.4051741013}};
+    check_peak("edited shared MEG branch", result["peak"], JSONObject{{"peak_sample", 31}, {"peak_time", 0.11}, {"peak", peak}});
+    CHECK(call(client, "analyze.results.peak") == result["peak"]);
+    CHECK(!client.call(command, params, 60s));
+    const auto after = call(client, "analyze.history.list");
+    const auto screen = shots / "mne_analyze_recomputed.png";
+    CHECK(call(client, "ui.screenshot", JSONObject{{"width", 1600}, {"height", 1000}, {"file", utf8_from_path(screen)}})["width"].to_integer() == 1600);
+    CHECK(!call(client, "edit.undo").is_null() && call(client, "analyze.history.list") == before && call(client, "analyze.results.peak") == originalPeak);
+    CHECK(std::filesystem::exists(destination / "comparison-inv.fif"));
+    CHECK(!call(client, "edit.redo").is_null() && call(client, "analyze.history.list") == after && call(client, "analyze.results.peak") == result["peak"]);
+    params["result"] = result["inverse"];
+    params["evoked"] = result["evoked"];
+    params["covariance"] = result["covariance"];
+    params["changes"] = JSONObject{{"h_freq", 40.0}};
+    params["directory"] = utf8_from_path(dir / "back");
+    const auto restored = run_job(client, command, params);
+    CHECK(restored["state"].to_string() == "done" && restored["result"]["peak"] == originalPeak);
+}
+
 /** The analyze.preprocess.* jobs on the truncated sample recording: their files equal the library's results, undo. */
 void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
 {
@@ -1210,6 +1290,7 @@ int main(int argc, char** argv)
     }
     if (checks("preprocess")) {
         check_preprocess(client, dir.path());
+        check_source_branch(client, sample, dir.path(), shots);
     }
 
     // app.quit ends the process

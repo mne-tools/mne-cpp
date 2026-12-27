@@ -1452,6 +1452,7 @@ Contract analyze_contract()
     // open (f1 to f8)
     c.last.insert(c.last.begin(), {"analyze.dipoles.forget", "analyze.evoked.average", "analyze.file.close", "analyze.sample.open"});
     c.failing.insert({{"analyze.history.branch", "the example needs an open preprocessing result; test_analyze_headless_preprocess runs a two-step branch"},
+                      {"analyze.history.recompute", "these IDs do not form a shared recording branch; test_analyze_headless_preprocess runs the complete graph through dSPM"},
                       {"analyze.ubm.decode", "the example requires a separately obtained ONNX encoder; no UBM weights ship in the test installation"},
                       {"analyze.anatomy.recon_all", "needs FreeSurfer, which the test machines have not (FREESURFER_HOME); test_analyze_headless runs it with a stand-in"},
                       {"analyze.anatomy.watershed", "needs FreeSurfer's mri_watershed, which the test machines have not; test_analyze_headless runs it with a stand-in"},

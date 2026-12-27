@@ -20,6 +20,7 @@ set(SOURCES
     analyze_mri_planes.cpp
     analyze_preprocess.cpp
     analyze_project.cpp
+    analyze_recompute.cpp
     analyze_results.cpp
     analyze_schema.cpp
     analyze_session.cpp
