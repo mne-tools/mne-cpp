@@ -585,6 +585,118 @@ public:
         MNE_VERIFY(Bval.norm() > 0);
     }
 
+    struct MagneticFields
+    {
+        explicit MagneticFields(int n)
+        : B(VectorXf::Zero(n))
+        , Bvec(MatrixXf::Zero(3, n))
+        , gx(VectorXf::Zero(n))
+        , gy(VectorXf::Zero(n))
+        , gz(VectorXf::Zero(n))
+        {
+        }
+
+        VectorXf B;
+        MatrixXf Bvec;
+        VectorXf gx, gy, gz;
+    };
+
+    static SensorCoil& addCoil(SensorCoilSet& coils, int kind, int points = 1)
+    {
+        auto& coil = *coils.coils.emplace_back(std::make_unique<SensorCoil>(points));
+        coil.coord_frame = coils.coord_frame;
+        coil.coil_class = kind;
+        coil.cosmag.col(2).setOnes();
+        coil.w.setOnes();
+        return coil;
+    }
+
+    void testSphereFieldLimits()
+    {
+        float origin[3] = {0.0f, 0.0f, 0.04f};
+        constexpr float radius = 0.10f;
+        constexpr float moment = 1e-8f; // 10 nA m along +x
+        SensorCoilSet coils;
+        coils.coord_frame = FIFFV_COORD_HEAD;
+        auto& singular = addCoil(coils, FWD_COILC_MAG, 3);
+        singular.rmag.col(2).setConstant(origin[2]);
+        addCoil(coils, FWD_COILC_MAG).rmag(0, 2) = origin[2] + radius;
+        addCoil(coils, FWD_COILC_EEG);
+        auto& radialY = addCoil(coils, FWD_COILC_MAG);
+        radialY.rmag.row(0) << 0, radius, origin[2];
+        radialY.cosmag.row(0) << 0, 1, 0;
+
+        auto [B, Bvec, gx, gy, gz] = MagneticFields(coils.ncoil());
+        for (float d : {0.03f, 5e-6f, 0.0f}) {
+            // Coincident point, antiparallel radius and zero radius must not affect subsequent sensors.
+            singular.rmag(0, 1) = d;
+            singular.rmag(1, 1) = d / 2;
+            const auto source = singular.pos(0);
+            MNE_COMPARE(ConductorModel::fwd_sphere_field(source, {moment, 0, 0}, coils, B, origin), 0);
+            MNE_COMPARE(ConductorModel::fwd_sphere_field_vec(source, coils, Bvec, origin), 0);
+
+            // For radial pick-ups the spherical volume currents contribute no radial field.
+            // At +z the primary field is -mu0/(4 pi) Qx d / (R^2 + d^2)^(3/2).
+            const double a = std::hypot(double(radius), double(d));
+            const double gain = -1e-7 * d / std::pow(a, 3);
+            MNE_VERIFY(std::abs(B[1] - moment * gain) <= 4e-6 * std::abs(moment * gain));
+            MNE_VERIFY(std::abs(Bvec(0, 1) - gain) <= 4e-6 * std::abs(gain));
+            MNE_COMPARE(Bvec(1, 1), 0.0f);
+            MNE_COMPARE(Bvec(2, 1), 0.0f);
+            for (int k : {0, 2, 3}) {
+                MNE_COMPARE(B[k], 0.0f);
+                MNE_VERIFY(Bvec.col(k).isZero(0));
+            }
+
+            B.setZero();
+            MNE_COMPARE(ConductorModel::fwd_sphere_field_grad(source, {moment, 0, 0}, coils, B, gx, gy, gz, origin), 0);
+            MNE_VERIFY(std::abs(B[1] - moment * gain) <= 4e-6 * std::abs(moment * gain));
+            const double scale = -1e-7 * moment / std::pow(a, 5);
+            const double dy = scale * (radius * radius - 2 * d * d);
+            const double dz = scale * 3 * d * radius;
+            const double axial = 1e-7 * moment / std::pow(radius - d, 3);
+            MNE_VERIFY(std::abs(gy[1] - dy) <= 4e-6 * std::abs(dy));
+            MNE_VERIFY(std::abs(gz[1] - dz) <= 4e-6 * std::abs(dz));
+            MNE_VERIFY(std::abs(gz[3] - axial) <= 4e-6 * axial);
+            MNE_VERIFY(gx.isZero(0));
+            for (int k : {0, 2, 3}) {
+                MNE_COMPARE(B[k], 0.0f);
+                MNE_COMPARE(gy[k], 0.0f);
+                if (k != 3)
+                    MNE_COMPARE(gz[k], 0.0f);
+            }
+        }
+    }
+
+    void testMagneticDipoleLimits()
+    {
+        SensorCoilSet coils;
+        coils.coord_frame = FIFFV_COORD_HEAD;
+        addCoil(coils, FWD_COILC_UNKNOWN).rmag(0, 2) = 0.10f;
+        // The coincident third point must not contaminate the axial difference.
+        auto& axial = addCoil(coils, FWD_COILC_AXIAL_GRAD, 3);
+        axial.rmag.col(2) << 0.10f, 0.20f, 0.0f;
+        axial.w[1] = -1;
+        addCoil(coils, FWD_COILC_MAG).rmag(0, 0) = 0.10f;
+        addCoil(coils, FWD_COILC_EEG).rmag(0, 2) = 0.10f;
+
+        MagneticFields fields(coils.ncoil());
+        fields.B.setOnes();
+        fields.Bvec.setOnes();
+        constexpr float moment = 2e-9f; // A m^2 along +z
+        MNE_COMPARE(ConductorModel::fwd_mag_dipole_field({0, 0, 0}, {0, 0, moment}, coils, fields.B, nullptr), 0);
+        MNE_COMPARE(ConductorModel::fwd_mag_dipole_field_vec({0, 0, 0}, coils, fields.Bvec, nullptr), 0);
+
+        // Gains in T/(A m^2): (mu0 / 4 pi) / r^3 times 2 on axis and -1 on the equator.
+        const double gain[] = {0, 2e-7 * (1000 - 125), -1e-7 * 1000, 0};
+        for (int k = 0; k < coils.ncoil(); ++k) {
+            MNE_VERIFY(std::abs(fields.B[k] - moment * gain[k]) <= 1e-6 * std::abs(moment * gain[k]));
+            MNE_COMPARE(fields.Bvec(0, k), 0.0f);
+            MNE_COMPARE(fields.Bvec(1, k), 0.0f);
+            MNE_VERIFY(std::abs(fields.Bvec(2, k) - gain[k]) <= 1e-6 * std::abs(gain[k]));
+        }
+    }
+
     void testMagneticFieldsSkipEegElectrodes()
     {
         // A magnetic dipole has no electric potential: the magnetic dipole fit uses these functions as its EEG model.
@@ -602,15 +714,13 @@ public:
         const Vector3f Q(1e-8f, 0.0f, 1e-8f);
         float r0[3] = {0.0f, 0.0f, 0.04f};
 
-        VectorXf B = VectorXf::Zero(n);
+        auto [B, Bvec, gx, gy, gz] = MagneticFields(n);
         MNE_COMPARE(ConductorModel::fwd_mag_dipole_field(rd, Q, *els, B, nullptr), 0);
         MNE_COMPARE(B.norm(), 0.0f);
-        MatrixXf Bvec = MatrixXf::Zero(3, n);
         MNE_COMPARE(ConductorModel::fwd_mag_dipole_field_vec(rd, *els, Bvec, nullptr), 0);
         MNE_COMPARE(Bvec.norm(), 0.0f);
         MNE_COMPARE(ConductorModel::fwd_sphere_field(rd, Q, *els, B, r0), 0);
         MNE_COMPARE(B.norm(), 0.0f);
-        VectorXf gx = VectorXf::Zero(n), gy = VectorXf::Zero(n), gz = VectorXf::Zero(n);
         MNE_COMPARE(ConductorModel::fwd_sphere_field_grad(rd, Q, *els, B, gx, gy, gz, r0), 0);
         MNE_COMPARE(B.norm() + gx.norm() + gy.norm() + gz.norm(), 0.0f);
     }
@@ -707,6 +817,6 @@ public:
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestFwdBemFieldComputation, MNE_TEST(testBemComputeSolution_linear), MNE_TEST(testBemComputeSolution_constant), MNE_TEST(testBemSpecifyCoils), MNE_TEST(testBemSpecifyEls), MNE_TEST(testBemFieldCalc), MNE_TEST(testBemLinFieldCalc), MNE_TEST(testBemPotCalc), MNE_TEST(testBemLinPotCalc), MNE_TEST(testBemFieldGradCalc), MNE_TEST(testBemPotGradCalc), MNE_TEST(testBemFieldCallback), MNE_TEST(testBemPotElsCallback), MNE_TEST(testSphereField), MNE_TEST(testSphereFieldVec), MNE_TEST(testSphereFieldGrad), MNE_TEST(testMagDipoleField), MNE_TEST(testMagDipoleFieldVec), MNE_TEST(testMagneticFieldsSkipEegElectrodes), MNE_TEST(testMakeGuesses), MNE_TEST(testFwdCompDataMembers), MNE_TEST(testComputeFwdPipeline))
+MNE_TEST_MAIN(TestFwdBemFieldComputation, MNE_TEST(testBemComputeSolution_linear), MNE_TEST(testBemComputeSolution_constant), MNE_TEST(testBemSpecifyCoils), MNE_TEST(testBemSpecifyEls), MNE_TEST(testBemFieldCalc), MNE_TEST(testBemLinFieldCalc), MNE_TEST(testBemPotCalc), MNE_TEST(testBemLinPotCalc), MNE_TEST(testBemFieldGradCalc), MNE_TEST(testBemPotGradCalc), MNE_TEST(testBemFieldCallback), MNE_TEST(testBemPotElsCallback), MNE_TEST(testSphereField), MNE_TEST(testSphereFieldVec), MNE_TEST(testSphereFieldGrad), MNE_TEST(testSphereFieldLimits), MNE_TEST(testMagDipoleField), MNE_TEST(testMagDipoleFieldVec), MNE_TEST(testMagneticDipoleLimits), MNE_TEST(testMagneticFieldsSkipEegElectrodes), MNE_TEST(testMakeGuesses), MNE_TEST(testFwdCompDataMembers), MNE_TEST(testComputeFwdPipeline))
 
 #include <vector>

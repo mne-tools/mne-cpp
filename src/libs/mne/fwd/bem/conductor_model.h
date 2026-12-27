@@ -951,13 +951,14 @@ public:
     /**
      * @brief Callback: compute the spherical-model magnetic field at coils.
      *
-     * Matches the fwdFieldFunc signature.
+     * Skips singular integration points at the sphere origin, at the dipole or
+     * on the line segment between them.
      *
-     * @param[in]  rd      Dipole position (3-element array).
-     * @param[in]  Q       Dipole components (xyz).
+     * @param[in]  rd      Dipole position in the coil frame (m).
+     * @param[in]  Q       Current dipole moment (A m).
      * @param[in]  coils   MEG coil definitions.
-     * @param[out] Bval    Output magnetic fields.
-     * @param[in]  client  Opaque pointer to client data (sphere model origin).
+     * @param[out] Bval    Weighted magnetic fields (T for magnetometers).
+     * @param[in]  client  Sphere origin in the coil frame (three floats in m).
      * @return OK on success, FAIL on error.
      */
     static int fwd_sphere_field(const Eigen::Vector3f& rd, const Eigen::Vector3f& Q,
@@ -969,12 +970,12 @@ public:
      * @brief Callback: compute the spherical-model vector magnetic field at coils.
      *
      * Returns one row per cardinal dipole direction (x, y, z).
-     * Matches the fwdVecFieldFunc signature.
+     * As in fwd_sphere_field(), singular integration points are skipped.
      *
-     * @param[in]  rd      Dipole position (3-element array).
+     * @param[in]  rd      Dipole position in the coil frame (m).
      * @param[in]  coils   MEG coil definitions.
-     * @param[out] Bval    Output fields (3 x ncoil matrix, row-major).
-     * @param[in]  client  Opaque pointer to client data.
+     * @param[out] Bval    Gains (3 x ncoil, T/(A m) for magnetometers).
+     * @param[in]  client  Sphere origin in the coil frame (three floats in m).
      * @return OK on success, FAIL on error.
      */
     static int fwd_sphere_field_vec(const Eigen::Vector3f& rd,
@@ -985,16 +986,17 @@ public:
     /**
      * @brief Callback: compute the spherical-model magnetic field and its position gradient at coils.
      *
-     * Matches the fwdFieldGradFunc signature.
+     * At the sphere centre the field vanishes but its position gradient generally does not.
+     * As in fwd_sphere_field(), singular integration points are skipped.
      *
-     * @param[in]  rd      Dipole position (3-element array).
-     * @param[in]  Q       Dipole components (xyz).
+     * @param[in]  rd      Dipole position in the coil frame (m).
+     * @param[in]  Q       Current dipole moment (A m).
      * @param[in]  coils   MEG coil definitions.
-     * @param[out] Bval    Output magnetic fields.
-     * @param[out] xgrad   Gradient with respect to x.
-     * @param[out] ygrad   Gradient with respect to y.
-     * @param[out] zgrad   Gradient with respect to z.
-     * @param[in]  client  Opaque pointer to client data.
+     * @param[out] Bval    Weighted magnetic fields (T for magnetometers).
+     * @param[out] xgrad   Derivative with respect to dipole x (T/m for magnetometers).
+     * @param[out] ygrad   Derivative with respect to dipole y (T/m for magnetometers).
+     * @param[out] zgrad   Derivative with respect to dipole z (T/m for magnetometers).
+     * @param[in]  client  Sphere origin in the coil frame (three floats in m).
      * @return OK on success, FAIL on error.
      */
     static int fwd_sphere_field_grad(const Eigen::Vector3f& rd, const Eigen::Vector3f& Q,

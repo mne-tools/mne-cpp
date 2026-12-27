@@ -74,7 +74,7 @@ constexpr int NOT_FOUND = 0; // fwd_bem_load_solution: solution not available
 // BEM file suffixes (kept for documentation).
 [[maybe_unused]] constexpr auto BEM_SUFFIX = "-bem.fif";
 constexpr auto BEM_SOL_SUFFIX = "-bem-sol.fif";
-constexpr float EPS = 1e-5f; // Points closer to origin than this are considered at the origin
+constexpr float EPS = 1e-5f; // Minimum magnetic dipole to integration point distance (m)
 constexpr float CEPS = 1e-5f;
 }
 
@@ -3120,9 +3120,7 @@ int ConductorModel::fwd_sphere_field(const Eigen::Vector3f& rd, const Eigen::Vec
     for (k = 0; k < coils.ncoil(); k++)
         if (is_meg_coil(coils.coils[k]->coil_class))
             Bval[k] = 0.0;
-    r = myrd.norm();
-    if (r > EPS) { /* The hard job */
-
+    if (myrd.squaredNorm() > 0.0f) {
         Eigen::Vector3f v = Q.cross(myrd);
 
         for (k = 0; k < coils.ncoil(); k++) {
@@ -3221,11 +3219,11 @@ int ConductorModel::fwd_sphere_field_vec(const Eigen::Vector3f& rd, SensorCoilSe
     /*
        * Check for a dipole at the origin
        */
-    r = myrd.norm();
+    const bool atCenter = myrd.squaredNorm() == 0.0f;
     for (k = 0; k < coils.ncoil(); k++) {
         this_coil = coils.coils[k].get();
         if (is_meg_coil(this_coil->coil_class)) {
-            if (r < EPS) {
+            if (atCenter) {
                 Bval(0, k) = Bval(1, k) = Bval(2, k) = 0.0;
             } else { /* The hard job */
 
@@ -3324,95 +3322,87 @@ int ConductorModel::fwd_sphere_field_grad(const Eigen::Vector3f& rd, const Eigen
        */
     Eigen::Vector3f myrd = rd - r0_vec;
 
-    /* Check for a dipole at the origin */
-
-    float r = myrd.norm();
+    // Even at the sphere centre, the derivative of Q x myrd is nonzero.
+    Eigen::Vector3f v = Q.cross(myrd);
     for (k = 0; k < ncoil; k++) {
-        if (is_meg_coil(coils.coils[k]->coil_class)) {
+        this_coil = coils.coils[k].get();
+        if (is_meg_coil(this_coil->coil_class)) {
             Bval[k] = 0.0;
             xgrad[k] = 0.0;
             ygrad[k] = 0.0;
             zgrad[k] = 0.0;
-        }
-    }
-    if (r > EPS) { /* The hard job */
+            np = this_coil->np;
 
-        Eigen::Vector3f v = Q.cross(myrd);
-
-        for (k = 0; k < ncoil; k++) {
-            this_coil = coils.coils[k].get();
-
-            if (is_meg_coil(this_coil->coil_class)) {
-                np = this_coil->np;
-
-                for (j = 0; j < np; j++) {
-                    Eigen::Map<const Eigen::Vector3f> this_pos_raw = this_coil->pos(j);
-                    /*
+            for (j = 0; j < np; j++) {
+                Eigen::Map<const Eigen::Vector3f> this_pos_raw = this_coil->pos(j);
+                /*
            * Shift to the sphere model coordinates
            */
-                    Eigen::Vector3f pos = this_pos_raw - r0_vec;
+                Eigen::Vector3f pos = this_pos_raw - r0_vec;
 
-                    Eigen::Map<const Eigen::Vector3f> this_dir = this_coil->dir(j);
+                Eigen::Map<const Eigen::Vector3f> this_dir = this_coil->dir(j);
 
-                    /* Vector from dipole to the field point */
+                /* Vector from dipole to the field point */
 
-                    Eigen::Vector3f a_vec = pos - myrd;
+                Eigen::Vector3f a_vec = pos - myrd;
 
-                    /* Compute the dot and cross products needed */
+                /* Compute the dot and cross products needed */
 
-                    float a2 = a_vec.squaredNorm();
-                    float a = sqrt(a2);
-                    float r2 = pos.squaredNorm();
-                    r = sqrt(r2);
-                    float rr0 = pos.dot(myrd);
-                    float ar = (r2 - rr0) / a;
+                float a2 = a_vec.squaredNorm();
+                float a = sqrt(a2);
+                float r2 = pos.squaredNorm();
+                const float r = sqrt(r2);
+                float rr0 = pos.dot(myrd);
+                const float projection = r2 - rr0;
+                if (a == 0.0f || r == 0.0f || std::fabs(projection / (a * r) + 1.0) <= CEPS)
+                    continue;
+                float ar = projection / a;
 
-                    ve = v.dot(this_dir);
-                    vr = v.dot(pos);
-                    re = pos.dot(this_dir);
-                    r0e = myrd.dot(this_dir);
+                ve = v.dot(this_dir);
+                vr = v.dot(pos);
+                re = pos.dot(this_dir);
+                r0e = myrd.dot(this_dir);
 
-                    /* eQ = this_dir x Q */
+                /* eQ = this_dir x Q */
 
-                    Eigen::Vector3f eQ = this_dir.cross(Q);
+                Eigen::Vector3f eQ = this_dir.cross(Q);
 
-                    /* rQ = this_pos x Q */
+                /* rQ = this_pos x Q */
 
-                    Eigen::Vector3f rQ = pos.cross(Q);
+                Eigen::Vector3f rQ = pos.cross(Q);
 
-                    /* The main ingredients */
+                /* The main ingredients */
 
-                    F = a * (r * a + r2 - rr0);
-                    F2 = F * F;
-                    gr = a2 / r + ar + 2.0 * (a + r);
-                    g0 = a + 2.0 * r + ar;
-                    G = g0 * r0e - gr * re;
+                F = a * (r * a + projection);
+                F2 = F * F;
+                gr = a2 / r + ar + 2.0 * (a + r);
+                g0 = a + 2.0 * r + ar;
+                G = g0 * r0e - gr * re;
 
-                    /* Mix them together... */
+                /* Mix them together... */
 
-                    result = (ve * F + vr * G) / F2;
+                result = (ve * F + vr * G) / F2;
 
-                    /* The computation of the gradient... */
+                /* The computation of the gradient... */
 
-                    huu = 2.0 + 2.0 * a / r;
-                    Eigen::Vector3f ga = -a_vec / a;
-                    Eigen::Vector3f gar = -(ga * ar + pos) / a;
-                    Eigen::Vector3f gg0 = ga + gar;
-                    Eigen::Vector3f ggr = huu * ga + gar;
-                    Eigen::Vector3f gFF = ga / a - (r * a_vec + a * pos) / F;
-                    Eigen::Vector3f gresult = -2.0f * result * gFF + (eQ + gFF * ve) / F +
-                        (rQ * G + vr * (gg0 * r0e + g0 * this_dir - ggr * re)) / F2;
+                huu = 2.0 + 2.0 * a / r;
+                Eigen::Vector3f ga = -a_vec / a;
+                Eigen::Vector3f gar = -(ga * ar + pos) / a;
+                Eigen::Vector3f gg0 = ga + gar;
+                Eigen::Vector3f ggr = huu * ga + gar;
+                Eigen::Vector3f gFF = ga / a - (r * a_vec + a * pos) / F;
+                Eigen::Vector3f gresult = -2.0f * result * gFF + (eQ + gFF * ve) / F +
+                    (rQ * G + vr * (gg0 * r0e + g0 * this_dir - ggr * re)) / F2;
 
-                    Bval[k] = Bval[k] + this_coil->w[j] * result;
-                    xgrad[k] = xgrad[k] + this_coil->w[j] * gresult[0];
-                    ygrad[k] = ygrad[k] + this_coil->w[j] * gresult[1];
-                    zgrad[k] = zgrad[k] + this_coil->w[j] * gresult[2];
-                }
-                Bval[k] = MAG_FACTOR * Bval[k];
-                xgrad[k] = MAG_FACTOR * xgrad[k];
-                ygrad[k] = MAG_FACTOR * ygrad[k];
-                zgrad[k] = MAG_FACTOR * zgrad[k];
+                Bval[k] = Bval[k] + this_coil->w[j] * result;
+                xgrad[k] = xgrad[k] + this_coil->w[j] * gresult[0];
+                ygrad[k] = ygrad[k] + this_coil->w[j] * gresult[1];
+                zgrad[k] = zgrad[k] + this_coil->w[j] * gresult[2];
             }
+            Bval[k] = MAG_FACTOR * Bval[k];
+            xgrad[k] = MAG_FACTOR * xgrad[k];
+            ygrad[k] = MAG_FACTOR * ygrad[k];
+            zgrad[k] = MAG_FACTOR * zgrad[k];
         }
     }
     return OK; /* Happy conclusion: this works always */
