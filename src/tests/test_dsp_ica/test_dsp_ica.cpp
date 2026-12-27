@@ -13,7 +13,13 @@
 
 #include "../common/mne_test.h"
 #include "../common/allocation_counter.h"
+#include <mne/core/channel_info.h>
+#include <mne/core/constants.h>
+#include <mne/core/info.h>
+#include <mne/core/named_matrix.h>
+#include <mne/core/projection.h>
 #include <mne/dsp/ica/ica.h>
+#include <mne/dsp/ica/infomax.h>
 #include <mne/dsp/ica/orica_p.h>
 
 #include <Eigen/Dense>
@@ -25,12 +31,41 @@
 #include <limits>
 #include <numbers>
 #include <random>
+#include <string>
+#include <vector>
 
 using namespace mne;
 using namespace Eigen;
 
 class TestDspIca
 {
+    static void addChannel(Info& info, const std::string& name, int kind)
+    {
+        ChannelInfo channel;
+        channel.ch_name = name;
+        channel.kind = kind;
+        channel.unit = FIFF_UNIT_V;
+        info.chs.push_back(channel);
+        info.ch_names.push_back(name);
+        info.nchan = static_cast<int>(info.chs.size());
+    }
+
+    // Known sensor-to-component mapping, independent of the arbitrary signs and order of a fitted decomposition.
+    static ICA identityIca()
+    {
+        ICA ica;
+        ica.info.sfreq = 100.0;
+        addChannel(ica.info, "A", FIFFV_EEG_CH);
+        addChannel(ica.info, "B", FIFFV_EEG_CH);
+        ica.n_components = 2;
+        ica.pre_whitener = VectorXd::Ones(2);
+        ica.pca_mean = VectorXd::Zero(2);
+        ica.pca_components = MatrixXd::Identity(2, 2);
+        ica.unmixing_matrix = MatrixXd::Identity(2, 2);
+        ica.mixing_matrix = MatrixXd::Identity(2, 2);
+        return ica;
+    }
+
 public:
     //=========================================================================
     // Dimensions
@@ -199,6 +234,218 @@ public:
         MNE_COMPARE(res.matMixing.cols(), 1);
     }
 
+    void projectedFitAndReconstruction()
+    {
+        Info info = identityIca().info;
+        addChannel(info, "C", FIFFV_EEG_CH);
+        NamedMatrix average(1, 3, StringList(), info.ch_names, MatrixXd::Constant(1, 3, 1.0 / std::sqrt(3.0)));
+        info.projs.emplace_back(FIFFV_PROJ_ITEM_EEG_AVREF, true, "Average EEG reference", average);
+        MatrixXd referenced(3, 400);
+        for (Index t = 0; t < referenced.cols(); ++t) {
+            const double a = 2e-6 * std::sin(2.0 * std::numbers::pi * 7.0 * t / info.sfreq);
+            const double b = 1e-6 * std::cos(2.0 * std::numbers::pi * 13.0 * t / info.sfreq);
+            referenced.col(t) << a + b, -a + b, -2.0 * b;
+        }
+        const MatrixXd training = referenced.array() + 5e-6;
+        ICAParameters parameters;
+        parameters.random_state = 7;
+        const auto fit = ICA::fit(info, training, parameters);
+        MNE_VERIFY(fit.has_value());
+        MNE_COMPARE(fit->n_components, 2);
+        // Squared amplitudes summed over the three electrodes: (4 + 4 + 0 + 1 + 1 + 4) / (2 * 3) µV².
+        MNE_VERIFY(fit->pre_whitener.isApprox(VectorXd::Constant(3, 1e-6 * std::sqrt(7.0 / 3.0)), 1e-12));
+        const RowVector3i order(2, 0, 1);
+        Info recording = info.pick_info(order);
+        addChannel(recording, "blink", FIFFV_EOG_CH);
+        MatrixXd data(4, referenced.cols());
+        for (int i = 0; i < 3; ++i) {
+            data.row(i) = referenced.row(order(i)).array() - 9e-6;
+        }
+        data.row(3).setConstant(40e-6);
+        const auto sources = fit->get_sources(recording, data);
+        MNE_VERIFY(sources.has_value() && sources->isApprox(fit->matSources, 1e-11));
+        const auto cleaned = fit->apply(recording, data);
+        MNE_VERIFY(cleaned.has_value());
+        for (int i = 0; i < 3; ++i) {
+            MNE_VERIFY(cleaned->row(i).isApprox(referenced.row(order(i)), 1e-11));
+        }
+        MNE_VERIFY(cleaned->row(3) == data.row(3));
+        parameters.n_components = 3;
+        MNE_VERIFY(!ICA::fit(info, training, parameters));
+    }
+
+    void unwhitenableData()
+    {
+        const Info info = identityIca().info;
+        MatrixXd data = MatrixXd::Zero(2, 8);
+        MNE_VERIFY(!ICA::fit(info, data));
+        data.row(1).setOnes();
+        MNE_VERIFY(!ICA::fit(info, data)); // Distinct DC levels but no temporal variance.
+        data.row(0) << 1, -1, 1, -1, 1, -1, 1, -1;
+        data.row(1) = data.row(0);
+        ICAParameters parameters;
+        parameters.n_components = 2;
+        MNE_VERIFY(!ICA::fit(info, data, parameters));
+        parameters.n_components = 0;
+        parameters.method = "infomax";
+        MNE_VERIFY(!ICA::fit(info, data, parameters)); // Automatic rank one has no default Infomax learning rate.
+        parameters.n_components = 2;
+        MNE_VERIFY(!ICA::fit(info, data.leftCols(2), parameters));
+        MNE_VERIFY(!ICA::fit(info, data, {}, {0}));
+        MNE_VERIFY(!ICA::fit(info, data, {}, {1, 1}));
+        MNE_VERIFY(!ICA::fit(info, data, {}, {-1, 0}));
+        MNE_VERIFY(!ICA::fit(info, data, {}, {0, 2}));
+    }
+
+    void artifactCorrelationsAndLabels()
+    {
+        ICA ica = identityIca();
+        Info info = ica.info;
+        addChannel(info, "vertical", FIFFV_EOG_CH);
+        addChannel(info, "horizontal", FIFFV_EOG_CH);
+        addChannel(info, "pulse", FIFFV_ECG_CH);
+        addChannel(info, "bad", FIFFV_EOG_CH);
+        info.bads = {"bad"};
+        MatrixXd data(6, 4);
+        data.row(0) << 1, -1, 1, -1;
+        data.row(1) << 1, 1, -1, -1;
+        data.row(2) = 3.0 * data.row(0) + 4.0 * data.row(1);
+        data.row(3) = 7.0 - data.row(0).array();
+        data.row(4) = -data.row(1);
+        data.row(5).setZero();
+        const auto eog = ica.find_bads_eog(info, data, {}, 0.5, -1, -1, "correlation");
+        MNE_VERIFY(eog.has_value());
+        MNE_COMPARE(eog->scores.size(), std::size_t{2});
+        MNE_VERIFY(eog->scores[0].isApprox(Vector2d(0.6, 0.8), 1e-14));
+        MNE_VERIFY(eog->scores[1].isApprox(Vector2d(-1, 0), 1e-14));
+        const std::vector<int> both{0, 1};
+        MNE_COMPARE(eog->indices, both); // Component 0 wins on the second target; list it only once.
+        MNE_COMPARE(ica.labels.at("eog/0/vertical"), both);
+        MNE_COMPARE(ica.labels.at("eog/1/horizontal"), std::vector<int>{0});
+        MNE_COMPARE(ica.labels.at("eog"), both);
+        const auto ecg = ica.find_bads_ecg(info, data, {}, -1, "correlation", -1, -1, "correlation");
+        MNE_VERIFY(ecg.has_value());
+        MNE_COMPARE(ecg->indices, std::vector<int>{1});
+        MNE_COMPARE(ica.labels.at("ecg/0/pulse"), ecg->indices);
+        const auto named = ica.find_bads_ecg(info, data, "horizontal", -1, "correlation", -1, -1, "correlation");
+        MNE_VERIFY(named.has_value());
+        MNE_COMPARE(named->indices, std::vector<int>{0});
+        MNE_COMPARE(ica.labels.at("ecg"), named->indices);
+        const auto flat = ica.score_sources(info, data, data.row(5));
+        MNE_VERIFY(flat.has_value() && flat->array().isNaN().all());
+        const auto variance = ica.get_explained_variance_ratio(info, data, {0});
+        MNE_VERIFY(variance.has_value());
+        MNE_COMPARE(variance->at("eeg"), 0.5);
+        const auto cleaned = ica.apply(info, data, ecg->indices);
+        MNE_VERIFY(cleaned.has_value());
+        MNE_VERIFY(cleaned->row(0) == data.row(0) && cleaned->row(1).isZero() && cleaned->bottomRows(4) == data.bottomRows(4));
+    }
+
+    void cardiacPhaseLocking()
+    {
+        ICA ica = identityIca();
+        Info info = ica.info;
+        addChannel(info, "pulse", FIFFV_ECG_CH);
+        MatrixXd data = MatrixXd::Zero(3, 2100);
+        // MNE-Python 1.13.2 qrs_detector(100, ecg, thresh_value="auto", l_freq=8, h_freq=16) finds all
+        // 17 impulses. The first lacks a complete epoch. The other 16 have fixed vs uniformly spaced phases.
+        std::vector<int> beats;
+        for (int i = 0; i <= 16; ++i) {
+            const int beat = 25 + 125 * i;
+            beats.push_back(beat);
+            data(2, beat) = 1.0 + 0.1 * (i % 3);
+            if (i > 0) {
+                for (int t = 0; t < 101; ++t) {
+                    data(0, beat - 50 + t) = std::cos(2 * std::numbers::pi * 7 * t / 101);
+                    data(1, beat - 50 + t) = std::cos(2 * std::numbers::pi * (9.0 * t / 101 + (i - 1) / 16.0));
+                }
+            }
+        }
+        MNE_COMPARE(ica_find_ecg_events(info.sfreq, 0, data.row(2), 8, 16), beats);
+        const auto ecg = ica.find_bads_ecg(info, data, "pulse");
+        MNE_VERIFY(ecg.has_value());
+        MNE_COMPARE(ecg->indices, std::vector<int>{0});
+        MNE_COMPARE(ica.labels.at("ecg/pulse"), ecg->indices);
+        MNE_COMPARE(ecg->scores.size(), std::size_t{1});
+        // mne.preprocessing.ctps_.ctps(epochs)[1].max(axis=1), epochs.shape == (16, 2, 101).
+        MNE_VERIFY(ecg->scores.front().isApprox(Vector2d(0.9559337770020317, 0.0), 1e-12));
+        data.row(2).setZero();
+        const auto absent = ica.find_bads_ecg(info, data);
+        MNE_VERIFY(!absent && absent.error().code == ErrorCode::NotFound);
+    }
+
+    void invalidArtifactInputs()
+    {
+        ICA ica = identityIca();
+        Info info = ica.info;
+        const MatrixXd data = MatrixXd::Ones(2, 8);
+        MNE_VERIFY(!ica.find_bads_ecg(info, data));
+        MNE_VERIFY(!ica.find_bads_eog(info, data));
+        MNE_VERIFY(!ica.find_bads_eog(info, data, {"missing"}));
+        MNE_VERIFY(!ica.find_bads_ecg(info, data, "missing"));
+        MNE_VERIFY(!ica.find_bads_ecg(info, data, "A", -1, "invalid"));
+        MNE_VERIFY(!ica.find_bads_ecg(info, data, "A", -1, "ctps", 8, 16, "invalid"));
+        MNE_VERIFY(!ica.find_bads_eog(info, data, {"A"}, -1, -1, -1, "invalid"));
+        MNE_VERIFY(!ica.score_sources(info, data, RowVectorXd::Zero(7)));
+        MNE_VERIFY(!ica.get_explained_variance_ratio(info, data, {-1}));
+        MNE_VERIFY(!ica.get_explained_variance_ratio(info, data, {2}));
+        MNE_VERIFY(!ica.get_explained_variance_ratio(info, data, {}, {"eog"}));
+        MNE_VERIFY(!ica.get_explained_variance_ratio(info, data, {}, {"mag"}));
+        addChannel(info, "eye", FIFFV_EOG_CH);
+        addChannel(info, "heart", FIFFV_ECG_CH);
+        MNE_VERIFY(!ica.find_bads_eog(info, data));
+        MNE_VERIFY(!ica.find_bads_ecg(info, data));
+        MNE_VERIFY(!ica.apply(info, data));
+        info.ch_names[1] = "other";
+        const MatrixXd missing = MatrixXd::Zero(4, 400);
+        const auto result = ica.find_bads_eog(info, missing);
+        MNE_VERIFY(!result && result.error().code == ErrorCode::NotFound);
+        MNE_VERIFY(!ica.find_bads_ecg(info, missing));
+        MNE_VERIFY(!ica.get_explained_variance_ratio(info, missing));
+    }
+
+    void infomaxLearningRate()
+    {
+        // MNE-Python 1.13.2 preprocessing.infomax, one full block per pass, random_state=0.
+        // The signed axes have unit sample variance and cancel the bias for every permutation.
+        MatrixXd samples(4, 2);
+        samples << 1, 0, 0, 1, -1, 0, 0, -1;
+        samples *= std::sqrt(1.5);
+        for (const bool extended : {false, true}) {
+            InfomaxParameters parameters;
+            parameters.extended = extended;
+            parameters.block = 4;
+            parameters.max_iter = 2;
+            parameters.l_rate = 0.02;
+            parameters.blowup = 1e-9; // Reduce the rate to 0.01 for the second pass.
+            int iterations = 0;
+            const auto reduced = infomax(samples, parameters, &iterations);
+            MNE_VERIFY(reduced.has_value());
+            MNE_COMPARE(iterations, 2);
+            const Vector2d diagonal = extended ? Vector2d(1.0915671330010432, 1.009371949745444) : Vector2d::Constant(1.0799496568966966);
+            MNE_VERIFY(reduced->isApprox(diagonal.asDiagonal().toDenseMatrix(), 1e-12));
+            parameters.max_iter = 1;
+            parameters.l_rate = 4e7; // The first update exceeds 1e8; Infomax must restart from identity.
+            const auto restarted = infomax(samples, parameters, &iterations);
+            MNE_VERIFY(restarted.has_value());
+            MNE_COMPARE(iterations, 1);
+            const Vector2d expected = extended ? Vector2d(99148507.17935508, -34348505.17935508) : Vector2d::Constant(95870911.27789626);
+            MNE_VERIFY(restarted->isApprox(expected.asDiagonal().toDenseMatrix(), 1e-12));
+            parameters.l_rate = 1e-10;
+            MNE_VERIFY(!infomax(samples * 1e25, parameters));
+        }
+        InfomaxParameters parameters;
+        MNE_VERIFY(!infomax(samples.leftCols(1), parameters));
+        parameters.l_rate = 0.01;
+        parameters.max_iter = 1;
+        const auto single = infomax(samples.leftCols(1), parameters);
+        MNE_VERIFY(single.has_value() && single->allFinite());
+        parameters.block = 5;
+        MNE_VERIFY(!infomax(samples, parameters));
+        samples(0, 0) = std::numeric_limits<double>::quiet_NaN();
+        MNE_VERIFY(!infomax(samples));
+    }
+
     void oricaRecursiveOracle()
     {
         // Independent NumPy oracle: invert the mixing updates directly (Hsu et al., Eq. 3), not by Eq. 4.
@@ -322,4 +569,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestDspIca, MNE_TEST(resultDimensions_allComponents), MNE_TEST(resultDimensions_reducedComponents), MNE_TEST(sourceUncorrelated), MNE_TEST(reconstructionNoExclusion), MNE_TEST(reconstructionWithExclusion), MNE_TEST(applyUnmixingConsistency), MNE_TEST(meanCentering), MNE_TEST(singleComponent), MNE_TEST(oricaRecursiveOracle), MNE_TEST(oricaPauseAndInvalidSamples), MNE_TEST(oricaFrozenCallback), MNE_TEST(oricaHeldOutRecovery))
+MNE_TEST_MAIN(TestDspIca, MNE_TEST(resultDimensions_allComponents), MNE_TEST(resultDimensions_reducedComponents), MNE_TEST(sourceUncorrelated), MNE_TEST(reconstructionNoExclusion), MNE_TEST(reconstructionWithExclusion), MNE_TEST(applyUnmixingConsistency), MNE_TEST(meanCentering), MNE_TEST(singleComponent), MNE_TEST(projectedFitAndReconstruction), MNE_TEST(unwhitenableData), MNE_TEST(artifactCorrelationsAndLabels), MNE_TEST(cardiacPhaseLocking), MNE_TEST(invalidArtifactInputs), MNE_TEST(infomaxLearningRate), MNE_TEST(oricaRecursiveOracle), MNE_TEST(oricaPauseAndInvalidSamples), MNE_TEST(oricaFrozenCallback), MNE_TEST(oricaHeldOutRecovery))

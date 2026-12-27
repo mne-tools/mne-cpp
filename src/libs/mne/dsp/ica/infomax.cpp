@@ -29,6 +29,7 @@
 //=============================================================================================================
 
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include <vector>
 
@@ -113,6 +114,16 @@ Expected<MatrixXd> mne::infomax(const MatrixXd& data, const InfomaxParameters& p
     if (nSamples < 3 || nFeatures < 1) {
         return std::unexpected(Error(ErrorCode::InvalidArgument, "infomax needs at least 3 samples and one feature"));
     }
+    if (!data.allFinite() || !std::isfinite(parameters.l_rate) || parameters.l_rate < 0.0) {
+        return fail(ErrorCode::InvalidArgument, "infomax: need finite data and a finite nonnegative learning rate");
+    }
+    // log(1) would yield an infinite default rate that no restart can reduce.
+    if (nFeatures == 1 && parameters.l_rate == 0.0) {
+        return fail(ErrorCode::InvalidArgument, "infomax: specify a positive learning rate for a single feature");
+    }
+    if (parameters.block > nSamples) {
+        return fail(ErrorCode::InvalidArgument, "infomax: block size {} exceeds {} samples", parameters.block, nSamples);
+    }
     double lRate = parameters.l_rate > 0.0 ? parameters.l_rate : 0.01 / std::log(static_cast<double>(nFeatures) * static_cast<double>(nFeatures));
     const Index block = parameters.block > 0 ? parameters.block : static_cast<Index>(std::floor(std::sqrt(static_cast<double>(nSamples) / 3.0)));
     const Index nblock = nSamples / block;
@@ -170,7 +181,7 @@ Expected<MatrixXd> mne::infomax(const MatrixXd& data, const InfomaxParameters& p
                     bias += lRate * oneMinus.colwise().sum().transpose();
                 }
             }
-            if (weights.cwiseAbs().maxCoeff() > maxWeight) {
+            if (!weights.allFinite() || weights.cwiseAbs().maxCoeff() > maxWeight) {
                 wtsBlowup = true;
             }
             ++blockno;
@@ -249,7 +260,7 @@ Expected<MatrixXd> mne::infomax(const MatrixXd& data, const InfomaxParameters& p
                 signs = initial_signs(nFeatures, parameters.n_subgauss);
                 oldsigns = RowVectorXd::Zero(nFeatures);
             }
-            if (lRate <= minLRate) {
+            if (!std::isfinite(lRate) || lRate <= minLRate) {
                 return std::unexpected(Error(ErrorCode::InvalidArgument, "infomax: the unmixing matrix might not be invertible (the weights blew up)"));
             }
         }

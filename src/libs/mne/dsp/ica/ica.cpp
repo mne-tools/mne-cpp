@@ -40,6 +40,7 @@
 #include <cmath>
 #include <complex>
 #include <format>
+#include <limits>
 #include <numbers>
 #include <numeric>
 #include <random>
@@ -544,8 +545,12 @@ Expected<ICA> ICA::fit(const Info& raw_info, const MatrixXd& data, const ICAPara
     }
     RowVectorXi sel(static_cast<Index>(use.size()));
     MatrixXd picked(sel.size(), data.cols());
+    std::set<int> selected;
     for (Index k = 0; k < sel.size(); ++k) {
         sel(k) = use[static_cast<std::size_t>(k)];
+        if (sel(k) < 0 || sel(k) >= data.rows() || !selected.insert(sel(k)).second) {
+            return fail(ErrorCode::InvalidArgument, "ICA.fit: invalid or repeated channel index {}", sel(k));
+        }
         picked.row(k) = data.row(sel(k));
     }
     if (!picked.allFinite()) {
@@ -585,6 +590,9 @@ Expected<ICA> ICA::fit(const Info& raw_info, const MatrixXd& data, const ICAPara
             var += (picked.row(k).array() - mean).square().sum();
         }
         const double sd = std::sqrt(var / count);
+        if (!(sd > 0.0) || !std::isfinite(sd)) {
+            return fail(ErrorCode::InvalidArgument, "ICA.fit: cannot whiten {} channels with standard deviation {}", type, sd);
+        }
         for (const int k : members) {
             ica.pre_whitener(k) = sd;
         }
@@ -613,6 +621,9 @@ Expected<ICA> ICA::fit(const Info& raw_info, const MatrixXd& data, const ICAPara
 
     const VectorXd& ev = ica.pca_explained_variance;
     const double total = ev.sum();
+    if (!(total > 0.0) || !std::isfinite(total)) {
+        return fail(ErrorCode::InvalidArgument, "ICA.fit: no usable variance after centering");
+    }
     const auto by_variance = [&ev, total](double fraction) {
         double cumulative = 0.0;
         Index count = 0;
@@ -635,6 +646,12 @@ Expected<ICA> ICA::fit(const Info& raw_info, const MatrixXd& data, const ICAPara
         ica.n_components = std::min(static_cast<int>(nPca), by_variance(0.999999));
     }
     const Index n = ica.n_components;
+    // Use the numerical rank of the centred samples (numpy.linalg.matrix_rank), before dividing by singular values.
+    const double cutoff = singular(0) * static_cast<double>(std::max(nTimes, nCh)) * std::numeric_limits<double>::epsilon();
+    const Index rank = (singular.array() > cutoff).count();
+    if (n > rank) {
+        return fail(ErrorCode::InvalidArgument, "ICA.fit: cannot whiten {} components from data of rank {}", n, rank);
+    }
     const MatrixXd sources0 = (ica.pca_components.topRows(n) * centred.transpose()).array().colwise() / singular.head(n).array();
     const MatrixXd pcaData = sources0 * std::sqrt(static_cast<double>(nTimes - 1));
 
@@ -660,12 +677,7 @@ Expected<ICA> ICA::fit(const Info& raw_info, const MatrixXd& data, const ICAPara
         unmixing = std::move(*fitted);
         ica.bConverged = ica.n_iter < infomaxParameters.max_iter;
     }
-    VectorXd norms = ica.pca_explained_variance.head(n).cwiseSqrt();
-    for (Index k = 0; k < n; ++k) {
-        if (norms(k) == 0.0) {
-            norms(k) = 1.0;
-        }
-    }
+    const VectorXd norms = ica.pca_explained_variance.head(n).cwiseSqrt();
     ica.unmixing_matrix = unmixing.array().rowwise() / norms.transpose().array();
     ica.mixing_matrix = pseudo_inverse(ica.unmixing_matrix);
 
@@ -849,6 +861,9 @@ Expected<std::map<std::string, double>> ICA::get_explained_variance_ratio(const 
     }
     std::set<int> keep;
     for (const int k : components) {
+        if (k < 0 || k >= n_components) {
+            return fail(ErrorCode::InvalidArgument, "ICA.get_explained_variance_ratio: no component {}", k);
+        }
         keep.insert(k);
     }
     if (components.empty()) {
@@ -964,6 +979,9 @@ Expected<ICABads> ICA::find_bads_channels(const Info& raw_info, const MatrixXd& 
 Expected<ICABads> ICA::find_bads_eog(const Info& raw_info, const MatrixXd& data, const std::vector<std::string>& ch_names, double threshold, double l_freq, double h_freq,
                                      const std::string& measure)
 {
+    if (data.rows() != raw_info.nchan) {
+        return fail(ErrorCode::InvalidArgument, "ICA.find_bads_eog: {} rows of data for {} channels", data.rows(), raw_info.nchan);
+    }
     std::vector<std::string> names = ch_names;
     if (names.empty()) {
         for (const int k : good_channels_of_kind(raw_info, FIFFV_EOG_CH)) {
@@ -995,6 +1013,12 @@ Expected<ICABads> ICA::find_bads_ecg(const Info& raw_info, const MatrixXd& data,
                                      double l_freq, double h_freq, const std::string& measure)
 {
     // Adapted from mne.preprocessing.ICA.find_bads_ecg, create_ecg_epochs and ctps_.ctps (MNE-Python, BSD-3-Clause)
+    if (data.rows() != raw_info.nchan) {
+        return fail(ErrorCode::InvalidArgument, "ICA.find_bads_ecg: {} rows of data for {} channels", data.rows(), raw_info.nchan);
+    }
+    if (measure != "zscore" && measure != "correlation") {
+        return fail(ErrorCode::InvalidArgument, "ICA.find_bads_ecg: unknown measure '{}' (zscore or correlation)", measure);
+    }
     std::string label;
     const std::optional<RowVectorXd> ecg = ecg_signal(raw_info, data, ch_name, label);
     if (!ecg) {
