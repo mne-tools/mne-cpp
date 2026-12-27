@@ -143,6 +143,10 @@ component_management:
       name: libs/mne/pybridge
       paths:
         - src/libs/mne/pybridge/**
+    - component_id: apps_common
+      name: apps/common
+      paths:
+        - src/apps/common/**
     - component_id: apps_mne_analyze
       name: apps/mne_analyze
       paths:
