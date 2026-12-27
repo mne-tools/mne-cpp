@@ -15,16 +15,19 @@
 //=============================================================================================================
 
 #include "bids_coordinate_system.h"
-#include <mne/base/log.h>
-
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
+#include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <string>
 
 //=============================================================================================================
@@ -40,7 +43,6 @@ using namespace mne;
 BIDSCoordinateSystem BIDSCoordinateSystem::read_json(const std::filesystem::path& path)
 {
     BIDSCoordinateSystem cs;
-    cs.transform = Eigen::Matrix4d::Identity();
 
     const mne::Expected<std::string> text = mne::read_text_file(path);
     if (!text) {
@@ -83,11 +85,12 @@ BIDSCoordinateSystem BIDSCoordinateSystem::read_json(const std::filesystem::path
     if (!transformKey.empty()) {
         const mne::JSONArray& rows = json.value(transformKey).to_array();
         if (rows.size() == 4) {
-            for (int r = 0; r < 4; ++r) {
-                const mne::JSONArray& cols = rows[static_cast<std::size_t>(r)].to_array();
+            const MatrixView<double> affine(cs.transform.data(), 4, 4);
+            for (std::size_t r = 0; r < 4; ++r) {
+                const mne::JSONArray& cols = rows[r].to_array();
                 if (cols.size() == 4) {
-                    for (int c = 0; c < 4; ++c)
-                        cs.transform(r, c) = cols[static_cast<std::size_t>(c)].to_double();
+                    for (std::size_t c = 0; c < 4; ++c)
+                        affine[r, c] = cols[c].to_double();
                 }
             }
         }
@@ -113,15 +116,18 @@ bool BIDSCoordinateSystem::write_json(const std::filesystem::path& path,
     if (!cs.associatedImagePath.empty())
         json.insert("IntendedFor", cs.associatedImagePath);
 
-    // Serialize the 4x4 transform matrix
-    if (!cs.transform.isIdentity(1e-15) && sModality == "iEEG") {
+    const auto nearlyEqual = [](double a, double b) {
+        return std::abs(a - b) <= 1e-15;
+    };
+    if (sModality == "iEEG" && !std::ranges::equal(cs.transform, BIDSCoordinateSystem{}.transform, nearlyEqual)) {
+        const MatrixView<const double> affine(cs.transform.data(), 4, 4);
         mne::JSONArray rows;
         rows.reserve(4);
-        for (int r = 0; r < 4; ++r) {
+        for (std::size_t r = 0; r < 4; ++r) {
             mne::JSONArray cols;
             cols.reserve(4);
-            for (int c = 0; c < 4; ++c)
-                cols.push_back(cs.transform(r, c));
+            for (std::size_t c = 0; c < 4; ++c)
+                cols.push_back(affine[r, c]);
             rows.push_back(std::move(cols));
         }
         json.insert("iEEGCoordinateProcessingTransform", std::move(rows));
@@ -138,6 +144,20 @@ bool BIDSCoordinateSystem::write_json(const std::filesystem::path& path,
 
 mne::Transform BIDSCoordinateSystem::to_fiff_coord_trans(int fromFrame, int toFrame) const
 {
-    Eigen::Matrix4f matTrans = transform.cast<float>();
-    return mne::Transform(fromFrame, toFrame, matTrans);
+    double metresPerUnit = 1.0;
+    if (iequals(units, "mm"))
+        metresPerUnit = 0.001;
+    else if (iequals(units, "cm"))
+        metresPerUnit = 0.01;
+
+    const MatrixView<const double> affine(transform.data(), 4, 4);
+    Transform result = Transform::identity(fromFrame, toFrame);
+    for (std::size_t c = 0; c < 4; ++c) {
+        for (std::size_t r = 0; r < 4; ++r) {
+            const double scale = c == 3 && r < 3 ? metresPerUnit : 1.0;
+            result.trans(r, c) = static_cast<float>(affine[r, c] * scale);
+        }
+    }
+    Transform::add_inverse(result);
+    return result;
 }

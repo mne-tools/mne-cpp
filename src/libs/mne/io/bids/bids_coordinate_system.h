@@ -38,14 +38,7 @@
 
 #include <mne/io/io_global.h>
 #include <mne/core/constants.h>
-
-#include <mne/core/transform.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -62,6 +55,8 @@
 namespace mne
 {
 
+class Transform;
+
 //=============================================================================================================
 /**
  * @brief Coordinate system metadata from *_coordsystem.json.
@@ -77,7 +72,12 @@ struct IOSHARED_EXPORT BIDSCoordinateSystem
     std::string description;           /**< Description of the coordinate system (RECOMMENDED). */
     std::string processingDescription; /**< How coordinates were obtained (RECOMMENDED). */
     std::string associatedImagePath;   /**< Relative path to associated T1w image (OPTIONAL). */
-    Eigen::Matrix4d transform;         /**< 4x4 affine transform (identity if not provided). */
+
+    /** Column-major 4×4 affine, identity by default. Translation (indices 12–14) is in @c units. */
+    Transform3D<double> transform{1, 0, 0, 0,
+                                  0, 1, 0, 0,
+                                  0, 0, 1, 0,
+                                  0, 0, 0, 1};
 
     /**
      * @brief Read a BIDS *_coordsystem.json file.
@@ -101,7 +101,8 @@ struct IOSHARED_EXPORT BIDSCoordinateSystem
      * @brief Convert parsed transform to a Transform.
      * @param[in] fromFrame  Source coordinate frame (default FIFFV_COORD_MRI = 5).
      * @param[in] toFrame    Destination coordinate frame (default FIFFV_COORD_HEAD = 4).
-     * @return Transform populated with the parsed 4x4 matrix.
+     * @return Transform between FIFF positions in metres. Only the translation is scaled from @c units.
+     *         Include @c mne/core/transform.h to use the returned value.
      */
     mne::Transform to_fiff_coord_trans(int fromFrame = FIFFV_COORD_MRI,
                                        int toFrame = FIFFV_COORD_HEAD) const;

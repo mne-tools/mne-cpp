@@ -18,29 +18,22 @@
 #include <mne/io/bids/bids_coordinate_system.h>
 #include <mne/core/transform.h>
 #include <mne/base/temporary_directory.h>
-#include <mne/base/string_utils.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <string>
+#include <cmath>
 #include <filesystem>
+#include <string>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 /**
@@ -63,7 +56,6 @@ public:
     void cleanupTestCase();
 
 private:
-    std::string writeSampleCoordSystemJson(const std::string& dir) const;
     mne::TemporaryDirectory m_tempDir;
 };
 
@@ -78,12 +70,18 @@ void TestBIDSCoordinateSystem::initTestCase()
 
 void TestBIDSCoordinateSystem::testReadJsonValid()
 {
-    std::string path = writeSampleCoordSystemJson(mne::utf8_from_path(m_tempDir.path()));
-    BIDSCoordinateSystem cs = BIDSCoordinateSystem::read_json(path);
+    const auto path = m_tempDir.file_path("sub-01_space-Other_coordsystem.json");
+    MNE_VERIFY(write_text_file(path, R"({"iEEGCoordinateSystem":"Other","iEEGCoordinateUnits":"mm",
+        "iEEGCoordinateSystemDescription":"Native scanner RAS",
+        "iEEGCoordinateProcessingTransform":[[1,0,0,5],[0,1,0,10],[0,0,1,15],[0,0,0,1]]})"));
+    const auto cs = BIDSCoordinateSystem::read_json(path);
 
     MNE_COMPARE(cs.system, std::string("Other"));
     MNE_COMPARE(cs.units, std::string("mm"));
     MNE_VERIFY(!cs.description.empty());
+    MNE_COMPARE(cs.transform[12], 5.0);
+    MNE_COMPARE(cs.transform[13], 10.0);
+    MNE_COMPARE(cs.transform[14], 15.0);
 }
 
 //=============================================================================================================
@@ -95,11 +93,10 @@ void TestBIDSCoordinateSystem::testWriteJsonRoundTrip()
     cs.system = "MNI152NLin2009aSym";
     cs.units = "mm";
     cs.description = "Test coordinate system";
-    cs.transform = Matrix4d::Identity();
-    cs.transform(0, 3) = 10.0;
-    cs.transform(1, 3) = 20.0;
-    cs.transform(2, 3) = 30.0;
-    cs.transform(0, 0) = 0.1; // not exact in binary: must still come back bit for bit
+    cs.transform = {0, 1, 0, 0,
+                    -1, 0, 0, 0,
+                    0, 0, 1, 0,
+                    0.1, -20, 30, 1}; // 0.1 must come back bit for bit
 
     const std::filesystem::path outPath = m_tempDir.file_path("test_coordsystem.json");
     MNE_VERIFY(BIDSCoordinateSystem::write_json(outPath, cs));
@@ -120,46 +117,40 @@ void TestBIDSCoordinateSystem::testToTransform()
     BIDSCoordinateSystem cs;
     cs.system = "Other";
     cs.units = "mm";
-    cs.transform = Matrix4d::Identity();
-    cs.transform(0, 3) = 5.0;
-    cs.transform(1, 3) = 10.0;
-    cs.transform(2, 3) = 15.0;
+    cs.transform[12] = 5.0;
+    const auto trans = cs.to_fiff_coord_trans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    MNE_COMPARE(trans.from, FIFFV_COORD_HEAD);
+    MNE_COMPARE(trans.to, FIFFV_COORD_MRI);
+    MNE_COMPARE(trans.trans(0, 3), 0.005f);
 
-    mne::Transform trans = cs.to_fiff_coord_trans(FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
-
-    MNE_COMPARE(trans.from, (int)FIFFV_COORD_MRI);
-    MNE_COMPARE(trans.to, (int)FIFFV_COORD_HEAD);
+    cs.units = "cm";
+    MNE_COMPARE(cs.to_fiff_coord_trans().trans(0, 3), 0.05f);
+    cs.units = "m";
+    MNE_COMPARE(cs.to_fiff_coord_trans().trans(0, 3), 5.0f);
 }
 
 //=============================================================================================================
 
 void TestBIDSCoordinateSystem::testTransformValues()
 {
-    // Verify actual transform matrix values are preserved
-    BIDSCoordinateSystem cs;
-    cs.system = "Other";
-    cs.units = "mm";
-    cs.transform = Matrix4d::Identity();
-    // Set a rotation + translation
-    cs.transform(0, 0) = 0.0;
-    cs.transform(0, 1) = -1.0;
-    cs.transform(0, 2) = 0.0;
-    cs.transform(1, 0) = 1.0;
-    cs.transform(1, 1) = 0.0;
-    cs.transform(1, 2) = 0.0;
-    cs.transform(2, 0) = 0.0;
-    cs.transform(2, 1) = 0.0;
-    cs.transform(2, 2) = 1.0;
-    cs.transform(0, 3) = 100.0;
-    cs.transform(1, 3) = 200.0;
-    cs.transform(2, 3) = 300.0;
+    // JSON rows encode a quarter turn about z followed by (5, -10, 15) mm.
+    const auto path = m_tempDir.file_path("rotation_coordsystem.json");
+    MNE_VERIFY(write_text_file(path, R"({"iEEGCoordinateSystem":"Other","iEEGCoordinateUnits":"mm",
+        "Transform":[[0,-1,0,5],[1,0,0,-10],[0,0,1,15],[0,0,0,1]]})"));
+    const auto cs = BIDSCoordinateSystem::read_json(path);
+    const auto trans = cs.to_fiff_coord_trans();
+    MNE_COMPARE(trans.from, FIFFV_COORD_MRI);
+    MNE_COMPARE(trans.to, FIFFV_COORD_HEAD);
 
-    mne::Transform trans = cs.to_fiff_coord_trans(FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
-
-    // Check translation component (may be in meters depending on units conversion)
-    // The Transform stores data in its trans member
-    MNE_VERIFY(trans.trans.rows() >= 3);
-    MNE_VERIFY(trans.trans.cols() >= 4);
+    float point[3]{0.02f, 0.03f, -0.04f};
+    Transform::apply_trans(point, trans, true);
+    MNE_VERIFY(std::abs(point[0] + 0.025f) < 1e-8f);
+    MNE_VERIFY(std::abs(point[1] - 0.01f) < 1e-8f);
+    MNE_VERIFY(std::abs(point[2] + 0.025f) < 1e-8f);
+    Transform::apply_inverse_trans(point, trans, true);
+    MNE_VERIFY(std::abs(point[0] - 0.02f) < 1e-8f);
+    MNE_VERIFY(std::abs(point[1] - 0.03f) < 1e-8f);
+    MNE_VERIFY(std::abs(point[2] + 0.04f) < 1e-8f);
 }
 
 //=============================================================================================================
@@ -169,11 +160,12 @@ void TestBIDSCoordinateSystem::testIdentityTransform()
     BIDSCoordinateSystem cs;
     cs.system = "Other";
     cs.units = "m";
-    cs.transform = Matrix4d::Identity();
-
-    mne::Transform trans = cs.to_fiff_coord_trans(FIFFV_COORD_HEAD, FIFFV_COORD_HEAD);
-    MNE_COMPARE(trans.from, (int)FIFFV_COORD_HEAD);
-    MNE_COMPARE(trans.to, (int)FIFFV_COORD_HEAD);
+    const auto path = m_tempDir.file_path("identity_coordsystem.json");
+    MNE_VERIFY(BIDSCoordinateSystem::write_json(path, cs));
+    const auto text = read_text_file(path);
+    MNE_VERIFY(text && !JSONDocument::from_json(*text).object().contains("iEEGCoordinateProcessingTransform"));
+    const auto trans = BIDSCoordinateSystem::read_json(path).to_fiff_coord_trans(FIFFV_COORD_HEAD, FIFFV_COORD_HEAD);
+    MNE_VERIFY(trans == Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_HEAD));
 }
 
 //=============================================================================================================
@@ -190,25 +182,6 @@ void TestBIDSCoordinateSystem::testReadNonexistentFile()
 
 void TestBIDSCoordinateSystem::cleanupTestCase()
 {
-}
-
-//=============================================================================================================
-
-std::string TestBIDSCoordinateSystem::writeSampleCoordSystemJson(const std::string& dir) const
-{
-    mne::JSONObject obj;
-    obj["iEEGCoordinateSystem"] = "Other";
-    obj["iEEGCoordinateUnits"] = "mm";
-    obj["iEEGCoordinateSystemDescription"] = "Native scanner RAS";
-
-    // 4x4 identity + offset
-    const mne::JSONArray transform{mne::JSONArray{1.0, 0.0, 0.0, 5.0}, mne::JSONArray{0.0, 1.0, 0.0, 10.0}, mne::JSONArray{0.0, 0.0, 1.0, 15.0},
-                                   mne::JSONArray{0.0, 0.0, 0.0, 1.0}};
-    obj["iEEGCoordinateProcessingDescription"] = transform;
-
-    std::string path = dir + "/sub-01_space-Other_coordsystem.json";
-    static_cast<void>(mne::write_text_file(mne::path_from_utf8(path), mne::JSONDocument(obj).to_json()));
-    return path;
 }
 
 //=============================================================================================================
