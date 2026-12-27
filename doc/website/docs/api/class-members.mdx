@@ -9627,7 +9627,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **transducerType** `[var]` in [EDFChannelInfo](/docs/api/io/edf-channel-info) — Transducer type.
 - **transferFunction** `[fn]` in [MVARModel](/docs/api/connectivity/mvar-model) — Computes the transfer function H(f) at the given normalized frequencies.
 - **transform** `[fn]` in [BEMSurfaceSet](/docs/api/fwd/bem-surface-set) — Applies a coordinate transformation to every surface.
-- **transform** `[var]` in [BIDSCoordinateSystem](/docs/api/io/bids-coordinate-system) — 4x4 affine transform (identity if not provided).
+- **transform** `[var]` in [BIDSCoordinateSystem](/docs/api/io/bids-coordinate-system) — Column-major 4×4 affine (the storage of `Transform3D&lt;double&gt;`).
 - **transform** `[fn]` in [BrainSurface](/docs/api/viz/brain-surface) — Apply a generic 4x4 transformation matrix to all vertices and normals.
 - **transform** `[fn]` in [Canvas](/docs/api/viz/canvas)
 - **transform** `[var]` in [Clip](/docs/api/viz/clip) — [`Transform`](/docs/api/core/transform) in effect when the clip was set.

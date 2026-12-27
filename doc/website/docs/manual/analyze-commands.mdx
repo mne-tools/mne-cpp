@@ -105,8 +105,8 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
-| `analyze.history.branch` | - | job, configures, writes files | `changes` (object, required)<br/>`file` (string, default `""`)<br/>`measurement` (string, default `""`)<br/>`result` (string, default `""`)<br/>`step` (integer, required) | Recompute a filter/resample chain from the original recording, changing parameters at one step (1-based). Writes a new recording without replacing the old branch. Undo closes only the new result. |
-| `analyze.history.list` | - | query | - | List open filter and resample results with their ordered MNA batch nodes, parameters, version and input/output SHA-256 digests. No files are read or executed. |
+| `analyze.history.branch` | - | job, configures, writes files | `changes` (object, required)<br/>`file` (string, required)<br/>`measurement` (string, required)<br/>`result` (string, required)<br/>`step` (integer, required) | Recompute filtering, resampling and any final evoked average or covariance from the original recording. Change one step (1-based). Writes a new file without replacing the old branch. Undo closes only the new result. |
+| `analyze.history.list` | - | query | - | List open raw, evoked and covariance results with their ordered MNA batch nodes, parameters, version and input/output SHA-256 digests. No files are read or executed. |
 
 ## `analyze.inverse`
 
@@ -155,7 +155,7 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
-| `analyze.results.apply_inverse` | Results › Compute Source Estimate… | command, configures | `baseline` (boolean, default `true`)<br/>`condition` (integer, default `0`)<br/>`method` (string, one of `dSPM`, `sLORETA`, `MNE`, `eLORETA`, default `"dSPM"`)<br/>`pick_ori` (string, one of `none`, `normal`, default `"none"`)<br/>`snr` (number, default `3`) | Applies the inverse operator opened last to a condition of the evoked responses opened last, as mne.minimum_norm.apply_inverse (pick_ori None for the norm of the orientations or "normal" for the component normal to the cortex, lambda2 = 1/SNR^2, the pre-stimulus mean subtracted), and shows the estimate on the cortex at its peak. |
+| `analyze.results.apply_inverse` | Results › Compute Source Estimate… | command, configures | `baseline` (boolean, default `true`)<br/>`condition` (integer, default `0`)<br/>`method` (string, one of `dSPM`, `sLORETA`, `MNE`, `eLORETA`, default `"dSPM"`)<br/>`pick_ori` (string, one of `none`, `normal`, default `"none"`)<br/>`snr` (number, default `3`) | Applies the last opened inverse operator to the selected evoked file (otherwise the last opened one), as mne.minimum_norm.apply_inverse (pick_ori None for the norm of the orientations or "normal" for the component normal to the cortex, lambda2 = 1/SNR^2, the pre-stimulus mean subtracted), and shows the estimate on the cortex at its peak. |
 | `analyze.results.peak` | - | query | - | Where the source estimate shown is largest after the stimulus: time, hemisphere, vertex, aparc label and position in MRI surface RAS. |
 | `analyze.results.show_estimate` | - | command, configures | `id` (string, required) | Shows the source estimate of an opened .stc file (both hemispheres when both are open), so that several estimates opened can be switched between; undoable. |
 
