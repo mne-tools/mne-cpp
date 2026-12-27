@@ -191,7 +191,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Applies a coordinate transformation to every point.
+     * Transforms all positions in metres, preserving point order and identifiers. If the transform names
+     * frames, every point must be in the source frame or the set is left unchanged with a frame-mismatch
+     * warning. The points take the destination frame. A transform without frame IDs leaves the frames alone.
      *
      * @param[in] coordTrans   The transformation.
      * @param[in] inverse      Apply its inverse instead.

@@ -20,6 +20,9 @@
 //=============================================================================================================
 
 #include <mne/base/error.h>
+#include <mne/base/log.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/core/position_set.h>
 #include <mne/core/constants.h>
 #include <mne/core/transform.h>
@@ -35,6 +38,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include <string_view>
@@ -138,6 +142,62 @@ void test_transform()
     CHECK(back.has_value() && back->frame() == FIFFV_COORD_HEAD && back->rr().isApprox(electrodes, 1e-6f));
 }
 
+//=============================================================================================================
+
+void test_digitizer_transform()
+{
+    // Metres, in acquisition order. MRI coordinates from MNE-Python 1.13.2 DigMontage.apply_trans:
+    // (x, y, z) -> (0.006 - y, z - 0.012, 0.024 - x).
+    constexpr float head[][3] = {{-0.071f, 0.002f, 0.003f}, {0.021f, -0.014f, 0.082f}};
+    constexpr float mri[][3] = {{0.004f, -0.009f, 0.095f}, {0.020f, 0.070f, 0.003f}};
+    constexpr int ids[] = {17, 3};
+    DigPointSet points;
+    for (std::size_t i = 0; i < 2; ++i) {
+        DigPoint point;
+        point.kind = FIFFV_POINT_EEG;
+        point.ident = ids[i];
+        point.coord_frame = FIFFV_COORD_HEAD;
+        for (std::size_t axis = 0; axis < 3; ++axis) {
+            point.r[axis] = head[i][axis];
+        }
+        points.push_back(point);
+    }
+    Transform headMri = Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    headMri.trans << 0, -1, 0, 0.006f,
+        0, 0, 1, -0.012f,
+        -1, 0, 0, 0.024f,
+        0, 0, 0, 1;
+    Transform::add_inverse(headMri);
+    const auto check = [&](int frame, const auto& expected) {
+        CHECK(points.size() == 2);
+        for (std::size_t i = 0; i < 2; ++i) {
+            CHECK(points[i].coord_frame == frame && points[i].kind == FIFFV_POINT_EEG && points[i].ident == ids[i]);
+            for (std::size_t axis = 0; axis < 3; ++axis) {
+                CHECK(std::abs(points[i].r[axis] - expected[i][axis]) < 1e-7f);
+            }
+        }
+    };
+    points.apply_transform(headMri);
+    check(FIFFV_COORD_MRI, mri);
+    points.apply_transform(headMri, true);
+    check(FIFFV_COORD_HEAD, head);
+
+    // A mismatch on the last point must not leave the first one in MRI coordinates.
+    points[1].coord_frame = FIFFV_COORD_DEVICE;
+    LogCapture log;
+    points.apply_transform(headMri);
+    CHECK(log.count(Log::Level::Warning, "[placement/frame-mismatch]") == 1);
+    CHECK(points[1].coord_frame == FIFFV_COORD_DEVICE);
+    points[1].coord_frame = FIFFV_COORD_HEAD;
+    check(FIFFV_COORD_HEAD, head);
+
+    // A matrix-only transform acts within the existing frame.
+    Transform shift;
+    shift.trans(2, 3) = 0.01f;
+    points.apply_transform(shift);
+    CHECK(points[0].coord_frame == FIFFV_COORD_HEAD && std::abs(points[0].r[2] - 0.013f) < 1e-7f);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -146,6 +206,7 @@ int main()
 {
     test_combine();
     test_transform();
+    test_digitizer_transform();
     std::printf("%d failure(s)\n", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

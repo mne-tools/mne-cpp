@@ -36,13 +36,13 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <mdspan>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -74,12 +74,30 @@ DigPointSet DigPointSet::pick_types(std::span<const int> kinds) const
 
 void DigPointSet::apply_transform(const mne::Transform& coordTrans, bool inverse)
 {
-    const auto& trans = inverse ? coordTrans.invtrans : coordTrans.trans;
+    const int source = inverse ? coordTrans.to : coordTrans.from;
+    const int destination = inverse ? coordTrans.from : coordTrans.to;
+    if (source >= 0 || destination >= 0) {
+        const auto mismatch = std::ranges::find_if(m_points, [source, destination](const DigPoint& point) {
+            return source < 0 || destination < 0 || point.coord_frame != source;
+        });
+        if (mismatch != m_points.end()) {
+            Log::warning("{} [DigPointSet::apply_transform] Cannot apply {} to {} transform to point {} in {} coordinates; set unchanged.",
+                         placement_issue_tag(PlacementIssue::FrameMismatch),
+                         Transform::frame_name(source), Transform::frame_name(destination), mismatch->ident, Transform::frame_name(mismatch->coord_frame));
+            return;
+        }
+    }
+
+    const std::mdspan<const float, std::extents<std::size_t, 4, 4>, std::layout_left> affine(
+        inverse ? coordTrans.invtrans.data() : coordTrans.trans.data());
     for (DigPoint& point : m_points) {
-        const Vector4f r = trans * Vector4f(point.r[0], point.r[1], point.r[2], 1.0f);
-        point.r[0] = r(0);
-        point.r[1] = r(1);
-        point.r[2] = r(2);
+        const auto [x, y, z] = point.r;
+        for (std::size_t row = 0; row < 3; ++row) {
+            point.r[row] = affine[row, 0] * x + affine[row, 1] * y + affine[row, 2] * z + affine[row, 3];
+        }
+        if (destination >= 0) {
+            point.coord_frame = destination;
+        }
     }
 }
 
