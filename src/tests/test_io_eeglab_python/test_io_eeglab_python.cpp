@@ -38,6 +38,7 @@
 #include <mne/io/hdf5/hdf5_writer.h>
 #include <mne/io/matlab/matlab_file.h>
 #include <mne/io/raw_reader.h>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -359,8 +360,13 @@ std::string check_value(const MATLABValue& v, const JSONObject& e, const std::st
     if (v.numbers().size() != values.size() || v.isSparse() != e.contains("sparse")) {
         return std::format("{}: {} values instead of {}", where, v.numbers().size(), values.size());
     }
+    const auto matrix = v.matrixView();
+    if (matrix.has_value() != (dims.size() == 2) || (matrix && (matrix->extent(0) != dims[0] || matrix->extent(1) != dims[1]))) {
+        return std::format("{}: the matrix shape differs", where);
+    }
     for (std::size_t i = 0; i < values.size(); ++i) {
-        if (v.numbers()[i] != values[i].to_double()) {
+        const double expected = values[i].to_double();
+        if (v.numbers()[i] != expected || (matrix && (*matrix)[i % dims[0], i / dims[0]] != expected)) {
             return std::format("{}: value {} differs", where, i);
         }
     }
@@ -792,12 +798,20 @@ void TestIoEeglabPython::readsMatlabValuesOfEveryClass()
         static const MATLABValue kNone;
         return kNone;
     };
-    const Eigen::MatrixXd m = get("m").toMatrix().value();
-    MNE_VERIFY(m.rows() == 2 && m.cols() == 3 && m(1, 2) == 6.0 && m(0, 1) == 3.0);
+    const MATLABValue& matrix = get("m");
+    const auto view = matrix.matrixView().value();
+    MNE_VERIFY(view.data_handle() == matrix.numbers().data());
+    Matrix<double> m = matrix.toMatrix().value();
+    MNE_VERIFY(m.extent(0) == 2 && m.extent(1) == 3);
+    MNE_VERIFY((m[1, 2] == 6.0 && m[0, 1] == 3.0));
+    m[0, 1] = -1.0;
+    MNE_COMPARE((view[0, 1]), 3.0);
     MNE_COMPARE(get("u").text(), std::string("\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80\xEF\xBF\xBD"));
     const MATLABValue& z = get("z");
     MNE_VERIFY(z.isComplex() && z.imaginary() == std::vector<double>({2.0, -4.0}) && z.numbers() == std::vector<double>({1.0, 3.0}));
-    MNE_VERIFY(get("e").isEmpty() && get("e").isNumeric());
+    MNE_COMPARE((z.toMatrix().value()[0, 1]), 3.0);
+    const auto empty = get("e").toMatrix().value();
+    MNE_VERIFY(empty.extent(0) == 3 && empty.extent(1) == 0);
     MNE_VERIFY(get("f").matlabClass() == MATLABClass::Unsupported && !get("f").toMatrix().has_value());
     const MATLABValue& s = get("s");
     MNE_VERIFY(s.isSparse() && s.dims() == std::vector<std::uint64_t>({3, 2}));
@@ -887,6 +901,8 @@ void TestIoEeglabPython::readsEeglabFieldsAndDataFiles()
     write_fdt(dir.file_path("named.fdt"), 3);
     MNE_COMPARE(read_raw_eeglab(named).error().code, ErrorCode::Format);
     MNE_VERIFY(!reader.open(named));
+    const auto stillLoaded = reader.read_raw_segment_double(1, 3);
+    MNE_VERIFY(stillLoaded.rows() == 2 && stillLoaded.cols() == 2 && std::abs(stillLoaded(0, 0) - 3e-6) < 1e-15);
 
     // Data sets that are not one
     const auto fails = [&](const std::string& name, const std::function<void(HDF5WriteGroup&)>& fill, ErrorCode code, bool epochs) {

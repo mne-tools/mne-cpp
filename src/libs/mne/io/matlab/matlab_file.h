@@ -21,12 +21,7 @@
 #include <mne/io/io_global.h>
 
 #include <mne/base/error.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -82,18 +77,32 @@ class IOSHARED_EXPORT MATLABValue
 public:
     MATLABValue() = default;
 
-    MATLABClass matlabClass() const;                    /**< @return The class. */
-    const std::string& className() const;               /**< @return The MATLAB class name ("double", "struct", "string", ...). */
-    const std::vector<std::uint64_t>& dims() const;     /**< @return MATLAB's dimensions (at least two). */
-    std::uint64_t numel() const;                        /**< @return The number of elements. */
-    bool isEmpty() const;                               /**< @return Whether it has no elements. */
-    bool isNumeric() const;                             /**< @return Whether it is a numeric or logical array. */
-    bool isComplex() const;                             /**< @return Whether a numeric array has imaginary parts. */
-    bool isSparse() const;                              /**< @return Whether it was stored as a sparse matrix. */
-    const std::vector<double>& numbers() const;         /**< @return The (real parts of the) elements, column-major; char code units for char. */
-    const std::vector<double>& imaginary() const;       /**< @return The imaginary parts, column-major; empty if real. */
-    double scalar(double fallback = 0.0) const;         /**< @param[in] fallback   For an empty or non-numeric value. @return The first element. */
-    Expected<Eigen::MatrixXd> toMatrix() const;         /**< @return A numeric array of two dimensions as a matrix. */
+    MATLABClass matlabClass() const;                /**< @return The class. */
+    const std::string& className() const;           /**< @return The MATLAB class name ("double", "struct", "string", ...). */
+    const std::vector<std::uint64_t>& dims() const; /**< @return MATLAB's dimensions (at least two). */
+    std::uint64_t numel() const;                    /**< @return The number of elements. */
+    bool isEmpty() const;                           /**< @return Whether it has no elements. */
+    bool isNumeric() const;                         /**< @return Whether it is a numeric or logical array. */
+    bool isComplex() const;                         /**< @return Whether a numeric array has imaginary parts. */
+    bool isSparse() const;                          /**< @return Whether it was stored as a sparse matrix. */
+    const std::vector<double>& numbers() const;     /**< @return The (real parts of the) elements, column-major; char code units for char. */
+    const std::vector<double>& imaginary() const;   /**< @return The imaginary parts, column-major; empty if real. */
+    double scalar(double fallback = 0.0) const;     /**< @param[in] fallback   For an empty or non-numeric value. @return The first element. */
+
+    /**
+     * @return A column-major view of a 2-D numeric or logical array (real parts only), or InvalidArgument.
+     *         The view borrows numbers() and is valid until this value is moved, assigned or destroyed.
+     * @since 3.0.0
+     */
+    [[nodiscard]] Expected<MatrixView<const double>> matrixView() const&;
+    Expected<MatrixView<const double>> matrixView() const&& = delete;
+
+    /**
+     * @return An independent copy of matrixView(), preserving MATLAB's rows and columns, or InvalidArgument.
+     * @since 3.0.0
+     */
+    [[nodiscard]] Expected<Matrix<double>> toMatrix() const;
+
     std::string text() const;                           /**< @return A char array as UTF-8, its rows one after another. */
     std::vector<std::string> textRows() const;          /**< @return The rows of a char matrix as UTF-8. */
     const std::vector<std::string>& fieldNames() const; /**< @return The fields of a struct, in MATLAB's order. */

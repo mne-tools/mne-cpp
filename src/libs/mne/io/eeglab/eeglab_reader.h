@@ -25,6 +25,7 @@
 #include <mne/core/annotations.h>
 #include <mne/core/epochs.h>
 #include <mne/core/info.h>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -110,7 +111,7 @@ public:
 private:
     Info m_info;
     Annotations m_annotations;
-    Eigen::MatrixXd m_data;      // the data in the .set file (V), or empty
+    Matrix<double> m_data;       // channels x samples in the .set file (V), or empty
     std::filesystem::path m_fdt; // the .fdt file, or empty
     long m_samples = 0;
     bool m_loaded = false;

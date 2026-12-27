@@ -428,7 +428,7 @@ Expected<void> EEGLABReader::load(const std::filesystem::path& path, const EEGLA
     if (!info) {
         return std::unexpected(info.error());
     }
-    const auto nbchan = static_cast<Eigen::Index>(info->chs.size());
+    const std::size_t nbchan = info->chs.size();
     // The samples are counted in a long (32 bits on Windows)
     const std::optional<Eigen::Index> samples = eeg->count("pnts", 1, std::min(kMaxSamples, static_cast<double>(std::numeric_limits<long>::max())));
     if (!samples) {
@@ -439,24 +439,25 @@ Expected<void> EEGLABReader::load(const std::filesystem::path& path, const EEGLA
     if (data == nullptr) {
         return damaged(path, "it has no EEG.data");
     }
-    m_data.resize(0, 0);
-    m_fdt.clear();
     if (data->matlabClass() == MATLABClass::Char) {
         auto fdt = fdt_of(path, data->text());
         if (!fdt) {
             return std::unexpected(fdt.error());
         }
-        m_fdt = *std::move(fdt);
         std::error_code ec;
-        const auto bytes = std::filesystem::file_size(m_fdt, ec);
+        const auto bytes = std::filesystem::file_size(*fdt, ec);
         if (ec || bytes < static_cast<std::uintmax_t>(nbchan) * static_cast<std::uintmax_t>(pnts) * 4U) {
-            return damaged(m_fdt, std::format("it holds fewer than {} x {} samples", nbchan, pnts));
+            return damaged(*fdt, std::format("it holds fewer than {} x {} samples", nbchan, pnts));
         }
+        m_fdt = *std::move(fdt);
+        m_data = {};
     } else {
-        if (!data->isNumeric() || data->dims().size() < 2 || data->dims()[0] != static_cast<std::uint64_t>(nbchan) || data->numbers().size() / static_cast<std::size_t>(nbchan) != static_cast<std::size_t>(pnts) || data->numbers().size() % static_cast<std::size_t>(nbchan) != 0) {
+        if (!data->isNumeric() || data->dims().size() < 2 || data->dims()[0] != nbchan || data->numbers().size() != static_cast<std::uint64_t>(nbchan) * static_cast<std::uint64_t>(pnts)) {
             return damaged(path, std::format("EEG.data is not {} channels x {} samples", nbchan, pnts));
         }
-        m_data = Eigen::Map<const Eigen::MatrixXd>(data->numbers().data(), nbchan, pnts) * kCal;
+        m_fdt.clear();
+        m_data = Matrix<double>(nbchan, static_cast<std::size_t>(pnts));
+        std::ranges::transform(data->numbers(), m_data.data_handle(), [](double value) { return value * kCal; });
     }
     m_info = *std::move(info);
     m_info.filename = utf8_from_path(path);
@@ -497,7 +498,9 @@ Eigen::MatrixXd EEGLABReader::read_raw_segment_double(long first, long last) con
     }
     const auto nbchan = static_cast<Eigen::Index>(m_info.chs.size());
     if (m_fdt.empty()) {
-        return m_data.middleCols(first, last - first);
+        Eigen::MatrixXd out(nbchan, last - first);
+        std::copy_n(m_data.data_handle() + first * nbchan, out.size(), out.data());
+        return out;
     }
     // float32, the channels of a sample one after another
     std::ifstream in(m_fdt, std::ios::binary);

@@ -76,8 +76,12 @@ auto state = mne::read_h5io("csp.h5", "mnepython");          // what h5io.read_h
 What MNE-CPP reads or writes unchanged is compared bit for bit with MNE-Python; what it computes from the files on the
 machine the test runs on (averages, applied filters and morphs) by value within a stated relative tolerance, as fitted
 values differ in the last bits between platforms. Every file MNE-CPP writes is read back by MNE-Python
-(`make_*_oracle.py --verify`, `mnecpp_written_oracle.json`). EEGLAB files of MATLAB v5 to v7 (not HDF5) are not read
-yet.
+(`make_*_oracle.py --verify`, `mnecpp_written_oracle.json`).
+
+For MATLAB v5 to v7 and v7.3 files, `read_mat()` selects the reader. On a two-dimensional numeric or logical
+`MATLABValue`, `matrixView()` borrows the real values without a copy; keep the variable alive and unchanged while
+using it. `toMatrix()` returns an independent `mne::Matrix<double>`. Both preserve MATLAB's column-major order:
+`matrix[row, column]` uses zero-based indices. For complex arrays, `imaginary()` holds the imaginary parts.
 
 Where MNE-Python 1.13.2 is wrong, MNE-CPP does it right and the test says so: `read_source_estimate` sorts the vertices
 of only the first two source spaces (a mixed estimate with unsorted vertices loses its volume rows or fails);

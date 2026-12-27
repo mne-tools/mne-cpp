@@ -27,6 +27,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
@@ -859,12 +860,23 @@ double MATLABValue::scalar(double fallback) const
     return isNumeric() && !m_real.empty() ? m_real.front() : fallback;
 }
 
-Expected<Eigen::MatrixXd> MATLABValue::toMatrix() const
+Expected<MatrixView<const double>> MATLABValue::matrixView() const&
 {
-    if (!isNumeric() || m_dims.size() != 2 || m_real.size() != numel()) {
+    if (!isNumeric() || m_dims.size() != 2 || m_real.size() != numel() || !std::in_range<std::size_t>(m_dims[0]) || !std::in_range<std::size_t>(m_dims[1])) {
         return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("MATLAB: a {} of {} dimensions is not a matrix", m_className, m_dims.size())));
     }
-    return Eigen::Map<const Eigen::MatrixXd>(m_real.data(), static_cast<Eigen::Index>(m_dims[0]), static_cast<Eigen::Index>(m_dims[1]));
+    return MatrixView<const double>(m_real.data(), static_cast<std::size_t>(m_dims[0]), static_cast<std::size_t>(m_dims[1]));
+}
+
+Expected<Matrix<double>> MATLABValue::toMatrix() const
+{
+    const auto view = matrixView();
+    if (!view) {
+        return std::unexpected(view.error());
+    }
+    Matrix<double> result(view->extent(0), view->extent(1));
+    std::ranges::copy(m_real, result.data_handle());
+    return result;
 }
 
 std::string MATLABValue::text() const

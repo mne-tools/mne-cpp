@@ -64,7 +64,7 @@ RawReaderSource::RawReaderSource(std::unique_ptr<RawReader> reader)
 bool RawReaderSource::read_segment(const Raw& raw,
                                    MatrixXd& data,
                                    MatrixXd& times,
-                                   SparseMatrix<double>& multSegment,
+                                   Eigen::SparseMatrix<double>& multSegment,
                                    std::int32_t from,
                                    std::int32_t to,
                                    const RowVectorXi& sel,
