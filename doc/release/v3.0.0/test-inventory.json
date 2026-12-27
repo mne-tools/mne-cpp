@@ -1049,7 +1049,7 @@
         "sample-data"
       ],
       "gui": false,
-      "qskip_sites": 2,
+      "qskip_sites": 4,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
