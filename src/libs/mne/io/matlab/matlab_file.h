@@ -95,6 +95,11 @@ public:
      * @since 3.0.0
      */
     [[nodiscard]] Expected<MatrixView<const double>> matrixView() const&;
+
+    /**
+     * A view cannot outlive a temporary MATLAB value. Use toMatrix() to retain an independent copy.
+     * @since 3.0.0
+     */
     Expected<MatrixView<const double>> matrixView() const&& = delete;
 
     /**
