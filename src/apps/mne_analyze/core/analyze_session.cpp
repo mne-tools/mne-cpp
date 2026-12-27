@@ -383,8 +383,8 @@ void AnalyzeViewState::merge(const JSONObject& json)
         crosshair.at(i) = point.at(i).to_double(crosshair.at(i));
     }
     // Known flags only, each keeping its value when missing
-    const auto merge_flags = [](std::map<std::string, bool>& map, const JSONObject& json) {
-        for (const auto& [name, shown] : json) {
+    const auto merge_flags = [](std::map<std::string, bool>& map, const JSONObject& flags) {
+        for (const auto& [name, shown] : flags) {
             if (map.contains(name)) {
                 map[name] = shown.to_bool(map[name]);
             }
@@ -622,6 +622,7 @@ Expected<std::vector<std::string>> AnalyzeSession::open_file(const std::filesyst
                 File again = *it;
                 again.content = std::make_shared<const AnalyzeFileContent>(std::move(*reread));
                 again.modified = modified;
+                again.processing = {};
                 m_files.erase(it);
                 m_files.push_back(std::move(again));
                 notify(Change::Files);
@@ -664,6 +665,7 @@ Expected<std::vector<std::string>> AnalyzeSession::open_file(const std::filesyst
             }
             if (part) {
                 ids.push_back(add_file(std::make_shared<const AnalyzeFileContent>(std::move(*part)), ids.front(), subject));
+                set_processing(ids.back(), member.processing);
             }
         }
     }
@@ -717,6 +719,16 @@ Expected<std::vector<std::string>> AnalyzeSession::reopen_file(const std::filesy
     Expected<std::vector<std::string>> opened = open_file(path);
     m_reopenedId.clear();
     return opened;
+}
+
+//=============================================================================================================
+
+void AnalyzeSession::set_processing(const std::string& id, const JSONArray& processing)
+{
+    const auto found = std::ranges::find(m_files, id, &File::id);
+    if (found != m_files.end() && found->content->kind == AnalyzeFileKind::Raw) {
+        found->processing = processing;
+    }
 }
 
 //=============================================================================================================
@@ -1931,7 +1943,7 @@ Expected<void> AnalyzeSession::write_project(const std::filesystem::path& path) 
     std::vector<AnalyzeExportFile> files;
     for (const File& f : m_files) {
         if (f.content->kind != AnalyzeFileKind::Project) {
-            files.push_back(AnalyzeExportFile{f.content->path, analyze_role_of_kind(f.content->kind)});
+            files.push_back(AnalyzeExportFile{f.content->path, analyze_role_of_kind(f.content->kind), f.processing});
         }
     }
     const std::shared_ptr<const Project> opened = project();
@@ -1947,7 +1959,11 @@ JSONObject AnalyzeSession::to_json() const
     JSONArray fileList;
     for (const File& f : m_files) {
         if (f.project.empty()) {
-            fileList.append(JSONObject{{"path", utf8_from_path(f.content->path)}, {"kind", std::string(analyze_file_kind_name(f.content->kind))}, {"subject", f.subject}});
+            JSONObject entry{{"path", utf8_from_path(f.content->path)}, {"kind", std::string(analyze_file_kind_name(f.content->kind))}, {"subject", f.subject}};
+            if (!f.processing.empty()) {
+                entry.insert("analyze_processing", f.processing);
+            }
+            fileList.append(entry);
         }
     }
     JSONObject json{{"subject", JSONObject{{"subjects_dir", utf8_from_path(m_subject.subjects_dir)}, {"name", m_subject.name}}},
@@ -2011,6 +2027,8 @@ std::vector<std::string> AnalyzeSession::from_json(const JSONObject& json)
         const AnalyzeFileKind kind = analyze_file_kind_from_name(entry["kind"].to_std_string()).value_or(AnalyzeFileKind::Unknown);
         if (Expected<std::vector<std::string>> opened = open_file(path_from_utf8(path), kind, entry["subject"].to_std_string()); !opened) {
             problems.push_back(std::format("{}: {}", path, opened.error().what()));
+        } else if (entry["analyze_processing"].is_array()) {
+            set_processing(opened->front(), entry["analyze_processing"].to_array());
         }
     }
     AnalyzeViewState view;

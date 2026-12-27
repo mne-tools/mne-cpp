@@ -26,12 +26,15 @@
 #include <mne/dsp/raw_filter.h>
 #include <mne/engine/engine.h>
 #include <mne/io/io.h>
+#include <mne/ml/model_store.h>
+#include <mne/mna/mna.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <expected>
 #include <filesystem>
@@ -100,6 +103,42 @@ Outcome write_recording(const LoadedRaw& recording, const std::filesystem::path&
         return std::unexpected(analyze_error_of(written.error()));
     }
     return JSONValue(utf8_from_path(path));
+}
+
+using RawPlanner = std::expected<viz::JobPlan, CommandError> (*)(const JSONObject&, const std::filesystem::path&);
+
+std::unexpected<CommandError> invalid_history(std::string message)
+{
+    return std::unexpected(CommandError{"invalid_params", std::move(message), "Choose a result from analyze.history.list, its original recording and a new output file."});
+}
+
+Outcome run_step(const viz::JobContext& job, const viz::JobPlan::Work& work, const std::string& command,
+                 const JSONObject& params, const std::string& inputHash, JSONArray& steps)
+{
+    if (job.cancelled()) {
+        return std::unexpected(cancelled_error());
+    }
+    const auto result = work(job);
+    if (!result) {
+        return result;
+    }
+    const auto digest = file_sha256(path_from_utf8((*result)["file"].to_string()));
+    if (!digest) {
+        return std::unexpected(analyze_error_of(digest.error()));
+    }
+    PipelineNode node;
+    node.id = std::format("step-{}", steps.size() + 1);
+    node.op_type = command;
+    node.attributes = params.without({"file", "measurement", "overwrite"});
+    node.tool_version = MNE_CPP_VERSION;
+    node.executed_at = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
+    node.dirty = false;
+    node.verification.provenance.input_hashes["measurement"] = inputHash;
+    node.verification.provenance.mne_cpp_version = node.tool_version;
+    node.extras.insert("output_sha256", *digest);
+    node.extras.insert("result", result->to_object().without({"file"}));
+    steps.append(node.to_json());
+    return result;
 }
 
 JSONArray strings_json(const std::vector<std::string>& values)
@@ -200,6 +239,8 @@ void AnalyzeCommands::register_preprocess_commands()
                 return JSONValue(json);
             }
             json.insert("id", ids->front());
+            const auto processing = result["processing"].to_array();
+            m_session.set_processing(ids->front(), processing);
             m_session.select_file(ids->front());
             m_session.set_step("data");
             auto current = std::make_shared<std::string>(ids->front());
@@ -212,10 +253,11 @@ void AnalyzeCommands::register_preprocess_commands()
                                                                      m_application.session().set_dirty();
                                                                  },
                                                              .redo =
-                                                                 [this, current, file]() {
+                                                                 [this, current, file, processing]() {
                                                                      // Under the id the result named: agents hold it
                                                                      if (Expected<std::vector<std::string>> again = m_session.reopen_file(file, *current); again) {
                                                                          *current = again->front();
+                                                                         m_session.set_processing(*current, processing);
                                                                          m_session.select_file(*current);
                                                                      }
                                                                      m_application.session().set_dirty();
@@ -268,11 +310,7 @@ void AnalyzeCommands::register_preprocess_commands()
     filter.examples = {JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}, {"overwrite", true}}, JSONObject{{"h_freq", 40.0}, {"notch", JSONArray{60.0, 120.0}}, {"overwrite", true}},
                        JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}, {"method", "iir"}, {"order", 4}, {"overwrite", true}},
                        JSONObject{{"l_freq", 0.5}, {"h_freq", 40.0}, {"design", JSONObject{{"family", "fir_window"}, {"window", "blackman"}, {"phase", "minimum"}}}, {"overwrite", true}}};
-    add_job(std::move(filter), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        const std::expected<std::filesystem::path, CommandError> input = raw_input(params);
-        if (!input) {
-            return std::unexpected(input.error());
-        }
+    const auto plan_filter = [](const JSONObject& params, const std::filesystem::path& input) -> std::expected<viz::JobPlan, CommandError> {
         RawFilter settings;
         settings.highpass = params["l_freq"].to_double(0.0);
         settings.lowpass = params["h_freq"].to_double(40.0);
@@ -298,20 +336,20 @@ void AnalyzeCommands::register_preprocess_commands()
             return std::unexpected(CommandError{"invalid_params", "no band and no notch", "give l_freq, h_freq or notch"});
         }
         // The band against the sampling rate of the recording, before the job reads its data
-        const Expected<Info> measured = read_info(*input);
+        const Expected<Info> measured = read_info(input);
         if (!measured) {
             return std::unexpected(analyze_error_of(measured.error(), "give a raw FIFF file that can be read"));
         }
         if (const std::string problem = raw_filter_problem(measured->sfreq, settings); !problem.empty()) {
             return std::unexpected(CommandError{"invalid_params", problem, std::format("the recording is sampled at {:g} Hz: keep the band and the notches below {:g} Hz", measured->sfreq, measured->sfreq / 2.0)});
         }
-        auto file = analyze_output_file(params, beside(*input, "_filt"));
+        auto file = analyze_output_file(params, beside(input, "_filt"));
         if (!file) {
             return std::unexpected(file.error());
         }
         viz::JobPlan plan;
-        plan.label = std::format("Filtering {}", utf8_from_path(input->filename()));
-        plan.work = [in = *input, out = *file, settings, method](const viz::JobContext& job) -> Outcome {
+        plan.label = std::format("Filtering {}", utf8_from_path(input.filename()));
+        plan.work = [in = input, out = *file, settings, method](const viz::JobContext& job) -> Outcome {
             job.progress(0.05, std::format("Reading {}", utf8_from_path(in.filename())));
             std::expected<LoadedRaw, CommandError> recording = read_recording(in);
             if (!recording) {
@@ -369,9 +407,8 @@ void AnalyzeCommands::register_preprocess_commands()
             result.insert("notch", notch);
             return JSONValue(result);
         };
-        plan.finish = opened("analyze.preprocess.filter", "Filter the raw data");
         return plan;
-    });
+    };
 
     //=========================================================================================================
     // Resample
@@ -391,20 +428,16 @@ void AnalyzeCommands::register_preprocess_commands()
     resample.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"sfreq\", \"n_times\", \"first_samp\"}");
     resample.effects = EffectConfigure | EffectWriteFile;
     resample.examples = {JSONObject{{"sfreq", 100.0}, {"overwrite", true}}, JSONObject{{"sfreq", 200.0}, {"method", "polyphase"}, {"overwrite", true}}};
-    add_job(std::move(resample), [raw_input, opened](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        const std::expected<std::filesystem::path, CommandError> input = raw_input(params);
-        if (!input) {
-            return std::unexpected(input.error());
-        }
+    const auto plan_resample = [](const JSONObject& params, const std::filesystem::path& input) -> std::expected<viz::JobPlan, CommandError> {
         const double sfreq = params["sfreq"].to_double(100.0);
         const std::string method = params["method"].to_std_string().empty() ? std::string("fft") : params["method"].to_std_string();
-        auto file = analyze_output_file(params, beside(*input, "_resamp"));
+        auto file = analyze_output_file(params, beside(input, "_resamp"));
         if (!file) {
             return std::unexpected(file.error());
         }
         viz::JobPlan plan;
-        plan.label = std::format("Resampling {}", utf8_from_path(input->filename()));
-        plan.work = [in = *input, out = *file, sfreq, method](const viz::JobContext& job) -> Outcome {
+        plan.label = std::format("Resampling {}", utf8_from_path(input.filename()));
+        plan.work = [in = input, out = *file, sfreq, method](const viz::JobContext& job) -> Outcome {
             job.progress(0.05, std::format("Reading {}", utf8_from_path(in.filename())));
             std::expected<LoadedRaw, CommandError> recording = read_recording(in);
             if (!recording) {
@@ -430,7 +463,180 @@ void AnalyzeCommands::register_preprocess_commands()
                                         {"n_times", static_cast<std::int64_t>(recording->data.cols())},
                                         {"first_samp", recording->first_samp}});
         };
-        plan.finish = opened("analyze.preprocess.resample", "Resample the raw data");
+        return plan;
+    };
+
+    const auto track = [this, raw_input, opened](CommandEntry entry, RawPlanner planner) {
+        const auto command = entry.id;
+        const auto finish = opened(command, entry.label);
+        add_job(std::move(entry), [this, raw_input, planner, command, finish](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+            const auto input = raw_input(params);
+            if (!input) {
+                return std::unexpected(input.error());
+            }
+            std::error_code ec;
+            const auto source = std::filesystem::absolute(*input, ec).lexically_normal();
+            const auto target = params["file"].to_string().empty() ? beside(source, command == "analyze.preprocess.filter" ? "_filt" : "_resamp") : path_from_utf8(params["file"].to_string());
+            if (std::filesystem::equivalent(source, target, ec)) {
+                return invalid_history("The output must not replace the input recording.");
+            }
+            auto plan = planner(params, source);
+            if (!plan) {
+                return plan;
+            }
+            JSONArray previous;
+            for (const auto& file : m_session.files()) {
+                if (file.content->path == source) {
+                    previous = file.processing;
+                    break;
+                }
+            }
+            plan->work = [work = std::move(plan->work), previous, source, params, command](const viz::JobContext& job) -> Outcome {
+                const auto digest = file_sha256(source);
+                if (!digest) {
+                    return std::unexpected(analyze_error_of(digest.error()));
+                }
+                if (!previous.empty() && previous[previous.size() - 1]["output_sha256"].to_string() != *digest) {
+                    return invalid_history("The input result has changed on disk. Reopen it before processing.");
+                }
+                auto steps = previous;
+                auto result = run_step(job, work, command, params, *digest, steps);
+                if (!result) {
+                    return result;
+                }
+                auto json = result->to_object();
+                json.insert("processing", std::move(steps));
+                return json;
+            };
+            plan->finish = finish;
+            return plan;
+        });
+    };
+    const auto filterSchema = filter.params;
+    const auto resampleSchema = resample.params;
+    track(std::move(filter), plan_filter);
+    track(std::move(resample), plan_resample);
+
+    add(CommandEntry{
+        .id = "analyze.history.list",
+        .label = "Processing history",
+        .group = "History",
+        .description = "List open filter and resample results with their ordered MNA batch nodes, parameters, version and input/output SHA-256 digests. No files are read or executed.",
+        .kind = CommandKind::Status,
+        .params = analyze_object_schema(),
+        .result = analyze_result_schema("{results: [{id, file, processing: [node, ...]}]}; steps are numbered from 1 within each result."),
+        .effects = EffectObserve,
+        .handler = [this](const JSONObject&) -> CommandOutcome {
+            JSONArray results;
+            for (const auto& file : m_session.files()) {
+                if (!file.processing.empty()) {
+                    results.append(JSONObject{{"id", file.id}, {"file", utf8_from_path(file.content->path)}, {"processing", file.processing}});
+                }
+            }
+            return JSONObject{{"results", results}};
+        },
+    });
+
+    CommandEntry branch;
+    branch.id = "analyze.history.branch";
+    branch.label = "Recompute a processing branch";
+    branch.group = "History";
+    branch.description = "Recompute a filter/resample chain from the original recording, changing parameters at one step (1-based). Writes a new recording without replacing the old branch. Undo closes only the new result.";
+    branch.params = analyze_object_schema(JSONObject{{"result", analyze_file_property("Result", "An open result id from analyze.history.list.")},
+                                                     {"measurement", analyze_file_property("Original recording", "The original raw file or its open id. Its SHA-256 must match the first input.")},
+                                                     {"step", JSONObject{{"type", "integer"}, {"minimum", 1}}},
+                                                     {"changes", JSONObject{{"type", "object"}, {"description", "Processing parameters to replace at this step; no file or overwrite options."}}},
+                                                     {"file", analyze_file_property("New recording", "A new output FIFF file.")}},
+                                          {"result", "measurement", "step", "changes", "file"});
+    branch.result = analyze_result_schema("{job, label}; the job returns the new file, id, final operation result and processing nodes.");
+    branch.effects = EffectConfigure | EffectWriteFile;
+    branch.examples = {JSONObject{{"result", "f2"}, {"measurement", "f1"}, {"step", 1}, {"changes", JSONObject{{"h_freq", 30.0}}}, {"file", "branch_raw.fif"}}};
+    add_job(std::move(branch), [raw_input, opened, this, filterSchema, resampleSchema, plan_filter, plan_resample](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const auto* result = m_session.file(params["result"].to_std_string());
+        const auto step = params["step"].to_integer();
+        if (!result || step < 1 || step > std::ssize(result->processing) || params["measurement"].to_string().empty() || params["file"].to_string().empty()) {
+            return invalid_history("Specify an open result, a step in its history, the original measurement and a new file.");
+        }
+        const auto input = raw_input(params);
+        if (!input) {
+            return std::unexpected(input.error());
+        }
+        // Project metadata is data, not a command queue. Only the two local planners below may run.
+        JSONArray nodes;
+        for (std::size_t i = 0; i < result->processing.size(); ++i) {
+            const auto& node = result->processing[i];
+            const bool filtering = node["op_type"].to_string() == "analyze.preprocess.filter";
+            if ((!filtering && node["op_type"].to_string() != "analyze.preprocess.resample") || node["exec_mode"].to_string() != "batch" || !node["attributes"].is_object() ||
+                node["output_sha256"].to_string().size() != 64 || (i && node["verification"]["provenance"]["input_hashes"]["measurement"] != result->processing[i - 1]["output_sha256"])) {
+                return invalid_history("Unsupported or disconnected processing history.");
+            }
+            auto attributes = node["attributes"].to_object();
+            if (i + 1 == static_cast<std::size_t>(step)) {
+                for (const auto& change : params["changes"].to_object()) {
+                    attributes.insert(change.key(), change.value());
+                }
+            }
+            if (attributes.contains("measurement") || attributes.contains("file") || attributes.contains("overwrite")) {
+                return invalid_history("Processing steps cannot choose input or output files.");
+            }
+            if (const auto errors = check_json_schema(attributes, filtering ? filterSchema : resampleSchema); !errors.empty()) {
+                return invalid_history(std::format("Step {}: {}", i + 1, errors.front()));
+            }
+            nodes.append(JSONObject{{"op_type", node["op_type"]}, {"attributes", attributes}});
+        }
+        const auto output = analyze_output_file(params, {});
+        if (!output) {
+            return std::unexpected(output.error());
+        }
+        viz::JobPlan plan;
+        plan.label = std::format("Recomputing {} steps", nodes.size());
+        const auto originalHash = result->processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_std_string();
+        plan.work = [nodes, originalHash, source = *input, destination = *output, plan_filter, plan_resample](const viz::JobContext& job) -> Outcome {
+            const auto digest = file_sha256(source);
+            if (!digest || *digest != originalHash) {
+                return invalid_history("The original measurement does not match the recorded SHA-256.");
+            }
+            TemporaryDirectory scratch("mne-analyze-branch");
+            if (!scratch.is_valid()) {
+                return std::unexpected(CommandError{"io_error", "Cannot create temporary files.", "Check the temporary directory and available space."});
+            }
+            JSONArray steps;
+            auto current = source;
+            auto inputHash = originalHash;
+            JSONObject last;
+            for (const auto& node : nodes) {
+                const auto operation = node["op_type"].to_std_string();
+                auto options = node["attributes"].to_object();
+                const auto next = scratch.file_path(std::format("step-{}_raw.fif", steps.size() + 1));
+                options.insert("file", utf8_from_path(next));
+                const auto stage = operation == "analyze.preprocess.filter" ? plan_filter(options, current) : plan_resample(options, current);
+                if (!stage) {
+                    return std::unexpected(stage.error());
+                }
+                const auto done = run_step(job, stage->work, operation, options, inputHash, steps);
+                if (!done) {
+                    return done;
+                }
+                last = done->to_object();
+                inputHash = steps[steps.size() - 1]["output_sha256"].to_std_string();
+                if (steps.size() > 1) {
+                    std::error_code ignored;
+                    std::filesystem::remove(current, ignored);
+                }
+                current = next;
+            }
+            if (job.cancelled()) {
+                return std::unexpected(cancelled_error());
+            }
+            std::error_code error;
+            if (!std::filesystem::copy_file(current, destination, error)) {
+                return std::unexpected(CommandError{"io_error", error.message(), "Choose a new writable file for the branch."});
+            }
+            last.insert("file", utf8_from_path(destination));
+            last.insert("processing", steps);
+            return last;
+        };
+        plan.finish = opened("analyze.history.branch", "Recompute a processing branch");
         return plan;
     });
 

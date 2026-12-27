@@ -187,6 +187,7 @@ std::vector<AnalyzeProjectFile> mne::resolve_analyze_project_files(Project& proj
                     file.subject = subject.id;
                     file.role = ref.role;
                     file.embedded = ref.embedded;
+                    file.processing = ref.extras["analyze_processing"].to_array();
                     if (ref.embedded && !ref.data.empty()) {
                         file.path = extract_root / path_from_utf8(ref.path);
                         std::filesystem::create_directories(file.path.parent_path(), error);
@@ -261,6 +262,9 @@ Project mne::build_analyze_export_project(const Project& opened, const std::vect
     for (const AnalyzeExportFile& file : files) {
         ProjectFileRef ref;
         ref.role = file.role;
+        if (!file.processing.empty()) {
+            ref.extras.insert("analyze_processing", file.processing);
+        }
         const std::string extension = utf8_from_path(file.path.extension());
         ref.format = extension.empty() ? std::string() : extension.substr(1);
         if (embed) {

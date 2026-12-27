@@ -50,6 +50,7 @@ struct AnalyzeProjectFile
     std::string subject;                            /**< The subject it belongs to. */
     ProjectFileRole role = ProjectFileRole::Custom; /**< Its role in the project. */
     bool embedded = false;                          /**< Whether it was extracted from the project. */
+    JSONArray processing{};                         /**< Ordered Analyze batch nodes for this result. @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -62,6 +63,7 @@ struct AnalyzeExportFile
 {
     std::filesystem::path path;                     /**< The file. */
     ProjectFileRole role = ProjectFileRole::Custom; /**< Its role. */
+    JSONArray processing{};                         /**< Ordered Analyze batch nodes for this result. @since 3.0.0 */
 };
 
 //=============================================================================================================

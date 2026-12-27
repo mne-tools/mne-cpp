@@ -809,6 +809,66 @@ double raw_difference(const std::filesystem::path& file, const Eigen::MatrixXd& 
     return worst;
 }
 
+/** Change the first filter on a new branch without losing the original or reusing its resampled values. */
+void check_processing_history(ControlClient& client, const std::filesystem::path& dir, const std::filesystem::path& raw, const std::string& filteredId)
+{
+    const auto inPlace = client.call("analyze.preprocess.resample", JSONObject{{"measurement", filteredId}, {"sfreq", 100.0}, {"file", utf8_from_path(dir / "trunc_filt_raw.fif")}, {"overwrite", true}}, 60s);
+    CHECK(!inPlace && inPlace.error().code == "invalid_params");
+    const auto original = run_job(client, "analyze.preprocess.resample", JSONObject{{"measurement", filteredId}, {"sfreq", 100.0}, {"file", utf8_from_path(dir / "original_raw.fif")}});
+    const auto& steps = original["result"]["processing"];
+    CHECK(steps.to_array().size() == 2);
+    CHECK(steps[0]["attributes"]["h_freq"].to_double() == 40.0 && steps[1]["attributes"]["sfreq"].to_double() == 100.0);
+    CHECK(steps[0]["output_sha256"].to_string().size() == 64 && steps[1]["verification"]["provenance"]["input_hashes"]["measurement"] == steps[0]["output_sha256"]);
+    CHECK(!steps[0]["tool_version"].to_string().empty() && !steps[0]["attributes"].to_object().contains("file"));
+    const auto before = call(client, "analyze.history.list");
+    const auto destination = dir / "branch_raw.fif";
+    JSONObject branch{{"result", original["result"]["id"]}, {"measurement", utf8_from_path(raw)}, {"step", 1}, {"changes", JSONObject{{"h_freq", 30.0}}}, {"file", utf8_from_path(destination)}};
+    const auto reject = [&](const std::string& key, const JSONValue& value) {
+        auto bad = branch;
+        bad[key] = value;
+        const auto refusal = client.call("analyze.history.branch", bad, 60s);
+        CHECK(!refusal && refusal.error().code == "invalid_params");
+    };
+    reject("step", 3);
+    reject("changes", JSONObject{{"overwrite", true}});
+    reject("changes", JSONObject{{"sfreq", 50.0}});
+    auto wrongInput = branch;
+    wrongInput["measurement"] = filteredId;
+    CHECK(run_job(client, "analyze.history.branch", wrongInput)["state"].to_string() == "failed");
+    CHECK(!std::filesystem::exists(destination) && call(client, "analyze.history.list") == before);
+
+    const auto changed = run_job(client, "analyze.history.branch", branch);
+    CHECK(changed["state"].to_string() == "done");
+    const auto& recomputed = changed["result"]["processing"];
+    CHECK(recomputed[0]["attributes"]["h_freq"].to_double() == 30.0 && recomputed[1]["attributes"] == steps[1]["attributes"]);
+    CHECK(recomputed[1]["verification"]["provenance"]["input_hashes"]["measurement"] == recomputed[0]["output_sha256"]);
+    CHECK(recomputed[1]["output_sha256"] != steps[1]["output_sha256"]);
+    const auto after = call(client, "analyze.history.list");
+    CHECK(after["results"].to_array().size() == before["results"].to_array().size() + 1);
+    CHECK(!call(client, "edit.undo").is_null() && call(client, "analyze.history.list") == before);
+    CHECK(!call(client, "edit.redo").is_null() && call(client, "analyze.history.list") == after);
+    const auto exists = client.call("analyze.history.branch", branch, 60s);
+    CHECK(!exists && exists.error().code == "exists");
+
+    // MNE-Python 1.13.2: filter(1, 30), save single-precision FIFF, reopen and resample(100).
+    const auto recording = read_raw(destination);
+    CHECK(recording && recording->first_samp == 4296 && recording->last_samp == 6295 && recording->info.sfreq == 100.0);
+    if (!recording) {
+        return;
+    }
+    const int eeg = recording->info.channelIndex("EEG 001");
+    const int trigger = recording->info.channelIndex("STI 014");
+    CHECK(eeg >= 0 && trigger >= 0);
+    Eigen::MatrixXd samples, times;
+    if (eeg < 0 || trigger < 0 || !recording->read_raw_segment(samples, times, recording->first_samp, recording->last_samp)) {
+        CHECK(false);
+        return;
+    }
+    CHECK(std::abs(samples(eeg, 100) - (-3.77435066e-6)) < 1e-11);
+    CHECK(std::abs(samples(eeg, 500) - 9.08783186e-6) < 1e-11);
+    CHECK(samples(trigger, 4657 - recording->first_samp) == 0.0 && samples(trigger, 4658 - recording->first_samp) == 2.0);
+}
+
 /** The analyze.preprocess.* jobs on the truncated sample recording: their files equal the library's results, undo. */
 void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
 {
@@ -850,6 +910,7 @@ void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
     CHECK(!is_open(client, filteredId));
     CHECK(!call(client, "edit.redo").is_null());
     CHECK(call(client, "analyze.files")["files"].to_array(JSONArray()).size() >= 2);
+    check_processing_history(client, dir, raw, filteredId);
     CHECK(client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"h_freq", 0.0}}, 60s).error().code == "invalid_params");
     CHECK(client.call("analyze.preprocess.filter", JSONObject{{"measurement", utf8_from_path(raw)}, {"method", "fft"}}, 60s).error().code == "invalid_params");
     // A band above the Nyquist frequency of the recording (sampled at 300 Hz) is refused before a job reads it

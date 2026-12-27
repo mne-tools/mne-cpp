@@ -385,6 +385,7 @@ public:
         std::string project;                               /**< The id of the project it came from; empty if opened alone. */
         std::string subject;                               /**< The subject it belongs to: that of a source estimate (named by a -stc.h5 or given, an .stc names none), a head to MRI transform, a forward or inverse operator (the subject open when it opened, or the next one opened); empty when unknown or for files of no subject. @since 3.0.0 */
         std::filesystem::file_time_type modified{};        /**< When the file was written, as it was read: one written again since is read again when it is opened again. @since 3.0.0 */
+        JSONArray processing{};                            /**< Batch nodes that produced this file, in input order. @since 3.0.0 */
     };
 
     /**
@@ -526,6 +527,9 @@ public:
      * @since 3.0.0
      */
     Expected<std::vector<std::string>> reopen_file(const std::filesystem::path& path, const std::string& id);
+
+    /** Attach the processing nodes to an opened raw result. Never executes saved operations. @since 3.0.0 */
+    void set_processing(const std::string& id, const JSONArray& processing);
 
     /** @param[in] id   A file. @return Whether it was open. */
     bool close_file(const std::string& id);

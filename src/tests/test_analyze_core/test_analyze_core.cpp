@@ -510,6 +510,22 @@ void test_projects(const std::filesystem::path& dir)
         // The files of a project close with it
         CHECK(other.close_file(project->front()) && other.files().empty());
     }
+    AnalyzeSession processed;
+    const auto raw = processed.open_file(data("mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"));
+    CHECK(raw && raw->size() == 1);
+    if (raw && !raw->empty()) {
+        const JSONArray nodes{JSONObject{{"op_type", "analyze.preprocess.filter"}, {"attributes", JSONObject{{"h_freq", 30.0}}}}};
+        processed.set_processing(raw->front(), nodes);
+        AnalyzeSession restored;
+        CHECK(restored.from_json(processed.to_json()).empty());
+        CHECK(restored.latest(AnalyzeFileKind::Raw) && restored.latest(AnalyzeFileKind::Raw)->processing == nodes);
+        for (const char* name : {"processed.mna", "processed.mnx"}) {
+            CHECK(processed.write_project(dir / name).has_value());
+            AnalyzeSession reopened;
+            CHECK(reopened.open_file(dir / name).has_value());
+            CHECK(reopened.latest(AnalyzeFileKind::Raw) && reopened.latest(AnalyzeFileKind::Raw)->processing == nodes);
+        }
+    }
     // A file written again since it was opened is read again when it is opened again, and is the one opened last
     // (a BEM solution made again with other conductivities was the stale one); unchanged, it is not read again
     const std::filesystem::path copied = dir / "again-ave.fif";
