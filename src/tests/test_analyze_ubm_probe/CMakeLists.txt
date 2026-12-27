@@ -14,7 +14,7 @@ add_executable(${PROJECT_NAME} test_analyze_ubm_probe.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_analyze_core mne_ml)
 if(TARGET mne_ml_onnx)
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ANALYZE_HAS_ONNX
-        MNE_UBM_TEST_MODEL="${CMAKE_CURRENT_SOURCE_DIR}/../test_ml_ubm_encoder/data/ubm_test_encoder.onnx")
+        MNE_UBM_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/../test_ml_ubm_encoder/data/")
     if(TARGET mne_scan)
         target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_SCAN_EXECUTABLE="$<TARGET_FILE:mne_scan>")
         add_dependencies(${PROJECT_NAME} mne_scan)

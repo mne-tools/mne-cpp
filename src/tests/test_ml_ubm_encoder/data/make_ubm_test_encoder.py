@@ -107,6 +107,30 @@ def encoder():
     return finish(graph, METADATA)
 
 
+def event_fixture():
+    """Weight-free Analyze/Scan test double: two moments per EEG channel and half-second.
+
+    The metadata mocks the seeded export contract, never a pretrained checkpoint. The only
+    initializers are integer reshape dimensions and axes. Positions are deliberately unused.
+    """
+    graph = helper.make_graph(
+        [helper.make_node("Reshape", ["x", "shape"], ["patches"]),
+         helper.make_node("Mul", ["patches", "patches"], ["squares"]),
+         helper.make_node("ReduceMean", ["patches", "axis"], ["mean"], keepdims=1),
+         helper.make_node("ReduceMean", ["squares", "axis"], ["power"], keepdims=1),
+         helper.make_node("Concat", ["mean", "power"], ["tokens"], axis=2)],
+        "test_only_eeg_moments",
+        [helper.make_tensor_value_info("x", TensorProto.FLOAT, [1, 60, SAMPLES]),
+         helper.make_tensor_value_info("channel_positions", TensorProto.FLOAT, [1, 60, FEATURES])],
+        [helper.make_tensor_value_info("tokens", TensorProto.FLOAT, [1, 60 * STEPS, 2])],
+        initializer=[int64s("shape", [1, 60 * STEPS, TOKEN_SAMPLES]), int64s("axis", [2])],
+    )
+    return finish(graph, {"mne_cpp.model": "universal-brain", "mne_cpp.size": "xtiny", "mne_cpp.device": "eeg",
+                          "mne_cpp.weights": "random initialisation, seed 0",
+                          "mne_cpp.weights_licence": "none (random initialisation)",
+                          "test.description": "Closed-form test double only, no UBM weights"})
+
+
 def no_encoder(name, x_name, x_shape, token_count):
     """Zeros of the declared token shape, whatever the inputs: a valid model whose ports are no encoder's."""
     graph = helper.make_graph(
@@ -136,6 +160,7 @@ def closed_form(x, positions):
 
 if __name__ == "__main__":
     onnx.save(encoder(), HERE / "ubm_test_encoder.onnx")
+    onnx.save(event_fixture(), HERE / "test_only_eeg_moments.onnx")
     onnx.save(no_encoder("wrong_names", "signal", [1, CHANNELS, SAMPLES], CHANNELS * STEPS), HERE / "ubm_wrong_names.onnx")
     onnx.save(no_encoder("dynamic_channels", "x", [1, "channels", SAMPLES], CHANNELS * STEPS), HERE / "ubm_dynamic_channels.onnx")
     onnx.save(no_encoder("wrong_token_count", "x", [1, CHANNELS, SAMPLES], CHANNELS * STEPS - 1), HERE / "ubm_wrong_token_count.onnx")

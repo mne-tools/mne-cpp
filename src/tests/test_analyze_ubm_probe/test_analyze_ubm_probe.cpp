@@ -198,7 +198,7 @@ public:
         MNE_VERIFY(!absent && absent.error().code == "not_found" && !absent.error().hint.empty());
 #ifdef MNE_ANALYZE_HAS_ONNX
         // A valid encoder port layout is not proof of the model's provenance.
-        params["model"] = MNE_UBM_TEST_MODEL;
+        params["model"] = MNE_UBM_TEST_DATA "ubm_test_encoder.onnx";
         const auto standIn = m_registry.invoke(entry->id, params);
         MNE_VERIFY(!standIn && standIn.error().message.contains("UBM encoder metadata"));
 #endif
@@ -210,6 +210,15 @@ public:
         MNE_VERIFY(!std::filesystem::exists(file.parent_path()));
     }
 
+    void closedFormReplay()
+    {
+#ifdef MNE_ANALYZE_HAS_ONNX
+        checkReplay(MNE_UBM_TEST_DATA "test_only_eeg_moments.onnx", true);
+#else
+        MNE_SKIP("No ONNX backend");
+#endif
+    }
+
     void sampleDecoding()
     {
 #ifdef MNE_ANALYZE_HAS_ONNX
@@ -217,28 +226,53 @@ public:
         if (!cache || !*cache) {
             MNE_SKIP("Set MNE_CPP_UBM_PARITY_DIR to the deterministic xtiny encoder cache");
         }
+        checkReplay(utf8_from_path(path_from_utf8(cache) / "universal-brain-xtiny-eeg-fp32-seed33.onnx"), false);
+#else
+        MNE_SKIP("No ONNX backend");
+#endif
+    }
+
+    void checkReplay(const std::string& model, bool closedForm)
+    {
+        const auto raw = resource_path("data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
+        if (closedForm && !std::filesystem::is_regular_file(raw)) {
+            MNE_SKIP("MNE sample recording unavailable");
+        }
         const auto entry = m_registry.find("analyze.ubm.decode");
         MNE_VERIFY(entry);
         auto params = entry->examples.front();
-        params["raw"] = utf8_from_path(resource_path("data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"));
-        params["model"] = utf8_from_path(path_from_utf8(cache) / "universal-brain-xtiny-eeg-fp32-seed33.onnx");
-        params["file"] = utf8_from_path(m_dir.file_path("sample-probe.json"));
+        params["raw"] = utf8_from_path(raw);
+        params["model"] = model;
+        const auto probe = m_dir.file_path(closedForm ? "moments-probe.json" : "sample-probe.json");
+        params["file"] = utf8_from_path(probe);
         const auto decoded = m_registry.invoke(entry->id, params);
         MNE_VERIFY2(decoded, decoded.error().message);
         MNE_VERIFY(check_json_schema(*decoded, entry->result).empty());
         MNE_COMPARE((*decoded)["training_end"].to_integer(), 90000);
-        MNE_COMPARE((*decoded)["features"]["mne_cpp.weights"].to_string(), std::string_view("random initialisation, seed 33"));
+        MNE_COMPARE((*decoded)["features"]["mne_cpp.weights"].to_string(), std::string_view(closedForm ? "random initialisation, seed 0" : "random initialisation, seed 33"));
         MNE_COMPARE((*decoded)["channels"].to_array().size(), 60U);
-        MNE_COMPARE((*decoded)["held_out_embeddings"][0]["sample"].to_integer(), 110574);
-        // MNE-Python 1.13.2, PyTorch xtiny seed 33, float64 mean over tokens 4 and 5, all EEG channels.
-        MNE_VERIFY(std::abs((*decoded)["held_out_embeddings"][0]["embedding"][0].to_double() + 0.01763166) < 1e-5);
-        const std::array predictions{3, 2, 1, 4};
+        const auto& rows = (*decoded)["held_out_embeddings"];
+        MNE_COMPARE(rows[0]["sample"].to_integer(), 110574);
+        if (closedForm) {
+            // MNE-Python 1.13.2 and a training-only RobustScaler. Mean and mean square of
+            // the first 200 post-event samples across 60 channels, independent of token layout.
+            constexpr std::array means{0.6631492635, -0.2138441909, 0.5033817115, -0.2035570132};
+            constexpr std::array powers{2.3232117357, 0.4974086843, 0.9530836292, 0.4522057001};
+            for (std::size_t i = 0; i < means.size(); ++i) {
+                MNE_VERIFY(std::abs(rows[i]["embedding"][0].to_double() - means[i]) < 1e-6);
+                MNE_VERIFY(std::abs(rows[i]["embedding"][1].to_double() - powers[i]) < 1e-6);
+            }
+        } else {
+            // PyTorch xtiny seed 33, float64 mean over tokens 4 and 5, all EEG channels.
+            MNE_VERIFY(std::abs(rows[0]["embedding"][0].to_double() + 0.01763166) < 1e-5);
+        }
+        const auto predictions = closedForm ? std::array{1, 4, 1, 4} : std::array{3, 2, 1, 4};
         for (std::size_t i = 0; i < predictions.size(); ++i) {
             const auto& decision = (*decoded)["decisions"][i];
             MNE_COMPARE(decision["sample"].to_integer(), params["held_out"]["events"][i]["sample"].to_integer());
             MNE_COMPARE(decision["predicted"].to_int(), predictions[i]);
         }
-        const auto saved = read_text_file(m_dir.file_path("sample-probe.json"));
+        const auto saved = read_text_file(probe);
         MNE_VERIFY(saved && JSONDocument::from_json(*saved)["training_end"].to_integer() == 90000);
 #ifdef MNE_SCAN_EXECUTABLE
         const auto file = m_dir.file_path("held-out.json");
@@ -269,9 +303,6 @@ public:
         MNE_VERIFY(write_text_file(file, JSONDocument(report).to_json()));
         MNE_COMPARE(run_process(path_from_utf8(MNE_SCAN_EXECUTABLE), args).exit_code, 1);
 #endif
-#else
-        MNE_SKIP("No ONNX backend");
-#endif
     }
 
     void overwritePermission()
@@ -300,4 +331,4 @@ private:
     JSONObject m_example;
 };
 
-MNE_TEST_MAIN(TestAnalyzeUBMProbe, MNE_TEST(heldOutDecisions), MNE_TEST(invalidInputs), MNE_TEST(eventPooling), MNE_TEST(recordingIntervals), MNE_TEST(sampleDecoding), MNE_TEST(overwritePermission))
+MNE_TEST_MAIN(TestAnalyzeUBMProbe, MNE_TEST(heldOutDecisions), MNE_TEST(invalidInputs), MNE_TEST(eventPooling), MNE_TEST(recordingIntervals), MNE_TEST(closedFormReplay), MNE_TEST(sampleDecoding), MNE_TEST(overwritePermission))

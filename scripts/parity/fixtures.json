@@ -784,6 +784,7 @@
         "src/tests/test_ml_ubm_encoder/data/make_ubm_test_encoder.py"
       ],
       "fixtures": {
+        "src/tests/test_ml_ubm_encoder/data/test_only_eeg_moments.onnx": "4e29955b83079f8502e73b39ce05d4351b5ccb84db750bd845bd0a19e3af4854",
         "src/tests/test_ml_ubm_encoder/data/ubm_dynamic_channels.onnx": "22f8361214a737a43b19bb9b8ed9b9cc4f0e097612f28261e7beaca270c907ac",
         "src/tests/test_ml_ubm_encoder/data/ubm_test_encoder.onnx": "65975d28ee827baf50e85a40ab29f27be7fa9344a1f9c587d8e6de1b3cbe1691",
         "src/tests/test_ml_ubm_encoder/data/ubm_wrong_names.onnx": "9ef307ee638a61ade6c0e782e359e043f6219bee363a522a76905ab2bb380b4c",
