@@ -1343,7 +1343,8 @@ Contract browse_contract()
     // The recording, then what the loading examples read: the files the saving examples write
     c.first = {"browse.open", "browse.annotations.add", "browse.annotations.save", "browse.bads.save", "browse.events.save", "browse.average", "browse.covariance.raw"};
     c.last.insert(c.last.end(), {"browse.sample.open", "browse.close"});
-    c.failing.insert({{"app.job", "MNE Browse runs no jobs: every command ends before it answers; app.job is checked on the jobs of MNE Analyze"},
+    c.failing.insert({{"browse.ubm.extract", "the example's synthetic clock and local test encoder do not match the sample recording; test_browse_ubm_search checks extraction and ranking"},
+                      {"app.job", "MNE Browse runs no jobs: every command ends before it answers; app.job is checked on the jobs of MNE Analyze"},
                       {"app.cancel", "MNE Browse runs no job 1 to cancel; app.cancel is checked on the jobs of MNE Analyze"}});
     c.effectful = "browse.step";
     c.effectful_params = JSONObject{{"step", "filter"}};

@@ -6,6 +6,10 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Universal Brain Model
 
+- `browse.ubm.extract` computes embeddings for offline similarity search using a local ONNX encoder
+  and Analyze's frozen training calibration. It preserves the original sample clock and rejects incomplete
+  windows, repeated encoder contexts and held-out data crossing BAD or EDGE annotations.
+
 - MNE Launcher can review and download Meta FAIR's latest UBM checkpoint for each size. The window and `mne_launcher ubm` require personal licence confirmation and verify both files at one immutable revision. Pretrained files stay outside the application packages.
 - MNE Scan can replay a frozen Analyze probe on held-out embeddings. MNE Browse imports predicted labels at their original samples with model attribution, undo and redo. Offline classifier timings do not include encoding or acquisition.
 
