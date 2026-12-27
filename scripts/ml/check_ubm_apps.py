@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -30,7 +31,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def reference(report, device, size, weights):
+def reference(report, device, size, weights, sliding, stride):
     """Independently crop, preprocess, encode and score on the original recording clock."""
     import mne
     import numpy as np
@@ -49,8 +50,15 @@ def reference(report, device, size, weights):
     # Use only the reference processor's spatial features; never scale held-out samples with its whole-file statistics.
     positions = load_processor(weights, device=device)(path, starts=[0.0], duration=8.0)['channel_positions']
     encoder = export.build_encoder(size, device, weights)
+    def encode(signal, first):
+        window = torch.from_numpy(signal[:, first:first + 1600][None])
+        with torch.no_grad():
+            tokens = encoder(window, positions).numpy().reshape(len(raw.ch_names), 16, -1)
+        return tokens[:, 4:6].mean(axis=(0, 1), dtype='float64')
+
     scaler = RobustScaler()
     embeddings = []
+    event_windows = {}
     error = 0.0
     require(report['training']['end'] == report['training_end'] <= report['held_out']['begin'], 'Split leakage')
     for split in ('training', 'held_out'):
@@ -73,10 +81,9 @@ def reference(report, device, size, weights):
             require(sample == observed['sample'] and labels[sample] == event['condition_id'] == observed['condition_id'],
                     f'Wrong event at {sample}')
             first = round(((sample - start) / rate - 2) * 200)
-            window = torch.from_numpy(scaled[:, first:first + 1600][None])
-            with torch.no_grad():
-                tokens = encoder(window, positions).numpy().reshape(len(raw.ch_names), 16, -1)
-            row = tokens[:, 4:6].mean(axis=(0, 1), dtype='float64')
+            row = encode(scaled, first)
+            if split == 'held_out':
+                event_windows[first] = sample, row
             np.testing.assert_allclose(row, observed['embedding'], atol=1e-5, rtol=0)
             error = max(error, float(np.max(np.abs(row - observed['embedding']))))
             rows.append(row)
@@ -90,11 +97,40 @@ def reference(report, device, size, weights):
     cov = residual.T @ residual / len(train)
     alpha = report['shrinkage']
     cov = (1 - alpha) * cov + alpha * np.trace(cov) * np.eye(len(cov)) / len(cov)
-    delta = test[:, None, :] - means
-    scores = -0.5 * np.einsum('ijk,kl,ijl->ij', delta, np.linalg.inv(cov), delta)
-    scores -= scores[:, :1]
-    np.testing.assert_allclose(scores, [r['scores'] for r in report['decisions']], atol=0.01, rtol=5e-4)
-    np.testing.assert_array_equal(ids[scores.argmax(axis=1)], [r['predicted'] for r in report['decisions']])
+    precision = np.linalg.inv(cov)
+
+    def check_scores(vectors, decisions):
+        delta = vectors[:, None, :] - means
+        scores = -0.5 * np.einsum('ijk,kl,ijl->ij', delta, precision, delta)
+        scores -= scores[:, :1]
+        np.testing.assert_allclose(scores, [r['scores'] for r in decisions], atol=0.01, rtol=5e-4)
+        np.testing.assert_array_equal(ids[scores.argmax(axis=1)], [r['predicted'] for r in decisions])
+
+    check_scores(test, report['decisions'])
+    # The held-out interval is prepared once. Keep the original trigger at a grid/event collision.
+    grid = set(range(0, scaled.shape[1] - 1600 + 1, stride))
+    require((sliding['model_samples'], sliding['model_sfreq'], sliding['stride_samples']) ==
+            (scaled.shape[1], 200, stride), 'Wrong model clock')
+    vectors = []
+    for offset, window in zip(sorted(grid | event_windows.keys()), sliding['windows'], strict=True):
+        require((window['model_begin'], window['model_sample'], window['model_end']) ==
+                (offset, offset + 400, offset + 1600), 'Incorrect model window')
+        require(window['scored'] == (offset in event_windows) and window['on_grid'] == (offset in grid),
+                'Incorrect event/grid membership')
+        if offset in event_windows:
+            anchor, vector = event_windows[offset]
+            left, right = anchor - math.ceil(2 * rate), anchor + math.ceil(6 * rate)
+            require(window['actual'] == labels[anchor], 'Incorrect sliding event label')
+        else:
+            anchor = start + round((offset + 400) * rate / 200)
+            left = start + math.floor(offset * rate / 200)
+            right = min(end, start + math.ceil((offset + 1600) * rate / 200))
+            require('actual' not in window, 'Unlabelled window used for scoring')
+            vector = encode(scaled, offset)
+        require((window['begin'], window['sample'], window['end']) == (left, anchor, right), 'Wrong raw support')
+        np.testing.assert_allclose(window['onset_s'], raw.times[anchor - raw.first_samp], atol=1e-12, rtol=0)
+        vectors.append(vector)
+    check_scores(np.stack(vectors), sliding['windows'])
     return raw, error
 
 
@@ -120,7 +156,6 @@ def check(args, device, work):
             features['mne_cpp.weights_sha256'] == export.sha256(args.weights / 'model.safetensors') and
             features['mne_cpp.weights_licence'] == 'CC-BY-NC-4.0' and features['mne_cpp.attribution'],
             'Missing or mismatched pretrained identity, attribution or licence')
-    raw, error = reference(report, device, args.size, args.weights)
     file = work / 'analyze.json'
     file.write_text(json.dumps(report), encoding='utf-8')
     replay = json.loads(subprocess.check_output([program('scan'), '--headless', '--ubm-replay', file, '--probe', probe]))
@@ -131,8 +166,16 @@ def check(args, device, work):
               if key not in ('training_embeddings', 'held_out_embeddings', 'decisions', 'accuracy')}
     raw_file = work / 'raw-replay.json'
     raw_file.write_text(json.dumps(inputs), encoding='utf-8')
-    decoded = json.loads(subprocess.check_output([program('scan'), '--headless', '--ubm-replay', raw_file,
-                                                 '--probe', probe, '--ubm-raw', RAW, '--ubm-model', model]))
+    command = [program('scan'), '--headless', '--ubm-replay', raw_file, '--probe', probe,
+               '--ubm-raw', RAW, '--ubm-model', model]
+    decoded = json.loads(subprocess.check_output(command))
+    stride = 813  # One grid collision on the MNE sample; mapping it back naively loses one raw sample.
+    sliding = json.loads(subprocess.check_output([*command, '--ubm-stride-samples', str(stride)]))
+    require(sliding['mode'] == 'offline_raw_sliding' and sliding['causal'] is False and
+            sliding['decisions'] == decoded['decisions'] and sliding['accuracy'] == decoded['accuracy'] and
+            sliding['features'] == features, 'Sliding replay changed event scores or provenance')
+    raw, error = reference(report, device, args.size, args.weights, sliding, stride)
+    (work / 'sliding.json').write_text(json.dumps(sliding, indent=2) + '\n', encoding='utf-8')
     require(decoded['mode'] == 'offline_raw' and decoded['prepare_ns'] > 0, 'Missing raw replay preparation')
     for key in ('recording_id', 'sfreq', 'first_sample', 'last_sample', 'features', 'training_end',
                 'condition_ids', 'shrinkage', 'accuracy', 'decisions'):
@@ -172,6 +215,7 @@ def check(args, device, work):
     return {'features': features, 'channels': len(report['channels']), 'max_embedding_error': error,
             'decisions': replay['decisions'], 'predict_ns': replay['predict_ns'], 'accuracy': replay['accuracy'],
             'onnx_sha256': export.sha256(model), 'mode': 'offline_embeddings',
+            'sliding_windows': len(sliding['windows']), 'stride_samples': stride,
             'raw_replay': {key: decoded[key] for key in ('mode', 'prepare_ns', 'encode_ns', 'predict_ns')}}
 
 

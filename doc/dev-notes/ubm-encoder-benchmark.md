@@ -149,6 +149,14 @@ MEG. Window extraction, encoding and pooling took 248–287 ms per EEG event and
 (four each). The separate probe step took 1.3–7.7 µs. This path preprocesses a whole held-out interval and
 uses six seconds of post-event data; these timings are not acquisition-to-decision latencies.
 
+On 27 December 2026 the same check also ran `--ubm-stride-samples 813` (4.065 s at 200 Hz). In each modality,
+16 grid contexts and four held-out events produced 19 distinct windows. The event at original sample 116527
+coincided with a grid context; converting the grid anchor back to raw would have misplaced it at 116526.
+All 38 windows matched the independently computed raw support, PyTorch/NumPy predictions and class scores
+within the event-only tolerances. Only the four labelled events per modality contributed to accuracy. Median
+CPU encoding time in that run was 244 ms per EEG window and 870 ms per MEG window. The frozen probe files
+were byte-identical to those used for the previous raw replay check.
+
 These are integration results, not evidence of useful classification accuracy. Only one second of tokens was
 pooled but the encoder saw eight seconds. This does not establish tutorial parity, live sliding-window latency,
 physical presentation timing or the full G20 workflows.
