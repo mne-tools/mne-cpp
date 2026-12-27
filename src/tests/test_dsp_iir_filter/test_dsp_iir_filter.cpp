@@ -8,18 +8,36 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.10
  * @date     March, 2026
- * @brief    Unit tests for IIRFilter (Butterworth SOS design and application).
+ * @brief    Unit tests for IIR order selection, SOS design and application.
  */
 
-#include "../common/mne_test.h"
-#include <Eigen/Dense>
-#include <cmath>
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
 
+#include "../common/mne_test.h"
+
+#include <mne/dsp/filter/iir_design.h>
 #include <mne/dsp/filter/iir_filter.h>
-#include <numbers>
-#include <format>
-#include <vector>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Dense>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <format>
+#include <iterator>
+#include <limits>
+#include <numbers>
+#include <vector>
 
 using namespace mne;
 using namespace Eigen;
@@ -84,6 +102,87 @@ public:
         // Order 3 LP → 1 biquad + 1 first-order (stored as biquad with b2=a2=0) = 2 sections
         auto sos = IIRFilter::designButterworth(3, IIRFilter::LowPass, 40.0, 0.0, 1000.0);
         MNE_COMPARE(sos.size(), 2);
+    }
+
+    void minimumOrder_chebyshevIILowPass()
+    {
+        // MNE-Python 1.13.2 construct_iir_filter (cheby2, phase="forward"), SciPy 1.18.1 cheb2ord,
+        // group_delay and sosfilt. The natural frequency of type II is the first -40 dB point, not the pass edge.
+        constexpr double sfreq = 500.0;
+        constexpr double nyquist = sfreq / 2.0;
+        constexpr auto family = IirFamily::ChebyshevII;
+        const auto design = iir_order(family, {40.0 / nyquist}, {80.0 / nyquist}, 1.0, 40.0);
+        MNE_VERIFY(design && design->band == FilterBand::LowPass && design->wn.size() == 1);
+        MNE_COMPARE(design->order, 5);
+        const double criticalHz = design->wn.front() * nyquist;
+        MNE_VERIFY(std::abs(criticalHz - 68.99552009993148) < 1e-10);
+
+        const auto zpk = iirfilter_zpk(design->order, design->wn, design->band, family, 1.0, 40.0);
+        MNE_VERIFY(zpk.has_value());
+        const auto sos = zpk_to_sos(*zpk);
+        const auto gainDb = [&](double hz) {
+            return 20.0 * std::log10(std::abs(sos_response(sos, hz, sfreq)));
+        };
+        MNE_VERIFY(std::abs(gainDb(40.0) + 1.0) < 1e-10);
+        MNE_VERIFY(std::abs(gainDb(criticalHz) + 40.0) < 1e-10);
+        MNE_VERIFY(gainDb(80.0) <= -40.0);
+        MNE_VERIFY(std::abs(sos_group_delay(sos, 20.0, sfreq) - 5.165396974165402) < 1e-9);
+
+        // A 10 µV impulse at 34 ms peaks 12 ms later. Samples are in volts.
+        std::array<double, 256> signal{};
+        signal[17] = 10e-6;
+        for (const auto& section : sos) {
+            double s1 = 0.0;
+            double s2 = 0.0;
+            IIRFilter::runSection(section, signal.data(), std::ssize(signal), 1, s1, s2);
+        }
+        const auto peak = std::ranges::max_element(signal, {}, [](double v) { return std::abs(v); });
+        MNE_COMPARE(peak - signal.begin(), 23);
+        MNE_VERIFY(std::abs(*peak - 1.8596791159474437e-6) < 1e-16);
+    }
+
+    void minimumOrder_deepEllipticBandStop()
+    {
+        constexpr double sfreq = 500.0;
+        constexpr double nyquist = sfreq / 2.0;
+        constexpr auto family = IirFamily::Elliptic;
+        const auto design = iir_order(family, {20.0 / nyquist, 120.0 / nyquist}, {40.0 / nyquist, 80.0 / nyquist}, 1.0, 160.0);
+        MNE_VERIFY(design && design->band == FilterBand::BandStop && design->wn.size() == 2);
+        // Equal transformed stop-edge magnitudes require the same product of warped pass and stop edges.
+        // With the upper edge at 120 Hz this gives a low edge of 23.74524 Hz and elliptic order 8.75335.
+        const auto warp = [](double hz) {
+            return std::tan(std::numbers::pi * hz / sfreq);
+        };
+        const double lowerHz = sfreq / std::numbers::pi * std::atan(warp(40.0) * warp(80.0) / warp(120.0));
+        MNE_COMPARE(design->order, 9);
+        MNE_VERIFY(std::abs(design->wn[0] * nyquist - lowerHz) < 0.002);
+        MNE_VERIFY(std::abs(design->wn[1] * nyquist - 120.0) < 0.002);
+
+        const auto zpk = iirfilter_zpk(design->order, design->wn, design->band, family, 1.0, 160.0);
+        MNE_VERIFY(zpk.has_value());
+        const auto sos = zpk_to_sos(*zpk);
+        for (double hz : {40.0, 60.0, 80.0}) {
+            MNE_VERIFY(std::abs(sos_response(sos, hz, sfreq)) <= 1e-8);
+        }
+        for (double hz : {20.0, 120.0}) {
+            MNE_VERIFY(std::abs(sos_response(sos, hz, sfreq)) >= std::pow(10.0, -1.0 / 20.0));
+        }
+    }
+
+    void minimumOrder_rejectsInvalidSpecifications()
+    {
+        constexpr auto family = IirFamily::Butterworth;
+        const auto invalid = [](const Expected<IirOrder>& result) {
+            return !result && result.error().code == ErrorCode::InvalidArgument;
+        };
+        MNE_CHECK(invalid(iir_order(family, {0.2}, {0.2}, 1.0, 40.0)));
+        MNE_CHECK(invalid(iir_order(family, {0.4, 0.2}, {0.1, 0.5}, 1.0, 40.0)));
+        MNE_CHECK(invalid(iir_order(family, {0.1, 0.5}, {0.2, 0.2}, 1.0, 40.0)));
+        MNE_CHECK(invalid(iir_order(family, {0.2}, {0.3}, 0.0, 40.0)));
+        MNE_CHECK(invalid(iir_order(family, {0.2}, {0.3}, 1.0, std::numeric_limits<double>::infinity())));
+        MNE_CHECK(invalid(iir_order(family, {0.2}, {0.3}, std::numeric_limits<double>::quiet_NaN(), 40.0)));
+        // Distinct edges, but even the unrounded Butterworth order exceeds the range of int.
+        MNE_CHECK(invalid(iir_order(family, {0.2}, {0.200000000001}, 1.0, 40.0)));
     }
 
     //=========================================================================
@@ -258,4 +357,22 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestDspIIRFilter, MNE_TEST(lpDesign_sectionCount), MNE_TEST(hpDesign_sectionCount), MNE_TEST(bpDesign_sectionCount), MNE_TEST(bsDesign_sectionCount), MNE_TEST(oddOrderDesign_sectionCount), MNE_TEST(applySos_lengthPreserved), MNE_TEST(applyZeroPhase_lengthPreserved), MNE_TEST(applyZeroPhaseMatrix_dimensionsPreserved), MNE_TEST(lpFilter_passbandAttenuatesStopband), MNE_TEST(hpFilter_passbandAttenuatesStopband), MNE_TEST(bpFilter_passbandAttenuatesOutside), MNE_TEST(emptyInput_returnsEmpty), MNE_TEST(emptySos_returnsInput), MNE_TEST(invalidOrder_returnsEmptySos), MNE_TEST(streaming_bitIdenticalToOnePass))
+MNE_TEST_MAIN(TestDspIIRFilter,
+              MNE_TEST(lpDesign_sectionCount),
+              MNE_TEST(hpDesign_sectionCount),
+              MNE_TEST(bpDesign_sectionCount),
+              MNE_TEST(bsDesign_sectionCount),
+              MNE_TEST(oddOrderDesign_sectionCount),
+              MNE_TEST(minimumOrder_chebyshevIILowPass),
+              MNE_TEST(minimumOrder_deepEllipticBandStop),
+              MNE_TEST(minimumOrder_rejectsInvalidSpecifications),
+              MNE_TEST(applySos_lengthPreserved),
+              MNE_TEST(applyZeroPhase_lengthPreserved),
+              MNE_TEST(applyZeroPhaseMatrix_dimensionsPreserved),
+              MNE_TEST(lpFilter_passbandAttenuatesStopband),
+              MNE_TEST(hpFilter_passbandAttenuatesStopband),
+              MNE_TEST(bpFilter_passbandAttenuatesOutside),
+              MNE_TEST(emptyInput_returnsEmpty),
+              MNE_TEST(emptySos_returnsInput),
+              MNE_TEST(invalidOrder_returnsEmptySos),
+              MNE_TEST(streaming_bitIdenticalToOnePass))

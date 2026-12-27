@@ -642,30 +642,19 @@ double fminbound(const std::function<double(double)>& func, double x1, double x2
     return xf;
 }
 
-/** scipy.signal._filter_design.band_stop_obj. */
-double band_stop_obj(double wp, int ind, const std::vector<double>& passb, const std::vector<double>& stopb, double gpass, double gstop, IirFamily family)
+/** Continuous order for both the band-stop optimization and the final choice of order. */
+double fractional_order(IirFamily family, double nat, double passExcess, double stopExcess)
 {
-    std::vector<double> passbC = passb;
-    passbC[static_cast<std::size_t>(ind)] = wp;
-    double nat = std::numeric_limits<double>::infinity();
-    for (const double s : stopb) {
-        nat = std::min(nat, std::abs(s * (passbC[0] - passbC[1]) / (s * s - passbC[0] * passbC[1])));
-    }
     if (family == IirFamily::Butterworth) {
-        const double gs = std::pow(10.0, 0.1 * std::abs(gstop));
-        const double gp = std::pow(10.0, 0.1 * std::abs(gpass));
-        return std::log10((gs - 1.0) / (gp - 1.0)) / (2.0 * std::log10(nat));
+        return std::log10(stopExcess / passExcess) / (2.0 * std::log10(nat));
     }
     if (family == IirFamily::Elliptic) {
-        const double gs = std::pow(10.0, 0.1 * gstop);
-        const double gp = std::pow(10.0, 0.1 * gpass);
-        const double arg1 = std::sqrt((gp - 1.0) / (gs - 1.0));
         const double arg0 = 1.0 / nat;
-        return ellipk(arg0 * arg0) * ellipk(1.0 - arg1 * arg1) / (ellipk(1.0 - arg0 * arg0) * ellipk(arg1 * arg1));
+        const double arg1Sq = passExcess / stopExcess;
+        // At deep attenuation, 1 - arg1Sq rounds to one and K(1) would make every candidate infinite.
+        return ellipk(arg0 * arg0) * ellipkm1(arg1Sq) / (ellipkm1(arg0 * arg0) * ellipk(arg1Sq));
     }
-    const double gs = std::pow(10.0, 0.1 * std::abs(gstop));
-    const double gp = std::pow(10.0, 0.1 * std::abs(gpass));
-    return std::acosh(std::sqrt((gs - 1.0) / (gp - 1.0))) / std::acosh(nat);
+    return std::acosh(std::sqrt(stopExcess / passExcess)) / std::acosh(nat);
 }
 
 } // namespace
@@ -949,8 +938,8 @@ Expected<IirOrder> mne::iir_order(IirFamily family, const std::vector<double>& w
     if (family == IirFamily::Bessel) {
         return fail(ErrorCode::InvalidArgument, "Bessel filters have no order selection; give the order");
     }
-    if (gpass <= 0.0 || gstop <= 0.0 || gpass > gstop) {
-        return fail(ErrorCode::InvalidArgument, "need 0 < gpass <= gstop, got gpass {} dB and gstop {} dB", gpass, gstop);
+    if (!(gpass > 0.0 && gpass < gstop && std::isfinite(gstop))) {
+        return fail(ErrorCode::InvalidArgument, "need finite 0 < gpass < gstop, got gpass {} dB and gstop {} dB", gpass, gstop);
     }
     if (wp.size() != ws.size() || wp.empty() || wp.size() > 2) {
         return fail(ErrorCode::InvalidArgument, "need one or two pass-band edges and as many stop-band edges");
@@ -960,11 +949,20 @@ Expected<IirOrder> mne::iir_order(IirFamily family, const std::vector<double>& w
             return fail(ErrorCode::InvalidArgument, "the pass- and stop-band edges must be within (0, Nyquist)");
         }
     }
-    if (wp.size() == 2 && !((ws[0] < wp[0] && wp[1] < ws[1]) || (wp[0] < ws[0] && ws[1] < wp[1]))) {
-        return fail(ErrorCode::InvalidArgument, "the pass band must lie strictly inside the stop band or vice versa");
+    if (wp.size() == 1 && wp[0] == ws[0]) {
+        return fail(ErrorCode::InvalidArgument, "the pass- and stop-band edges must differ");
     }
+    if (wp.size() == 2) {
+        const bool bandStop = wp[0] < ws[0] && ws[0] < ws[1] && ws[1] < wp[1];
+        const bool bandPass = ws[0] < wp[0] && wp[0] < wp[1] && wp[1] < ws[1];
+        if (!bandStop && !bandPass) {
+            return fail(ErrorCode::InvalidArgument, "the pass- and stop-band edges must increase and one band must lie strictly inside the other");
+        }
+    }
+    const double passExcess = pow10m1(0.1 * gpass);
+    const double stopExcess = pow10m1(0.1 * gstop);
     int type = 2 * (static_cast<int>(wp.size()) - 1) + 1;
-    if (wp[0] >= ws[0]) {
+    if (wp[0] > ws[0]) {
         ++type;
     }
     std::vector<double> passb;
@@ -982,14 +980,17 @@ Expected<IirOrder> mne::iir_order(IirFamily family, const std::vector<double>& w
             nat = passb[0] / stopb[0];
             break;
         case 3: {
-            const IirFamily kind = family == IirFamily::ChebyshevII ? IirFamily::ChebyshevI : family;
-            const double wp0 = fminbound([&](double w) { return band_stop_obj(w, 0, passb, stopb, gpass, gstop, kind); }, passb[0], stopb[0] - 1e-12);
-            const double wp1 = fminbound([&](double w) { return band_stop_obj(w, 1, passb, stopb, gpass, gstop, kind); }, stopb[1] + 1e-12, passb[1]);
+            const auto bandStopRatio = [&](double lower, double upper) {
+                double ratio = std::numeric_limits<double>::infinity();
+                for (const double s : stopb) {
+                    ratio = std::min(ratio, std::abs(s * (lower - upper) / (s * s - lower * upper)));
+                }
+                return ratio;
+            };
+            const double wp0 = fminbound([&](double w) { return fractional_order(family, bandStopRatio(w, passb[1]), passExcess, stopExcess); }, passb[0], stopb[0] - 1e-12);
+            const double wp1 = fminbound([&](double w) { return fractional_order(family, bandStopRatio(passb[0], w), passExcess, stopExcess); }, stopb[1] + 1e-12, passb[1]);
             passb = {wp0, wp1};
-            nat = std::numeric_limits<double>::infinity();
-            for (const double s : stopb) {
-                nat = std::min(nat, std::abs((s * (passb[0] - passb[1])) / (s * s - passb[0] * passb[1])));
-            }
+            nat = bandStopRatio(wp0, wp1);
             break;
         }
         default:
@@ -1003,13 +1004,15 @@ Expected<IirOrder> mne::iir_order(IirFamily family, const std::vector<double>& w
     out.band = type == 1 ? FilterBand::LowPass : type == 2 ? FilterBand::HighPass
         : type == 3                                        ? FilterBand::BandStop
                                                            : FilterBand::BandPass;
-    const double gs = std::pow(10.0, 0.1 * std::abs(gstop));
-    const double gp = std::pow(10.0, 0.1 * std::abs(gpass));
+    const double order = std::ceil(fractional_order(family, nat, passExcess, stopExcess));
+    if (!(order >= 1.0 && order <= std::numeric_limits<int>::max())) {
+        return fail(ErrorCode::InvalidArgument, "cannot represent the required IIR order ({}); widen the transition or relax the attenuation", order);
+    }
+    out.order = static_cast<int>(order);
     std::vector<double> wnAnalog;
     switch (family) {
         case IirFamily::Butterworth: {
-            out.order = static_cast<int>(std::ceil(std::log10((gs - 1.0) / (gp - 1.0)) / (2.0 * std::log10(nat))));
-            const double w0 = out.order > 0 ? std::pow(gp - 1.0, -1.0 / (2.0 * out.order)) : 1.0;
+            const double w0 = std::pow(passExcess, -1.0 / (2.0 * out.order));
             if (type == 1) {
                 wnAnalog = {w0 * passb[0]};
             } else if (type == 2) {
@@ -1027,12 +1030,11 @@ Expected<IirOrder> mne::iir_order(IirFamily family, const std::vector<double>& w
             break;
         }
         case IirFamily::ChebyshevI:
-            out.order = static_cast<int>(std::ceil(std::acosh(std::sqrt((gs - 1.0) / (gp - 1.0))) / std::acosh(nat)));
+        case IirFamily::Elliptic:
             wnAnalog = passb;
             break;
         case IirFamily::ChebyshevII: {
-            const double v = std::acosh(std::sqrt((gs - 1.0) / (gp - 1.0)));
-            out.order = static_cast<int>(std::ceil(v / std::acosh(nat)));
+            const double v = std::acosh(std::sqrt(stopExcess / passExcess));
             const double newFreq = 1.0 / std::cosh(1.0 / out.order * v);
             if (type == 1) {
                 wnAnalog = {passb[0] / newFreq};
@@ -1048,25 +1050,11 @@ Expected<IirOrder> mne::iir_order(IirFamily family, const std::vector<double>& w
             }
             break;
         }
-        case IirFamily::Elliptic: {
-            const double arg1Sq = pow10m1(0.1 * gpass) / pow10m1(0.1 * gstop);
-            const double arg0 = 1.0 / nat;
-            const double d00 = ellipk(arg0 * arg0);
-            const double d01 = ellipkm1(arg0 * arg0);
-            const double d10 = ellipk(arg1Sq);
-            const double d11 = ellipkm1(arg1Sq);
-            out.order = static_cast<int>(std::ceil(d00 * d11 / (d01 * d10)));
-            wnAnalog = passb;
-            break;
-        }
         case IirFamily::Bessel:
             break;
     }
     for (const double w : wnAnalog) {
         out.wn.push_back(std::atan(w) * 2.0 / kPi);
-    }
-    if (out.order < 1) {
-        return fail(ErrorCode::InvalidArgument, "the specification needs no filter (order {})", out.order);
     }
     return out;
 }

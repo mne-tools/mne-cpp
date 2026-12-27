@@ -180,13 +180,14 @@ struct IirOrder
  * ellipord (the order selection of iirdesign; a band-stop moves its pass-band edges by scipy.optimize.fminbound).
  *
  * @param[in] family   The prototype; Bessel has no order selection.
- * @param[in] wp       The pass-band edges relative to Nyquist (one or two).
- * @param[in] ws       The stop-band edges relative to Nyquist (as many): below wp for a high-pass, outside for a
- *                     band-pass, inside for a band-stop.
+ * @param[in] wp       The pass-band edges relative to Nyquist (one or two increasing values in (0, 1)).
+ * @param[in] ws       As many increasing stop-band edges in (0, 1): above wp for a low-pass, below for a high-pass,
+ *                     strictly outside for a band-pass or strictly inside for a band-stop.
  * @param[in] gpass    The most loss in the pass band in dB, above 0.
  * @param[in] gstop    The least attenuation in the stop band in dB, above gpass.
  *
- * @return The order, natural frequencies and band, or InvalidArgument.
+ * @return The order, natural frequencies and band, or InvalidArgument for invalid specifications or an order
+ *         that cannot be represented as a positive int.
  *
  * @since 3.0.0
  */
