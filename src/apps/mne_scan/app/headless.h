@@ -33,7 +33,8 @@ namespace mne
  *     mne_scan --headless [<setup.mna|.mnx>] [--setup NAME] [--uri URI] [--duration s] [--record FILE]
  *              [--control [--port N] [--grant-agents] [--window]] [--output DIR] [--json] [--registry-json FILE]
  *              [--presets FILE]
- *     mne_scan --headless --ubm-replay REPORT.json --probe PROBE.json [--ubm-raw RAW --ubm-model MODEL.onnx] [--json]
+ *     mne_scan --headless --ubm-replay REPORT.json --probe PROBE.json [--json]
+ *              [--ubm-raw RAW --ubm-model MODEL.onnx [--ubm-stride-samples N]]
  *
  * --ubm-replay scores Analyze's held-out events offline and prints one JSON result without starting a service.
  * With both local paths, it re-encodes the held-out interval instead of reading the saved embeddings.

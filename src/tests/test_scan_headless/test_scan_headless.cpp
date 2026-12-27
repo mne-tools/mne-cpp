@@ -30,6 +30,7 @@
 #include "scan_client.h"
 #include "scan_session.h"
 #include "scan_ubm_replay.h"
+#include "scan_ubm_windows.h"
 #include <mne/engine/command_schema.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
@@ -152,6 +153,7 @@ public:
     void initTestCase();
     void reportsUsageErrors();
     void replaysFrozenProbe();
+    void slidingWindowClock();
     void rejectsInvalidReplay();
     void servesItsWindowToGrantedAgents();
     void averagesTheSampleRecordingLikeTheFile();
@@ -279,6 +281,16 @@ void TestScanHeadless::replaysFrozenProbe()
     const auto refused = run_process(mne_scan(), raw, options);
     MNE_COMPARE(refused.exit_code, 1);
     MNE_COMPARE(JSONDocument::from_json(refused.std_out)["code"].to_std_string(), std::string("invalid_params"));
+    auto noRaw = args;
+    noRaw.insert(noRaw.end(), {"--ubm-stride-samples", "200"});
+    MNE_COMPARE(run_process(mne_scan(), noRaw, options).exit_code, 2);
+    for (const auto* stride : {"0", "1600", "20.5", "999999999999"}) {
+        auto invalid = raw;
+        invalid.insert(invalid.end(), {"--ubm-stride-samples", stride});
+        MNE_COMPARE(run_process(mne_scan(), invalid, options).exit_code, 2);
+    }
+    raw.insert(raw.end(), {"--ubm-stride-samples", "200"});
+    MNE_COMPARE(run_process(mne_scan(), raw, options).exit_code, 1);
     raw.push_back("--control");
     MNE_COMPARE(run_process(mne_scan(), raw, options).exit_code, 2);
     auto live = args;
@@ -291,6 +303,43 @@ void TestScanHeadless::replaysFrozenProbe()
     MNE_VERIFY(std::filesystem::remove(file));
     MNE_COMPARE(run_process(mne_scan(), args, options).exit_code, 1);
     MNE_COMPARE(run_process(mne_scan(), std::vector<std::string>{"--headless", "--ubm-replay", utf8_from_path(saved)}, options).exit_code, 2);
+}
+
+//=============================================================================================================
+
+void TestScanHeadless::slidingWindowClock()
+{
+    // At 250.25 Hz, two seconds span 500.5 samples. Round offsets before adding the 64-bit origin.
+    constexpr std::int64_t origin = 9007199254740993LL;
+    std::vector<ScanUBMWindow> windows;
+    MNE_VERIFY(add_ubm_grid(windows, origin, origin + 3003, 250.25, 2400, 400));
+    MNE_COMPARE(windows.size(), 3U);
+    MNE_COMPARE(windows[0].sample, origin + 500);
+    MNE_COMPARE(windows[1].begin, origin + 500);
+    MNE_COMPARE(windows[1].sample, origin + 1001);
+    MNE_COMPARE(windows[1].end, origin + 2503);
+    MNE_COMPARE(windows[2].sample, origin + 1502);
+    MNE_COMPARE(windows[2].end, origin + 3003);
+
+    // At 600.614990234375 Hz, a rounded-up final model sample must not extend original support.
+    windows.clear();
+    MNE_VERIFY(add_ubm_grid(windows, 108000, 114006, 600.614990234375, 2000, 400));
+    MNE_COMPARE(windows.back().end, 114006);
+
+    // One off-grid event and one grid collision. The latter must retain the exact raw trigger.
+    windows = {{109372, 110574, 114178, 0, 0}, {115325, 116527, 120131, 1, 0}};
+    MNE_VERIFY(add_ubm_grid(windows, 108000, 150000, 600.614990234375, 13986, 813));
+    MNE_COMPARE(windows.size(), 17U);
+    MNE_COMPARE(windows[1].modelBegin, 457);
+    MNE_COMPARE(windows[4].modelBegin, 2439);
+    MNE_COMPARE(windows[4].sample, 116527);
+    MNE_VERIFY(windows[4].event == 1 && !windows[3].event);
+
+    windows.clear();
+    MNE_VERIFY(add_ubm_grid(windows, 0, 2622, 200, 2622, 2));
+    MNE_COMPARE(windows.size(), 512U);
+    windows = {{1, 401, 1601, 0, 0}};
+    MNE_VERIFY(!add_ubm_grid(windows, 0, 2622, 200, 2622, 2));
 }
 
 //=============================================================================================================
@@ -370,6 +419,8 @@ void TestScanHeadless::rejectsInvalidReplay()
     changed["held_out_embeddings"] = "ignored";
     const auto ignored = reencode(changed);
     MNE_VERIFY(!ignored && ignored.error().code == "io_error");
+    const auto tooDense = scan_replay_raw_ubm(JSONObject{{"probe", probe}, {"report", changed}}, changed["recording_id"].to_std_string(), "missing.onnx", 1);
+    MNE_VERIFY(!tooDense && tooDense.error().code == "invalid_params" && tooDense.error().message.contains("512"));
     auto wrong = changed;
     wrong["recording_id"] = "another.fif";
     const auto mismatch = reencode(wrong);
@@ -535,4 +586,4 @@ void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
     MNE_VERIFY(covariance->nfree > 166000);
 }
 
-MNE_TEST_MAIN(TestScanHeadless, MNE_TEST(reportsUsageErrors), MNE_TEST(replaysFrozenProbe), MNE_TEST(rejectsInvalidReplay), MNE_TEST(servesItsWindowToGrantedAgents), MNE_TEST(averagesTheSampleRecordingLikeTheFile))
+MNE_TEST_MAIN(TestScanHeadless, MNE_TEST(reportsUsageErrors), MNE_TEST(replaysFrozenProbe), MNE_TEST(slidingWindowClock), MNE_TEST(rejectsInvalidReplay), MNE_TEST(servesItsWindowToGrantedAgents), MNE_TEST(averagesTheSampleRecordingLikeTheFile))

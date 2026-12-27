@@ -97,6 +97,36 @@ interval once. `encode_ns` times window extraction, inference and pooling per de
 only the frozen probe. This is **offline** evaluation with future samples, not a live stream or latency guarantee.
 The control channel and MCP accept no raw or model paths.
 
+### Slide overlapping contexts offline
+
+Add `--ubm-stride-samples` to **raw replay only**. For a one-second step (seven seconds of overlap):
+
+```bash
+mne_scan --headless --ubm-replay report.json --probe probe.json \
+  --ubm-raw sample_audvis_raw.fif --ubm-model universal-brain-xtiny-eeg-fp32.onnx \
+  --ubm-stride-samples 200
+```
+
+Choose an integer from 1 to 1599 **at 200 Hz**, not the recording rate. Scan starts at `held_out_begin`,
+steps by `stride_samples` on the prepared interval and drops incomplete tail windows. It adds any off-grid
+held-out events and runs each distinct context once. More than 512 contexts is an error before inference:
+increase the stride or use a shorter Analyze interval. Omit the option for event-only replay.
+
+In `mode: "offline_raw_sliding"`, `windows` lists every context in time order:
+
+- `[model_begin, model_end)` and `model_sample` are integer offsets from `held_out_begin` at `model_sfreq`
+  (200 Hz). Each context spans 1600 samples, anchored 400 samples in. `model_samples` is the prepared length.
+- `on_grid` marks regular steps. For unlabeled steps Scan maps offsets independently to the original clock:
+  round the anchor to nearest (ties to even), round support outwards and cap it at `held_out_end` (exclusive).
+  Add `held_out_begin` **after** rounding. `onset_s` uses the original `sample` relative to `first_sample`.
+- `scored` marks a reported event, including one whose model start coincides with a grid step. Its original
+  `sample`, `begin`, `end` and `actual` are preserved, not reconstructed from the 200 Hz clock. Only these
+  rows enter `decisions`, `accuracy` and the top-level timing arrays. Other rows have no `actual`.
+- Each row gives the frozen `predicted` ID and `scores`, plus `encode_ns` and `predict_ns` for that window.
+  Overlap does not provide independent trials. This is **noncausal** (`causal: false`): every context looks
+  six seconds ahead and filtering and resampling use the held-out interval. See `limitations`; these offline
+  measurements are not streaming, end-to-end or physical latency.
+
 ## The control channel
 
 With `--control` the service serves its command registry as JSON-RPC 2.0 over loopback TCP, one message per line. It

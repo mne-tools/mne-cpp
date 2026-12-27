@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "scan_ubm_replay.h"
+#include "scan_ubm_windows.h"
 #include "../../common/ubm_event_p.h"
 #include <mne/base/base.h>
 #include <mne/core/core.h>
@@ -59,6 +60,7 @@ struct RawPaths
 {
     const std::string& recording;
     const std::string& model;
+    std::optional<int> stride;
 };
 
 struct RawReplay
@@ -104,7 +106,7 @@ std::int64_t original_sample(const JSONValue& value)
     return value.is_integer() ? value.to_integer() : -1;
 }
 
-std::expected<RawReplay, CommandError> prepare_replay(const RawPaths& paths, const JSONValue& report)
+std::expected<RawReplay, CommandError> prepare_replay(const RawPaths& paths, const JSONValue& report, std::vector<ScanUBMWindow>& windows)
 {
     if (paths.recording != report["recording_id"].to_string()) {
         return invalid("--ubm-raw must match the recording_id used by Analyze.");
@@ -118,6 +120,12 @@ std::expected<RawReplay, CommandError> prepare_replay(const RawPaths& paths, con
     calibration.device = report["features"]["mne_cpp.device"].to_string() == "eeg" ? UniversalBrainDevice::Eeg : UniversalBrainDevice::Meg;
     if (end - begin > limit || static_cast<double>(end - begin) * calibration.sfreq / rate > static_cast<double>(limit)) {
         return invalid("Held-out interval exceeds 40 million selected channel samples at the original or model rate.");
+    }
+    const auto modelSamples = Resample::resampledLength(end - begin, ScanUBMWindow::modelRate, rate);
+    if (paths.stride) {
+        if (const auto planned = add_ubm_grid(windows, begin, end, rate, modelSamples, *paths.stride); !planned) {
+            return invalid(planned.error());
+        }
     }
     std::error_code error;
     const auto file = path_from_utf8(paths.recording);
@@ -157,6 +165,9 @@ std::expected<RawReplay, CommandError> prepare_replay(const RawPaths& paths, con
     auto segment = processor.prepareSegment(*raw, begin, end, &calibration);
     if (!segment) {
         return invalid(segment.error().what());
+    }
+    if (paths.stride && (segment->sfreq != ScanUBMWindow::modelRate || segment->data.cols() != modelSamples)) {
+        return invalid("Prepared interval differs from the expected 200 Hz model clock.");
     }
     auto positions = segment->channelPositions(1);
     return RawReplay{std::move(*encoder), std::move(*segment), std::move(positions)};
@@ -210,6 +221,7 @@ CommandOutcome replay(const JSONObject& params, const RawPaths* paths)
     const auto afterSamples = static_cast<std::int64_t>(std::ceil(6 * rate));
     const auto& anchors = held["events"].to_array();
     const auto testBegin = previousEnd;
+    std::vector<ScanUBMWindow> windows;
     for (const auto& event : anchors) {
         const auto sample = original_sample(event["sample"]);
         if (sample < previousEnd || sample >= stop || sample - previousEnd < beforeSamples || stop - sample < afterSamples ||
@@ -217,14 +229,16 @@ CommandOutcome replay(const JSONObject& params, const RawPaths* paths)
             return invalid(std::format("Check held-out event support, anchor and label at sample {}.", sample));
         }
         previousEnd = sample + afterSamples;
+        windows.push_back({sample - beforeSamples, sample, previousEnd, windows.size(), 0});
     }
 
+    const bool sliding = paths && paths->stride.has_value();
     std::optional<RawReplay> raw;
     JSONArray encodeTimes;
     std::int64_t prepareTime = 0;
     if (paths) {
         const auto before = Clock::now();
-        auto prepared = prepare_replay(*paths, report);
+        auto prepared = prepare_replay(*paths, report, windows);
         if (!prepared) {
             return std::unexpected(prepared.error());
         }
@@ -238,21 +252,23 @@ CommandOutcome replay(const JSONObject& params, const RawPaths* paths)
     std::vector<double> scores(ids.size());
     JSONArray decisions;
     JSONArray timings;
+    JSONArray timeline;
     int correct = 0;
-    for (std::size_t i = 0; i < anchors.size(); ++i) {
-        const auto sample = original_sample(anchors[i]["sample"]);
-        const auto begin = sample - beforeSamples;
-        const auto end = sample + afterSamples;
-        const auto actual = anchors[i]["condition_id"].to_int();
+    for (const auto& [begin, sample, end, event, modelBegin] : windows) {
+        const auto modelSample = modelBegin + ScanUBMWindow::anchor;
+        std::int64_t encodeTime = 0;
         if (raw) {
+            const double onset = sliding ? static_cast<double>(modelSample) / ScanUBMWindow::modelRate : static_cast<double>(sample - testBegin) / rate;
             const auto startEncoding = Clock::now();
-            auto pooled = mne::detail::encode_ubm_event(raw->encoder, raw->segment, raw->positions, static_cast<double>(sample - testBegin) / rate);
+            auto pooled = mne::detail::encode_ubm_event(raw->encoder, raw->segment, raw->positions, onset);
             if (!pooled) {
                 return invalid(std::format("Cannot encode sample {}: {}", sample, pooled.error().what()));
             }
             values = std::move(*pooled);
-            encodeTimes.append(elapsed_ns(startEncoding));
+            encodeTime = elapsed_ns(startEncoding);
         } else {
+            const auto i = *event;
+            const auto actual = anchors[i]["condition_id"].to_int();
             const auto& row = report["held_out_embeddings"][i];
             const auto& embedding = row["embedding"].to_array();
             if (original_sample(row["begin"]) != begin || original_sample(row["end"]) != end || original_sample(row["sample"]) != sample ||
@@ -267,13 +283,31 @@ CommandOutcome replay(const JSONObject& params, const RawPaths* paths)
         if (!prediction) {
             return invalid(std::format("Unusable embedding or score at sample {}.", sample));
         }
-        timings.append(elapsed);
-        correct += *prediction == actual;
         JSONArray odds;
         for (const double score : scores) {
             odds.append(score);
         }
-        decisions.append(JSONObject{{"begin", begin}, {"sample", sample}, {"end", end}, {"onset_s", static_cast<double>(sample - first) / rate}, {"actual", actual}, {"predicted", *prediction}, {"scores", std::move(odds)}});
+        JSONObject row{{"begin", begin}, {"sample", sample}, {"end", end}, {"onset_s", static_cast<double>(sample - first) / rate}, {"predicted", *prediction}, {"scores", std::move(odds)}};
+        if (event) {
+            const auto actual = anchors[*event]["condition_id"].to_int();
+            correct += *prediction == actual;
+            row.insert("actual", actual);
+            decisions.append(row);
+            timings.append(elapsed);
+            if (raw) {
+                encodeTimes.append(encodeTime);
+            }
+        }
+        if (sliding) {
+            row.insert("model_begin", modelBegin);
+            row.insert("model_sample", modelSample);
+            row.insert("model_end", modelBegin + ScanUBMWindow::length);
+            row.insert("on_grid", modelBegin % *paths->stride == 0);
+            row.insert("scored", event.has_value());
+            row.insert("encode_ns", encodeTime);
+            row.insert("predict_ns", elapsed);
+            timeline.append(std::move(row));
+        }
     }
     JSONObject result{{"mode", raw ? "offline_raw" : "offline_embeddings"},
                       {"recording_id", recording},
@@ -290,6 +324,17 @@ CommandOutcome replay(const JSONObject& params, const RawPaths* paths)
     if (raw) {
         result.insert("prepare_ns", prepareTime);
         result.insert("encode_ns", std::move(encodeTimes));
+    }
+    if (sliding) {
+        result["mode"] = "offline_raw_sliding";
+        result.insert("causal", false);
+        result.insert("limitations", "Offline only: six seconds of future context and noncausal held-out preprocessing. Timings are not live or physical latency.");
+        result.insert("held_out_begin", testBegin);
+        result.insert("held_out_end", stop);
+        result.insert("model_sfreq", ScanUBMWindow::modelRate);
+        result.insert("model_samples", static_cast<std::int64_t>(raw->segment.data.cols()));
+        result.insert("stride_samples", *paths->stride);
+        result.insert("windows", std::move(timeline));
     }
     return result;
 }
@@ -330,7 +375,7 @@ struct ReplaySchemas
     JSONObject result;
 };
 
-ReplaySchemas replay_schemas(bool fromRaw)
+ReplaySchemas replay_schemas(bool fromRaw, bool sliding = false)
 {
     const JSONObject text{{"type", "string"}};
     const JSONObject number{{"type", "number"}};
@@ -361,9 +406,29 @@ ReplaySchemas replay_schemas(bool fromRaw)
     if (!fromRaw) {
         report.insert("held_out_embeddings", array_of(row, 1, 256));
     }
-    const auto decision = required_object(JSONObject{{"begin", sample}, {"end", sample}, {"sample", sample}, {"onset_s", number}, {"actual", condition}, {"predicted", condition}, {"scores", array_of(number, 2, 16)}});
+    const JSONObject prediction{{"begin", sample}, {"end", sample}, {"sample", sample}, {"onset_s", number}, {"actual", condition}, {"predicted", condition}, {"scores", array_of(number, 2, 16)}};
     auto result = clock;
-    result.insert("mode", JSONObject{{"type", "string"}, {"enum", JSONArray{fromRaw ? "offline_raw" : "offline_embeddings"}}});
+    const auto mode = sliding ? "offline_raw_sliding" : (fromRaw ? "offline_raw" : "offline_embeddings");
+    result.insert("mode", JSONObject{{"type", "string"}, {"enum", JSONArray{mode}}});
+    if (sliding) {
+        auto fields = prediction;
+        fields.remove("actual");
+        for (const auto* name : {"model_begin", "model_sample", "model_end", "encode_ns", "predict_ns"}) {
+            fields.insert(name, sample);
+        }
+        fields.insert("scored", JSONObject{{"type", "boolean"}});
+        fields.insert("on_grid", JSONObject{{"type", "boolean"}});
+        auto window = required_object(fields);
+        fields.insert("actual", condition);
+        window["properties"] = fields;
+        result.insert("windows", array_of(window, 1, ScanUBMWindow::maximum));
+        result.insert("causal", JSONObject{{"type", "boolean"}, {"enum", JSONArray{false}}});
+        result.insert("limitations", text);
+        for (const auto* name : {"held_out_begin", "held_out_end", "model_sfreq", "model_samples", "stride_samples"}) {
+            result.insert(name, sample);
+        }
+    }
+    const auto decision = required_object(prediction);
     if (fromRaw) {
         result.insert("prepare_ns", sample);
         result.insert("encode_ns", array_of(sample, 1, 256));
@@ -377,13 +442,13 @@ ReplaySchemas replay_schemas(bool fromRaw)
 
 //=============================================================================================================
 
-CommandOutcome mne::scan_replay_raw_ubm(const JSONObject& params, const std::string& raw, const std::string& model)
+CommandOutcome mne::scan_replay_raw_ubm(const JSONObject& params, const std::string& raw, const std::string& model, std::optional<int> strideSamples)
 {
-    const auto schemas = replay_schemas(true);
+    const auto schemas = replay_schemas(true, strideSamples.has_value());
     if (const auto problems = check_json_schema(params, schemas.params); !problems.empty()) {
         return invalid(problems.front());
     }
-    const RawPaths paths{raw, model};
+    const RawPaths paths{raw, model, strideSamples};
     auto outcome = replay(params, &paths);
     if (outcome) {
         if (const auto problems = check_json_schema(*outcome, schemas.result); !problems.empty()) {

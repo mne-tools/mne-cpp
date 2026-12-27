@@ -299,6 +299,60 @@ public:
             MNE_COMPARE(decision["predicted"].to_int(), predictions[i]);
             MNE_VERIFY(decision["scores"] == (*decoded)["decisions"][i]["scores"]);
         }
+        if (closedForm) {
+            // At 600.614990234375 Hz only the second event lands on this grid. Mapping its model
+            // anchor back to raw would give 116526, not the true trigger sample 116527.
+            report["held_out_embeddings"] = "ignored";
+            report["decisions"] = JSONArray{};
+            report["accuracy"] = 1.0;
+            MNE_VERIFY(write_text_file(file, JSONDocument(report).to_json()));
+            auto sliding = args;
+            sliding.insert(sliding.end(), {"--ubm-stride-samples", "813"});
+            const auto output = run_process(path_from_utf8(MNE_SCAN_EXECUTABLE), sliding);
+            MNE_VERIFY2(output.exit_code == 0, output.std_err);
+            const auto timeline = JSONDocument::from_json(output.std_out).object();
+            MNE_COMPARE(timeline["mode"].to_std_string(), std::string("offline_raw_sliding"));
+            MNE_VERIFY(!timeline["causal"].to_bool(true) && !timeline["limitations"].to_string().empty());
+            MNE_COMPARE(timeline["model_samples"].to_integer(), 13986);
+            MNE_COMPARE(timeline["stride_samples"].to_integer(), 813);
+            MNE_VERIFY(timeline["decisions"] == replay["decisions"]);
+            MNE_VERIFY(timeline["accuracy"] == replay["accuracy"]);
+            const auto& windows = timeline["windows"].to_array();
+            MNE_COMPARE(windows.size(), 19U);
+            MNE_COMPARE(windows[2]["begin"].to_integer(), 110441);
+            MNE_COMPARE(windows[2]["sample"].to_integer(), 111643);
+            MNE_COMPARE(windows[2]["end"].to_integer(), 115247);
+            MNE_VERIFY(windows[0]["scores"] != windows[2]["scores"]);
+            constexpr std::array eventStarts{457, 2439, 4195, 6162};
+            std::size_t scored = 0;
+            int grid = 0;
+            for (const auto& window : windows) {
+                const auto start = window["model_begin"].to_integer();
+                MNE_COMPARE(window["model_sample"].to_integer(), start + 400);
+                MNE_COMPARE(window["model_end"].to_integer(), start + 1600);
+                MNE_VERIFY(window["encode_ns"].is_integer() && window["predict_ns"].is_integer());
+                MNE_VERIFY(window["predicted"].is_integer() && window["scores"].to_array().size() == 4);
+                if (window["on_grid"].to_bool()) {
+                    MNE_COMPARE(start, grid * 813);
+                    ++grid;
+                }
+                if (!window["scored"].to_bool()) {
+                    MNE_VERIFY(!window.to_object().contains("actual"));
+                    continue;
+                }
+                MNE_VERIFY(scored < eventStarts.size());
+                MNE_COMPARE(start, eventStarts[scored]);
+                const auto& decision = replay["decisions"][scored];
+                for (const auto* key : {"begin", "sample", "end", "actual", "predicted", "scores"}) {
+                    MNE_VERIFY(window[key] == decision[key]);
+                }
+                MNE_VERIFY(window["encode_ns"] == timeline["encode_ns"][scored]);
+                MNE_VERIFY(window["predict_ns"] == timeline["predict_ns"][scored]);
+                ++scored;
+            }
+            MNE_COMPARE(scored, 4U);
+            MNE_COMPARE(grid, 16);
+        }
         report["first_sample"] = report["first_sample"].to_integer() - 1;
         MNE_VERIFY(write_text_file(file, JSONDocument(report).to_json()));
         MNE_COMPARE(run_process(path_from_utf8(MNE_SCAN_EXECUTABLE), args).exit_code, 1);

@@ -42,6 +42,7 @@ set(HEADERS
     scan_session.h
     scan_simulated_export.h
     scan_ubm_replay.h
+    scan_ubm_windows.h
 )
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES} ${HEADERS})

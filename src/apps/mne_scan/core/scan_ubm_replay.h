@@ -23,6 +23,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <optional>
 #include <string>
 
 namespace mne
@@ -30,8 +31,8 @@ namespace mne
 /** @return The stateless scan.ubm.replay command with its schemas and a synthetic example. @since 3.0.0 */
 CommandEntry scan_ubm_replay_command();
 
-/** Re-encode held-out events from explicit local CLI paths only. Never registered on the service. @since 3.0.0 */
-CommandOutcome scan_replay_raw_ubm(const JSONObject& params, const std::string& raw, const std::string& model);
+/** Re-encode held-out events and optionally slide by strideSamples at 200 Hz. Local CLI only. @since 3.0.0 */
+CommandOutcome scan_replay_raw_ubm(const JSONObject& params, const std::string& raw, const std::string& model, std::optional<int> strideSamples = {});
 } // namespace mne
 
 #endif // MNE_SCAN_UBM_REPLAY_H

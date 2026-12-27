@@ -17,6 +17,7 @@
 #include "headless.h"
 #include "scan_session.h"
 #include "scan_ubm_replay.h"
+#include "scan_ubm_windows.h"
 #include <mne/base/base.h>
 #include <mne/engine/engine.h>
 #include <mne/viz/app/window_endpoint.h>
@@ -36,6 +37,7 @@
 #include <format>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -120,7 +122,14 @@ int replay_ubm(const CommandLineParser& parser, const Reporter& reporter)
     if (!parser.positional_arguments().empty() || parser.value("ubm-replay").empty() || parser.value("probe").empty()) {
         return reporter.error("usage", "use --headless --ubm-replay REPORT.json --probe PROBE.json without a project", ScanExitUsage);
     }
-    const bool fromRaw = parser.is_set("ubm-raw") || parser.is_set("ubm-model");
+    std::optional<int> stride;
+    if (parser.is_set("ubm-stride-samples")) {
+        stride = to_int(parser.value("ubm-stride-samples"));
+        if (!stride || *stride <= 0 || *stride >= ScanUBMWindow::length || parser.values("ubm-stride-samples").size() != 1) {
+            return reporter.error("usage", "give --ubm-stride-samples once with an integer from 1 to 1599 (200 Hz)", ScanExitUsage);
+        }
+    }
+    const bool fromRaw = stride || parser.is_set("ubm-raw") || parser.is_set("ubm-model");
     if (fromRaw && (parser.value("ubm-raw").empty() || parser.value("ubm-model").empty())) {
         return reporter.error("usage", "give both --ubm-raw RAW and --ubm-model MODEL.onnx to re-encode events", ScanExitUsage);
     }
@@ -147,7 +156,7 @@ int replay_ubm(const CommandLineParser& parser, const Reporter& reporter)
     }
     const auto outcome = [&]() -> CommandOutcome {
         if (fromRaw) {
-            return scan_replay_raw_ubm(params, parser.value("ubm-raw"), parser.value("ubm-model"));
+            return scan_replay_raw_ubm(params, parser.value("ubm-raw"), parser.value("ubm-model"), stride);
         }
         CommandRegistry registry;
         if (const auto added = registry.add(scan_ubm_replay_command()); !added) {
@@ -245,6 +254,7 @@ int mne::run_headless(int argc, char* argv[])
     parser.add_option({{"probe"}, "Frozen probe exported with the --ubm-replay report.", "probe.json", ""});
     parser.add_option({{"ubm-raw"}, "With --ubm-model, re-encode held-out events from the original local recording, ignoring saved embeddings.", "raw", ""});
     parser.add_option({{"ubm-model"}, "Local ONNX encoder used by Analyze for --ubm-raw (offline replay only).", "model.onnx", ""});
+    parser.add_option({{"ubm-stride-samples"}, "With --ubm-raw and --ubm-model, slide offline by 1–1599 samples at 200 Hz. Up to 512 windows including events.", "N", ""});
     parser.add_option({{"control"}, "Open the control channel and write the instance file; without a setup, serve until scan.quit.", "", ""});
     parser.add_option({{"grant-agents"}, "With --control: the operator's grant for this session: agents may act from the start (the policy and the consent switch still refuse them; stimulation needs a protocol the operator confirms).", "", ""});
     parser.add_option({{"window"}, "With --control: run the window without showing it, attached to this service, which then serves its ui.* commands (ui.inspect, ui.screenshot); with --registry-json: list them.", "", ""});
@@ -271,7 +281,7 @@ int mne::run_headless(int argc, char* argv[])
         Log::set_level(Log::Level::Warning);
     }
     const Reporter reporter(parser.is_set("json"));
-    if (parser.is_set("ubm-replay") || parser.is_set("probe") || parser.is_set("ubm-raw") || parser.is_set("ubm-model")) {
+    if (parser.is_set("ubm-replay") || parser.is_set("probe") || parser.is_set("ubm-raw") || parser.is_set("ubm-model") || parser.is_set("ubm-stride-samples")) {
         return replay_ubm(parser, reporter);
     }
     if (parser.positional_arguments().size() > 1) {
