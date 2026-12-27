@@ -16,7 +16,7 @@
 
 #include "analyze_ubm_probe.h"
 #include "analyze_schema.h"
-#include "../../ubm_event_p.h"
+#include "../../common/ubm_event_p.h"
 
 #include <mne/base/base.h>
 #include <mne/core/core.h>

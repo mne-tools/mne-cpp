@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
-#include "../../apps/ubm_event_p.h"
+#include "../../apps/common/ubm_event_p.h"
 #include <analyze_ubm_probe.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
@@ -196,6 +196,12 @@ public:
         params["model"] = utf8_from_path(m_dir.file_path("unavailable.onnx"));
         const auto absent = m_registry.invoke(entry->id, params);
         MNE_VERIFY(!absent && absent.error().code == "not_found" && !absent.error().hint.empty());
+#ifdef MNE_ANALYZE_HAS_ONNX
+        // A valid encoder port layout is not proof of the model's provenance.
+        params["model"] = MNE_UBM_TEST_MODEL;
+        const auto standIn = m_registry.invoke(entry->id, params);
+        MNE_VERIFY(!standIn && standIn.error().message.contains("UBM encoder metadata"));
+#endif
         auto held = params["held_out"].to_object();
         held["begin"] = params["training"]["end"].to_integer() - 1;
         params["held_out"] = held;

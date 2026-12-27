@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "scan_ubm_replay.h"
-#include "../../ubm_event_p.h"
+#include "../../common/ubm_event_p.h"
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
