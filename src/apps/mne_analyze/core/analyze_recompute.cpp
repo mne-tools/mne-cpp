@@ -192,9 +192,9 @@ void AnalyzeCommands::register_recompute_command()
         }
         const auto original = evoked->processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_std_string();
         const std::vector<Dependency> inputs{{"original recording", *raw, original}, {"average", evoked->content->path, hashes["measurement"].to_std_string()}, {"noise covariance", covariance->content->path, hashes["covariance"].to_std_string()}, {"forward solution", forward->content->path, hashes["forward"].to_std_string()}, {"inverse", result->content->path, inverse["output_sha256"].to_std_string()}};
-        auto stages = recording_stages(*evoked, static_cast<std::size_t>(step), params["changes"].to_object());
-        if (!stages) {
-            return std::unexpected(stages.error());
+        auto planned = recording_stages(*evoked, static_cast<std::size_t>(step), params["changes"].to_object());
+        if (!planned) {
+            return std::unexpected(planned.error());
         }
         std::optional<RecordingStage> noise;
         const auto& cov = covariance->processing;
@@ -228,7 +228,7 @@ void AnalyzeCommands::register_recompute_command()
         const auto prepared = std::make_shared<PreparedBranch>();
         viz::JobPlan plan;
         plan.label = "Recomputing the recording, epochs and dSPM";
-        plan.work = [prepared, inputs, folder, stages = std::move(*stages), noise, settings = attributes.to_object(), subject = m_session.subject()](const viz::JobContext& job) -> CommandOutcome {
+        plan.work = [prepared, inputs, folder, stages = std::move(*planned), noise, settings = attributes.to_object(), subject = m_session.subject()](const viz::JobContext& job) -> CommandOutcome {
             prepared->context.emplace(job);
             if (const auto error = validate_inputs(inputs)) {
                 return std::unexpected(*error);
@@ -247,6 +247,10 @@ void AnalyzeCommands::register_recompute_command()
                 const auto done = run_recording_stage(job, stages[i], recording, next, digest, prefix);
                 if (!done) {
                     return done;
+                }
+                if (i > 0) {
+                    std::error_code ignored;
+                    std::filesystem::remove(recording, ignored);
                 }
                 recording = next;
                 digest = prefix[i]["output_sha256"].to_std_string();
