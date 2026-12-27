@@ -722,12 +722,15 @@ void AnalyzeEvokedFigure::set_channel_type(int type)
 
 void AnalyzeEvokedFigure::refresh()
 {
-    const AnalyzeSession::File* file = m_session.latest(AnalyzeFileKind::Evoked);
+    const AnalyzeSession::File* file = m_session.displayed_evoked();
     m_evoked = file != nullptr ? file->content->evoked : nullptr;
     m_time = m_session.view().time;
     m_peak.reset();
-    if (const std::optional<AnalyzePeak> peak = m_session.peak()) {
-        m_peak = peak->time;
+    const auto* estimate = m_session.estimate();
+    if (file && estimate && (estimate->evoked_id.empty() || estimate->evoked_id == file->id)) {
+        if (const auto peak = m_session.peak()) {
+            m_peak = peak->time;
+        }
     }
     std::vector<Channel> channels;
     if (!m_evoked || m_evoked->evoked.empty()) {
@@ -1632,7 +1635,7 @@ void AnalyzeTimelineFigure::refresh()
     // The course of the estimate (or of the evoked responses' gradiometers): its largest |value| at each time, so the
     // timeline shows where the activity is; computed once for each estimate or condition
     const void* of = nullptr;
-    const AnalyzeSession::File* evokedFile = m_timeline && m_timeline->source == "evoked" ? m_session.latest(AnalyzeFileKind::Evoked) : nullptr;
+    const AnalyzeSession::File* evokedFile = m_timeline && m_timeline->source == "evoked" ? m_session.displayed_evoked() : nullptr;
     const Evoked* evoked = nullptr;
     if (m_timeline && m_timeline->source == "estimate") {
         of = m_session.estimate()->stc.data.data();

@@ -381,7 +381,6 @@ private:
     std::optional<JSONObject> m_lastMovie;
     std::map<std::string, std::pair<std::string, JSONObject>> m_toastActions; /**< The command and parameters of the action of each toast shown, by toast id. */
     std::uint64_t m_notesTold = 0;                                            /**< The AnalyzeSession::subject_notes_serial() of the notes told. */
-    std::optional<JSONObject> m_lastCovariance;                               /**< The result of the last analyze.covariance.compute, for its estimator. */
     std::string m_pickFiducial;
     std::optional<viz::JobStatus> m_job;
     std::map<std::string, viz::JobStatus> m_stepJobs;

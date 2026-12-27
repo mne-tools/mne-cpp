@@ -116,8 +116,8 @@ std::vector<StepLayout> step_layouts()
             step("alignment", {"brain", "mri"}, "brain"),
             // The source space and the sensors the gain connects, the solution's structure
             step("forward", {"brain", "files"}, "brain"),
-            // The covariance's structure next to the raw data it comes from
-            step("covariance", {"files", "raw"}, "files"),
+            // Compare the recording, accepted average and noise covariance in the same step.
+            step("covariance", {"files", "raw", "evoked"}, "files"),
             // The operator's structure, and the estimate it gives with the responses it explains
             step("inverse", {"files", "brain", "evoked"}, "brain"),
             step("results", {"brain", "mri", "evoked", "inspect"}, "brain"),
@@ -837,6 +837,9 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
             break;
         case AnalyzeSession::Change::Selection:
             open_raw();
+            m_evokedFigure->refresh();
+            m_timeline->refresh();
+            build_view_form();
             m_structure->set_file(m_session.file(m_session.selected_file()) ? m_session.file(m_session.selected_file())->content.get() : nullptr);
             focus_view_of_selection();
             update_rail();
@@ -1367,7 +1370,7 @@ void AnalyzeWindow::build_view_form()
         if (std::string(id) == "analyze.view.condition") {
             control.kind = ControlDescription::Kind::Choice;
             control.choices.clear();
-            if (const AnalyzeSession::File* evoked = m_session.latest(AnalyzeFileKind::Evoked)) {
+            if (const AnalyzeSession::File* evoked = m_session.displayed_evoked()) {
                 for (std::size_t i = 0; i < evoked->content->evoked->evoked.size(); ++i) {
                     control.choices.push_back(SettingChoice{std::to_string(i), evoked->content->evoked->evoked[i].comment});
                 }
@@ -1969,7 +1972,9 @@ void AnalyzeWindow::build_cookbook_form(const std::string& step)
         info("covariance.raw", "Raw data", raw ? utf8_from_path(raw->content->path.filename()) : std::string(), "None: open the raw data or an empty-room recording", "Inputs");
         const AnalyzeSession::File* cov = m_session.latest(AnalyzeFileKind::Covariance);
         // The estimator the last computation kept and the log-likelihood of each method tried
-        info("covariance.estimator", "Estimator", m_lastCovariance ? analyze_covariance_summary(JSONValue(*m_lastCovariance)) : std::string(), "None computed here yet", "Compute");
+        const auto* last = cov && !cov->processing.empty() ? &cov->processing[cov->processing.size() - 1] : nullptr;
+        const auto estimator = last && (*last)["op_type"].to_string() == "analyze.covariance.compute" ? analyze_covariance_summary((*last)["result"]) : std::string();
+        info("covariance.estimator", "Estimator", estimator, "None computed here yet", "Compute");
         const std::string noRaw = raw != nullptr ? std::string() : std::string("Needs raw data: open a raw recording or an empty-room recording");
         add_command_controls(form, "analyze.covariance.compute", "Compute", cov ? std::format("{} ({})", utf8_from_path(cov->content->path.filename()), cov->id) : std::string(),
                              noRaw);
@@ -2335,9 +2340,6 @@ void AnalyzeWindow::on_job(const JobStatus& job)
     for (const std::string& step : job_steps(job.command)) {
         m_stepJobs[step] = job;
     }
-    if (job.command == "analyze.covariance.compute" && job.state == JobState::Done) {
-        m_lastCovariance = job.result.to_object(JSONObject());
-    }
     if (ended) {
         // A command that computed in the background (no job command) reports its error to whoever started it
         const std::optional<CommandEntry> entry = m_application.registry().find(job.command);
@@ -2525,7 +2527,17 @@ void AnalyzeWindow::update_inspector()
                 const auto& result = node["result"];
                 std::string operation = "Unknown";
                 std::string summary = "Unavailable";
-                if (node["op_type"].to_string() == "analyze.preprocess.resample" && result["sfreq"].is_number()) {
+                if (node["op_type"].to_string() == "analyze.evoked.average" && result["nave"].is_integer()) {
+                    operation = "Average";
+                    summary = std::format("{} epochs", result["nave"].to_integer());
+                } else if (node["op_type"].to_string() == "analyze.covariance.compute") {
+                    operation = "Covariance";
+                    if (result["epochs"].is_integer()) {
+                        summary = std::format("{} epochs", result["epochs"].to_integer());
+                    } else if (result["segments"].is_integer()) {
+                        summary = std::format("{} segments", result["segments"].to_integer());
+                    }
+                } else if (node["op_type"].to_string() == "analyze.preprocess.resample" && result["sfreq"].is_number()) {
                     operation = "Resample";
                     summary = std::format("{:g} Hz", result["sfreq"].to_double());
                 } else if (node["op_type"].to_string() == "analyze.preprocess.filter" && result["l_freq"].is_number() && result["h_freq"].is_number()) {
@@ -2750,7 +2762,7 @@ void AnalyzeWindow::update_inspector()
     const std::optional<AnalyzePick>& pick = m_session.last_pick();
     const AnalyzeSession::File* selected = m_session.file(m_session.selected_file());
     std::string title = "Inspector";
-    if (step == "data" && selected && selected->content->kind == AnalyzeFileKind::Raw) {
+    if (selected && ((step == "data" && selected->content->kind == AnalyzeFileKind::Raw) || (step == "covariance" && !selected->processing.empty()))) {
         title = utf8_from_path(selected->content->path.filename());
     } else if (step == "dipoles" && dipoles != nullptr && dipoles->selected >= 0) {
         title = "Dipole";

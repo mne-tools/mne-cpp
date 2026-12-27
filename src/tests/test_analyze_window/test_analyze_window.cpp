@@ -844,6 +844,27 @@ int main()
     shoot(application, frame, "mne_analyze_processing");
     check_preview(originalId, 12900, 6007, false);
     check_preview(resampledId, 4296, 2000, true);
+    CHECK(application.run("analyze.evoked.average", JSONObject{{"measurement", resampledId}, {"events", JSONArray{1, 2, 3, 4}}, {"file", utf8_from_path(dir.path() / "slow-ave.fif")}}).has_value());
+    CHECK(pump(frame, job_ended));
+    const auto slowId = session.selected_file();
+    CHECK(application.run("analyze.history.branch", JSONObject{{"result", slowId}, {"measurement", originalId}, {"step", 1}, {"changes", JSONObject{{"sfreq", 200.0}}}, {"file", utf8_from_path(dir.path() / "fast-ave.fif")}}).has_value());
+    CHECK(pump(frame, job_ended));
+    const auto fastId = session.selected_file();
+    CHECK(fastId != slowId);
+    // MNE-Python 1.13.2: resample, reopen single-precision FIFF, average events 1–4, MEG 0113 at 100 ms.
+    const auto check_average = [&](const std::string& id, double period, double amplitude) {
+        CHECK(session.select_file(id));
+        frame.update(now_ms());
+        const auto clock = session.timeline();
+        CHECK(clock && clock->source == "evoked" && std::abs(clock->tstep - period) < 1e-7);
+        const auto value = window.evoked().value("MEG 0113", 0.1);
+        CHECK(value && std::abs(*value - amplitude) < 1e-17);
+    };
+    check_average(slowId, 0.01, 3.589550606e-13);
+    check_average(fastId, 0.005, 9.985837293e-14);
+    shoot(application, frame, "mne_analyze_evoked_branch");
+    CHECK(application.run("edit.undo").has_value() && session.selected_file() == slowId);
+    CHECK(application.run("edit.undo").has_value() && session.selected_file() == resampledId);
     CHECK(application.run("edit.undo").has_value());
 
     // The dark theme

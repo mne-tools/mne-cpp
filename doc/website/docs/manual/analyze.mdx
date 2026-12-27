@@ -438,9 +438,19 @@ Analyze checks the original recording's SHA-256, then runs the chain from the st
 The new result uses the 1–30 Hz band and the same 100 Hz sampling rate. The earlier results remain open.
 Undo closes the new result without deleting its file; redo reopens it. The file must still be available.
 
+The chain can also end in **Average the epochs** or **Compute noise covariance**. Use the ID of the average
+or covariance as `result`, and a new `-ave.fif` or `-cov.fif` destination. Editing the filter then cuts the epochs
+again before computing the new result. The average lists the accepted trigger samples in `epoch_samples`, on
+the clock of the recording used for epoching (`sfreq` in Hz). Both commands reject epochs overlapping `BAD`
+annotations, regardless of case. Give each event ID only once.
+
+Select an evoked file in **Files** to compare its waveform and time axis with another branch. The **Covariance**
+step shows the evoked response beside the raw preview. The original and recomputed results remain separate:
+to update both the average and the covariance, branch each one, then build the inverse operator with those
+new files. A branch does not silently replace an existing inverse operator or source estimate.
+
 The session and `.mna` or `.mnx` project retain the steps, parameters, software version and file digests.
-Opening a project never runs the steps. Only **Filter** and **Resample** currently form replayable chains;
-other operations start a new history. This is not automatic recomputation of epochs or source estimates.
+Opening a project never runs the steps. Only the operations described above form replayable chains.
 
 ## Forward
 
@@ -510,7 +520,8 @@ both in the bank of the superior temporal sulcus; the dSPM of the fixed operator
 ## Results
 
 **Results › Compute Source Estimate** (`analyze.results.apply_inverse`) applies the inverse operator opened last to a
-condition of the evoked responses opened last, as `mne.minimum_norm.apply_inverse` does: the mean before the stimulus
+condition of the selected evoked file, or the most recently opened evoked file when another file type is selected.
+As in `mne.minimum_norm.apply_inverse`, the mean before the stimulus is
 subtracted, λ² = 1 / SNR², `pick_ori=None` (the norm of the orientations) or `"normal"` (the signed component normal to
 the cortex), with MNE, dSPM, sLORETA or eLORETA. The views go to the peak of the
 estimate after the stimulus; the inspector names its time, vertex, aparc label and position.
