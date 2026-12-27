@@ -161,7 +161,8 @@ public:
      * @param[in] parameters   The parameters of mne.preprocessing.ICA.
      * @param[in] picks        The channels to fit; empty for the good data channels (MEG and EEG), as picks=None.
      *
-     * @return The fitted ICA, or why it cannot be fitted.
+     * @return The fitted ICA, or an error for repeated or out-of-range picks, zero variance, or more
+     *         requested components than the numerical rank of the centred data permits.
      *
      * @since 3.0.0
      */

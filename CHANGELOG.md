@@ -16,6 +16,10 @@ All notable changes to MNE-CPP will be documented in this file.
   deleting files. The branch records its input hashes and typed dependencies in the project.
 
 - MNE Analyze can decode EEG or MEG events from a raw recording using a local ONNX Universal Brain Model encoder. `analyze.ubm.decode` separates training and evaluation before filtering, freezes the training calibration and exports a probe. Pretrained weights are not bundled.
+- ICA now rejects duplicate channel picks and requests to whiten more components than the data rank permits.
+  Infomax detects non-finite weight updates and requires an explicit learning rate for a single feature.
+- `MATLABValue::matrixView()` borrows column-major values. `toMatrix()` now returns an independent
+  `mne::Matrix<double>` instead of an Eigen matrix. EEGLAB keeps the previous recording if reopening fails.
 - Forward-model selection now keeps the three position derivatives and their names with each selected gain column, including after projection onto cortical normals.
 - CTF compensation factors use native vectors in channel-name order. FIFF matrix writes now pack bounded chunks instead of transposing a full matrix.
 

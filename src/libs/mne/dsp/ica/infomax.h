@@ -54,7 +54,7 @@ namespace mne
  */
 struct DSPSHARED_EXPORT InfomaxParameters
 {
-    double l_rate = 0.0;            /**< Initial learning rate; 0 for 0.01 / log(n_features^2). */
+    double l_rate = 0.0;            /**< Initial learning rate; 0 for 0.01 / log(n_features^2). Set a positive rate for one feature. */
     int block = 0;                  /**< Block size; 0 for floor(sqrt(n_samples / 3)). */
     double w_change = 1e-12;        /**< Stop when the squared change of the weights falls below. */
     double anneal_deg = 60.0;       /**< Anneal when the update turns by more than this angle in degrees. */
