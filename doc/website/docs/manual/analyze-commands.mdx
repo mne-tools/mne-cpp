@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Analyze commands
 
-Every action of [MNE Analyze](analyze.mdx) is one of these 95 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Analyze](analyze.mdx) is one of these 97 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -100,6 +100,13 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 |---|---|---|---|---|
 | `analyze.forward.compute` | Forward › Compute Forward Solution… | job, configures, writes files | `bem_solution` (string, default `""`)<br/>`eeg` (boolean, default `true`)<br/>`file` (string, default `""`)<br/>`measurement` (string, default `""`)<br/>`meg` (boolean, default `true`)<br/>`mindist` (number, mm, default `5`)<br/>`overwrite` (boolean, default `false`)<br/>`source_space` (string, default `""`) | Computes the MEG and EEG forward solution of the measurement's sensors for the source space with the BEM solution and the head to MRI transform, as mne.make_forward_solution does (free orientations in head coordinates, accurate coil definitions); sources closer than mindist to the inner skull are omitted. Writes it next to the measurement (&lt;stem>-meg-eeg-oct-6-fwd.fif) and opens it. |
 | `analyze.forward.status` | - | query | - | What the Forward step would use: the source space, the BEM solution, the measurement whose sensors it computes for, the head to MRI transform (of the Alignment step, a -trans.fif or an operator opened) and the forward solution opened last. |
+
+## `analyze.history`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `analyze.history.branch` | - | job, configures, writes files | `changes` (object, required)<br/>`file` (string, default `""`)<br/>`measurement` (string, default `""`)<br/>`result` (string, default `""`)<br/>`step` (integer, required) | Recompute a filter/resample chain from the original recording, changing parameters at one step (1-based). Writes a new recording without replacing the old branch. Undo closes only the new result. |
+| `analyze.history.list` | - | query | - | List open filter and resample results with their ordered MNA batch nodes, parameters, version and input/output SHA-256 digests. No files are read or executed. |
 
 ## `analyze.inverse`
 
