@@ -122,11 +122,23 @@ A variable of a MATLAB MAT-file.
 
 ---
 
+### matrixView()
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; MatrixView&lt; const double &gt; &gt;* — A column-major view of a 2-D numeric or logical array (real parts only), or InvalidArgument. The view borrows `numbers()` and is valid until this value is moved, assigned or destroyed.
+
+---
+
+### matrixView()
+
+---
+
 ### toMatrix()
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — A numeric array of two dimensions as a matrix.
+- *[Expected](/docs/api/base/expected)&lt; [Matrix](/docs/api/math/matrix)&lt; double &gt; &gt;* — An independent copy of `matrixView()`, preserving MATLAB's rows and columns, or InvalidArgument.
 
 ---
 

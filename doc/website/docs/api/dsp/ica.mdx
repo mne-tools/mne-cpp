@@ -299,7 +299,7 @@ Fits [`ICA`](/docs/api/dsp/ica) to a recording as mne.preprocessing.ICA(...).fit
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [ICA](/docs/api/dsp/ica) &gt;* — The fitted [`ICA`](/docs/api/dsp/ica), or why it cannot be fitted.
+- *[Expected](/docs/api/base/expected)&lt; [ICA](/docs/api/dsp/ica) &gt;* — The fitted [`ICA`](/docs/api/dsp/ica), or an error for repeated or out-of-range picks, zero variance, or more requested components than the numerical rank of the centred data permits.
 
 ---
 

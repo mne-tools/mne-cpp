@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Analyze commands
 
-Every action of [MNE Analyze](analyze.mdx) is one of these 97 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Analyze](analyze.mdx) is one of these 98 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -106,7 +106,8 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `analyze.history.branch` | - | job, configures, writes files | `changes` (object, required)<br/>`file` (string, required)<br/>`measurement` (string, required)<br/>`result` (string, required)<br/>`step` (integer, required) | Recompute filtering, resampling and any final evoked average or covariance from the original recording. Change one step (1-based). Writes a new file without replacing the old branch. Undo closes only the new result. |
-| `analyze.history.list` | - | query | - | List open raw, evoked and covariance results with their ordered MNA batch nodes, parameters, version and input/output SHA-256 digests. No files are read or executed. |
+| `analyze.history.list` | - | query | - | List open raw, evoked, covariance and inverse results with their MNA batch nodes, parameters, version and input/output SHA-256 digests. No files are read or executed. |
+| `analyze.history.recompute` | - | job, configures, writes files | `changes` (object, required)<br/>`covariance` (string, required)<br/>`directory` (string, required)<br/>`evoked` (string, required)<br/>`forward` (string, required)<br/>`measurement` (string, required)<br/>`result` (string, required)<br/>`step` (integer, required) | Edit a recording step once, rebuild its average, noise covariance and inverse, and show dSPM (SNR 3). All IDs must match the inverse. A separate empty-room covariance is reused. Undo restores the previous view and keeps the files. |
 
 ## `analyze.inverse`
 
