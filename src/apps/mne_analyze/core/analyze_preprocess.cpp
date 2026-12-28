@@ -571,6 +571,23 @@ void AnalyzeCommands::add_recording_job(CommandEntry entry, RecordingPlanner pla
 
 //=============================================================================================================
 
+std::expected<AnalyzeCommands::RecordingStage, CommandError> AnalyzeCommands::recording_stage(const std::string& command, JSONObject attributes, bool enabled, AnalyzeFileKind expected, std::size_t index) const
+{
+    const auto operation = m_recordingOperations.find(command);
+    if (operation == m_recordingOperations.end() || operation->second.output != expected || (!enabled && expected != AnalyzeFileKind::Raw)) {
+        return invalid_history(std::format("Unsupported recording operation or output at step {}.", index));
+    }
+    if (attributes.contains("measurement") || attributes.contains("file") || attributes.contains("overwrite")) {
+        return invalid_history("Processing steps cannot choose input or output files.");
+    }
+    if (const auto errors = check_json_schema(attributes, operation->second.schema); !errors.empty()) {
+        return invalid_history(std::format("Step {}: {}", index, errors.front()));
+    }
+    return RecordingStage{command, std::move(attributes), operation->second.plan, expected, enabled};
+}
+
+//=============================================================================================================
+
 std::expected<std::vector<AnalyzeCommands::RecordingStage>, CommandError> AnalyzeCommands::recording_stages(const AnalyzeSession::File& result, std::size_t step, const JSONObject& edits) const
 {
     if (step && !edits.contains("changes") && !edits.contains("enabled") && !edits.contains("move_to")) {
@@ -580,9 +597,8 @@ std::expected<std::vector<AnalyzeCommands::RecordingStage>, CommandError> Analyz
     std::vector<RecordingStage> nodes;
     for (std::size_t i = 0; i < result.processing.size(); ++i) {
         const auto& node = result.processing[i];
-        const auto operation = m_recordingOperations.find(node["op_type"].to_std_string());
         const auto expected = i + 1 == result.processing.size() ? result.content->kind : AnalyzeFileKind::Raw;
-        if (operation == m_recordingOperations.end() || operation->second.output != expected || node["exec_mode"].to_string() != "batch" || !node["attributes"].is_object() ||
+        if (node["exec_mode"].to_string() != "batch" || !node["attributes"].is_object() ||
             node["output_sha256"].to_string().size() != 64 || (i && node["verification"]["provenance"]["input_hashes"]["measurement"] != result.processing[i - 1]["output_sha256"])) {
             return invalid_history("Unsupported or disconnected processing history.");
         }
@@ -605,13 +621,11 @@ std::expected<std::vector<AnalyzeCommands::RecordingStage>, CommandError> Analyz
                 attributes.insert(change.key(), change.value());
             }
         }
-        if (attributes.contains("measurement") || attributes.contains("file") || attributes.contains("overwrite")) {
-            return invalid_history("Processing steps cannot choose input or output files.");
+        auto stage = recording_stage(node["op_type"].to_std_string(), std::move(attributes), enabled, expected, i + 1);
+        if (!stage) {
+            return std::unexpected(stage.error());
         }
-        if (const auto errors = check_json_schema(attributes, operation->second.schema); !errors.empty()) {
-            return invalid_history(std::format("Step {}: {}", i + 1, errors.front()));
-        }
-        nodes.push_back({operation->first, std::move(attributes), operation->second.plan, expected, enabled});
+        nodes.push_back(std::move(*stage));
     }
     if (edits.contains("move_to")) {
         const auto position = edits["move_to"].to_integer();
@@ -656,6 +670,7 @@ CommandOutcome AnalyzeCommands::run_recording_stage(const viz::JobContext& job, 
 
 void AnalyzeCommands::register_history_commands()
 {
+    register_recording_scripts();
     register_recompute_command();
     add(CommandEntry{
         .id = "analyze.history.list",
@@ -699,65 +714,76 @@ void AnalyzeCommands::register_history_commands()
         if (!result || step < 1 || step > std::ssize(result->processing) || params["measurement"].to_string().empty() || params["file"].to_string().empty()) {
             return invalid_history("Specify an open result, a step in its history, the original measurement and a new file.");
         }
-        const auto input = recording_input(params);
-        if (!input) {
-            return std::unexpected(input.error());
-        }
         auto nodes = recording_stages(*result, static_cast<std::size_t>(step), params);
         if (!nodes) {
             return std::unexpected(nodes.error());
         }
-        const auto output = analyze_output_file(params, {});
-        if (!output) {
-            return std::unexpected(output.error());
-        }
-        viz::JobPlan plan;
-        plan.label = std::format("Recomputing {} steps", nodes->size());
         const auto originalHash = result->processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_std_string();
-        plan.work = [stages = std::move(*nodes), originalHash, source = *input, destination = *output](const viz::JobContext& job) -> Outcome {
-            const auto digest = file_sha256(source);
-            if (!digest || *digest != originalHash) {
-                return invalid_history("The original measurement does not match the recorded SHA-256.");
-            }
-            TemporaryDirectory scratch("mne-analyze-branch");
-            if (!scratch.is_valid()) {
-                return std::unexpected(CommandError{"io_error", "Cannot create temporary files.", "Check the temporary directory and available space."});
-            }
-            JSONArray steps;
-            auto current = source;
-            auto inputHash = originalHash;
-            JSONObject last;
-            for (const auto& node : stages) {
-                const auto suffix = node.output == AnalyzeFileKind::Raw ? "_raw.fif" : (node.output == AnalyzeFileKind::Evoked ? "-ave.fif" : "-cov.fif");
-                const auto next = scratch.file_path(std::format("step-{}{}", steps.size() + 1, suffix));
-                const auto done = run_recording_stage(job, node, current, next, inputHash, steps);
-                if (!done) {
-                    return done;
-                }
-                last = done->to_object();
-                inputHash = steps[steps.size() - 1]["output_sha256"].to_std_string();
-                if (node.enabled) {
-                    if (current != source) {
-                        std::error_code ignored;
-                        std::filesystem::remove(current, ignored);
-                    }
-                    current = next;
-                }
-            }
-            if (job.cancelled()) {
-                return std::unexpected(cancelled_error());
-            }
-            std::error_code error;
-            if (!std::filesystem::copy_file(current, destination, error)) {
-                return std::unexpected(CommandError{"io_error", error.message(), "Choose a new writable file for the branch."});
-            }
-            last.insert("file", utf8_from_path(destination));
-            last.insert("processing", steps);
-            return last;
-        };
-        plan.finish = open_recording_result("analyze.history.branch", "Recompute a processing branch", result->content->kind);
-        return plan;
+        return plan_recording_replay(params, std::move(*nodes), originalHash, "analyze.history.branch", "Recompute a processing branch");
     });
+}
+
+//=============================================================================================================
+
+std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_recording_replay(const JSONObject& params, std::vector<RecordingStage> stages, const std::string& originalHash,
+                                                                                 const std::string& command, const std::string& label)
+{
+    if (stages.empty() || params["measurement"].to_string().empty() || params["file"].to_string().empty()) {
+        return invalid_history("Specify a recording, at least one processing step and a new output file.");
+    }
+    const auto input = recording_input(params);
+    if (!input) {
+        return std::unexpected(input.error());
+    }
+    const auto output = analyze_output_file(params, {});
+    if (!output) {
+        return std::unexpected(output.error());
+    }
+    viz::JobPlan plan;
+    plan.label = std::format("Recomputing {} steps", stages.size());
+    plan.finish = open_recording_result(command, label, stages.back().output);
+    plan.work = [operations = std::move(stages), originalHash, source = *input, destination = *output](const viz::JobContext& job) -> Outcome {
+        const auto digest = file_sha256(source);
+        if (!digest || *digest != originalHash) {
+            return invalid_history("The original measurement does not match the recorded SHA-256.");
+        }
+        TemporaryDirectory scratch("mne-analyze-branch");
+        if (!scratch.is_valid()) {
+            return std::unexpected(CommandError{"io_error", "Cannot create temporary files.", "Check the temporary directory and available space."});
+        }
+        JSONArray steps;
+        auto current = source;
+        auto inputHash = originalHash;
+        JSONObject last;
+        for (const auto& node : operations) {
+            const auto suffix = node.output == AnalyzeFileKind::Raw ? "_raw.fif" : (node.output == AnalyzeFileKind::Evoked ? "-ave.fif" : "-cov.fif");
+            const auto next = scratch.file_path(std::format("step-{}{}", steps.size() + 1, suffix));
+            const auto done = run_recording_stage(job, node, current, next, inputHash, steps);
+            if (!done) {
+                return done;
+            }
+            last = done->to_object();
+            inputHash = steps[steps.size() - 1]["output_sha256"].to_std_string();
+            if (node.enabled) {
+                if (current != source) {
+                    std::error_code ignored;
+                    std::filesystem::remove(current, ignored);
+                }
+                current = next;
+            }
+        }
+        if (job.cancelled()) {
+            return std::unexpected(cancelled_error());
+        }
+        std::error_code error;
+        if (!std::filesystem::copy_file(current, destination, error)) {
+            return std::unexpected(CommandError{"io_error", error.message(), "Choose a new writable file for the branch."});
+        }
+        last.insert("file", utf8_from_path(destination));
+        last.insert("processing", steps);
+        return last;
+    };
+    return plan;
 }
 
 //=============================================================================================================

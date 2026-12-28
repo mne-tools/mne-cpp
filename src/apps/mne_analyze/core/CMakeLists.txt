@@ -23,6 +23,7 @@ set(SOURCES
     analyze_recompute.cpp
     analyze_results.cpp
     analyze_schema.cpp
+    analyze_scripts.cpp
     analyze_session.cpp
     analyze_ubm_probe.cpp
 )

@@ -15,6 +15,9 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Scientific results and command-line tools
 
+- Analyze can export recording branches to JSON and replay them without the original session.
+  Replay verifies the input recording and software version and preserves bypassed steps.
+
 - Minimum-norm estimates and SNR predictions now use inverse-operator channel order even when a recording
   is reordered. Failed setup no longer leaves the previous kernel active.
 - EDF and BDF readers use complete records for timing and preserve trigger codes across calibration.

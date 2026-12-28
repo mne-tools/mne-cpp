@@ -889,6 +889,42 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
         }
     };
     check_control("bypass_raw.fif", -8.03415303e-6, -8.14509330e-6);
+    const auto scriptPath = dir / "bypass.json";
+    const JSONObject exportScript{{"result", bypass["result"]["id"]}, {"file", utf8_from_path(scriptPath)}};
+    CHECK(call(client, "analyze.history.export", exportScript)["steps"].to_integer() == 2);
+    const auto duplicate = client.call("analyze.history.export", exportScript, 60s);
+    CHECK(!duplicate && duplicate.error().code == "exists");
+    const auto script = read_json(scriptPath);
+    CHECK(script["steps"][0]["enabled"].is_bool() && !script["steps"][0]["enabled"].to_bool());
+    CHECK(script["steps"][0]["attributes"]["h_freq"].to_double() == 40 && !script.to_json().contains(utf8_from_path(dir)));
+    JSONObject replay{{"script", utf8_from_path(scriptPath)}, {"measurement", filteredId}, {"file", utf8_from_path(dir / "replayed_raw.fif")}};
+    CHECK(run_job(client, "analyze.history.replay", replay)["state"].to_string() == "failed");
+    CHECK(!std::filesystem::exists(dir / "replayed_raw.fif"));
+    replay["measurement"] = utf8_from_path(sourceCopy);
+    const auto replayed = run_job(client, "analyze.history.replay", replay);
+    CHECK(replayed["state"].to_string() == "done" && replayed["result"]["processing"][0]["result"]["bypassed"].to_bool());
+    check_control("replayed_raw.fif", -8.03415303e-6, -8.14509330e-6);
+    const auto replayId = replayed["result"]["id"].to_std_string();
+    CHECK(!call(client, "edit.undo").is_null() && !is_open(client, replayId));
+    CHECK(!call(client, "edit.redo").is_null() && is_open(client, replayId));
+    auto invalidScript = replay;
+    invalidScript["script"] = utf8_from_path(dir / "invalid.json");
+    invalidScript["file"] = utf8_from_path(dir / "invalid_raw.fif");
+    const auto refuse = [&](const JSONObject& document) {
+        std::ofstream(dir / "invalid.json") << JSONDocument(document).to_json();
+        const auto response = client.call("analyze.history.replay", invalidScript, 60s);
+        CHECK(!response && response.error().code == "invalid_params" && !std::filesystem::exists(dir / "invalid_raw.fif"));
+    };
+    auto altered = script.object();
+    altered["mne_cpp_version"] = "unknown";
+    refuse(altered);
+    for (const auto& replacement : {JSONObject{{"op_type", "analyze.file.open"}, {"attributes", JSONObject{}}, {"enabled", true}},
+                                    JSONObject{{"op_type", "analyze.preprocess.resample"}, {"attributes", JSONObject{{"file", utf8_from_path(sourceCopy)}}}, {"enabled", false}},
+                                    JSONObject{{"op_type", "analyze.preprocess.filter"}, {"attributes", JSONObject{}}, {"enabled", true}, {"exec_mode", "script"}}}) {
+        altered = script.object();
+        altered["steps"] = JSONArray{replacement};
+        refuse(altered);
+    }
     edit["result"] = bypass["result"]["id"];
     edit["step"] = 2;
     edit["file"] = utf8_from_path(dir / "identity_raw.fif");
@@ -946,10 +982,19 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
         options["measurement"] = changed["result"]["id"];
         options["file"] = utf8_from_path(freshFile);
         CHECK(run_job(client, command, options)["state"].to_string() == "done");
+        const auto recipe = dir / (averaging ? "average.json" : "covariance.json");
+        const auto repeated = dir / (std::string("reproduced") + suffix);
+        CHECK(call(client, "analyze.history.export", JSONObject{{"result", editedId}, {"file", utf8_from_path(recipe)}})["steps"].to_integer() == 3);
+        CHECK(!call(client, "analyze.file.close", JSONObject{{"id", editedId}}).is_null());
+        const auto reproduced = run_job(client, "analyze.history.replay", JSONObject{{"script", utf8_from_path(recipe)}, {"measurement", utf8_from_path(sourceCopy)}, {"file", utf8_from_path(repeated)}});
+        CHECK(reproduced["state"].to_string() == "done" && reproduced["result"]["processing"][2]["op_type"].to_string() == command);
         if (averaging) {
             const auto revised = read_evoked(revisedFile, 0);
             const auto fresh = read_evoked(freshFile, 0);
             CHECK(revised && fresh && revised->info.ch_names == fresh->info.ch_names && revised->data == fresh->data);
+            const auto repeatedAverage = read_evoked(repeated, 0);
+            CHECK(repeatedAverage && fresh && repeatedAverage->info.ch_names == fresh->info.ch_names && repeatedAverage->data == fresh->data && repeatedAverage->times == fresh->times);
+            CHECK(reproduced["result"]["epoch_samples"] == result["epoch_samples"]);
             const JSONArray accepted{4719, 4790, 4865, 4937, 4999, 5070, 5135, 5201, 5272, 5345, 5414, 5483, 5548, 5613, 5820, 5899, 5969, 6029, 6090, 6161, 6237};
             CHECK(result["epoch_samples"].to_array() == accepted && result["sfreq"].to_double() == 100.0);
             CHECK(revised && revised->nave == 21 && revised->data.cols() == 71);
@@ -959,6 +1004,8 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
             const auto revised = read_cov(revisedFile);
             const auto fresh = read_cov(freshFile);
             CHECK(revised && fresh && revised->names == fresh->names && revised->data == fresh->data);
+            const auto repeatedCovariance = read_cov(repeated);
+            CHECK(repeatedCovariance && fresh && repeatedCovariance->names == fresh->names && repeatedCovariance->data == fresh->data && repeatedCovariance->nfree == fresh->nfree);
             CHECK(revised && revised->nfree == 440 && result["epochs"].to_integer() == 21);
             if (revised) {
                 const auto row = std::ranges::find(revised->names, "EEG 001") - revised->names.begin();

@@ -458,6 +458,35 @@ Select an evoked file in **Files** to compare its waveform and time axis with an
 step shows the evoked response beside the raw preview. A single-file branch does not replace an inverse
 operator or a source estimate.
 
+### Reproduce a recording branch in another session
+
+Use `analyze.history.list` to find the ID of a processed raw recording, evoked average or noise covariance.
+Send the ID and a new destination to `analyze.history.export`, for example:
+
+```json
+{"result": "f3", "file": "auditory.json"}
+```
+
+The JSON script records the original recording's SHA-256, the Analyze version, the output kind and the
+ordered operations, including their settings and bypass states. It omits working paths and cached results.
+Review the settings before sharing: an epoch comment can still contain identifying text.
+
+In a new session send `analyze.history.replay` the script, the matching original recording and a **new**
+output file. For a script ending in an evoked average:
+
+```json
+{"script": "auditory.json", "measurement": "sample_audvis_raw.fif", "file": "repeat-ave.fif"}
+```
+
+Use `_raw.fif` for a raw result or `-cov.fif` for a covariance. Wait for the job with `app.job`.
+The new result opens with its own processing history. Undo closes it without deleting its file.
+
+Replay accepts only this version's recording operations: filters, resampling, and an optional final
+average or covariance. It checks the recording's contents rather than its name, so a copy works but a
+different recording does not. A script cannot choose a file, overwrite a result, or run external code.
+The limit is 256 steps and 1 MiB. For a multi-input source analysis, keep the project and use the
+recomputation command below instead.
+
 ### Recompute a shared branch through dSPM
 
 For a source comparison, compute the average and noise covariance from **the same resampled file**.
@@ -802,6 +831,8 @@ headless.
 | `analyze.files`, `analyze.file.contents` | The opened files; the structure, metadata, channels and frames of one |
 | `analyze.subject.open`, `analyze.sample.open` | Opens a FreeSurfer subject; the MNE sample data with the dSPM of the auditory response |
 | `analyze.project.write` | Writes an MNA project of the opened files (`.mna` references them, `.mnx` embeds them) |
+| `analyze.history.list`, `.branch`, `.recompute` | Inspect, edit or reorder processing steps and recompute dependent results |
+| `analyze.history.export`, `.replay` | Save a recording branch as JSON and reproduce it from the same input |
 | `analyze.step` | Goes to a step of the cookbook |
 | `analyze.anatomy.source_space`, `.bem_model`, `.bem_solution`, `.head` | Sets up the source space, the BEM model and its solution, the head surface (jobs) |
 | `analyze.anatomy.watershed`, `.recon_all` | Runs FreeSurfer's `mri_watershed` and `recon-all` (jobs) |

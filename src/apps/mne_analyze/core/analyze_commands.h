@@ -171,7 +171,11 @@ private:
         AnalyzeFileKind output;
         bool enabled = true;
     };
+    [[nodiscard]] std::expected<RecordingStage, CommandError> recording_stage(const std::string& command, JSONObject attributes, bool enabled, AnalyzeFileKind expected, std::size_t index) const;
     [[nodiscard]] std::expected<std::vector<RecordingStage>, CommandError> recording_stages(const AnalyzeSession::File& result, std::size_t step, const JSONObject& edits) const;
+    [[nodiscard]] std::expected<viz::JobPlan, CommandError> plan_recording_replay(const JSONObject& params, std::vector<RecordingStage> stages, const std::string& originalHash,
+                                                                                  const std::string& command, const std::string& label);
+    void register_recording_scripts();
     [[nodiscard]] static viz::JobPlan::Work inverse_work(const std::filesystem::path& forward, const std::filesystem::path& covariance,
                                                          const std::filesystem::path& measurement, const std::filesystem::path& output, const JSONObject& params, bool checkGeometry);
     void register_history_commands();
