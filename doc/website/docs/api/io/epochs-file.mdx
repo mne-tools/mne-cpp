@@ -44,7 +44,7 @@ if (const Expected<EpochsFile> saved = read_epochs(path_from_utf8(parser.value("
     for (const auto& [name, id] : saved->eventId) {
         names += std::format("{}{} = {}", names.empty() ? "" : ", ", name, id);
     }
-    Log::info("{} holds {} epochs of {} channels from {:.3f} to {:.3f} s ({}).", parser.value("epo"), saved->events.rows(), saved->info.nchan, saved->tmin, saved->tmax, names);
+    Log::info("{} holds {} epochs of {} channels from {:.3f} to {:.3f} s ({}).", parser.value("epo"), saved->epochs.size(), saved->info.nchan, saved->tmin, saved->tmax, names);
 } else {
     Log::warning("{}", saved.error().what());
 }

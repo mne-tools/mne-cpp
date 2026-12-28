@@ -2570,9 +2570,9 @@ absolute).combine("mean"): `envelopeCorrelation()` of each epoch, averaged over 
 - **events** `[var]` in [BIDSRawData](/docs/api/io/bids-raw-data) — [`Events`](/docs/api/core/events) from *_events.tsv.
 - **events** `[var]` in [BIDSRecording](/docs/api/io/bids-recording) — Rows of events.tsv; unset without it.
 - **events** `[var]` in [CovDefinition](/docs/api/core/cov-definition) — The interesting events.
-- **events** `[var]` in [EEGLABEpochs](/docs/api/io/eeglab-epochs) — Sample, previous event id and event id of each epoch.
+- **events** `[var]` in [EEGLABEpochs](/docs/api/io/eeglab-epochs) — Column-major trials x 3: zero-based sample, previous event id, event id.
 - **events** `[var]` in [EpochGroup](/docs/api/dsp/epoch-group) — The event sample of each good epoch.
-- **events** `[var]` in [EpochsFile](/docs/api/io/epochs-file) — Sample, previous event id and event id of each epoch.
+- **events** `[var]` in [EpochsFile](/docs/api/io/epochs-file) — Column-major epochs x 3: sample, previous event id, event id.
 - **events** `[var]` in [EpochsSpectrum](/docs/api/dsp/epochs-spectrum) — Sample, previous value and event id of each epoch.
 - **events** `[var]` in [EpochsTFR](/docs/api/dsp/epochs-tfr) — Sample, previous value and event id of each epoch.
 - **events** `[var]` in [Events](/docs/api/core/events) — Event matrix (nEvents x 3): [sample, before, after].
@@ -9324,9 +9324,9 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **timeouts** `[var]` in [RunStats](/docs/api/engine/run-stats) — Waits for a block that timed out.
 - **timePoint** `[fn]` in [SensorFieldMapper](/docs/api/viz/sensor-field-mapper)
 - **times** `[var]` in [DipoleCourses](/docs/api/inv/dipole-courses) — The time of every sample fitted, s.
-- **times** `[var]` in [EEGLABEpochs](/docs/api/io/eeglab-epochs) — Time of each sample of an epoch in s.
+- **times** `[var]` in [EEGLABEpochs](/docs/api/io/eeglab-epochs) — Sample times relative to the event, in seconds.
 - **times** `[var]` in [EpochGroup](/docs/api/dsp/epoch-group) — Time of each epoch sample relative to the event in s.
-- **times** `[var]` in [EpochsFile](/docs/api/io/epochs-file) — Time of each sample of an epoch in s.
+- **times** `[var]` in [EpochsFile](/docs/api/io/epochs-file) — Sample times relative to the event, in seconds.
 - **times** `[var]` in [Evoked](/docs/api/core/evoked) — [`Vector`](/docs/api/math/vector) of time instants in seconds.
 - **times** `[var]` in [ImpulseResponse](/docs/api/dsp/impulse-response) — Time of each sample in s; negative before the impulse for the zero phases.
 - **times** `[var]` in [MusicDipoles](/docs/api/inv/music-dipoles) — The time of every sample, s.

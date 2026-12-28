@@ -357,7 +357,7 @@ Assemble the linear-collocation magnetic field coefficient matrix.
 
 Precompute the coil-specific BEM solution for MEG.
 
-Builds the coil-specific solution matrix by multiplying the BEM solution with the field coefficients.
+Builds the coil-specific solution matrix by multiplying the BEM solution with the field coefficients. Coils may be in MRI coordinates or, with a head-to-MRI transform, in head coordinates. When the transform is set, supply dipole positions (m) and moments (A m) in head coordinates for either coil frame; position gradients then refer to the head axes. Otherwise the dipoles and gradients are in MRI coordinates.
 
 **Parameters:**
 

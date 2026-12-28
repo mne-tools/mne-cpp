@@ -1839,7 +1839,7 @@
       "equivalence": null,
       "test": "test_io_eeglab_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-15 to 1e-12"
+      "tolerance": "1e-15"
     },
     {
       "source": "classes",
@@ -1849,7 +1849,7 @@
       "equivalence": null,
       "test": "test_io_eeglab_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-15 to 1e-12"
+      "tolerance": "1e-15"
     },
     {
       "source": "classes",
@@ -2963,7 +2963,7 @@
       "equivalence": null,
       "test": "test_io_eeglab_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-15 to 1e-12"
+      "tolerance": "1e-15"
     },
     {
       "source": "parity",
@@ -3052,7 +3052,7 @@
       "equivalence": "equivalent",
       "test": "test_io_eeglab_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-15 to 1e-12"
+      "tolerance": "1e-15"
     },
     {
       "source": "parity",
@@ -3768,7 +3768,7 @@
       "equivalence": "equivalent",
       "test": "test_io_eeglab_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-15 to 1e-12"
+      "tolerance": "1e-15"
     },
     {
       "source": "parity",

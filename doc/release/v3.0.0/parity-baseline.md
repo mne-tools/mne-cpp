@@ -144,7 +144,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.io.read_raw_bdf` | `read_raw_bdf (EDFReader) / mne_edf2fiff (CLI)` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
 | `mne.io.read_raw_brainvision` | `read_raw_brainvision (BrainVisionReader) / mne_brain_vision2fiff (CLI)` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
 | `mne.io.read_raw_edf` | `read_raw_edf (EDFReader) / mne_edf2fiff (CLI)` | equivalent | `test_io_edf_python` | 1e-16 to 1e-09 |
-| `mne.io.read_raw_eeglab` | `read_raw_eeglab(), EEGLABReader` | equivalent | `test_io_eeglab_python` | 1e-15 to 1e-12 |
+| `mne.io.read_raw_eeglab` | `read_raw_eeglab(), EEGLABReader` | equivalent | `test_io_eeglab_python` | 1e-15 |
 | `mne.io.read_raw_eximia` | `mne_eximia2fiff (CLI)` | equivalent | `test_tool_data_pipeline` | 1e-07 to 1e-06 |
 | `mne.io.read_raw_fif` | `read_raw_fif` | equivalent | `test_fiff_raw_formats_python` | 1e-12 to 1e-06 |
 | `mne.io.read_raw_mef` | `read_raw_mef() (MEFReader)` | equivalent | `test_io_mef_python` | exact |
@@ -193,7 +193,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.read_bem_surfaces` | `mne_list_bem (CLI) / mne` | equivalent | `test_fwd_source_space_ops_python` | 1e-06 to 1e-05 |
 | `mne.read_cov` | `read_cov` | equivalent | `test_core_covariance_python` | 1e-09 |
 | `mne.read_epochs` | `read_epochs() (EpochsFile)` | equivalent | `test_io_epochs_python` | 1e-12 |
-| `mne.read_epochs_eeglab` | `read_epochs_eeglab()` | equivalent | `test_io_eeglab_python` | 1e-15 to 1e-12 |
+| `mne.read_epochs_eeglab` | `read_epochs_eeglab()` | equivalent | `test_io_eeglab_python` | 1e-15 |
 | `mne.read_evokeds` | `read_evoked, read_evokeds` | equivalent | `test_core_evoked_python` | 1e-12 to 1e-06 |
 | `mne.read_forward_solution` | `Forward::read` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
 | `mne.read_label` | `Label::read (mne)` | equivalent | `test_mne_label_python` | 1e-12 to 1e-05 |
