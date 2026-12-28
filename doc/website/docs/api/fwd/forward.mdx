@@ -86,7 +86,7 @@ Initializes the MNE forward solution.
 
 Cluster the forward solution by annotation.
 
-Labels without sources are skipped. If any populated region cannot be clustered or placed, return the original forward and clear p_D.
+Unused palette entries are not regions. A region with vertices but no sources is skipped with a placement warning. If any source vertex lies outside the annotation or a populated region cannot be clustered or placed, return the original forward and clear p_D.
 
 **Parameters:**
 

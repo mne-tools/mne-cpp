@@ -224,7 +224,7 @@ Keeps the operator; the estimate has no state between blocks.
 
 Takes the measurement info from the input (node created from `Settings`), builds the operator if a covariance is known, allocates the intermediate products of a block and starts the side thread.
 
-Input metadata must match the channel order of explicit constructor info. With `Settings` alone, each preparation refreshes the channel picks and projectors from the input. A replacement forward invalidates the cached gain.
+Input metadata must match the channel order of explicit constructor info. With `Settings` alone, each preparation refreshes the channel picks and projectors from the input. A replacement forward invalidates the cached gain. An already published covariance or forward solution is incorporated before processing the first block.
 
 **Parameters:**
 
