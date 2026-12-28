@@ -276,6 +276,41 @@ public:
         MNE_VERIFY(std::abs(peak.data(0, 0) - (2 + 100 + 4) * 0.5e-6 / 3) < 1e-12);
     }
 
+    void filteredAverage_pickedClock()
+    {
+        TemporaryDirectory dir;
+        const auto path = dir.file_path("picked_raw.fif");
+        auto info = eegInfo();
+        auto eye = info.chs.front();
+        eye.kind = FIFFV_EOG_CH;
+        eye.ch_name = "EOG 001";
+        info.chs.push_back(eye);
+        info.ch_names.push_back(eye.ch_name);
+        info.nchan = 2;
+        MatrixXd data = MatrixXd::Zero(2, 128);
+        data(1, 32) = 80e-6;
+        data(1, 96) = 2e-6;
+        MNE_VERIFY(save_raw(path, info, 512, data).has_value());
+        const auto raw = read_raw_fif(path);
+        MNE_VERIFY(raw.has_value());
+        MatrixXi events(2, 3);
+        events << 544, 0, 2, 608, 0, 2;
+        FilterKernel kernel("LPF", 0, 32, 0.25, 0.0, 0.0625, 256.0, 0);
+        RowVectorXd taps = RowVectorXd::Zero(32);
+        taps(16) = 1;
+        kernel.set_coefficients(taps);
+        // At 256 Hz, MNE-Python rounds [-2.5, 2.5] samples to [-2, 2]. Only the second EOG epoch survives.
+        const RowVectorXi picks = RowVectorXi::Constant(1, 1);
+        const auto average = compute_filtered_average(*raw, events, -2.5f / 256, 2.5f / 256, 2, false, 0, 0, {{"eog", 50e-6}}, kernel, {}, picks);
+        MNE_COMPARE(average.nave, 1);
+        MNE_COMPARE(average.info.ch_names, StringList{"EOG 001"});
+        MNE_COMPARE(average.first, -2);
+        MNE_COMPARE(average.last, 2);
+        MNE_COMPARE(average.data.cols(), Index{5});
+        MNE_COMPARE(average.times(2), 0.0f);
+        MNE_VERIFY(std::abs(average.data(0, 2) - 2e-6) < 1e-13);
+    }
+
     void filterFile_inclusiveSamples()
     {
         const Info info = eegInfo();
@@ -357,4 +392,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestFilterData, MNE_TEST(filterData_lpfMultiChannel), MNE_TEST(filterData_hpfMultiChannel), MNE_TEST(filterData_bpfMultiChannel), MNE_TEST(filterData_withKernelObj), MNE_TEST(filterData_keepOverhead), MNE_TEST(filterDataBlock_multiChannel), MNE_TEST(filterDataBlock_threaded), MNE_TEST(filterOverlapAdd_paramsCtor), MNE_TEST(filterOverlapAdd_multipleBlocks), MNE_TEST(filterOverlapAdd_reverseBlocks), MNE_TEST(filterOverlapAdd_shortBlocks), MNE_TEST(detectTrigger_flatSignal), MNE_TEST(detectTrigger_singlePulse), MNE_TEST(detectTrigger_gradient), MNE_TEST(filteredAverage_recordingEdges), MNE_TEST(filterFile_inclusiveSamples), MNE_TEST(filterFile_fromRawData))
+MNE_TEST_MAIN(TestFilterData, MNE_TEST(filterData_lpfMultiChannel), MNE_TEST(filterData_hpfMultiChannel), MNE_TEST(filterData_bpfMultiChannel), MNE_TEST(filterData_withKernelObj), MNE_TEST(filterData_keepOverhead), MNE_TEST(filterDataBlock_multiChannel), MNE_TEST(filterDataBlock_threaded), MNE_TEST(filterOverlapAdd_paramsCtor), MNE_TEST(filterOverlapAdd_multipleBlocks), MNE_TEST(filterOverlapAdd_reverseBlocks), MNE_TEST(filterOverlapAdd_shortBlocks), MNE_TEST(detectTrigger_flatSignal), MNE_TEST(detectTrigger_singlePulse), MNE_TEST(detectTrigger_gradient), MNE_TEST(filteredAverage_recordingEdges), MNE_TEST(filteredAverage_pickedClock), MNE_TEST(filterFile_inclusiveSamples), MNE_TEST(filterFile_fromRawData))

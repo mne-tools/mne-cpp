@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <utility>
 
 //=============================================================================================================
@@ -495,6 +496,17 @@ Evoked mne::compute_filtered_average(const Raw& raw,
                                      const RowVectorXi& picks)
 {
     Epochs lstEpochDataList;
+    if (matEvents.cols() != 3 || !(raw.info.sfreq > 0) || !std::isfinite(raw.info.sfreq) || fTMinS > fTMaxS || filterKernel.filter_order() <= 0) {
+        return {};
+    }
+    // Round half-samples to the even index, as in mne.Epochs, before deriving the baseline and output clock.
+    const auto start = std::nearbyint(static_cast<double>(fTMinS) * raw.info.sfreq);
+    const auto stop = std::nearbyint(static_cast<double>(fTMaxS) * raw.info.sfreq);
+    if (!std::isfinite(start) || !std::isfinite(stop) || start < std::numeric_limits<fiff_int_t>::min() || stop > std::numeric_limits<fiff_int_t>::max()) {
+        return {};
+    }
+    const auto first = static_cast<fiff_int_t>(start);
+    const auto last = static_cast<fiff_int_t>(stop);
 
     // Select the desired events
     int count = 0;
@@ -519,9 +531,10 @@ Evoked mne::compute_filtered_average(const Raw& raw,
         }
     }
 
-    // Like mne.Epochs: both ends rounded to the nearest sample.
-    const auto first = static_cast<fiff_int_t>(std::lround(fTMinS * raw.info.sfreq));
-    const auto last = static_cast<fiff_int_t>(std::lround(fTMaxS * raw.info.sfreq));
+    if (picksNew.size() == 0 || picksNew.minCoeff() < 0 || picksNew.maxCoeff() >= std::ssize(raw.info.chs)) {
+        return {};
+    }
+    const Info selectedInfo = raw.info.pick_info(picksNew);
     const int delay = filterKernel.filter_order() / 2;
     fiff_int_t dropCount = 0;
     MatrixXd timesDummy;
@@ -551,9 +564,9 @@ Evoked mne::compute_filtered_average(const Raw& raw,
         epoch->data = mne::filter_data(epoch->data, filterKernel).middleCols(from - readFrom, to - from + 1);
         epoch->event = eventType;
         epoch->eventSample = event_samp;
-        epoch->tmin = fTMinS;
-        epoch->tmax = fTMaxS;
-        epoch->bReject = Epochs::checkForArtifact(epoch->data, raw.info, mapReject, lExcludeChs);
+        epoch->tmin = static_cast<float>(first) / selectedInfo.sfreq;
+        epoch->tmax = static_cast<float>(last) / selectedInfo.sfreq;
+        epoch->bReject = Epochs::checkForArtifact(epoch->data, selectedInfo, mapReject, lExcludeChs);
         if (epoch->bReject) {
             ++dropCount;
         }
@@ -574,7 +587,7 @@ Evoked mne::compute_filtered_average(const Raw& raw,
     if (lstEpochDataList.empty())
         return Evoked();
 
-    Evoked evoked = lstEpochDataList.average(raw.info, first, last);
+    Evoked evoked = lstEpochDataList.average(selectedInfo, first, last);
     evoked.baseline = bApplyBaseline ? std::pair(fTBaselineFromS, fTBaselineToS) : std::pair(0.0f, 0.0f);
     return evoked;
 }

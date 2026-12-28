@@ -188,7 +188,9 @@ DSPSHARED_EXPORT Eigen::MatrixXd filter_data_block(const Eigen::MatrixXd& matDat
  * Computes the filtered average for given fiff raw data.
  * Reads complete epochs, filters each one, applies baseline correction and artifact rejection,
  * then returns the averaged evoked response. Missing filter context beyond the recording is
- * zero-padded as in filter_data; epochs extending outside the recording are omitted.
+ * zero-padded as in filter_data; epochs extending outside the recording are omitted. The inclusive
+ * epoch bounds round to the nearest sample (ties to even). Rejection, output rows and channel metadata
+ * follow the order of @p vecPicks.
  *
  * @param[in] raw               The raw data.
  * @param[in] matEvents         The events provided in samples and event kinds.
