@@ -18,6 +18,13 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Scientific results and command-line tools
 
+- For MEG coils in MRI coordinates, the BEM solver now transforms the primary field's dipole and
+  derivative directions into the coil frame. With a head-to-MRI transform, gradients refer to head axes.
+- FIFF, EEGLAB and BIDS epoch readers now return native `Matrix<int>` event triples and
+  `Vector<double>` sample times in seconds relative to each event.
+- The native HDF5 reader handles short and paged extensible arrays, including channel windows
+  that span allocated and unwritten chunks.
+
 - `annotations_from_events` now takes a native column-major event view. `events_from_annotations`
   returns a native integer matrix and rounds half-sample ties to even on the recording's sample grid.
 - FIFF streams respect the selected byte order for both complete and split tag reads. Raw data writes
