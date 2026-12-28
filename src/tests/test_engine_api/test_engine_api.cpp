@@ -729,6 +729,29 @@ void TestEngineApi::sourceEstimateNode()
 
     auto node = std::make_shared<SourceEstimateStream>(*info, fwd);
     const std::array<SignalInfo, 1> in{{{std::ssize(info->chs), info->sfreq, info}}};
+    // Doubling noise amplitudes quadruples C. For fixed data, dSPM divides by twice the noise norm,
+    // including on the first block after binding a publisher to an already fitted operator.
+    {
+        SourceEstimateStream fitted(*info, fwd);
+        MNE_VERIFY(fitted.update(*noise.covariance()));
+        const MatrixXd probe = data.leftCols(2);
+        const MatrixXd original = fitted.apply(probe);
+        MNE_VERIFY(original.norm() > 0.0);
+        const auto publisher = std::make_shared<CovarianceStream>(*info);
+        MNE_VERIFY(publisher->prepare(in, data.cols()));
+        const MatrixXd doubled = 2.0 * data;
+        const std::array<BlockView, 1> calibration{BlockView(doubled.data(), doubled.rows(), doubled.cols(), 0, info->sfreq)};
+        MNE_VERIFY(publisher->process(calibration, {}));
+        Covariance published;
+        MNE_VERIFY(publisher->latest(published) > 0 && published.data.isApprox(4.0 * noise.covariance()->data, 1e-12));
+        MNE_VERIFY(fitted.observe("covariance", publisher));
+        MNE_VERIFY(fitted.prepare(in, probe.cols()));
+        MatrixXd estimate(fwd.nsource, probe.cols());
+        const std::array<BlockView, 1> input{BlockView(probe.data(), probe.rows(), probe.cols(), 0, info->sfreq)};
+        const std::array<BlockWriteView, 1> output{BlockWriteView(estimate.data(), estimate.rows(), estimate.cols(), 0, info->sfreq)};
+        MNE_VERIFY(fitted.process(input, output));
+        MNE_VERIFY(estimate.isApprox(0.5 * original, 1e-9));
+    }
     // Moving an unused channel to the front preserves the selected MEG names but changes every data row.
     auto shifted = std::make_shared<Info>(*info);
     std::rotate(shifted->chs.begin(), shifted->chs.end() - 1, shifted->chs.end());

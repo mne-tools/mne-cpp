@@ -688,11 +688,14 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
         }
     }
     const std::scoped_lock lock(shared.lock);
-    if (forwardSource && shared.forwardVersion == 0) {
+    if (forwardSource && forwardSource == shared.forwardSource) {
         ForwardStream::Published published;
         if (const std::uint64_t version = forwardSource->latest(published); version != 0 && published.forward) {
-            m_given = published.forward;
-            adopt_forward(true);
+            if (version != shared.forwardVersion || published.forward != m_given) {
+                m_given = published.forward;
+                adopt_forward(true);
+                shared.rebuild = true;
+            }
             shared.forwardVersion = version;
         }
     }
@@ -702,11 +705,14 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
     if (const std::string refused = refusal(); !refused.empty()) {
         return engine_error(EngineErrorCode::InvalidParameter, refused);
     }
-    if (shared.covarianceSource && shared.covarianceVersion == 0) {
+    if (shared.covarianceSource) {
+        // A publisher can restart its version counter on prepare. Consume its snapshot and invalidate the
+        // fitted whitening together: the side thread will not revisit a version recorded here.
         Covariance cov;
         if (const std::uint64_t version = shared.covarianceSource->latest(cov); version != 0) {
             shared.covariance = std::move(cov);
             shared.covarianceVersion = static_cast<std::int64_t>(version);
+            shared.rebuild = true;
         }
     }
     // An operator for the newest forward solution and covariance, the side thread's from now on

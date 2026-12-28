@@ -863,6 +863,28 @@ void forward_stream_equals_rtfwd()
         first = published.forward;
     }
 
+    // Starting with the opposite gain changes only the sign of signed dSPM. Binding the measured forward
+    // must reverse every row before the first block, even though the channels and source count are unchanged.
+    {
+        Forward opposite = *first;
+        opposite.sol.data *= -1.0;
+        SourceEstimateStream fitted(*data->info, std::move(opposite), SourceEstimateStream::Settings{.depth = 0.0f});
+        CovarianceStream noise(*data->info);
+        noise.update(data->data);
+        const auto covariance = noise.covariance();
+        if (!check(covariance && fitted.update(*covariance), "the pre-fitted inverse has a noise model")) {
+            return;
+        }
+        const Eigen::MatrixXd probe = data->data.leftCols(2);
+        const auto before = fitted.apply(probe);
+        const std::array signals{SignalInfo{.channels = data->info->nchan, .sfreq = data->info->sfreq, .info = data->info, .geometry = {}}};
+        if (!check(fitted.observe("forward", node) && fitted.prepare(signals, 2), "the inverse adopts the published forward")) {
+            return;
+        }
+        const auto after = fitted.apply(probe);
+        check(before.norm() > 0 && after.isApprox(-before, 1e-9), "the observed gain replaces the fitted gain in every signed source row");
+    }
+
     // The head position of the hpi capture's last fit, published by a head position node the forward node observes
     JSONObject fitting{{"window", 300}, {"hop", 200}, {"max_error", 10.0}, {"movement_threshold", 3000.0}, {"rotation_threshold", 5.0}};
     fitting.insert("coil_frequencies", JSONArray{166, 154, 161, 158});
