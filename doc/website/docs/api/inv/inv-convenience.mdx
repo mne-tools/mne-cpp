@@ -168,7 +168,7 @@ Equivalent of MNE-Python's mne.minimum_norm.estimate_snr(): `snr` is the global 
 
 **Returns:**
 
-- *std::pair&lt; Eigen::VectorXd, Eigen::VectorXd &gt;* — Pair of (snr, snrEst), one value per time point.
+- *std::pair&lt; Eigen::VectorXd, Eigen::VectorXd &gt;* — Pair of (snr, snrEst), one value per time point. Both are empty if channels required by the inverse operator are missing. [`Evoked`](/docs/api/core/evoked) rows may be in any order.
 
 ---
 

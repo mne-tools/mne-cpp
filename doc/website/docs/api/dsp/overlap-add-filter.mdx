@@ -70,13 +70,13 @@ Creates a user designed filter kernel and filters the raw input data.
   Channel indexes to filter. Default is filter all channels.
 
 - **bFilterEnd** : *bool*
-  Whether to perform the overlap add in the beginning or end of the data. Default is set to true (end of data).
+  Append blocks in time order (true) or prepend them in reverse order (false).
 
 - **bUseThreads** : *bool*
   Whether to use multiple threads. Default is set to true.
 
 - **bKeepOverhead** : *bool*
-  Whether to keep the delayed part of the data after filtering. Default is set to false .
+  Include the pending overlap (tail when appending, head when prepending).
 
 **Returns:**
 
@@ -100,13 +100,13 @@ Calculates the filtered version of the raw input data based on a given list filt
   Channel indexes to filter. Default is filter all channels.
 
 - **bFilterEnd** : *bool*
-  Whether to perform the overlap add in the beginning or end of the data. Default is set to true (end of data).
+  Append blocks in time order (true) or prepend them in reverse order (false).
 
 - **bUseThreads** : *bool*
   Whether to use multiple threads. Default is set to true.
 
 - **bKeepOverhead** : *bool*
-  Whether to keep the delayed part of the data after filtering. Default is set to false .
+  Include the pending overlap (tail when appending, head when prepending).
 
 **Returns:**
 

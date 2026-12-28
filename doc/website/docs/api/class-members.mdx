@@ -830,7 +830,7 @@ Index of 10386 public class members (functions, variables, typedefs, enums) acro
 - **calculateFixedFit** `[fn]` in [DipoleFit](/docs/api/inv/dipole-fit) — Fits the amplitudes of dipoles of fixed place and orientation together to the averaged data at every time of the settings' window, as xfit's multi-dipole model: the data and the field of each dipole (through the model of the settings, along its orientation) are projected and whitened as for `calculateFit()`, and the amplitudes are the least-squares fit of the fields to the data.
 - **calculateFwd** `[fn]` in [ForwardSolver](/docs/api/fwd/forward-solver) — Perform the forward calculation.
 - **calculateImag** `[fn]` in [Coherency](/docs/api/connectivity/coherency) — Calculates the imaginary part of coherency of the rows of the data matrix.
-- **calculateInverse** `[fn]` in [MinimumNorm](/docs/api/inv/minimum-norm) — Computes a L2-norm inverse solution Actual code using these principles might be different because the inverse operator is often reused across data sets.
+- **calculateInverse** `[fn]` in [MinimumNorm](/docs/api/inv/minimum-norm) — Computes the L2-norm inverse after selecting the evoked channels in inverse-operator order.
 - **calculateInverse** `[fn]` in [MinimumNorm](/docs/api/inv/minimum-norm)
 - **calculateInverse** `[fn]` in [PowellRAPMUSIC](/docs/api/inv/powell-rapmusic) — Note: Since they are virtual they have to be implemented to be called.
 - **calculateInverse** `[fn]` in [PowellRAPMUSIC](/docs/api/inv/powell-rapmusic) — Note: Since they are virtual they have to be implemented to be called.

@@ -20,64 +20,48 @@
       "without_labels": 0,
       "without_timeout": 0,
       "ci_executed": {
-        "macos-26": 521,
-        "ubuntu-24.04": 521,
-        "windows-2025-vs2026": 521
+        "macos-26": 522,
+        "ubuntu-24.04": 522,
+        "windows-2025-vs2026": 522
       },
       "ci_skipped": {
         "macos-26": 19,
         "ubuntu-24.04": 20,
         "windows-2025-vs2026": 20
       },
-      "ci_not_executed": {
-        "macos-26": [
-          "test_browse_ubm_search"
-        ],
-        "ubuntu-24.04": [
-          "test_browse_ubm_search"
-        ],
-        "windows-2025-vs2026": [
-          "test_browse_ubm_search"
-        ]
-      },
+      "ci_not_executed": {},
       "ci_failures": 0,
       "ci_platform_exclusions": {},
       "retry_paths": 0
     },
     "G2_coverage": {
-      "commit": "6ce0653c6cc45dfb4b6788b380919070d1fe5b3f",
-      "source": "https://github.com/chdinh/mne-cpp/actions/runs/51707688309",
-      "line_combined": 92.82,
-      "line_libraries": 93.28,
-      "line_applications": 90.68,
-      "line_tools": 94.06,
+      "commit": "c321ea77a76dac24959955ff47f8e081e6bbba77",
+      "source": "https://github.com/chdinh/mne-cpp/actions/runs/52242053008",
+      "line_combined": 93.0,
+      "line_libraries": 93.5,
+      "line_applications": 90.76,
+      "line_tools": 94.25,
       "branch_reported": true,
-      "branch_libraries": 69.59,
+      "branch_libraries": 69.94,
       "branch_counts": {
         "combined": {
-          "hit": 116840,
-          "found": 171249
+          "hit": 119099,
+          "found": 174129
         },
         "libraries": {
-          "hit": 82086,
-          "found": 117960
+          "hit": 82899,
+          "found": 118532
         },
         "applications": {
-          "hit": 24169,
-          "found": 38095
+          "hit": 25502,
+          "found": 40305
         },
         "tools": {
-          "hit": 10585,
-          "found": 15194
+          "hit": 10698,
+          "found": 15292
         }
       },
-      "unit_gaps": {
-        "src/libs/mne/connectivity/": "branch 934/1491 (requires 65%)",
-        "src/libs/mne/stats/": "branch 1042/1674 (requires 65%)",
-        "src/tools/info/mne_collect_transforms/": "line 56/72 (requires 80%)",
-        "src/tools/info/mne_list_coil_def/": "line 53/72 (requires 80%), branch 25/56 (requires 50%)",
-        "src/tools/preprocessing/mne_change_nave/": "line 27/38 (requires 80%), branch 10/26 (requires 50%)"
-      },
+      "unit_gaps": {},
       "lines_to_combined_target": 0,
       "lines_to_scope_targets": {
         "libraries": 0,
