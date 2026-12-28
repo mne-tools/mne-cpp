@@ -519,12 +519,16 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
         FreeSurferColorTable t_CurrentColorTable = annotation.getColortable();
         VectorXi label_ids = t_CurrentColorTable.getLabelIds();
 
-        // Get label ids for every vertex
-        VectorXi vertno_labeled = VectorXi::Zero(std::ssize(this->src[h].vertno));
-
-        //ToDo make this more universal -> using Label instead of annotations - obsolete when using Labels
-        for (std::int32_t i = 0; i < vertno_labeled.rows(); ++i)
-            vertno_labeled[i] = p_AnnotationSet[h].getLabelIds()[this->src[h].vertno[static_cast<std::size_t>(i)].value()];
+        const auto vertexLabels = annotation.getLabelIds();
+        VectorXi vertno_labeled(std::ssize(this->src[h].vertno));
+        for (std::int32_t i = 0; i < vertno_labeled.rows(); ++i) {
+            const auto vertex = this->src[h].vertno[static_cast<std::size_t>(i)].value();
+            if (vertex < 0 || vertex >= vertexLabels.size()) {
+                Log::critical("{} Hemisphere {} source {} has vertex {} outside the annotation ({} vertices).", placement_issue_tag(PlacementIssue::SourceOffMesh), h, i, vertex, vertexLabels.size());
+                return *this;
+            }
+            vertno_labeled[i] = vertexLabels[vertex];
+        }
 
         std::vector<RegionData> regionDataIn;
 
@@ -548,6 +552,12 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
                         idcs[c] = j;
                         ++c;
                     }
+                }
+                // A colour-table entry with no vertices is not an anatomical region. A real region with
+                // no source vertices still reports a placement warning below.
+                if (c == 0 && !(vertexLabels.array() == label_ids[i]).any()) {
+                    Log::info("Unused annotation colour '{}'.", curr_name);
+                    continue;
                 }
                 idcs.conservativeResize(c);
 

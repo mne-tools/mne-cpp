@@ -353,11 +353,16 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
         FreeSurferColorTable t_CurrentColorTable = p_AnnotationSet[h].getColortable();
         VectorXi label_ids = t_CurrentColorTable.getLabelIds();
 
-        // Get label ids for every vertex
-        VectorXi vertno_labeled = VectorXi::Zero(std::ssize(this->src[h].vertno));
-
-        for (std::int32_t i = 0; i < vertno_labeled.rows(); ++i)
-            vertno_labeled[i] = p_AnnotationSet[h].getLabelIds()[this->src[h].vertno[static_cast<std::size_t>(i)].value()];
+        const auto vertexLabels = p_AnnotationSet[h].getLabelIds();
+        VectorXi vertno_labeled(std::ssize(this->src[h].vertno));
+        for (std::int32_t i = 0; i < vertno_labeled.rows(); ++i) {
+            const auto vertex = this->src[h].vertno[static_cast<std::size_t>(i)].value();
+            if (vertex < 0 || vertex >= vertexLabels.size()) {
+                Log::critical("{} Hemisphere {} source {} has vertex {} outside the annotation ({} vertices).", placement_issue_tag(PlacementIssue::SourceOffMesh), h, i, vertex, vertexLabels.size());
+                return p_outMT;
+            }
+            vertno_labeled[i] = vertexLabels[vertex];
+        }
 
         // Work items of the parallel clustering
         std::vector<RegionMT> m_qListRegionMTIn;
@@ -382,6 +387,10 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
                         idcs[c] = j;
                         ++c;
                     }
+                }
+                if (c == 0 && !(vertexLabels.array() == label_ids[i]).any()) {
+                    Log::info("Unused annotation colour '{}'.", curr_name);
+                    continue;
                 }
                 idcs.conservativeResize(c);
 
@@ -418,7 +427,7 @@ MatrixXd InverseOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annota
 
                     Log::info("[added]\n");
                 } else {
-                    Log::info("Skipping label '{}': no sources in this source space.", curr_name);
+                    Log::warning("{} Skipping label '{}': no sources in this source space.", placement_issue_tag(PlacementIssue::EmptyCluster), curr_name);
                 }
             }
         }

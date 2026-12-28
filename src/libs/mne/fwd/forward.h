@@ -125,8 +125,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Cluster the forward solution by annotation. Labels without sources are skipped.
-     * If any populated region cannot be clustered or placed, return the original forward and clear p_D.
+     * Cluster the forward solution by annotation. Unused palette entries are not regions. A region with
+     * vertices but no sources is skipped with a placement warning. If any source vertex lies outside the
+     * annotation or a populated region cannot be clustered or placed, return the original forward and clear p_D.
      *
      * @param[in]   p_AnnotationSet     FreeSurferAnnotation set containing the annotation of left & right hemisphere.
      * @param[in]   p_iClusterSize      Maximal cluster size per roi.

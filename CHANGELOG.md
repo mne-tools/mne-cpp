@@ -38,6 +38,11 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Recording, epoch selection and interactive performance
 
+- Forward and inverse clustering reject source vertices outside the annotation. Unused atlas colours no
+  longer count as empty regions. Regions with vertices but no sources still raise a placement warning.
+- A pre-fitted streaming inverse now incorporates an observed covariance and updated forward solution
+  before its first block, even when the channel names and number of sources have not changed.
+
 - `mne_acq record` selects a writer by extension or `--format`. `RawWriter` and `write_raw()` support FIFF,
   BrainVision, EDF+, BDF+, XDF and SNIRF. `StreamRecorder` handles live data; `RecordingSession` writes a BIDS
   session with events mapped to each modality's samples. MNE Scan operators can select FIFF or a BIDS session.

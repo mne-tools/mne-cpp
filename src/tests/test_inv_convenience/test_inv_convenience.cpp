@@ -241,10 +241,10 @@ public:
             fwd.src.append(hemi);
             atlas[h].getLabelIds() = (VectorXi(5) << 11, 23, 23, 23, 23).finished();
             auto& table = atlas[h].getColortable();
-            table.numEntries = 2;
-            table.struct_names = {"Medial_wall", "cortex"};
-            table.table = MatrixXi::Zero(2, 5);
-            table.table.col(4) << 11, 23;
+            table.numEntries = 3;
+            table.struct_names = {"Medial_wall", "cortex", "unused colour"};
+            table.table = MatrixXi::Zero(3, 5);
+            table.table.col(4) << 11, 23, 34;
         }
         InverseOperator inv;
         inv.source_ori = fwd.source_ori;
@@ -273,6 +273,19 @@ public:
         MNE_VERIFY((inverseD.colwise().sum().array() == 1.0).all());
 
         MNE_VERIFY(capture.contains(Log::Level::Warning, "Medial_wall"));
+        MNE_VERIFY(!capture.contains(Log::Level::Warning, "unused colour"));
+        capture.clear();
+
+        // A right-hand vertex outside the annotation must not leave a partial left-hand mapping.
+        auto truncated = atlas;
+        truncated[1].getLabelIds().conservativeResize(4);
+        MNE_VERIFY(!fwd.cluster_forward_solution(truncated, 2, D).isClustered());
+        MNE_COMPARE(D.size(), 0);
+        MNE_VERIFY(capture.contains(Log::Level::Critical, "outside the annotation"));
+        capture.clear();
+        MNE_COMPARE(inv.cluster_kernel(truncated, 2, inverseD), fwd.sol.data);
+        MNE_COMPARE(inverseD.size(), 0);
+        MNE_VERIFY(capture.contains(Log::Level::Critical, "outside the annotation"));
         capture.clear();
 
         // Only the right fit fails: its squared distances overflow for every start. Do not retain the left

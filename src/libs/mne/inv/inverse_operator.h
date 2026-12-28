@@ -164,8 +164,9 @@ public:
      * @brief Cluster the inverse kernel by cortical parcellation.
      *
      * Groups source-space points within each parcellation label using KMeans
-     * and returns a reduced kernel together with the cluster operator. Labels without sources are skipped.
-     * Failure in any populated region discards all clusters and clears D.
+     * and returns a reduced kernel together with the cluster operator. Unused palette entries are not regions.
+     * A region with vertices but no sources is skipped with a placement warning. A source vertex outside the
+     * annotation or failure in any populated region discards all clusters and clears D.
      *
      * @param[in]  annotationSet   Annotation set for left and right hemisphere.
      * @param[in]  clusterSize     Maximum number of sources per cluster.
