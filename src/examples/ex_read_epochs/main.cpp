@@ -156,7 +156,7 @@ int main(int argc, char* argv[])
         for (const auto& [name, id] : saved->eventId) {
             names += std::format("{}{} = {}", names.empty() ? "" : ", ", name, id);
         }
-        Log::info("{} holds {} epochs of {} channels from {:.3f} to {:.3f} s ({}).", parser.value("epo"), saved->events.rows(), saved->info.nchan, saved->tmin, saved->tmax, names);
+        Log::info("{} holds {} epochs of {} channels from {:.3f} to {:.3f} s ({}).", parser.value("epo"), saved->epochs.size(), saved->info.nchan, saved->tmin, saved->tmax, names);
     } else {
         Log::warning("{}", saved.error().what());
     }

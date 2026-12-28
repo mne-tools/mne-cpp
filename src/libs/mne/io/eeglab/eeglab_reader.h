@@ -63,9 +63,9 @@ struct IOSHARED_EXPORT EEGLABEpochs
 {
     Info info;                                        /**< The channels, sfreq and positions. */
     Epochs epochs;                                    /**< One epoch per trial (channels x times, in V). */
-    Eigen::MatrixXi events;                           /**< Sample, previous event id and event id of each epoch. */
+    Matrix<int> events;                               /**< Column-major trials x 3: zero-based sample, previous event id, event id. */
     std::vector<std::pair<std::string, int>> eventId; /**< Event names (several joined with "/") and their ids. */
-    Eigen::RowVectorXd times;                         /**< Time of each sample of an epoch in s. */
+    Vector<double> times;                             /**< Sample times relative to the event, in seconds. */
 };
 
 //=============================================================================================================

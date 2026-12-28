@@ -204,12 +204,18 @@ std::string check(const EpochsFile& e, const JSONObject& o, bool exactData)
         }
     }
     const JSONArray& events = o["events"].to_array();
-    if (static_cast<std::size_t>(e.events.size()) != events.size() || e.epochs.size() * 3 != events.size()) {
-        return std::format("{} events instead of {}", e.events.rows(), events.size() / 3);
+    if (e.events.extent(0) != e.epochs.size() || e.events.extent(1) != 3 || e.events.size() != events.size()) {
+        return std::format("{} x {} events instead of {} x 3", e.events.extent(0), e.events.extent(1), events.size() / 3);
     }
-    for (std::size_t i = 0; i < events.size(); ++i) {
-        if (e.events(static_cast<Eigen::Index>(i / 3), static_cast<Eigen::Index>(i % 3)) != events[i].to_integer()) {
-            return std::format("event {} differs", i / 3);
+    for (std::size_t row = 0; row < e.epochs.size(); ++row) {
+        for (std::size_t col = 0; col < 3; ++col) {
+            if (e.events[row, col] != events[3 * row + col].to_integer()) {
+                return std::format("event {} column {} differs", row, col);
+            }
+        }
+        const auto& epoch = *e.epochs[row];
+        if (epoch.eventSample != e.events[row, 0] || epoch.event != e.events[row, 2] || epoch.tmin != e.tmin || epoch.tmax != e.tmax) {
+            return std::format("epoch {} is not aligned to its event and time window", row);
         }
     }
     const JSONArray& ids = o["event_id"].to_array();
@@ -225,11 +231,11 @@ std::string check(const EpochsFile& e, const JSONObject& o, bool exactData)
         return std::format("tmin {} tmax {}", e.tmin, e.tmax);
     }
     const JSONArray& times = o["times"].to_array();
-    if (static_cast<std::size_t>(e.times.size()) != times.size()) {
+    if (e.times.size() != times.size()) {
         return "the times differ in number";
     }
     for (std::size_t i = 0; i < times.size(); ++i) {
-        if (e.times[static_cast<Eigen::Index>(i)] != times[i].to_double()) {
+        if (e.times[i] != times[i].to_double()) {
             return std::format("time {} differs", i);
         }
     }
@@ -481,8 +487,18 @@ public:
         };
         // The same epochs: the data, calibrated and projected by MNE-CPP, within 1e-12 of the largest magnitude
         const auto same = [&want](const Expected<EpochsFile>& got) {
-            if (!got || got->epochs.size() != want->epochs.size() || got->info.ch_names != want->info.ch_names || got->events != want->events || got->eventId != want->eventId || got->times != want->times || got->epochs.selection != want->epochs.selection) {
+            if (!got || got->epochs.size() != want->epochs.size() || got->info.ch_names != want->info.ch_names || got->eventId != want->eventId || got->epochs.selection != want->epochs.selection) {
                 return false;
+            }
+            if (got->events.extent(0) != want->events.extent(0) || got->events.extent(1) != 3 || !std::ranges::equal(got->times.view(), want->times.view())) {
+                return false;
+            }
+            for (std::size_t row = 0; row < got->events.extent(0); ++row) {
+                for (std::size_t col = 0; col < 3; ++col) {
+                    if (got->events[row, col] != want->events[row, col]) {
+                        return false;
+                    }
+                }
             }
             const std::vector<double> mine = flat_data(*got);
             const std::vector<double> theirs = flat_data(*want);
@@ -532,6 +548,21 @@ public:
             MNE_VERIFY(std::ranges::all_of(plain->epochs.drop_log, [](const auto& reasons) { return reasons.empty(); }));
         }
 
+        // FIFF stores successive triples. Keep a nonzero previous id and adjacent samples beyond float precision.
+        const auto adjacent = changed([](FIFFTag& tag) {
+            constexpr std::array<std::int32_t, 6> triples{16777216, 0, 1, 16777217, 1, 2};
+            if (tag.kind == FIFF_MNE_EVENT_LIST && tag.size() >= sizeof(triples)) {
+                std::memcpy(tag.data() + tag.size() - sizeof(triples), triples.data(), sizeof(triples));
+            }
+            return std::vector<FIFFTag>{tag};
+        });
+        MNE_VERIFY(adjacent && adjacent->epochs.size() >= 2);
+        const std::size_t lastRow = adjacent->epochs.size() - 1;
+        MNE_COMPARE(adjacent->epochs[lastRow - 1]->eventSample, 16777216);
+        MNE_COMPARE(adjacent->epochs[lastRow]->eventSample, 16777217);
+        MNE_COMPARE((adjacent->events[lastRow, 1]), 1);
+        MNE_COMPARE(adjacent->epochs[lastRow]->event, 2);
+
         // Events with a negative sample: numbered 1, 2, ... as MNE-Python does ("Incorrect events detected on disk")
         const auto negative = changed([](FIFFTag& tag) {
             if (tag.kind == FIFF_MNE_EVENT_LIST && tag.size() >= 12) {
@@ -542,8 +573,12 @@ public:
         });
         MNE_VERIFY(negative.has_value());
         if (negative) {
-            for (Eigen::Index i = 0; i < negative->events.rows(); ++i) {
-                MNE_COMPARE(negative->events(i, 0), static_cast<int>(i) + 1);
+            MNE_COMPARE(negative->events.extent(0), want->epochs.size());
+            for (std::size_t i = 0; i < negative->events.extent(0); ++i) {
+                MNE_COMPARE((negative->events[i, 0]), static_cast<int>(i) + 1);
+                MNE_COMPARE(negative->epochs[i]->eventSample, static_cast<int>(i) + 1);
+                MNE_COMPARE((negative->events[i, 1]), (want->events[i, 1]));
+                MNE_COMPARE((negative->events[i, 2]), (want->events[i, 2]));
             }
         }
 

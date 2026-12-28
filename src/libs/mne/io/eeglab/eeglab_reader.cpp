@@ -628,14 +628,15 @@ Expected<EEGLABEpochs> mne::read_epochs_eeglab(const std::filesystem::path& path
     EEGLABEpochs out;
     const MATLABValue* epochs = eeg->get("epoch");
     const MATLABValue* events = eeg->get("event");
-    out.events.resize(trials, 3);
+    out.events = Matrix<int>(static_cast<std::size_t>(trials), 3);
     std::vector<std::string> names;
     std::vector<double> latencies;
     if (epochs == nullptr || events == nullptr || epochs->matlabClass() != MATLABClass::Struct || events->matlabClass() != MATLABClass::Struct || epochs->numel() == 0 || events->numel() == 0) {
         Log::warning("EEGLAB: the file has no event information; all epochs get the event 'unknown'");
         out.eventId = {{"unknown", 1}};
-        for (Eigen::Index i = 0; i < trials; ++i) {
-            out.events.row(i) << static_cast<int>(i), 0, 1;
+        for (std::size_t i = 0; i < out.events.extent(0); ++i) {
+            out.events[i, 0] = static_cast<int>(i);
+            out.events[i, 2] = 1;
         }
     } else {
         std::size_t eventIndex = 0;
@@ -660,21 +661,22 @@ Expected<EEGLABEpochs> mne::read_epochs_eeglab(const std::filesystem::path& path
                 out.eventId.emplace_back(name, static_cast<int>(out.eventId.size()) + 1);
             }
         }
-        if (static_cast<Eigen::Index>(names.size()) != trials) {
+        if (names.size() != out.events.extent(0)) {
             return damaged(path, std::format("EEG.epoch has {} entries for {} trials", names.size(), trials));
         }
         auto idOf = [&out](const std::string& name) {
             return std::ranges::find_if(out.eventId, [&name](const auto& id) { return id.first == name; })->second;
         };
-        for (Eigen::Index i = 0; i < trials; ++i) {
-            const auto k = static_cast<std::size_t>(i);
-            const int previous = i > 0 && latencies[k] - latencies[k - 1] == 1.0 ? idOf(names[k - 1]) : 0;
+        for (std::size_t k = 0; k < names.size(); ++k) {
+            const int previous = k > 0 && latencies[k] - latencies[k - 1] == 1.0 ? idOf(names[k - 1]) : 0;
             // numpy's assignment of a float to an int array truncates toward zero; NaN and values beyond an int have
             // no such value (the cast would be undefined)
             if (!(std::abs(latencies[k]) < 2147483648.0)) {
-                return damaged(path, std::format("the latency of epoch {} is not a sample", i + 1));
+                return damaged(path, std::format("the latency of epoch {} is not a sample", k + 1));
             }
-            out.events.row(i) << static_cast<int>(latencies[k]), previous, idOf(names[k]);
+            out.events[k, 0] = static_cast<int>(latencies[k]);
+            out.events[k, 1] = previous;
+            out.events[k, 2] = idOf(names[k]);
         }
     }
 
@@ -692,8 +694,8 @@ Expected<EEGLABEpochs> mne::read_epochs_eeglab(const std::filesystem::path& path
     }
     const double xmin = eeg->number("xmin", 0.0);
     const double first = std::round(xmin * srate);
-    out.times.resize(pnts);
-    for (Eigen::Index s = 0; s < pnts; ++s) {
+    out.times = Vector<double>(static_cast<std::size_t>(pnts));
+    for (std::size_t s = 0; s < out.times.size(); ++s) {
         out.times[s] = (first + static_cast<double>(s)) / srate;
     }
     for (Eigen::Index t = 0; t < trials; ++t) {
@@ -704,10 +706,11 @@ Expected<EEGLABEpochs> mne::read_epochs_eeglab(const std::filesystem::path& path
                 epoch->data(c, s) = values[static_cast<std::size_t>(c + nbchan * (s + pnts * t))] * kCal;
             }
         }
-        epoch->event = out.events(t, 2);
-        epoch->eventSample = out.events(t, 0);
+        const auto row = static_cast<std::size_t>(t);
+        epoch->event = out.events[row, 2];
+        epoch->eventSample = out.events[row, 0];
         epoch->tmin = out.times[0];
-        epoch->tmax = out.times[pnts - 1];
+        epoch->tmax = out.times.view().back();
         out.epochs.push_back(std::move(epoch));
         out.epochs.selection.push_back(static_cast<int>(t));
     }

@@ -556,7 +556,12 @@ Expected<void> report_epochs(EpochsFile epochs, AnalyzeFileContent& content)
     report.facts.emplace_back("Epochs", std::to_string(epochs.epochs.size()));
     std::string ids;
     for (const auto& [name, id] : epochs.eventId) {
-        const auto count = (epochs.events.rows() > 0 ? (epochs.events.col(2).array() == id).count() : 0);
+        std::size_t count = 0;
+        for (std::size_t row = 0; row < epochs.events.extent(0); ++row) {
+            if (epochs.events[row, 2] == id) {
+                ++count;
+            }
+        }
         ids += (ids.empty() ? "" : ", ") + std::format("{} ({}): {}", name, id, count);
     }
     report.facts.emplace_back("Events", ids.empty() ? std::string("none") : ids);
@@ -624,8 +629,8 @@ Expected<void> read_kind(AnalyzeFileContent& content)
                 epochs.events = std::move(trials->events);
                 epochs.eventId = std::move(trials->eventId);
                 epochs.times = std::move(trials->times);
-                epochs.tmin = epochs.times.size() > 0 ? epochs.times(0) : 0.0;
-                epochs.tmax = epochs.times.size() > 0 ? epochs.times(epochs.times.size() - 1) : 0.0;
+                epochs.tmin = epochs.times.size() > 0 ? epochs.times[0] : 0.0;
+                epochs.tmax = epochs.times.size() > 0 ? epochs.times.view().back() : 0.0;
                 content.kind = AnalyzeFileKind::Epochs;
                 report.kind = AnalyzeFileKind::Epochs;
                 report.format = "EEGLAB (epoched)";

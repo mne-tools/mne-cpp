@@ -496,13 +496,13 @@ Expected<EpochsFile> read_continuous(const BIDSPath& bidsPath)
         out.eventId = {{"1", 1}};
     }
     out.info = raw->info;
-    out.events.resize(static_cast<Eigen::Index>(onsets.size()), 3);
+    out.events = Matrix<int>(onsets.size(), 3);
     out.tmin = 0.0;
-    out.times.resize(perTrial);
-    for (long s = 0; s < perTrial; ++s) {
+    out.times = Vector<double>(static_cast<std::size_t>(perTrial));
+    for (std::size_t s = 0; s < out.times.size(); ++s) {
         out.times[s] = static_cast<double>(s) / sfreq;
     }
-    out.tmax = out.times[perTrial - 1];
+    out.tmax = out.times.view().back();
     for (std::size_t e = 0; e < onsets.size(); ++e) {
         const auto first = static_cast<std::int32_t>(raw->first_samp + onsets[e]);
         Eigen::MatrixXd data;
@@ -517,7 +517,8 @@ Expected<EpochsFile> read_continuous(const BIDSPath& bidsPath)
         epoch->tmin = out.tmin;
         epoch->tmax = out.tmax;
         out.epochs.push_back(std::move(epoch));
-        out.events.row(static_cast<Eigen::Index>(e)) << first, 0, ids[e];
+        out.events[e, 0] = first;
+        out.events[e, 2] = ids[e];
         out.epochs.selection.push_back(static_cast<int>(e));
     }
     out.epochs.drop_log.assign(onsets.size(), {});

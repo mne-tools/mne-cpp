@@ -24,12 +24,7 @@
 #include <mne/core/annotations.h>
 #include <mne/core/epochs.h>
 #include <mne/core/info.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -63,9 +58,9 @@ struct IOSHARED_EXPORT EpochsFile
 {
     Info info;                                        /**< The channels, sfreq, projectors (active once applied). */
     Epochs epochs;                                    /**< The epochs; their selection and drop_log. */
-    Eigen::MatrixXi events;                           /**< Sample, previous event id and event id of each epoch. */
+    Matrix<int> events;                               /**< Column-major epochs x 3: sample, previous event id, event id. */
     std::vector<std::pair<std::string, int>> eventId; /**< The names of the event ids, in the order of the file. */
-    Eigen::RowVectorXd times;                         /**< Time of each sample of an epoch in s. */
+    Vector<double> times;                             /**< Sample times relative to the event, in seconds. */
     double tmin = 0.0;                                /**< Time of the first sample in s. */
     double tmax = 0.0;                                /**< Time of the last sample in s. */
     std::optional<double> baselineMin;                /**< Start of the baseline in s; none for None (or no baseline). */

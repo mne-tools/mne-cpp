@@ -28,6 +28,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -122,17 +123,26 @@ Expected<EpochsFile> mne::read_epochs(const std::filesystem::path& path, bool pr
 
     // The events and their names
     const auto eventBlocks = tree->dir_tree_find(FIFFB_MNE_EVENTS);
-    std::optional<Eigen::MatrixXi> events;
+    bool haveEvents = false;
+    bool negativeSample = false;
     std::optional<std::vector<std::pair<std::string, int>>> names;
     if (!eventBlocks.empty()) {
         for (const FIFFDirEntry& entry : eventBlocks.front()->dir) {
-            if (entry.kind == FIFF_MNE_EVENT_LIST && !events) {
+            if (entry.kind == FIFF_MNE_EVENT_LIST && !haveEvents) {
                 const auto tag = stream.read_tag(entry.pos);
-                if (!tag || tag->data_type() != FIFFT_INT || tag->size() % 12 != 0) {
+                if (!tag || tag->is_matrix() || tag->data_type() != FIFFT_INT || tag->size() % 12 != 0) {
                     return damaged(path, "its event list is damaged");
                 }
-                const auto rows = static_cast<Eigen::Index>(tag->size() / 12);
-                events = Eigen::Map<const Eigen::Matrix<std::int32_t, Eigen::Dynamic, 3, Eigen::RowMajor>>(tag->to_int(), rows, 3);
+                // FIFF stores consecutive triples, not consecutive columns.
+                const std::int32_t* triples = tag->to_int();
+                out.events = Matrix<int>(tag->size() / 12, 3);
+                for (std::size_t row = 0; row < out.events.extent(0); ++row) {
+                    out.events[row, 0] = triples[3 * row];
+                    out.events[row, 1] = triples[3 * row + 1];
+                    out.events[row, 2] = triples[3 * row + 2];
+                    negativeSample |= out.events[row, 0] < 0;
+                }
+                haveEvents = true;
             } else if (entry.kind == FIFF_DESCRIPTION && !names) {
                 const auto tag = stream.read_tag(entry.pos);
                 if (tag) {
@@ -141,7 +151,9 @@ Expected<EpochsFile> mne::read_epochs(const std::filesystem::path& path, bool pr
             }
         }
     }
-    out.events = events.value_or(Eigen::MatrixXi(0, 3));
+    if (!haveEvents) {
+        out.events = Matrix<int>(0, 3);
+    }
 
     // The metadata: the records of a DataFrame as JSON
     for (const auto& block : tree->dir_tree_find(FIFFB_MNE_METADATA)) {
@@ -238,8 +250,8 @@ Expected<EpochsFile> mne::read_epochs(const std::filesystem::path& path, bool pr
         return damaged(path, "the epochs are not a matrix of floats");
     }
     const auto nchan = static_cast<std::size_t>(out.info.nchan);
-    const auto nsamp = static_cast<std::size_t>(*last - *first + 1);
-    const auto nepochs = static_cast<std::size_t>(out.events.rows());
+    const auto nsamp = static_cast<std::size_t>(static_cast<std::int64_t>(*last) - *first + 1);
+    const std::size_t nepochs = out.events.extent(0);
     // MNE-Python's check: the values of the tag (without its 16 bytes of dimensions) are the epochs
     const std::size_t values = data->size() / itemSize - 16 / itemSize;
     if (values != nepochs * nchan * nsamp) {
@@ -250,20 +262,23 @@ Expected<EpochsFile> mne::read_epochs(const std::filesystem::path& path, bool pr
     const double sfreq = static_cast<double>(out.info.sfreq);
     out.tmin = static_cast<double>(*first) / sfreq;
     out.tmax = static_cast<double>(*last) / sfreq;
-    out.times.resize(static_cast<Eigen::Index>(nsamp));
+    out.times = Vector<double>(nsamp);
     for (std::size_t s = 0; s < nsamp; ++s) {
-        out.times[static_cast<Eigen::Index>(s)] = static_cast<double>(*first + static_cast<int>(s)) / sfreq;
+        out.times[s] = (static_cast<double>(*first) + static_cast<double>(s)) / sfreq;
     }
-    if (out.events.rows() > 0 && (out.events.col(0).array() < 0).any()) {
+    if (negativeSample) {
         Log::warning("{}: incorrect events, set to consecutive increasing integers", utf8_from_path(path.filename()));
-        for (Eigen::Index i = 0; i < out.events.rows(); ++i) {
-            out.events(i, 0) = static_cast<int>(i) + 1;
+        for (std::size_t i = 0; i < nepochs; ++i) {
+            out.events[i, 0] = static_cast<int>(i) + 1;
         }
     }
     if (names) {
         out.eventId = *std::move(names);
     } else {
-        std::vector<int> ids(out.events.col(2).data(), out.events.col(2).data() + out.events.rows());
+        std::vector<int> ids(nepochs);
+        for (std::size_t i = 0; i < nepochs; ++i) {
+            ids[i] = out.events[i, 2];
+        }
         std::ranges::sort(ids);
         ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
         for (const int id : ids) {
@@ -305,8 +320,8 @@ Expected<EpochsFile> mne::read_epochs(const std::filesystem::path& path, bool pr
         if (project) {
             epoch->data = projector * epoch->data;
         }
-        epoch->event = out.events(static_cast<Eigen::Index>(e), 2);
-        epoch->eventSample = out.events(static_cast<Eigen::Index>(e), 0);
+        epoch->event = out.events[e, 2];
+        epoch->eventSample = out.events[e, 0];
         epoch->tmin = out.tmin;
         epoch->tmax = out.tmax;
         out.epochs.push_back(std::move(epoch));

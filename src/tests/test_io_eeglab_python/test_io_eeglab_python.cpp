@@ -209,7 +209,7 @@ std::string check_file(const std::filesystem::path& path, const JSONObject& o)
     if (!info.empty()) {
         return info;
     }
-    Eigen::MatrixXd all(static_cast<Eigen::Index>(epochs->epochs.size()) * epochs->info.nchan, epochs->times.size());
+    Eigen::MatrixXd all(static_cast<Eigen::Index>(epochs->epochs.size()) * epochs->info.nchan, static_cast<Eigen::Index>(epochs->times.size()));
     for (std::size_t e = 0; e < epochs->epochs.size(); ++e) {
         all.middleRows(static_cast<Eigen::Index>(e) * epochs->info.nchan, epochs->info.nchan) = epochs->epochs[e]->data;
     }
@@ -217,12 +217,12 @@ std::string check_file(const std::filesystem::path& path, const JSONObject& o)
         return "the epochs differ";
     }
     const JSONArray& events = o["events"].to_array();
-    if (epochs->events.size() != std::ssize(events)) {
-        return "the events differ";
+    if (epochs->events.extent(0) != epochs->epochs.size() || epochs->events.extent(1) != 3 || epochs->events.size() != events.size()) {
+        return "the event table shape differs";
     }
-    for (Eigen::Index i = 0; i < epochs->events.size(); ++i) {
-        if (epochs->events(i / 3, i % 3) != events[static_cast<std::size_t>(i)].to_integer()) {
-            return "the events differ";
+    for (std::size_t i = 0; i < events.size(); ++i) {
+        if (epochs->events[i / 3, i % 3] != events[i].to_integer()) {
+            return std::format("event {} column {} differs", i / 3, i % 3);
         }
     }
     const JSONObject& ids = o["event_id"].to_object();
@@ -235,8 +235,11 @@ std::string check_file(const std::filesystem::path& path, const JSONObject& o)
         }
     }
     const JSONArray& times = o["times"].to_array();
-    for (Eigen::Index s = 0; s < epochs->times.size(); ++s) {
-        if (epochs->times[s] != times[static_cast<std::size_t>(s)].to_double()) {
+    if (epochs->times.size() != times.size()) {
+        return "the sample count differs";
+    }
+    for (std::size_t s = 0; s < times.size(); ++s) {
+        if (epochs->times[s] != times[s].to_double()) {
             return "the times differ";
         }
     }
@@ -953,7 +956,17 @@ void TestIoEeglabPython::readsEeglabFieldsAndDataFiles()
     MNE_VERIFY(epochs.has_value());
     if (epochs) {
         MNE_VERIFY(epochs->eventId.size() == 1 && epochs->eventId.front().first == "unknown" && epochs->epochs.size() == 2);
-        MNE_VERIFY(epochs->times.size() == 4 && std::abs(epochs->times[0] + 0.01) < 1e-12);
+        MNE_COMPARE(epochs->times.size(), std::size_t{4});
+        for (std::size_t s = 0; s < epochs->times.size(); ++s) {
+            MNE_COMPARE(epochs->times[s], (static_cast<double>(s) - 1.0) / 100.0);
+        }
+        for (std::size_t trial = 0; trial < 2; ++trial) {
+            MNE_COMPARE((epochs->events[trial, 0]), static_cast<int>(trial));
+            MNE_COMPARE((epochs->events[trial, 1]), 0);
+            MNE_COMPARE((epochs->events[trial, 2]), 1);
+            MNE_COMPARE(epochs->epochs[trial]->eventSample, static_cast<int>(trial));
+            MNE_COMPARE(epochs->epochs[trial]->event, 1);
+        }
         MNE_VERIFY(std::abs(epochs->epochs[1]->data(1, 3) - 8e-6) < 1e-15);
     }
     const std::filesystem::path epochFdt = dir.file_path("epochs_fdt.set");
