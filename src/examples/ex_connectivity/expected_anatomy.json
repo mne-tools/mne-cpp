@@ -20,8 +20,5 @@
         }
       ]
     }
-  },
-  "warnings": {
-    "empty-cluster": "The aparc.a2009s Medial_wall label holds no source of the oct-6 source space, which leaves out the medial wall, so clustering skips it in both hemispheres."
   }
 }

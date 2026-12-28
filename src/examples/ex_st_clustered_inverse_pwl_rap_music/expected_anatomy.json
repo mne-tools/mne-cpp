@@ -102,8 +102,5 @@
   },
   "no_expectation": {
     "correlation_per_window": "A chart of subspace correlations per window; it places nothing in space. Its truth, the number of simulated sources that are on in each window, is drawn with it, and the output counts, per phase, the strong pairs (subspace correlation of at least 0.7) and those without a dipole within 10 mm of a source that is on."
-  },
-  "warnings": {
-    "empty-cluster": "The aparc.a2009s Medial_wall label holds no source of the oct-6 source space, which leaves out the medial wall, so clustering skips it in both hemispheres."
   }
 }

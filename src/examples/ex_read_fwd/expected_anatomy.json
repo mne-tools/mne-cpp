@@ -20,8 +20,5 @@
         }
       ]
     }
-  },
-  "warnings": {
-    "empty-cluster": "The aparc labels 'unknown' and 'corpuscallosum' hold no source of the oct-6 source space, so clustering skips them in both hemispheres."
   }
 }

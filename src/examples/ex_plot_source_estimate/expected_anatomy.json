@@ -70,8 +70,5 @@
   },
   "no_expectation": {
     "peak_time_course": "A time course of the source the caption names; where that source lies is checked on the source_estimate figure."
-  },
-  "warnings": {
-    "empty-cluster": "The aparc.a2009s Medial_wall label holds no source of the oct-6 source space, which leaves out the medial wall, so clustering skips it in both hemispheres."
   }
 }
