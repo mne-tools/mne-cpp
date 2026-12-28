@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <format>
 #include <memory>
+#include <utility>
 #include <vector>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
@@ -16,6 +17,9 @@
 #include <mne/dsp/trigger_edge.h>
 #include <mne/core/raw.h>
 #include <mne/core/info.h>
+#include <mne/core/channel_info.h>
+#include <mne/core/evoked.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
@@ -150,6 +154,43 @@ public:
         filter.reset();
     }
 
+    void filterOverlapAdd_reverseBlocks()
+    {
+        // At 256 Hz, the causal record lags by 16 samples (62.5 ms). Impulses on either side
+        // of the join must add, while the trigger retains its alignment with the EEG.
+        const FilterKernel kernel("LPF", 0, 32, 0.25, 0.0, 0.0625, 256.0, 0);
+        const RowVectorXi picks = RowVectorXi::Zero(1);
+        MatrixXd data = MatrixXd::Zero(2, 128);
+        data(0, 95) = 2e-6;
+        data(0, 96) = -1e-6;
+        data(1, 96) = 7;
+        MatrixXd expected = MatrixXd::Zero(2, 160);
+        expected.row(0).segment(95, 32) = 2e-6 * kernel.coefficients();
+        expected.row(0).segment(96, 32) -= 1e-6 * kernel.coefficients();
+        expected(1, 112) = 7;
+
+        OverlapAddFilter filter;
+        const MatrixXd end = filter.calculate(data.rightCols(32), kernel, picks, false, false);
+        const MatrixXd start = filter.calculate(data.leftCols(96), kernel, picks, false, false, true);
+        MatrixXd joined(2, 160);
+        joined << start, end;
+        MNE_COMPARE(joined.row(1), expected.row(1));
+        MNE_VERIFY((joined.row(0) - expected.row(0)).cwiseAbs().maxCoeff() < 1e-18);
+    }
+
+    void filterOverlapAdd_shortBlocks()
+    {
+        const FilterKernel kernel("LPF", 0, 32, 0.25, 0.0, 0.0625, 256.0, 0);
+        const MatrixXd data = MatrixXd::Random(2, 31);
+        const RowVectorXi picks = RowVectorXi::Zero(1);
+        MNE_COMPARE(filter_data(data, kernel, picks), data);
+        MNE_COMPARE(filter_data(data, 0, 32.0, 0.0, 8.0, 256.0, 32), data);
+        MNE_COMPARE(filter_data_block(data, picks, kernel), data);
+        OverlapAddFilter filter;
+        MNE_COMPARE(filter.calculate(data, kernel, picks), data);
+        MNE_COMPARE(filter.calculate(data, 0, 32.0, 0.0, 8.0, 256.0, 32), data);
+    }
+
     //=========================================================================
     // DetectTrigger
     //=========================================================================
@@ -183,6 +224,100 @@ public:
     //=========================================================================
     // filter_file from raw data
     //=========================================================================
+private:
+    static Info eegInfo()
+    {
+        Info info;
+        ChannelInfo eeg;
+        eeg.ch_name = "EEG 001";
+        eeg.kind = FIFFV_EEG_CH;
+        eeg.unit = FIFF_UNIT_V;
+        eeg.cal = eeg.range = 1.0f;
+        info.chs = {eeg};
+        info.ch_names = {eeg.ch_name};
+        info.nchan = 1;
+        info.sfreq = 256.0f;
+        return info;
+    }
+
+public:
+    void filteredAverage_recordingEdges()
+    {
+        // MNE-Python 1.13.2: convolve with [1/4, 1/2, 1/4] in 'same' mode, then
+        // Epochs(..., tmin=-8/256, tmax=8/256, baseline=None, reject=dict(eeg=5e-6)).
+        mne::TemporaryDirectory dir;
+        MNE_VERIFY(dir.is_valid());
+        const auto input = dir.file_path("epochs_raw.fif");
+        MatrixXd data = MatrixXd::Zero(1, 256);
+        data(0, 8) = 2e-6;
+        data(0, 128) = 100e-6;
+        data(0, 247) = 4e-6;
+        MNE_VERIFY(save_raw(input, eegInfo(), 512, data).has_value());
+        const auto raw = read_raw_fif(input);
+        MNE_VERIFY(raw.has_value());
+        MatrixXi events(4, 3);
+        events << 520, 0, 2, 640, 0, 2, 759, 0, 2, 800, 0, 2;
+        FilterKernel kernel("LPF", 0, 32, 0.25, 0.0, 0.0625, 256.0, 0);
+        RowVectorXd taps = RowVectorXd::Zero(32);
+        taps.segment(15, 3) << 0.25, 0.5, 0.25;
+        kernel.set_coefficients(taps);
+        const Evoked average = compute_filtered_average(*raw, events, -8.0f / 256, 8.0f / 256, 2, false, 0, 0, {{"eeg", 5e-6}}, kernel);
+        MNE_COMPARE(average.nave, 2);
+        MNE_COMPARE(average.data.cols(), Index{17});
+        MNE_COMPARE(average.times(0), -0.03125f);
+        MNE_COMPARE(average.times(8), 0.0f);
+        MNE_COMPARE(average.times(16), 0.03125f);
+        RowVectorXd expected = RowVectorXd::Zero(17);
+        expected.segment(7, 3) << 0.75e-6, 1.5e-6, 0.75e-6;
+        MNE_VERIFY((average.data.row(0) - expected).cwiseAbs().maxCoeff() < 1e-13);
+        // A one-sample epoch has less than a kernel length of context at either edge.
+        const Evoked peak = compute_filtered_average(*raw, events, 0, 0, 2, false, 0, 0, {}, kernel);
+        MNE_COMPARE(peak.nave, 3);
+        MNE_VERIFY(std::abs(peak.data(0, 0) - (2 + 100 + 4) * 0.5e-6 / 3) < 1e-12);
+    }
+
+    void filterFile_inclusiveSamples()
+    {
+        const Info info = eegInfo();
+        const int first = 512;
+        // An impulse at the last sample tests the tail of the recording, including odd tap counts.
+        for (const auto& [taps, count] : {std::pair{32, 65}, {33, 33}, {33, 132}, {32, 31}}) {
+            mne::TemporaryDirectory dir;
+            MNE_VERIFY(dir.is_valid());
+            const auto input = dir.file_path("impulse_raw.fif");
+            const auto output = dir.file_path("filtered_raw.fif");
+            MatrixXd data = MatrixXd::Zero(1, count);
+            data(0, count / 2) = -2e-6;
+            data(0, count - 1) = 4e-6;
+            MNE_VERIFY(save_raw(input, info, first, data).has_value());
+            auto source = read_raw_fif(input);
+            MNE_VERIFY(source.has_value());
+            auto raw = std::make_shared<Raw>(std::move(*source));
+            const FilterKernel kernel("LPF", 0, taps, 0.25, 0.0, 0.0625, info.sfreq, 0);
+            if (count < taps) {
+                MNE_VERIFY(!filter_file(output, raw, kernel));
+                MNE_VERIFY(!std::filesystem::exists(output));
+                continue;
+            }
+            MNE_VERIFY(filter_file(output, raw, kernel));
+            const auto filtered = read_raw_fif(output);
+            MNE_VERIFY(filtered.has_value());
+            MNE_COMPARE(filtered->first_samp, first);
+            MNE_COMPARE(filtered->last_samp, first + count - 1);
+            MNE_COMPARE(filtered->info.sfreq, info.sfreq);
+            MatrixXd result, times;
+            MNE_VERIFY(filtered->read_raw_segment(result, times));
+            MNE_COMPARE(times(0, 0), 2.0);
+            MNE_COMPARE(times(0, count - 1), 2.0 + (count - 1) / 256.0);
+            RowVectorXd expected = RowVectorXd::Zero(count);
+            expected.segment(count / 2 - taps / 2, taps) = -2e-6 * kernel.coefficients();
+            expected.tail(taps / 2 + 1) += 4e-6 * kernel.coefficients().head(taps / 2 + 1);
+            MNE_VERIFY((result.row(0) - expected).cwiseAbs().maxCoeff() < 2e-13); // FIFF single precision, volts
+            const MatrixXd offline = filter_data(data, kernel);
+            MNE_VERIFY((offline.row(0) - expected).cwiseAbs().maxCoeff() < 1e-18);
+        }
+    }
+
     void filterFile_fromRawData()
     {
         const std::filesystem::path rawPath = mne::executable_dir() / ".." / "resources" / "data" / "mne-cpp-test-data" / "MEG" / "sample" / "sample_audvis_trunc_raw.fif";
@@ -222,4 +357,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestFilterData, MNE_TEST(filterData_lpfMultiChannel), MNE_TEST(filterData_hpfMultiChannel), MNE_TEST(filterData_bpfMultiChannel), MNE_TEST(filterData_withKernelObj), MNE_TEST(filterData_keepOverhead), MNE_TEST(filterDataBlock_multiChannel), MNE_TEST(filterDataBlock_threaded), MNE_TEST(filterOverlapAdd_paramsCtor), MNE_TEST(filterOverlapAdd_multipleBlocks), MNE_TEST(detectTrigger_flatSignal), MNE_TEST(detectTrigger_singlePulse), MNE_TEST(detectTrigger_gradient), MNE_TEST(filterFile_fromRawData))
+MNE_TEST_MAIN(TestFilterData, MNE_TEST(filterData_lpfMultiChannel), MNE_TEST(filterData_hpfMultiChannel), MNE_TEST(filterData_bpfMultiChannel), MNE_TEST(filterData_withKernelObj), MNE_TEST(filterData_keepOverhead), MNE_TEST(filterDataBlock_multiChannel), MNE_TEST(filterDataBlock_threaded), MNE_TEST(filterOverlapAdd_paramsCtor), MNE_TEST(filterOverlapAdd_multipleBlocks), MNE_TEST(filterOverlapAdd_reverseBlocks), MNE_TEST(filterOverlapAdd_shortBlocks), MNE_TEST(detectTrigger_flatSignal), MNE_TEST(detectTrigger_singlePulse), MNE_TEST(detectTrigger_gradient), MNE_TEST(filteredAverage_recordingEdges), MNE_TEST(filterFile_inclusiveSamples), MNE_TEST(filterFile_fromRawData))

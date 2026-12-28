@@ -42,6 +42,7 @@
 #include <memory>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <utility>
 
 //=============================================================================================================
@@ -97,81 +98,56 @@ bool mne::filter_file(const std::filesystem::path& path,
                       const RowVectorXi& vecPicks,
                       bool bUseThreads)
 {
-    int iOrder = filterKernel.filter_order();
+    const int iOrder = filterKernel.filter_order();
+    const fiff_int_t from = pRaw->first_samp;
+    const fiff_int_t to = pRaw->last_samp;
+    const std::int64_t samples = static_cast<std::int64_t>(to) - from + 1;
+    if (iOrder <= 0 || samples < iOrder) {
+        Log::warning("[filter_file] Cannot filter {} samples with {} taps.", samples, iOrder);
+        return false;
+    }
 
     RowVectorXd cals;
-    SparseMatrix<double> mult;
-    RowVectorXi sel;
     auto outfid = FIFFStream::start_writing_raw(path, pRaw->info, cals);
     if (!outfid) {
         return false;
     }
-
-    //Setup reading parameters
-    fiff_int_t from = pRaw->first_samp;
-    fiff_int_t to = pRaw->last_samp;
-
-    // slice input data into data junks with proper length so that the slices are always >= the filter order
-    float fFactor = 2.0f;
-    int iSize = fFactor * iOrder;
-    int residual = (to - from) % iSize;
-    while (residual < iOrder) {
-        fFactor = fFactor - 0.1f;
-        iSize = fFactor * iOrder;
-        residual = (to - from) % iSize;
-
-        if ((iSize < iOrder)) {
-            Log::info("[filter_file] Sliced data block size is too small. Filtering whole block at once.");
-            iSize = to - from;
-            break;
-        }
+    if (from != 0) {
+        outfid->write_int(FIFF_FIRST_SAMPLE, &from);
     }
 
-    float quantum_sec = iSize / pRaw->info.sfreq;
-    fiff_int_t quantum = ceil(static_cast<double>(quantum_sec) * pRaw->info.sfreq);
-
-    // Read, filter and write the data
-    bool first_buffer = true;
-
-    fiff_int_t first, last;
-    MatrixXd matData, matDataOverlap;
-    MatrixXd times;
-
-    for (first = from; first < to; first += quantum) {
-        last = first + quantum - 1;
-        if (last > to) {
-            last = to;
-        }
-
-        if (!pRaw->read_raw_segment(matData, times, mult, first, last, sel)) {
-            Log::warning("[filter_file] Error during read_raw_segment\n");
+    MatrixXd matData, matDataOverlap, times;
+    // Keep inclusive sample bounds in integers. Leave at least one kernel length for the last block.
+    const std::int64_t blockSize = 2LL * iOrder;
+    for (std::int64_t offset = 0; offset < samples;) {
+        const auto remaining = samples - offset;
+        const auto count = remaining <= blockSize ? remaining : std::min(blockSize, remaining - iOrder);
+        const auto first = static_cast<fiff_int_t>(from + offset);
+        offset += count;
+        const auto last = static_cast<fiff_int_t>(from + offset - 1);
+        if (!pRaw->read_raw_segment(matData, times, first, last) || matData.cols() != count) {
+            Log::warning("[filter_file] Could not read samples {} through {}.", first, last);
             return false;
         }
 
         Log::info("Filtering and writing block {} to {}", first, last);
-
-        if (first_buffer) {
-            if (first > 0) {
-                outfid->write_int(FIFF_FIRST_SAMPLE, &first);
-            }
-            first_buffer = false;
-        }
 
         matData = filter_data_block(matData,
                                     vecPicks,
                                     filterKernel,
                                     bUseThreads);
 
-        // Output column c holds sample first + c - iOrder / 2; the last iOrder columns still get the next block's head
-        const bool lastBlock = last == to;
-        const int writeFrom = first == from ? iOrder / 2 : 0;
-        const int writeTo = lastBlock ? matData.cols() - iOrder / 2 : matData.cols() - iOrder;
+        // Column c holds sample first + c - delay. Flush exactly the delayed samples on the last block.
+        const int delay = iOrder / 2;
+        const int writeFrom = first == from ? delay : 0;
+        const Index writeTo = matData.cols() - iOrder + (last == to ? delay : 0);
         if (first != from) {
             matData.block(0, 0, matData.rows(), iOrder) += matDataOverlap;
         }
-        outfid->write_raw_buffer(matData.block(0, writeFrom, matData.rows(), writeTo - writeFrom), cals);
-
-        matDataOverlap = matData.block(0, matData.cols() - iOrder, matData.rows(), iOrder);
+        if (!outfid->write_raw_buffer(matData.middleCols(writeFrom, writeTo - writeFrom), cals)) {
+            return false;
+        }
+        matDataOverlap = matData.rightCols(iOrder);
     }
 
     outfid->finish_writing_raw(&pRaw->annotations, pRaw->info.meas_date);
@@ -490,7 +466,8 @@ MatrixXd OverlapAddFilter::calculate(const MatrixXd& matData,
     if (bKeepOverhead) {
         return matDataOut;
     } else {
-        return matDataOut.block(0, 0, matDataOut.rows(), matData.cols());
+        // Emit the completed side only. When prepending, the head still needs the preceding block's tail.
+        return matDataOut.middleCols(bFilterEnd ? 0 : iOrder, matData.cols());
     }
 }
 
@@ -521,9 +498,8 @@ Evoked mne::compute_filtered_average(const Raw& raw,
 
     // Select the desired events
     int count = 0;
-    int p;
     MatrixXi selected = MatrixXi::Zero(1, matEvents.rows());
-    for (p = 0; p < matEvents.rows(); ++p) {
+    for (int p = 0; p < matEvents.rows(); ++p) {
         if (matEvents(p, 1) == 0 && matEvents(p, 2) == eventType) {
             selected(0, count) = p;
             ++count;
@@ -543,58 +519,45 @@ Evoked mne::compute_filtered_average(const Raw& raw,
         }
     }
 
-    fiff_int_t event_samp, from, to;
+    // Like mne.Epochs: both ends rounded to the nearest sample.
+    const auto first = static_cast<fiff_int_t>(std::lround(fTMinS * raw.info.sfreq));
+    const auto last = static_cast<fiff_int_t>(std::lround(fTMaxS * raw.info.sfreq));
+    const int delay = filterKernel.filter_order() / 2;
     fiff_int_t dropCount = 0;
     MatrixXd timesDummy;
-    MatrixXd times;
 
-    std::unique_ptr<EpochData> epoch;
-    int iFilterDelay = filterKernel.filter_order() / 2;
-
-    for (p = 0; p < count; ++p) {
-        // Read a data segment
-        event_samp = matEvents(selected(p), 0);
-        // Like mne.Epochs: both ends rounded to the nearest sample
-        from = event_samp + static_cast<fiff_int_t>(std::lround(fTMinS * raw.info.sfreq));
-        to = event_samp + static_cast<fiff_int_t>(std::lround(fTMaxS * raw.info.sfreq));
-
-        epoch = std::make_unique<EpochData>();
-
-        if (raw.read_raw_segment(epoch->data, timesDummy, from - iFilterDelay, to + iFilterDelay, picksNew)) {
-            // Filter the data
-            epoch->data = mne::filter_data(epoch->data, filterKernel).block(0, iFilterDelay, epoch->data.rows(), to - from + 1);
-
-            if (p == 0) {
-                times.resize(1, to - from + 1);
-                for (int i = 0; i < times.cols(); ++i)
-                    times(0, i) = (static_cast<float>(from - event_samp + i)) / raw.info.sfreq;
-            }
-
-            epoch->event = eventType;
-            epoch->eventSample = event_samp;
-            epoch->tmin = fTMinS;
-            epoch->tmax = fTMaxS;
-
-            epoch->bReject = Epochs::checkForArtifact(epoch->data,
-                                                      raw.info,
-                                                      mapReject,
-                                                      lExcludeChs);
-
-            if (epoch->bReject) {
-                dropCount++;
-            }
-
-            //Check if data block has the same size as the previous one
-            if (!lstEpochDataList.empty()) {
-                if (epoch->data.size() == lstEpochDataList.back()->data.size()) {
-                    lstEpochDataList.push_back(std::shared_ptr<EpochData>(epoch.release()));
-                }
-            } else {
-                lstEpochDataList.push_back(std::shared_ptr<EpochData>(epoch.release()));
-            }
-        } else {
-            Log::warning("[Epochs::readEpochs] Can't read the event data segments.");
+    for (int p = 0; p < count; ++p) {
+        const auto event_samp = matEvents(selected(p), 0);
+        const std::int64_t from = static_cast<std::int64_t>(event_samp) + first;
+        const std::int64_t to = static_cast<std::int64_t>(event_samp) + last;
+        if (from < raw.first_samp || to > raw.last_samp || from > to) {
+            continue;
         }
+        const auto readFrom = static_cast<fiff_int_t>(std::max<std::int64_t>(raw.first_samp, from - delay));
+        const auto readTo = static_cast<fiff_int_t>(std::min<std::int64_t>(raw.last_samp, to + delay));
+        auto epoch = std::make_shared<EpochData>();
+        if (!raw.read_raw_segment(epoch->data, timesDummy, readFrom, readTo, picksNew) || epoch->data.rows() != picksNew.size() ||
+            epoch->data.cols() != static_cast<std::int64_t>(readTo) - readFrom + 1) {
+            Log::warning("[mne::compute_filtered_average] Could not read samples {} through {}.", readFrom, readTo);
+            continue;
+        }
+
+        // filter_data zero-extends at the recording edges but requires at least one kernel length.
+        const Index missing = filterKernel.filter_order() - epoch->data.cols();
+        if (missing > 0) {
+            epoch->data.conservativeResize(NoChange, filterKernel.filter_order());
+            epoch->data.rightCols(missing).setZero();
+        }
+        epoch->data = mne::filter_data(epoch->data, filterKernel).middleCols(from - readFrom, to - from + 1);
+        epoch->event = eventType;
+        epoch->eventSample = event_samp;
+        epoch->tmin = fTMinS;
+        epoch->tmax = fTMaxS;
+        epoch->bReject = Epochs::checkForArtifact(epoch->data, raw.info, mapReject, lExcludeChs);
+        if (epoch->bReject) {
+            ++dropCount;
+        }
+        lstEpochDataList.push_back(std::move(epoch));
     }
 
     Log::info("[Epochs::readEpochs] Read a total of {} epochs of type {} and marked {} for rejection.", lstEpochDataList.size(), eventType, dropCount);
@@ -611,10 +574,7 @@ Evoked mne::compute_filtered_average(const Raw& raw,
     if (lstEpochDataList.empty())
         return Evoked();
 
-    const fiff_int_t first = static_cast<fiff_int_t>(std::lround(fTMinS * raw.info.sfreq));
-    Evoked evoked = lstEpochDataList.average(raw.info,
-                                             first,
-                                             first + static_cast<fiff_int_t>(lstEpochDataList.front()->data.cols()) - 1);
+    Evoked evoked = lstEpochDataList.average(raw.info, first, last);
     evoked.baseline = bApplyBaseline ? std::pair(fTBaselineFromS, fTBaselineToS) : std::pair(0.0f, 0.0f);
     return evoked;
 }

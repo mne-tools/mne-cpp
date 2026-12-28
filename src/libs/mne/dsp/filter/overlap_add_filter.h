@@ -99,8 +99,8 @@ DSPSHARED_EXPORT bool filter_file(const std::filesystem::path& path,
 
 //=========================================================================================================
 /**
- * Filters data from an input file based on an existing filter kernel and writes the filtered data to a
- * file.
+ * Filters the complete recording, preserving its first and last sample numbers. A recording shorter
+ * than the kernel cannot be filtered and is rejected before opening the output file.
  *
  * @param[in] path                 The file to write.
  * @param[in] pRaw         The fiff raw data object to read from.
@@ -186,8 +186,9 @@ DSPSHARED_EXPORT Eigen::MatrixXd filter_data_block(const Eigen::MatrixXd& matDat
 //=========================================================================================================
 /**
  * Computes the filtered average for given fiff raw data.
- * Reads epochs, filters each one, applies baseline correction and artifact rejection,
- * then returns the averaged evoked response.
+ * Reads complete epochs, filters each one, applies baseline correction and artifact rejection,
+ * then returns the averaged evoked response. Missing filter context beyond the recording is
+ * zero-padded as in filter_data; epochs extending outside the recording are omitted.
  *
  * @param[in] raw               The raw data.
  * @param[in] matEvents         The events provided in samples and event kinds.
@@ -242,9 +243,9 @@ public:
      * @param[in] iOrder           Represents the order of the filter, the higher the higher is the stopband attenuation. Default is 1024 taps.
      * @param[in] designMethod     The design method to use. Choose between Cosine and Tschebyscheff. Default is set to Cosine.
      * @param[in] vecPicks         Channel indexes to filter. Default is filter all channels.
-     * @param[in] bFilterEnd       Whether to perform the overlap add in the beginning or end of the data. Default is set to true (end of data).
+     * @param[in] bFilterEnd       Append blocks in time order (true) or prepend them in reverse order (false).
      * @param[in] bUseThreads      Whether to use multiple threads. Default is set to true.
-     * @param[in] bKeepOverhead    Whether to keep the delayed part of the data after filtering. Default is set to false .
+     * @param[in] bKeepOverhead    Include the pending overlap (tail when appending, head when prepending).
      *
      * @return The filtered data in form of a matrix.
      */
@@ -268,9 +269,9 @@ public:
      * @param[in] matData           The data which is to be filtered.
      * @param[in] filterKernel     The list of filter kernels to use.
      * @param[in] vecPicks         Channel indexes to filter. Default is filter all channels.
-     * @param[in] bFilterEnd       Whether to perform the overlap add in the beginning or end of the data. Default is set to true (end of data).
+     * @param[in] bFilterEnd       Append blocks in time order (true) or prepend them in reverse order (false).
      * @param[in] bUseThreads      Whether to use multiple threads. Default is set to true.
-     * @param[in] bKeepOverhead    Whether to keep the delayed part of the data after filtering. Default is set to false .
+     * @param[in] bKeepOverhead    Include the pending overlap (tail when appending, head when prepending).
      *
      * @return The filtered data in form of a matrix.
      */
