@@ -264,10 +264,13 @@ void TestIoEdfPython::recoversBdfTimingAndAnnotations()
                                          -1, true);
     // The first timekeeping TAL starts 125 ms after the header clock. Malformed times and an
     // unterminated line in record two must not hide the following valid markers.
-    std::array tals{"+0.125\024\024\0+0.375\0250.25\024burst@@EMG A\024burst@@EOG B\024\0"
-                    "+0\0250.25\024left\024\0+0.375\024cue\024\0"s,
+    std::array tals{"+0.125\024\024\0+0.375\025"
+                    "0.25\024burst@@EMG A\024burst@@EOG B\024\0"
+                    "+0\025"
+                    "0.25\024left\024\0+0.375\024cue\024\0"s,
                     "+0.625\024\024\0+?\024bad\024\0+0.7\025?\024bad\024\0+0.8\024broken\n"
-                    "+1\0250.5\024right\024\0+1.5\024outside\024\0+0.375\024cue\024\0"s};
+                    "+1\025"
+                    "0.5\024right\024\0+1.5\024outside\024\0+0.375\024cue\024\0"s};
     constexpr std::array counts{-8388608, -1, 0, 8388607};
     int sample = 0;
     for (auto& tal : tals) {
