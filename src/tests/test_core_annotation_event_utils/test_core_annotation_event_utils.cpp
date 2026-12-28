@@ -17,17 +17,13 @@
 #include "../common/mne_test.h"
 #include <mne/core/annotation_event_utils.h>
 #include <mne/core/annotations.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <map>
 #include <string>
 #include <cmath>
@@ -37,7 +33,6 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 /**
@@ -62,10 +57,8 @@ public:
 void TestCoreAnnotationEventUtils::testAnnotationsFromEvents()
 {
     // 3 events at samples 0, 100, 200 with event ids 1, 2, 3
-    MatrixXi events(3, 3);
-    events << 0, 0, 1,
-        100, 0, 2,
-        200, 0, 3;
+    constexpr std::array values{0, 100, 200, 0, 0, 0, 1, 2, 3};
+    const MatrixView<const int> events(values.data(), 3, 3);
 
     const double sfreq = 100.0;
     Annotations annot = annotations_from_events(events, sfreq);
@@ -92,10 +85,8 @@ void TestCoreAnnotationEventUtils::testAnnotationsFromEvents()
 
 void TestCoreAnnotationEventUtils::testAnnotationsFromEventsWithMap()
 {
-    MatrixXi events(3, 3);
-    events << 0, 0, 1,
-        100, 0, 2,
-        200, 0, 3;
+    constexpr std::array values{0, 100, 200, 0, 0, 0, 1, 2, 3};
+    const MatrixView<const int> events(values.data(), 3, 3);
 
     std::map<int, std::string> descMap;
     descMap[1] = "auditory/left";
@@ -117,29 +108,29 @@ void TestCoreAnnotationEventUtils::testEventsFromAnnotations()
 {
     Annotations annot;
     annot.append(0.0, 0.0, "1");
-    annot.append(1.0, 0.0, "2");
+    annot.append(0.996, 0.125, "2"); // 99.6 samples rounds to 100; duration adds no second event.
     annot.append(2.0, 0.0, "3");
 
     const double sfreq = 100.0;
-    MatrixXi events = events_from_annotations(annot, sfreq);
+    const auto events = events_from_annotations(annot, sfreq);
 
-    MNE_COMPARE(static_cast<int>(events.rows()), 3);
-    MNE_COMPARE(static_cast<int>(events.cols()), 3);
+    MNE_COMPARE(events.extent(0), std::size_t{3});
+    MNE_COMPARE(events.extent(1), std::size_t{3});
 
     // Check samples
-    MNE_COMPARE(events(0, 0), 0);
-    MNE_COMPARE(events(1, 0), 100);
-    MNE_COMPARE(events(2, 0), 200);
+    MNE_COMPARE((events[0, 0]), 0);
+    MNE_COMPARE((events[1, 0]), 100);
+    MNE_COMPARE((events[2, 0]), 200);
 
     // "before" column should be 0
-    MNE_COMPARE(events(0, 1), 0);
-    MNE_COMPARE(events(1, 1), 0);
-    MNE_COMPARE(events(2, 1), 0);
+    MNE_COMPARE((events[0, 1]), 0);
+    MNE_COMPARE((events[1, 1]), 0);
+    MNE_COMPARE((events[2, 1]), 0);
 
     // event ids parsed from description strings
-    MNE_COMPARE(events(0, 2), 1);
-    MNE_COMPARE(events(1, 2), 2);
-    MNE_COMPARE(events(2, 2), 3);
+    MNE_COMPARE((events[0, 2]), 1);
+    MNE_COMPARE((events[1, 2]), 2);
+    MNE_COMPARE((events[2, 2]), 3);
 }
 
 //=============================================================================================================
@@ -157,44 +148,36 @@ void TestCoreAnnotationEventUtils::testEventsFromAnnotationsWithMap()
     // "visual" not in map and not parseable as int -> event_id = 0
 
     const double sfreq = 100.0;
-    MatrixXi events = events_from_annotations(annot, sfreq, eventIds);
+    const auto events = events_from_annotations(annot, sfreq, eventIds);
 
-    MNE_COMPARE(static_cast<int>(events.rows()), 3);
-    MNE_COMPARE(events(0, 2), 1);
-    MNE_COMPARE(events(1, 2), 2);
-    MNE_COMPARE(events(2, 2), 0);
+    MNE_COMPARE(events.extent(0), std::size_t{3});
+    MNE_COMPARE((events[0, 2]), 1);
+    MNE_COMPARE((events[1, 2]), 2);
+    MNE_COMPARE((events[2, 2]), 0);
 }
 
 //=============================================================================================================
 
 void TestCoreAnnotationEventUtils::testRoundTrip()
 {
-    // events -> annotations -> events
-    MatrixXi original(4, 3);
-    original << 0, 0, 10,
-        500, 0, 20,
-        1000, 0, 30,
-        1500, 0, 10;
+    // MNE-Python 1.13.2: annotations_from_events, then events_from_annotations on a RawArray.
+    constexpr double sfreq = 250.5;
+    constexpr int firstSample = 12900;
+    constexpr std::array values{12901, 12941, 13026, 13103, 6, 17, 42, 17, 17, 42, 17, 7};
+    const MatrixView<const int> original(values.data(), 4, 3);
+    const auto annot = annotations_from_events(original, sfreq, {{17, "left"}, {42, "right"}, {7, "tone"}}, firstSample);
+    constexpr std::array onsets{0.003992015968063872, 0.16367265469061876, 0.5029940119760479, 0.810379241516966};
+    MNE_COMPARE(annot.size(), onsets.size());
+    for (std::size_t i = 0; i < onsets.size(); ++i) {
+        MNE_COMPARE(annot[i].onset, onsets[i]);
+    }
 
-    const double sfreq = 500.0;
-
-    std::map<int, std::string> descMap;
-    descMap[10] = "stim_a";
-    descMap[20] = "stim_b";
-    descMap[30] = "stim_c";
-
-    std::map<std::string, int, std::less<>> idMap;
-    idMap["stim_a"] = 10;
-    idMap["stim_b"] = 20;
-    idMap["stim_c"] = 30;
-
-    Annotations annot = annotations_from_events(original, sfreq, descMap);
-    MatrixXi recovered = events_from_annotations(annot, sfreq, idMap);
-
-    MNE_COMPARE(static_cast<int>(recovered.rows()), static_cast<int>(original.rows()));
-    for (int i = 0; i < static_cast<int>(original.rows()); ++i) {
-        MNE_COMPARE(recovered(i, 0), original(i, 0));
-        MNE_COMPARE(recovered(i, 2), original(i, 2));
+    const auto recovered = events_from_annotations(annot, sfreq, {{"left", 17}, {"right", 42}, {"tone", 7}}, firstSample);
+    constexpr std::array expected{12901, 12941, 13026, 13103, 0, 0, 0, 0, 17, 42, 17, 7};
+    MNE_COMPARE(recovered.extent(0), original.extent(0));
+    MNE_COMPARE(recovered.extent(1), original.extent(1));
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        MNE_COMPARE(recovered.data_handle()[i], expected[i]);
     }
 }
 
@@ -210,7 +193,7 @@ void TestCoreAnnotationEventUtils::testRoundTripAnnotations()
 
     const double sfreq = 1000.0;
 
-    MatrixXi events = events_from_annotations(original, sfreq);
+    const auto events = events_from_annotations(original, sfreq);
     Annotations recovered = annotations_from_events(events, sfreq);
 
     MNE_COMPARE(recovered.size(), original.size());
@@ -245,14 +228,18 @@ void TestCoreAnnotationEventUtils::testCountAnnotations()
 void TestCoreAnnotationEventUtils::testEmptyInputs()
 {
     // Empty events
-    MatrixXi emptyEvents(0, 3);
+    const Matrix<int> emptyEvents(0, 3);
     Annotations annot = annotations_from_events(emptyEvents, 100.0);
     MNE_VERIFY(annot.empty());
 
+    const Matrix<int> missingIds(2, 2);
+    MNE_VERIFY(annotations_from_events(missingIds, 100.0).empty());
+
     // Empty annotations
     Annotations emptyAnnot;
-    MatrixXi events = events_from_annotations(emptyAnnot, 100.0);
-    MNE_COMPARE(static_cast<int>(events.rows()), 0);
+    const auto events = events_from_annotations(emptyAnnot, 100.0);
+    MNE_COMPARE(events.extent(0), std::size_t{0});
+    MNE_COMPARE(events.extent(1), std::size_t{3});
 
     // Count of empty
     const auto counts = count_annotations(emptyAnnot);
@@ -267,9 +254,8 @@ void TestCoreAnnotationEventUtils::testFirstSampleOffset()
     const double sfreq = 200.0;
 
     // Events with samples relative to firstSample
-    MatrixXi events(2, 3);
-    events << 1000, 0, 1,
-        1200, 0, 2;
+    constexpr std::array values{1000, 1200, 0, 0, 1, 2};
+    const MatrixView<const int> events(values.data(), 2, 3);
 
     Annotations annot = annotations_from_events(events, sfreq, std::map<int, std::string>(), firstSample);
 
@@ -278,10 +264,10 @@ void TestCoreAnnotationEventUtils::testFirstSampleOffset()
     MNE_VERIFY(std::abs(annot[1].onset - 1.0) < 1e-9); // (1200 - 1000) / 200 = 1.0
 
     // Convert back with firstSample
-    MatrixXi recovered = events_from_annotations(annot, sfreq, std::map<std::string, int, std::less<>>(), firstSample);
+    const auto recovered = events_from_annotations(annot, sfreq, std::map<std::string, int, std::less<>>(), firstSample);
 
-    MNE_COMPARE(recovered(0, 0), 1000);
-    MNE_COMPARE(recovered(1, 0), 1200);
+    MNE_COMPARE((recovered[0, 0]), 1000);
+    MNE_COMPARE((recovered[1, 0]), 1200);
 }
 
 //=============================================================================================================

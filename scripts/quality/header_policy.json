@@ -115,7 +115,7 @@
       "mne_acq_fiff": 4,
       "mne_channels": 9,
       "mne_connectivity": 19,
-      "mne_core": 14,
+      "mne_core": 13,
       "mne_dsp": 54,
       "mne_engine": 24,
       "mne_fs": 8,
@@ -128,7 +128,7 @@
       "mne_viz": 46,
       "src/apps": 59,
       "src/examples": 78,
-      "src/tests": 288,
+      "src/tests": 287,
       "src/tools": 74
     },
     "eigen": {
@@ -136,7 +136,7 @@
       "mne_acq_fiff": 2,
       "mne_channels": 8,
       "mne_connectivity": 20,
-      "mne_core": 16,
+      "mne_core": 15,
       "mne_dsp": 48,
       "mne_engine": 23,
       "mne_fs": 7,

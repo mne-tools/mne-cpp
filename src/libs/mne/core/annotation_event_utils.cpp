@@ -21,6 +21,7 @@
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -33,54 +34,52 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // DEFINE FUNCTIONS
 //=============================================================================================================
 
-Annotations mne::annotations_from_events(const MatrixXi& events,
+Annotations mne::annotations_from_events(MatrixView<const int> events,
                                          double sfreq,
                                          const std::map<int, std::string>& event_desc,
                                          int first_sample)
 {
     Annotations annotations;
-    if (events.rows() == 0 || events.cols() < 3) {
+    if (events.extent(0) == 0 || events.extent(1) < 3) {
         return annotations;
     }
     if (sfreq <= 0.0) {
         mne::Log::warning("annotations_from_events: sfreq must be positive, got {:f}", sfreq);
         return annotations;
     }
-    for (Index i = 0; i < events.rows(); ++i) {
-        const int id = events(i, 2);
+    for (std::size_t i = 0; i < events.extent(0); ++i) {
+        const int id = events[i, 2];
         const auto label = event_desc.find(id);
-        annotations.append(static_cast<double>(events(i, 0) - first_sample) / sfreq, 0.0, label != event_desc.end() ? label->second : std::to_string(id));
+        annotations.append(static_cast<double>(events[i, 0] - first_sample) / sfreq, 0.0, label != event_desc.end() ? label->second : std::to_string(id));
     }
     return annotations;
 }
 
 //=============================================================================================================
 
-MatrixXi mne::events_from_annotations(const Annotations& annotations,
-                                      double sfreq,
-                                      const std::map<std::string, int, std::less<>>& event_id,
-                                      int first_sample)
+Matrix<int> mne::events_from_annotations(const Annotations& annotations,
+                                         double sfreq,
+                                         const std::map<std::string, int, std::less<>>& event_id,
+                                         int first_sample)
 {
     if (annotations.empty()) {
-        return MatrixXi(0, 3);
+        return Matrix<int>(0, 3);
     }
     if (sfreq <= 0.0) {
         mne::Log::warning("events_from_annotations: sfreq must be positive, got {:f}", sfreq);
-        return MatrixXi(0, 3);
+        return Matrix<int>(0, 3);
     }
-    MatrixXi result(static_cast<Index>(annotations.size()), 3);
-    Index row = 0;
+    Matrix<int> result(annotations.size(), 3); // The previous stimulus column stays zero-initialized.
+    std::size_t row = 0;
     for (const Annotation& a : annotations) {
         const auto id = event_id.find(a.description);
-        result(row, 0) = static_cast<int>(std::round(a.onset * sfreq)) + first_sample;
-        result(row, 1) = 0;
-        result(row, 2) = id != event_id.end() ? id->second : mne::to_int(a.description).value_or(0);
+        result[row, 0] = static_cast<int>(std::round(a.onset * sfreq)) + first_sample;
+        result[row, 2] = id != event_id.end() ? id->second : mne::to_int(a.description).value_or(0);
         ++row;
     }
     return result;

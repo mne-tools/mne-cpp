@@ -12,12 +12,10 @@
  * Two representations coexist in MNE workflows: free-text @ref
  * mne::Annotation entries (onset / duration / description) and integer
  * (sample, prev, code) event triples extracted from a stim channel or
- * fed to @c mne.Epochs. These free functions translate between the two:
- * mapping annotation descriptions to event codes via a description→code
- * table, exploding annotation durations into start / stop event pairs,
- * and the reverse aggregation. They mirror
- * @c mne.events_from_annotations and @c mne.annotations_from_events in
- * MNE-Python.
+ * fed to @c mne.Epochs. These functions map between event samples and
+ * annotation onsets in seconds. Durations and previous stimulus values
+ * are not preserved. Include @c <mne/math/math.h> for the owning matrix
+ * returned by events_from_annotations().
  *
  * @snippet ex_core_api/main.cpp fiff_annotations_usage
  */
@@ -30,14 +28,8 @@
 //=============================================================================================================
 
 #include "core_global.h"
-#include <mne/base/string_utils.h>
 #include "annotations.h"
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -61,14 +53,15 @@ namespace mne
  * Each event becomes a point annotation at (sample - first_sample) / sfreq, described by the label of
  * its id (the third column) or, without a label, by the id itself.
  *
- * @param[in] events          Events, one row [sample, before, id] each.
+ * @param[in] events          Borrowed column-major event table, one row [sample, before, id] per event.
  * @param[in] sfreq           Sampling frequency in Hz.
  * @param[in] event_desc      Label of each event id.
  * @param[in] first_sample    First sample of the recording.
  *
- * @return One annotation per event; none if @p sfreq is not positive.
+ * @return One annotation per event, in seconds; none for fewer than three columns or nonpositive @p sfreq.
+ * @since 3.0.0
  */
-CORESHARED_EXPORT Annotations annotations_from_events(const Eigen::MatrixXi& events,
+CORESHARED_EXPORT Annotations annotations_from_events(MatrixView<const int> events,
                                                       double sfreq,
                                                       const std::map<int, std::string>& event_desc = {},
                                                       int first_sample = 0);
@@ -85,12 +78,14 @@ CORESHARED_EXPORT Annotations annotations_from_events(const Eigen::MatrixXi& eve
  * @param[in] event_id       Id of each description.
  * @param[in] first_sample   First sample of the recording.
  *
- * @return One event row per annotation; none if @p sfreq is not positive.
+ * @return A column-major N x 3 matrix, one row per annotation, with samples rounded from seconds
+ *         before adding @p first_sample. Empty input or nonpositive @p sfreq yields a 0 x 3 matrix.
+ * @since 3.0.0
  */
-CORESHARED_EXPORT Eigen::MatrixXi events_from_annotations(const Annotations& annotations,
-                                                          double sfreq,
-                                                          const std::map<std::string, int, std::less<>>& event_id = {},
-                                                          int first_sample = 0);
+CORESHARED_EXPORT Matrix<int> events_from_annotations(const Annotations& annotations,
+                                                      double sfreq,
+                                                      const std::map<std::string, int, std::less<>>& event_id = {},
+                                                      int first_sample = 0);
 
 //=============================================================================================================
 /**
