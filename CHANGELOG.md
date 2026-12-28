@@ -6,6 +6,9 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Universal Brain Model
 
+- Browse can rank locally extracted windows directly. Pass `query_sample` to `browse.ubm.extract`
+  to return matches, sample times and model provenance without transferring embedding arrays.
+
 - `browse.ubm.extract` computes embeddings for offline similarity search using a local ONNX encoder
   and Analyze's frozen training calibration. It preserves the original sample clock and rejects incomplete
   windows, repeated encoder contexts and held-out data crossing BAD or EDGE annotations.
@@ -15,6 +18,10 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Scientific results and command-line tools
 
+- `annotations_from_events` now takes a native column-major event view. `events_from_annotations`
+  returns a native integer matrix and rounds half-sample ties to even on the recording's sample grid.
+- FIFF streams respect the selected byte order for both complete and split tag reads. Raw data writes
+  preserve SI calibration when retaining channel ranges, and sample times use double precision.
 - Analyze can export recording branches to JSON and replay them without the original session.
   Replay verifies the input recording and software version and preserves bypassed steps.
 

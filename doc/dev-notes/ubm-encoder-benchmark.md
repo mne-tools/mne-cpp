@@ -162,8 +162,11 @@ unlabelled window in each modality. The inputs contained only the local encoder 
 clock, the interval bounds, the ordered training calibration, feature metadata and the requested samples.
 Against independent PyTorch encoding and NumPy pooling, maximum absolute errors were 7.47e-7 or less for
 EEG and 1.72e-6 or less for MEG. Querying each of the five windows against the other four in each modality
-reproduced all 40 match positions, original samples and times, and cosine scores within 1e-5. Browse still
-uses supplied predictions to create annotations; extracting a window does not predict its label.
+reproduced all 40 match positions, original samples and times, and cosine scores within 1e-5. For the first
+query in each modality, native ranking with `query_sample` returned identical query and match records to
+extracting and searching separately. It preserved the clock and model provenance without returning the
+embedding vectors. Browse still uses supplied predictions to create annotations; extracting a window does
+not predict its label.
 
 These are integration results, not evidence of useful classification accuracy. Only one second of tokens was
 pooled but the encoder saw eight seconds. This does not establish tutorial parity, live sliding-window latency,
