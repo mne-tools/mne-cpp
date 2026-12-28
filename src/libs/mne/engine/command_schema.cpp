@@ -98,6 +98,23 @@ void check(const JSONValue& value, const JSONObject& schema, const std::string& 
             return;
         }
     }
+    if (schema.contains("oneOf")) {
+        int matches = 0;
+        for (const auto& alternative : schema["oneOf"].to_array()) {
+            if (!alternative.is_object()) {
+                problems.push_back(std::format("{}: expected an object schema in oneOf", where));
+                return;
+            }
+            std::vector<std::string> errors;
+            check(value, alternative.to_object(), path, errors);
+            if (errors.empty() && ++matches > 1) {
+                break;
+            }
+        }
+        if (matches != 1) {
+            problems.push_back(std::format("{}: expected exactly one matching schema in oneOf", where));
+        }
+    }
     if (schema.contains("enum")) {
         bool listed = false;
         for (const JSONValue& option : schema["enum"].to_array()) {

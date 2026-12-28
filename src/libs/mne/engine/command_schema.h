@@ -20,6 +20,7 @@
  * | properties, required, additionalProperties (false) | objects |
  * | items, prefixItems, minItems, maxItems | arrays |
  * | enum | one of the listed values |
+ * | oneOf | exactly one matching schema from a nonempty array of object schemas |
  * | minimum, maximum | numbers |
  * | exclusiveMinimum, exclusiveMaximum | numbers (since 3.0.0) |
  * | default, description, title, x-unit, x-step | annotations: not checked; apply_schema_defaults() fills defaults in |

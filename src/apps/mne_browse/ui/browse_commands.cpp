@@ -1022,7 +1022,10 @@ void BrowseCommands::add_recording_commands()
     auto matchLimit = JSONObject{{"type", "integer"}, {"minimum", 1}, {"maximum", 255}, {"description", "Maximum matches for query_sample (default 5)."}};
     auto extraction = params_of({{"file", stringField}, {"first_sample", sampleNumber}, {"last_sample", sampleNumber}, {"sfreq", numeric}, {"features", identity}, {"model_sha256", stringField}, {"windows", JSONObject{{"type", "array"}, {"items", window}, {"minItems", 2}, {"maxItems", 64}}}, {"query", query}, {"matches", JSONObject{{"type", "array"}, {"items", match}, {"minItems", 1}, {"maxItems", 63}}}},
                                 {"file", "first_sample", "last_sample", "sfreq", "features", "model_sha256"});
-    extraction["oneOf"] = JSONArray{JSONObject{{"required", JSONArray{"windows"}}}, JSONObject{{"required", JSONArray{"query", "matches"}}}};
+    const auto& fields = extraction["properties"].to_object();
+    const JSONObject vectors{{"properties", fields.without({"query", "matches"})}, {"additionalProperties", false}, {"required", JSONArray{"windows"}}};
+    const JSONObject ranking{{"properties", fields.without({"windows"})}, {"additionalProperties", false}, {"required", JSONArray{"query", "matches"}}};
+    extraction["oneOf"] = JSONArray{vectors, ranking};
     add_computation(CommandEntry{.id = "browse.ubm.extract",
                                  .label = "Extract UBM Embeddings",
                                  .group = "Search",

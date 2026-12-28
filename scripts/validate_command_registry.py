@@ -55,7 +55,7 @@ BINDINGS = {"internal", "cli", "script"}
 SOURCES = {"", "application", "operation", "device", "pipeline"}
 TYPES = {"object", "array", "string", "number", "integer", "boolean", "null"}
 KEYWORDS = {
-    "type", "properties", "required", "additionalProperties", "items", "prefixItems", "minItems", "maxItems", "enum",
+    "type", "properties", "required", "additionalProperties", "items", "prefixItems", "minItems", "maxItems", "enum", "oneOf",
     "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "default", "description", "title", "x-unit", "x-step",
 }
 FIELDS: Dict[str, type] = {
@@ -93,6 +93,12 @@ def check_value(value: Any, schema: Dict[str, Any], path: str = "") -> List[str]
     names = [kind] if isinstance(kind, str) else (kind if isinstance(kind, list) else [])
     if names and not any(_of_type(value, name) for name in names):
         return [f"{where}: {value!r} is not of type {kind}"]
+    if "oneOf" in schema:
+        alternatives = schema["oneOf"]
+        if not isinstance(alternatives, list) or not all(isinstance(sub, dict) for sub in alternatives):
+            return [f"{where}: expected a list of schemas for oneOf"]
+        if sum(not check_value(value, sub, path) for sub in alternatives) != 1:
+            problems.append(f"{where}: expected exactly one matching schema in oneOf")
     if "enum" in schema and value not in schema["enum"]:
         problems.append(f"{where}: {value!r} is not one of {schema['enum']}")
     if _of_type(value, "number"):
@@ -136,6 +142,13 @@ def check_schema(schema: Any, path: str) -> List[str]:
     kind = schema.get("type")
     names = [kind] if isinstance(kind, str) else (kind if isinstance(kind, list) else ([] if kind is None else [kind]))
     problems.extend(f"{path}: unknown type {name!r}" for name in names if name not in TYPES)
+    if "oneOf" in schema:
+        alternatives = schema["oneOf"]
+        if not isinstance(alternatives, list) or not alternatives:
+            problems.append(f"{path}: 'oneOf' must be a nonempty list of schemas")
+        else:
+            for i, sub in enumerate(alternatives):
+                problems.extend(check_schema(sub, f"{path}/oneOf/{i}"))
     for key, sub in schema.get("properties", {}).items():
         problems.extend(check_schema(sub, f"{path}/properties/{key}"))
     if isinstance(schema.get("items"), dict):

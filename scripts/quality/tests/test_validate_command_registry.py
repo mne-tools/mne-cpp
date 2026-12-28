@@ -89,6 +89,17 @@ class ValidateCommandRegistryTestCase(unittest.TestCase):
         entry["params"] = {"type": "array"}
         self.assertTrue(any("not the schema of an object" in p for p in validator.validate({**GOOD, "commands": [entry]})))
 
+    def test_exclusive_result_shapes(self) -> None:
+        schema = {"type": "object", "oneOf": [{"required": ["windows"]}, {"required": ["query", "matches"]}]}
+        self.assertEqual(validator.check_schema(schema, "result"), [])
+        for result in ({"windows": []}, {"query": {}, "matches": []}):
+            self.assertEqual(validator.check_value(result, schema), [])
+        for result in ({}, {"query": {}}, {"windows": [], "query": {}, "matches": []}):
+            self.assertTrue(validator.check_value(result, schema))
+        for bad in ([], {}, [None], [{"unrecognized": True}]):
+            self.assertTrue(validator.check_schema({"oneOf": bad}, "result"))
+        self.assertTrue(validator.check_value(1, {"oneOf": [{"type": "integer"}, {"type": "number"}]}))
+
     def test_examples(self) -> None:
         registry = self.registry()
         registry["commands"][0]["examples"] = [{"value": -1}, {"value": "x"}, {"other": 1}, {"at": 3.5}]

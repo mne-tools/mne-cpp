@@ -227,6 +227,12 @@ public:
         MNE_VERIFY2(direct, direct.error().message);
         MNE_VERIFY(check_json_schema(*direct, entry->result).empty());
         MNE_VERIFY(!direct->to_object().contains("windows"));
+        auto mixed = result->to_object();
+        mixed.insert("query", (*direct)["query"]);
+        MNE_VERIFY(!check_json_schema(mixed, entry->result).empty());
+        mixed.insert("matches", (*direct)["matches"]);
+        MNE_VERIFY(!check_json_schema(mixed, entry->result).empty());
+        MNE_VERIFY(!check_json_schema(result->to_object().without({"windows"}), entry->result).empty());
         for (const auto key : {"file", "first_sample", "last_sample", "sfreq", "features", "model_sha256"}) {
             MNE_VERIFY2((*direct)[key] == (*result)[key], key);
         }

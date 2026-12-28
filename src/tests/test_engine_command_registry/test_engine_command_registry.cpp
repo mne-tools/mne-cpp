@@ -185,6 +185,13 @@ void TestEngineCommandRegistry::schemaValidation()
     MNE_COMPARE(check_json_schema(JSONObject{{"n", 1}, {"pair", JSONArray{true}}}, schema).size(), std::size_t{1});
     MNE_COMPARE(check_json_schema(JSONObject{{"n", 1}, {"list", JSONArray{2}}}, schema).front(), std::string("/list/0: 2 is above the maximum 1"));
     MNE_COMPARE(check_json_schema(JSONValue(3), schema).size(), std::size_t{1});
+    const JSONObject alternatives{{"type", "object"}, {"oneOf", JSONArray{JSONObject{{"required", JSONArray{"windows"}}}, JSONObject{{"required", JSONArray{"query", "matches"}}}}}};
+    MNE_VERIFY(check_json_schema(JSONObject{{"windows", JSONArray{}}}, alternatives).empty());
+    MNE_VERIFY(check_json_schema(JSONObject{{"query", JSONObject{}}, {"matches", JSONArray{}}}, alternatives).empty());
+    MNE_VERIFY(!check_json_schema(JSONObject{{"query", JSONObject{}}}, alternatives).empty());
+    MNE_VERIFY(!check_json_schema(JSONObject{{"query", JSONObject{}}, {"matches", JSONArray{}}, {"windows", JSONArray{}}}, alternatives).empty());
+    MNE_VERIFY(!check_json_schema(1, JSONObject{{"oneOf", JSONArray{JSONObject{{"type", "integer"}}, JSONObject{{"type", "number"}}}}}).empty());
+    MNE_VERIFY(!check_json_schema(1, JSONObject{{"oneOf", JSONArray{}}}).empty());
     // Exclusive bounds: a rejection threshold must be above 0, a fraction below 1
     const JSONObject positive{{"type", "number"}, {"exclusiveMinimum", 0.0}, {"exclusiveMaximum", 1.0}};
     MNE_VERIFY(check_json_schema(JSONValue(0.5), positive).empty());
