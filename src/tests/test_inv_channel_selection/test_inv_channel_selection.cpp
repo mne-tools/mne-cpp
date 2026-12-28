@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     April, 2026
- * @brief    Tests for the channel matching of FilteredRawReader, DipoleFitFilterSettings, and CovDescription data types.
+ * @brief    Channel matching for minimum-norm estimates and dipole fitting, filter and covariance settings.
  */
 
 //=============================================================================================================
@@ -21,15 +21,94 @@
 #include <mne/inv/dipole_fit/detail/filtered_raw_reader.h>
 #include <mne/inv/dipole_fit/dipole_fit_filter_settings.h>
 #include <mne/core/covariance_description.h>
+#include <mne/core/constants.h>
+#include <mne/core/evoked.h>
+#include <mne/core/named_matrix.h>
+#include <mne/core/raw.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/inv/inv_convenience.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/minimum_norm/snr_estimate.h>
+#include <mne/inv/source_estimate.h>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cmath>
+#include <cstdint>
+#include <memory>
 #include <vector>
 #include <string>
 
 using namespace mne;
+
+namespace
+{
+
+// One fixed source per magnetometer. Single-trial noise: 20 and 40 fT; source standard deviations: 10 and 20 nA m.
+InverseOperator diagonal_inverse()
+{
+    InverseOperator inv;
+    inv.nave = 1;
+    inv.nchan = inv.nsource = 2;
+    inv.source_ori = FIFFV_MNE_FIXED_ORI;
+    inv.coord_frame = FIFFV_COORD_HEAD;
+    inv.units = FIFF_UNIT_AM;
+    inv.noise_cov.names = {"MEG0111", "MEG0121"};
+    inv.noise_cov.diag = inv.source_cov.diag = true;
+    inv.noise_cov.dim = inv.source_cov.dim = 2;
+    inv.noise_cov.data = Eigen::Vector2d(4e-28, 16e-28);
+    inv.source_cov.data = Eigen::Vector2d(1e-16, 4e-16);
+    inv.sing = Eigen::Vector2d(2, 1);
+    inv.eigen_fields = NamedMatrix(2, 2, {}, inv.noise_cov.names, Eigen::Matrix2d::Identity());
+    inv.eigen_leads = NamedMatrix(2, 2, {}, {}, Eigen::Matrix2d::Identity());
+    inv.source_nn = Eigen::MatrixXf::Zero(2, 3);
+    for (int h = 0; h < 2; ++h) {
+        SourceSpaceHemisphere hemi;
+        hemi.id = h == 0 ? FIFFV_MNE_SURF_LEFT_HEMI : FIFFV_MNE_SURF_RIGHT_HEMI;
+        hemi.coord_frame = inv.coord_frame;
+        hemi.np = 8;
+        const int vertex = h == 0 ? 3 : 7;
+        hemi.update_inuse(Eigen::VectorXi::Unit(hemi.np, vertex));
+        hemi.rr = SourceSpaceHemisphere::PointsT::Zero(hemi.np, 3);
+        hemi.nn = SourceSpaceHemisphere::NormalsT::Zero(hemi.np, 3);
+        hemi.rr.row(vertex) << (h == 0 ? -0.04f : 0.04f), -0.02f, 0.03f;
+        hemi.nn(vertex, 2) = 1;
+        inv.source_nn.row(h) = hemi.nn.row(vertex);
+        inv.src.append(hemi);
+    }
+    return inv;
+}
+
+Evoked permuted_evoked()
+{
+    Evoked evoked;
+    evoked.nave = 4;
+    evoked.info.sfreq = 500;
+    evoked.info.ch_names = {"MEG 0121", "STI 014", "MEG 0111"};
+    evoked.info.nchan = 3;
+    for (const auto& name : evoked.info.ch_names) {
+        ChannelInfo channel;
+        channel.ch_name = name;
+        channel.kind = name == "STI 014" ? FIFFV_STIM_CH : FIFFV_MEG_CH;
+        channel.unit = name == "STI 014" ? FIFF_UNIT_NONE : FIFF_UNIT_T;
+        evoked.info.chs.push_back(channel);
+    }
+    evoked.times = Eigen::RowVector2f(-0.002f, 0.0f);
+    evoked.data.resize(3, 2);
+    evoked.data << 60e-15, -100e-15, 1, 0, -10e-15, 20e-15;
+    return evoked;
+}
+
+} // namespace
 
 //=============================================================================================================
 // TEST CLASS
@@ -66,6 +145,144 @@ public:
         chs[2].ch_name = "EEG 001";
         MNE_COMPARE(detail::FilteredRawReader::match_channels(ChannelSelection{"fit", {"eeg 001"}}, chs), Eigen::VectorXi::Constant(1, 2));
         MNE_COMPARE(detail::FilteredRawReader::match_channels(ChannelSelection{}, chs).size(), 0);
+    }
+
+    void testMinimumNormChannelOrder()
+    {
+        const Evoked evoked = permuted_evoked();
+        MinimumNorm solver(diagonal_inverse(), 1.0f, "MNE");
+        const auto stc = solver.calculateInverse(evoked);
+        // At nave=4 the whitened rows are (-1,2) and (3,-5). With lambda²=1, multiply by
+        // (5,10) nA m times (2/5,1/2) respectively, retaining the signs of the fixed currents.
+        const Eigen::Matrix2d currents{{-2, 4}, {15, -25}};
+        MNE_VERIFY(stc.data.isApprox(currents * 1e-9, 1e-12));
+        MNE_VERIFY(stc.times.isApprox(evoked.times, 1e-6f));
+        MNE_COMPARE(stc.nVerticesLh, 1);
+        MNE_VERIFY(stc.vertices == std::vector<VertexIndex>({VertexIndex(3), VertexIndex(7)}));
+        Eigen::Index row = 0, sample = 0;
+        stc.data.cwiseAbs().maxCoeff(&row, &sample);
+        MNE_COMPARE(sample, 1);
+        const auto peak = solver.getSourceSpace().locate(SourceIndex(static_cast<int>(row)));
+        MNE_VERIFY(peak.has_value());
+        MNE_COMPARE(peak->hemi, 1);
+        MNE_COMPARE(peak->vertex.value(), 7);
+        MNE_COMPARE(peak->position.frame(), FIFFV_COORD_HEAD);
+        MNE_VERIFY(peak->position.r().isApprox(Eigen::Vector3f(0.04f, -0.02f, 0.03f)));
+    }
+
+    void testInverseSensorPrediction()
+    {
+        MinimumNorm solver(diagonal_inverse(), 1.0f, "MNE");
+        // Power SNR 2.5 gives lambda²=1, hence the predicted fractions 4/5 and 1/2 in inverse order.
+        const auto estimate = solver.estimateSNR(permuted_evoked(), 2.5);
+        const Eigen::Matrix2d predicted{{-8, 16}, {30, -50}};
+        MNE_VERIFY(estimate.predicted.isApprox(predicted * 1e-15, 1e-12));
+        MNE_VERIFY(estimate.SNR.isApprox(Eigen::Vector2d(5, 14.5), 1e-12));
+        const auto snr = estimate_snr(permuted_evoked(), diagonal_inverse());
+        MNE_VERIFY(snr.first.isApprox(Eigen::Vector2d(std::sqrt(5.0), std::sqrt(14.5)), 1e-12));
+    }
+
+    void testRawInverseChannelOrder()
+    {
+        struct Recording final : RawSource
+        {
+            bool read_segment(const Raw&, Eigen::MatrixXd& data, Eigen::MatrixXd&, Eigen::SparseMatrix<double>&,
+                              std::int32_t, std::int32_t, const Eigen::RowVectorXi& sel, bool) const override
+            {
+                data = permuted_evoked().data(sel, Eigen::placeholders::all);
+                return true;
+            }
+        };
+        Raw raw;
+        raw.info = permuted_evoked().info;
+        raw.first_samp = 10;
+        raw.last_samp = 11;
+        raw.source = std::make_unique<Recording>();
+        const auto stc = apply_inverse_raw(raw, diagonal_inverse(), 1.0f, "MNE");
+        // Changing nave scales noise and current standard deviations equally: the MNE currents are unchanged.
+        const Eigen::Matrix2d currents{{-2, 4}, {15, -25}};
+        MNE_VERIFY(stc.data.isApprox(currents * 1e-9, 1e-12));
+        MNE_VERIFY(stc.times.isApprox(Eigen::RowVector2f(0.020f, 0.022f), 1e-6f));
+    }
+
+    void testWeightedEigenleads()
+    {
+        auto inv = diagonal_inverse();
+        inv.eigen_leads_weighted = true;
+        inv.eigen_leads.data.diagonal() = Eigen::Vector2d(10e-9, 20e-9);
+        const Evoked evoked = permuted_evoked();
+        MinimumNorm solver(inv, 1.0f, "MNE");
+        const Eigen::Matrix2d currents{{-2, 4}, {15, -25}};
+        MNE_VERIFY(solver.calculateInverse(evoked).data.isApprox(currents * 1e-9, 1e-12));
+        // For independent sources dSPM is the signed whitened field; sLORETA divides it by sqrt(1 + s²/lambda²).
+        solver.setMethod("dSPM");
+        Eigen::Matrix2d expected{{-1, 2}, {3, -5}};
+        MNE_VERIFY(solver.calculateInverse(evoked).data.isApprox(expected, 1e-12));
+        solver.setMethod("sLORETA");
+        expected.row(0) /= std::sqrt(5.0);
+        expected.row(1) /= std::sqrt(2.0);
+        MNE_VERIFY(solver.calculateInverse(evoked).data.isApprox(expected, 1e-12));
+    }
+
+    void testDiagonalELoreta()
+    {
+        auto inv = diagonal_inverse();
+        inv.sing.setOnes();
+        inv.source_cov.data.setConstant(1e-16);
+        // Identical independent whitened gains give equal eLORETA weights. Trace normalization
+        // makes both weighted gains unity, so at lambda²=1 the solution is half the unregularized current.
+        MinimumNorm solver(inv, 1.0f, "eLORETA");
+        const Eigen::Matrix2d expected{{-2.5, 5}, {7.5, -12.5}};
+        MNE_VERIFY(solver.calculateInverse(permuted_evoked()).data.isApprox(expected * 1e-9, 1e-12));
+    }
+
+    void testNormalSelection()
+    {
+        auto inv = diagonal_inverse();
+        inv.source_ori = FIFFV_MNE_FREE_ORI;
+        inv.source_nn = Eigen::Matrix3f::Identity().replicate(2, 1);
+        inv.source_cov.dim = 6;
+        inv.source_cov.data = Eigen::VectorXd::Constant(6, 1e-16);
+        inv.source_cov.data.bottomRows(3).setConstant(4e-16);
+        inv.eigen_leads = NamedMatrix(6, 2, {}, {}, Eigen::MatrixXd::Zero(6, 2));
+        inv.eigen_leads.data(2, 0) = inv.eigen_leads.data(5, 1) = 1.0;
+        const auto evoked = permuted_evoked();
+        MinimumNorm freeSolver(inv, 1.0f, "MNE");
+        MNE_VERIFY(freeSolver.calculateInverse(evoked, true).empty());
+        inv.orient_prior.dim = 6;
+        inv.orient_prior.diag = true;
+        inv.orient_prior.data = Eigen::Vector3d(0.2, 0.2, 1.0).replicate(2, 1);
+        inv.source_cov.data.array() *= inv.orient_prior.data.array();
+        MinimumNorm looseSolver(inv, 1.0f, "MNE");
+        const Eigen::Matrix2d expected{{-2, 4}, {15, -25}};
+        MNE_VERIFY(looseSolver.calculateInverse(evoked, true).data.isApprox(expected * 1e-9, 1e-12));
+        MNE_VERIFY(looseSolver.calculateInverse(evoked).data.isApprox(expected.cwiseAbs() * 1e-9, 1e-12));
+    }
+
+    void testRejectedInverseInputs()
+    {
+        MinimumNorm solver(diagonal_inverse(), 1.0f, "MNE");
+        Evoked evoked = permuted_evoked();
+        MNE_VERIFY(!solver.calculateInverse(evoked).empty());
+        MNE_VERIFY(solver.calculateInverse(evoked.data, -0.002f, 0.002f).empty());
+        // Asking for a loose normal on a fixed operator must not silently reuse the previous kernel.
+        MNE_VERIFY(solver.calculateInverse(evoked, true).empty());
+        MNE_VERIFY(solver.getKernel().size() == 0);
+        MNE_VERIFY(solver.calculateInverse(Eigen::Matrix2d::Identity(), -0.002f, 0.002f).empty());
+        evoked.nave = 0;
+        MNE_VERIFY(solver.calculateInverse(evoked).empty());
+        MNE_VERIFY(solver.estimateSNR(evoked).SNR.size() == 0);
+        evoked.nave = 4;
+        evoked.info.ch_names[2] = evoked.info.chs[2].ch_name = "MEG 0131";
+        MNE_VERIFY(estimate_snr(evoked, diagonal_inverse()).first.size() == 0);
+        MNE_VERIFY(solver.calculateInverse(evoked).empty());
+        MNE_VERIFY(solver.estimateSNR(evoked).SNR.size() == 0);
+        evoked = permuted_evoked();
+        auto duplicate = diagonal_inverse();
+        duplicate.eigen_fields.col_names[1] = duplicate.noise_cov.names[1] = "MEG 0111";
+        MNE_VERIFY(!duplicate.check_ch_names(evoked.info));
+        evoked.data.conservativeResize(2, 2);
+        MNE_VERIFY(solver.calculateInverse(evoked).empty());
     }
 
     //=========================================================================================================
@@ -197,4 +414,19 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMNEChannelSelection, MNE_TEST(testMatchChannels), MNE_TEST(testFilterDefDefaults), MNE_TEST(testFilterDefBandpass), MNE_TEST(testFilterDefEogFilter), MNE_TEST(testCovDefinitionDefaults), MNE_TEST(testCovDefinitionAssignment), MNE_TEST(testCovDescriptionDefaults), MNE_TEST(testCovDescriptionMultipleDefs))
+MNE_TEST_MAIN(TestMNEChannelSelection,
+              MNE_TEST(testMatchChannels),
+              MNE_TEST(testMinimumNormChannelOrder),
+              MNE_TEST(testInverseSensorPrediction),
+              MNE_TEST(testRawInverseChannelOrder),
+              MNE_TEST(testWeightedEigenleads),
+              MNE_TEST(testDiagonalELoreta),
+              MNE_TEST(testNormalSelection),
+              MNE_TEST(testRejectedInverseInputs),
+              MNE_TEST(testFilterDefDefaults),
+              MNE_TEST(testFilterDefBandpass),
+              MNE_TEST(testFilterDefEogFilter),
+              MNE_TEST(testCovDefinitionDefaults),
+              MNE_TEST(testCovDefinitionAssignment),
+              MNE_TEST(testCovDescriptionDefaults),
+              MNE_TEST(testCovDescriptionMultipleDefs))

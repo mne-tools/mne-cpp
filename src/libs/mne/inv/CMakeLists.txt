@@ -110,8 +110,9 @@ set(HEADERS
     sss_info.h
 )
 
-# Implementation details of the dipole fit: built and used by the tests, not installed
+# Private implementation details, not installed
 set(PRIVATE_HEADERS
+    inverse_channels_p.h
     dipole_fit/detail/evoked_values.h
     dipole_fit/detail/filtered_raw_reader.h
     dipole_fit/detail/fit_projections.h

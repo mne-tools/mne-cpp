@@ -128,12 +128,13 @@ public:
 
     //=========================================================================================================
     /**
-     * Computes a L2-norm inverse solution Actual code using these principles might be different because the
-     * inverse operator is often reused across data sets.
+     * Computes the L2-norm inverse after selecting the evoked channels in inverse-operator order.
+     * Extra channels are ignored. Missing channels, nonpositive nave or invalid normal selection
+     * return an empty estimate.
      *
      * @param[in] p_fiffEvoked   Evoked data.
-     * @param[in] pick_normal    If True, rather than pooling the orientations by taking the norm, only the.
-     *                           radial component is kept. This is only applied when working with loose orientations.
+     * @param[in] pick_normal    Keep the signed normal component instead of pooling orientations by their norm.
+     *                           Requires a loose-orientation inverse.
      *
      * @return the calculated source estimation.
      */
@@ -150,7 +151,8 @@ public:
      * @param[in] p_fiffEvoked   Evoked data.
      * @param[in] snr            Power SNR for a fixed lambda2, <= 0 to use the estimated lambda2 per time point.
      *
-     * @return The MNE data; empty if the channels do not match the inverse operator.
+     * @return The MNE data with predicted sensor rows in inverse-operator order; empty on missing channels
+     *         or nonpositive nave.
      */
     mne::SNREstimate estimateSNR(const mne::Evoked& p_fiffEvoked, double snr = 0.0);
 

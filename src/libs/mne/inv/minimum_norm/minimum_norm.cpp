@@ -27,6 +27,7 @@
 #include "minimum_norm.h"
 
 #include <mne/base/log.h>
+#include <mne/inv/inverse_channels_p.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/core/evoked.h>
 #include <mne/core/projection.h>
@@ -96,30 +97,16 @@ MinimumNorm::MinimumNorm(const InverseOperator& p_inverseOperator, float lambda,
 
 SourceEstimate MinimumNorm::calculateInverse(const Evoked& p_fiffEvoked, bool pick_normal)
 {
-    //
-    //   Set up the inverse according to the parameters
-    //
-    int nave = p_fiffEvoked.nave;
-
-    if (!m_inverseOperator.check_ch_names(p_fiffEvoked.info)) {
-        Log::warning("Channel name check failed.");
+    const auto rows = detail::inverse_channels(m_inverseOperator, p_fiffEvoked);
+    if (rows.empty() || p_fiffEvoked.times.size() == 0) {
         return SourceEstimate();
     }
 
-    doInverseSetup(nave, pick_normal);
-
-    //
-    //   Pick the correct channels from the data
-    //
-    Evoked t_fiffEvoked = p_fiffEvoked.pick_channels(inv.noise_cov.names);
-
-    Log::info("Picked {} channels from the data", t_fiffEvoked.info.nchan);
-
-    //Results
-    float tmin = p_fiffEvoked.times[0];
-    float tstep = 1 / t_fiffEvoked.info.sfreq;
-
-    return calculateInverse(t_fiffEvoked.data, tmin, tstep, pick_normal);
+    doInverseSetup(p_fiffEvoked.nave, pick_normal);
+    if (!inverseSetup) {
+        return SourceEstimate();
+    }
+    return calculateInverse(p_fiffEvoked.data(rows, Eigen::placeholders::all), p_fiffEvoked.times[0], 1.0f / p_fiffEvoked.info.sfreq, pick_normal);
 }
 
 //=============================================================================================================
@@ -175,12 +162,15 @@ SourceEstimate MinimumNorm::calculateInverse(const MatrixXd& data, float tmin, f
 
 SNREstimate MinimumNorm::estimateSNR(const Evoked& p_fiffEvoked, double snr)
 {
-    if (!m_inverseOperator.check_ch_names(p_fiffEvoked.info)) {
-        Log::warning("Channel name check failed.");
+    const auto rows = detail::inverse_channels(m_inverseOperator, p_fiffEvoked);
+    if (rows.empty()) {
         return SNREstimate();
     }
     doInverseSetup(p_fiffEvoked.nave, false);
-    return SNREstimate::compute(inv, p_fiffEvoked.pick_channels(inv.noise_cov.names).data, snr);
+    if (!inverseSetup) {
+        return SNREstimate();
+    }
+    return SNREstimate::compute(inv, p_fiffEvoked.data(rows, Eigen::placeholders::all), snr);
 }
 
 //=============================================================================================================
@@ -191,7 +181,12 @@ void MinimumNorm::doInverseSetup(int nave, bool pick_normal)
     //   Set up the inverse according to the parameters
     //
     // eLORETA, like MNE, is not noise-normalised (mne.minimum_norm.prepare_inverse_operator computes no noisenorm for it)
+    inverseSetup = false;
     inv = m_inverseOperator.prepare_inverse_operator(nave, m_fLambda, m_bdSPM, m_bsLORETA);
+    if (inv.nave <= 0) {
+        K.resize(0, 0);
+        return;
+    }
 
     // For eLORETA: recompute source covariance weights before assembling kernel
     if (m_beLoreta) {
@@ -199,11 +194,12 @@ void MinimumNorm::doInverseSetup(int nave, bool pick_normal)
     }
 
     Log::info("Computing inverse...");
-    inv.assemble_kernel(label, m_sMethod, pick_normal, K, noise_norm, vertno);
-
+    inverseSetup = inv.assemble_kernel(label, m_sMethod, pick_normal, K, noise_norm, vertno);
+    if (!inverseSetup) {
+        K.resize(0, 0);
+        return;
+    }
     Log::info("K {} x {}", K.rows(), K.cols());
-
-    inverseSetup = true;
 }
 
 //=============================================================================================================

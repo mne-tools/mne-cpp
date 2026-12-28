@@ -163,7 +163,8 @@ INVSHARED_EXPORT mne::Evoked apply_forward(
  * @param[in] evoked    Evoked data.
  * @param[in] inverse   Inverse operator.
  *
- * @return Pair of (snr, snrEst), one value per time point.
+ * @return Pair of (snr, snrEst), one value per time point. Both are empty if channels required by the
+ *         inverse operator are missing. Evoked rows may be in any order.
  */
 INVSHARED_EXPORT std::pair<Eigen::VectorXd, Eigen::VectorXd> estimate_snr(
     const mne::Evoked& evoked,

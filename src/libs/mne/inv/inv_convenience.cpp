@@ -28,6 +28,7 @@
 #include <mne/base/string_utils.h>
 #include "minimum_norm/minimum_norm.h"
 
+#include "inverse_channels_p.h"
 #include "inverse_operator.h"
 #include <mne/fwd/forward.h>
 #include <mne/fwd/source_space/source_spaces.h>
@@ -162,18 +163,14 @@ SourceEstimate mne::apply_inverse_raw(
     if (to < 0)
         to = raw.last_samp;
 
-    // Pick channels matching the inverse operator
-    RowVectorXi picks = Info::pick_channels(raw.info.ch_names, inverse.noise_cov.names);
-    if (picks.size() == 0) {
-        mne::Log::warning("[apply_inverse_raw] No channels match the inverse operator.");
+    const auto rows = detail::inverse_channels(inverse, raw.info);
+    if (rows.empty()) {
         return SourceEstimate();
     }
 
-    // Read raw data
+    const RowVectorXi picks = Map<const RowVectorXi>(rows.data(), std::ssize(rows));
     MatrixXd data, times;
-    raw.read_raw_segment(data, times, from, to, picks);
-
-    if (data.cols() == 0) {
+    if (!raw.read_raw_segment(data, times, from, to, picks) || data.cols() == 0) {
         mne::Log::warning("[apply_inverse_raw] No data read from raw file.");
         return SourceEstimate();
     }
@@ -276,7 +273,11 @@ std::pair<VectorXd, VectorXd> mne::estimate_snr(
         mne::Log::warning("[estimate_snr] Could not prepare the inverse operator.");
         return std::pair<VectorXd, VectorXd>();
     }
-    const MatrixXd white = inv.whitener * inv.proj * evoked.pick_channels(inv.noise_cov.names).data;
+    const auto rows = detail::inverse_channels(inv, evoked);
+    if (rows.empty()) {
+        return {};
+    }
+    const MatrixXd white = inv.whitener * inv.proj * evoked.data(rows, Eigen::placeholders::all);
     const MatrixXd whiteEf = inv.eigen_fields.data * white;
 
     int rank = 0;

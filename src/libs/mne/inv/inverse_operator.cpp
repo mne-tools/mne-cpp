@@ -27,6 +27,9 @@
 
 #include "inverse_operator.h"
 
+#include "inverse_channels_p.h"
+#include <mne/core/evoked.h>
+#include <mne/core/info.h>
 #include <mne/math/kmeans.h>
 
 #include <mne/core/channel_name.h>
@@ -200,7 +203,7 @@ bool InverseOperator::assemble_kernel(const Label& label,
             return false;
         }
 
-        bool is_loose = (0 < orient_prior.data(0, 0)) && (orient_prior.data(0, 0) < 1);
+        const bool is_loose = orient_prior.data.size() > 0 && (0 < orient_prior.data(0, 0)) && (orient_prior.data(0, 0) < 1);
         if (!is_loose) {
             Log::warning("The pick_normal parameter is only valid when working with loose orientations.\n");
             return false;
@@ -267,42 +270,55 @@ bool InverseOperator::assemble_kernel(const Label& label,
 
 //=============================================================================================================
 
+std::vector<int> mne::detail::inverse_channels(const InverseOperator& inverse, const Info& info)
+{
+    const auto& names = inverse.eigen_fields.col_names;
+    if (names != inverse.noise_cov.names) {
+        Log::critical("Channels in inverse operator eigen fields do not match noise covariance channels.");
+        return {};
+    }
+
+    // pick_channels preserves recording order, but each kernel column belongs to a particular sensor.
+    std::vector<int> rows;
+    rows.reserve(names.size());
+    std::vector<bool> selected(info.ch_names.size(), false);
+    StringList missing;
+    for (const auto& name : names) {
+        const int row = info.channelIndex(name);
+        if (row < 0) {
+            missing.push_back(name);
+            continue;
+        }
+        if (selected[row]) {
+            Log::critical("[inverse_channels] Multiple inverse channels match measurement channel {}.", info.ch_names[row]);
+            return {};
+        }
+        selected[row] = true;
+        rows.push_back(row);
+    }
+    if (!missing.empty()) {
+        Log::critical("{} channels in inverse operator are not present in the data ( {} )", missing.size(), join(missing, " "));
+        return {};
+    }
+    return rows;
+}
+
+//=============================================================================================================
+
+std::vector<int> mne::detail::inverse_channels(const InverseOperator& inverse, const Evoked& evoked)
+{
+    if (evoked.info.ch_names.size() != static_cast<std::size_t>(evoked.data.rows())) {
+        Log::warning("[inverse_channels] Evoked channel names do not match the number of data rows.");
+        return {};
+    }
+    return inverse_channels(inverse, evoked.info);
+}
+
+//=============================================================================================================
+
 bool InverseOperator::check_ch_names(const Info& measInfo) const
 {
-    StringList inv_ch_names = this->eigen_fields.col_names;
-
-    bool t_bContains = true;
-    if (this->eigen_fields.col_names.size() != this->noise_cov.names.size())
-        t_bContains = false;
-    else {
-        for (std::int32_t i = 0; i < static_cast<int>(this->noise_cov.names.size()); ++i) {
-            if (inv_ch_names[i] != this->noise_cov.names[i]) {
-                t_bContains = false;
-                break;
-            }
-        }
-    }
-
-    if (!t_bContains) {
-        Log::critical("Channels in inverse operator eigen fields do not match noise covariance channels.");
-        return false;
-    }
-
-    StringList data_ch_names = measInfo.ch_names;
-
-    StringList missing_ch_names;
-    for (std::int32_t i = 0; i < static_cast<int>(inv_ch_names.size()); ++i)
-        if (!mne::has_channel(data_ch_names, inv_ch_names[i]))
-            missing_ch_names.push_back(inv_ch_names[i]);
-
-    std::int32_t n_missing = static_cast<int>(missing_ch_names.size());
-
-    if (n_missing > 0) {
-        Log::critical("{} channels in inverse operator are not present in the data ( {} )", n_missing, join(missing_ch_names, " "));
-        return false;
-    }
-
-    return true;
+    return !mne::detail::inverse_channels(*this, measInfo).empty();
 }
 
 //=============================================================================================================
@@ -874,19 +890,9 @@ InverseOperator InverseOperator::prepare_inverse_operator(std::int32_t nAve, flo
             VectorXd sLoretaScale = (VectorXd::Constant(inv.sing.size(), 1) + inv.sing.cwiseProduct(inv.sing) / lambda2);
             noise_weight = inv.reginv.cwiseProduct(sLoretaScale.cwiseSqrt());
         }
-        VectorXd one;
-        if (inv.eigen_leads_weighted) {
-            for (k = 0; k < inv.eigen_leads.nrow; ++k) {
-                one = inv.eigen_leads.data.block(k, 0, 1, inv.eigen_leads.data.cols()).cwiseProduct(noise_weight);
-                noise_norm[k] = sqrt(one.dot(one));
-            }
-        } else {
-            double c = 0.0;
-            for (k = 0; k < inv.eigen_leads.nrow; ++k) {
-                c = sqrt(inv.source_cov.data(k, 0));
-                one = c * (inv.eigen_leads.data.row(k).transpose()).cwiseProduct(noise_weight);
-                noise_norm[k] = sqrt(one.dot(one));
-            }
+        for (k = 0; k < inv.eigen_leads.nrow; ++k) {
+            const double sourceStd = inv.eigen_leads_weighted ? 1.0 : sqrt(inv.source_cov.data(k, 0));
+            noise_norm[k] = (sourceStd * inv.eigen_leads.data.row(k).transpose().cwiseProduct(noise_weight)).norm();
         }
 
         //
