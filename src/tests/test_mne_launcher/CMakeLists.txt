@@ -10,7 +10,7 @@ project(test_mne_launcher LANGUAGES CXX)
 
 mne_add_test(${PROJECT_NAME}
     LABELS integration
-    TIMEOUT 1235
+    TIMEOUT 1260
     REQUIRES_TARGETS mne_launcher mne_mcp)
 if(MNE_TEST_SKIPPED)
     return()

@@ -19,18 +19,18 @@
       "unit_depth": 2,
       "unit_branch_percent": 65.0,
       "unit_line_percent": 80.0,
-      "line_percent": 93.2
+      "line_percent": 93.5
     },
     "src/apps/": {
       "unit_depth": 1,
       "unit_line_percent": 60.0,
-      "line_percent": 90.6
+      "line_percent": 90.7
     },
     "src/apps/mne_scan/core/": {
       "$comment": "MNE Scan 3.0 (D37): the Qt-free core, a unit of its own; the G2 application floor.",
       "unit_depth": 0,
       "unit_line_percent": 60.0,
-      "line_percent": 92.9
+      "line_percent": 93.1
     },
     "src/apps/mne_scan/ui/": {
       "$comment": "MNE Scan 3.0: the toolkit-free window (mne_scan_ui, T4.4), measured by test_scan_window (views in both themes, the workflow on a live service, every modality, the window logic of both backends in run_scan_window()); the G2 application floor.",
@@ -42,30 +42,31 @@
       "$comment": "MNE Scan 3.0: the mne_scan executable (the headless acquisition service and the window in the backend chosen with --backend qt|sdl, D43), measured through the service and window processes its tests start; the G2 application floor.",
       "unit_depth": 0,
       "unit_line_percent": 60.0,
-      "line_percent": 93.8
+      "line_percent": 94.7
     },
     "src/tools/": {
       "unit_depth": 2,
       "unit_branch_percent": 50.0,
       "unit_line_percent": 80.0,
-      "line_percent": 94.0
+      "line_percent": 94.2
     }
   },
   "unit_floors": {
     "$comment": "Per-unit line coverage floors, ratchets that may only rise. Seeded with check_coverage_gate.py --print-floors from the coverage artifact of mne-tools/mne-cpp run 46199253067 (commit 6689d68617, same src/ as the v3.0.0 baseline of 8 Nov 2026): each value is the measured line coverage rounded down to a whole percent, so run-to-run variation of CI coverage does not flap the gate. Raise them with check_coverage_gate.py coverage_filtered.info --update-floors after each re-pin; a renamed unit moves its entry.",
+    "src/apps/common/": 91.0,
     "src/apps/mne_analyze/": 88.0,
     "src/apps/mne_anonymize/": 96.0,
     "src/apps/mne_browse/": 89.0,
     "src/apps/mne_digitize/": 94.0,
     "src/apps/mne_inspect/": 95.0,
     "src/apps/mne_launcher/": 92.0,
-    "src/apps/mne_scan/app/": 93.0,
-    "src/apps/mne_scan/core/": 92.0,
+    "src/apps/mne_scan/app/": 94.0,
+    "src/apps/mne_scan/core/": 93.0,
     "src/apps/mne_scan/ui/": 88.0,
     "src/libs/mne/acq/": 92.0,
     "src/libs/mne/base/": 94.0,
     "src/libs/mne/channels/": 97.0,
-    "src/libs/mne/connectivity/": 91.0,
+    "src/libs/mne/connectivity/": 95.0,
     "src/libs/mne/core/": 93.0,
     "src/libs/mne/dsp/": 96.0,
     "src/libs/mne/engine/": 93.0,
@@ -77,9 +78,9 @@
     "src/libs/mne/ml/": 94.0,
     "src/libs/mne/mna/": 91.0,
     "src/libs/mne/mri/": 93.0,
-    "src/libs/mne/network/": 90.0,
+    "src/libs/mne/network/": 91.0,
     "src/libs/mne/pybridge/": 96.0,
-    "src/libs/mne/stats/": 95.0,
+    "src/libs/mne/stats/": 96.0,
     "src/libs/mne/viz/": 92.0,
     "src/tools/acquisition/mne_acq/": 91.0,
     "src/tools/acquisition/mne_acq_bench/": 91.0,
@@ -115,17 +116,17 @@
     "src/tools/forward/mne_transform_points/": 96.0,
     "src/tools/forward/mne_watershed_bem/": 94.0,
     "src/tools/info/mne_check_eeg_locations/": 98.0,
-    "src/tools/info/mne_collect_transforms/": 77.0,
+    "src/tools/info/mne_collect_transforms/": 95.0,
     "src/tools/info/mne_compare_fif_files/": 98.0,
     "src/tools/info/mne_evoked_data_summary/": 89.0,
     "src/tools/info/mne_list_bem/": 98.0,
-    "src/tools/info/mne_list_coil_def/": 73.0,
+    "src/tools/info/mne_list_coil_def/": 87.0,
     "src/tools/info/mne_list_proj/": 84.0,
     "src/tools/info/mne_list_source_space/": 95.0,
     "src/tools/info/mne_sensor_locations/": 97.0,
     "src/tools/info/mne_show_fiff/": 89.0,
     "src/tools/info/mne_show_mna/": 100.0,
-    "src/tools/installation/mne_launcher/": 81.0,
+    "src/tools/installation/mne_launcher/": 84.0,
     "src/tools/inverse/mne_average_estimates/": 96.0,
     "src/tools/inverse/mne_compute_cmne/": 84.0,
     "src/tools/inverse/mne_compute_mne/": 92.0,
@@ -145,7 +146,7 @@
     "src/tools/preprocessing/mne_add_triggers/": 92.0,
     "src/tools/preprocessing/mne_anonymize/": 99.0,
     "src/tools/preprocessing/mne_change_baselines/": 85.0,
-    "src/tools/preprocessing/mne_change_nave/": 71.0,
+    "src/tools/preprocessing/mne_change_nave/": 95.0,
     "src/tools/preprocessing/mne_compensate_data/": 100.0,
     "src/tools/preprocessing/mne_copy_processing_history/": 90.0,
     "src/tools/preprocessing/mne_cov2proj/": 87.0,

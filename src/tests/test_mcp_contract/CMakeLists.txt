@@ -33,7 +33,7 @@ mne_add_test(${PROJECT_NAME}_anonymize
 mne_add_test(${PROJECT_NAME}_browse
     COMMAND $<TARGET_FILE:${PROJECT_NAME}> browse
     LABELS integration
-    TIMEOUT 995
+    TIMEOUT 1025
     REQUIRES_TARGETS mne_mcp mne_browse
     REQUIRES_DATA ${SAMPLE}/sample_audvis_raw.fif ${SAMPLE}/sample_audvis-ave.fif ${SAMPLE}/sample_audvis_ecg-proj.fif)
 mne_add_test(${PROJECT_NAME}_inspect

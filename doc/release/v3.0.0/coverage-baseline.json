@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "source": {
-    "commit": "6ce0653c6cc45dfb4b6788b380919070d1fe5b3f",
-    "coverage_url": "https://github.com/chdinh/mne-cpp/actions/runs/51707688309"
+    "commit": "c321ea77a76dac24959955ff47f8e081e6bbba77",
+    "coverage_url": "https://github.com/chdinh/mne-cpp/actions/runs/52242053008"
   },
   "scope": [
     "src/libs",
@@ -55,8 +55,8 @@
   ],
   "completeness": {
     "checked": true,
-    "translation_units": 827,
-    "reported": 814,
+    "translation_units": 830,
+    "reported": 817,
     "excluded": 11,
     "no_executable_code": [
       "src/libs/mne/inv/dipole_fit/dipole_forward.cpp",
@@ -71,67 +71,78 @@
     "codecov_model counts lines the way Codecov does with partials_as_hits: a line with branch counters is a hit when any of its branches was taken."
   ],
   "totals": {
-    "files": 1386,
-    "lines_found": 195107,
-    "lines_hit": 181106,
-    "lines_missed": 14001,
-    "line_percent": 92.82,
-    "branches_found": 171249,
-    "branches_hit": 116840,
-    "branches_missed": 54409,
-    "branch_percent": 68.23
+    "files": 1392,
+    "lines_found": 197134,
+    "lines_hit": 183330,
+    "lines_missed": 13804,
+    "line_percent": 93.0,
+    "branches_found": 174129,
+    "branches_hit": 119099,
+    "branches_missed": 55030,
+    "branch_percent": 68.4
   },
   "codecov_model": {
-    "lines": 195107,
-    "hits": 179416,
-    "line_percent": 91.96
+    "lines": 197134,
+    "hits": 181620,
+    "line_percent": 92.13
   },
   "scopes": {
     "libs": {
-      "files": 1088,
-      "lines_found": 135525,
-      "lines_hit": 126417,
-      "lines_missed": 9108,
-      "line_percent": 93.28,
-      "branches_found": 117960,
-      "branches_hit": 82086,
-      "branches_missed": 35874,
-      "branch_percent": 69.59
+      "files": 1089,
+      "lines_found": 135793,
+      "lines_hit": 126970,
+      "lines_missed": 8823,
+      "line_percent": 93.5,
+      "branches_found": 118532,
+      "branches_hit": 82899,
+      "branches_missed": 35633,
+      "branch_percent": 69.94
     },
     "apps": {
-      "files": 145,
-      "lines_found": 40024,
-      "lines_hit": 36293,
-      "lines_missed": 3731,
-      "line_percent": 90.68,
-      "branches_found": 38095,
-      "branches_hit": 24169,
-      "branches_missed": 13926,
-      "branch_percent": 63.44
+      "files": 150,
+      "lines_found": 41705,
+      "lines_hit": 37853,
+      "lines_missed": 3852,
+      "line_percent": 90.76,
+      "branches_found": 40305,
+      "branches_hit": 25502,
+      "branches_missed": 14803,
+      "branch_percent": 63.27
     },
     "tools": {
       "files": 153,
-      "lines_found": 19558,
-      "lines_hit": 18396,
-      "lines_missed": 1162,
-      "line_percent": 94.06,
-      "branches_found": 15194,
-      "branches_hit": 10585,
-      "branches_missed": 4609,
-      "branch_percent": 69.67
+      "lines_found": 19636,
+      "lines_hit": 18507,
+      "lines_missed": 1129,
+      "line_percent": 94.25,
+      "branches_found": 15292,
+      "branches_hit": 10698,
+      "branches_missed": 4594,
+      "branch_percent": 69.96
     }
   },
   "components": {
+    "src/apps/common": {
+      "files": 1,
+      "lines_found": 57,
+      "lines_hit": 52,
+      "lines_missed": 5,
+      "line_percent": 91.23,
+      "branches_found": 68,
+      "branches_hit": 38,
+      "branches_missed": 30,
+      "branch_percent": 55.88
+    },
     "src/apps/mne_analyze": {
-      "files": 35,
-      "lines_found": 12961,
-      "lines_hit": 11495,
-      "lines_missed": 1466,
-      "line_percent": 88.69,
-      "branches_found": 13277,
-      "branches_hit": 8259,
-      "branches_missed": 5018,
-      "branch_percent": 62.21
+      "files": 36,
+      "lines_found": 13723,
+      "lines_hit": 12194,
+      "lines_missed": 1529,
+      "line_percent": 88.86,
+      "branches_found": 14133,
+      "branches_hit": 8764,
+      "branches_missed": 5369,
+      "branch_percent": 62.01
     },
     "src/apps/mne_anonymize": {
       "files": 16,
@@ -145,15 +156,15 @@
       "branch_percent": 69.93
     },
     "src/apps/mne_browse": {
-      "files": 13,
-      "lines_found": 5938,
-      "lines_hit": 5299,
-      "lines_missed": 639,
-      "line_percent": 89.24,
-      "branches_found": 5904,
-      "branches_hit": 3361,
-      "branches_missed": 2543,
-      "branch_percent": 56.93
+      "files": 14,
+      "lines_found": 6298,
+      "lines_hit": 5637,
+      "lines_missed": 661,
+      "line_percent": 89.5,
+      "branches_found": 6506,
+      "branches_hit": 3722,
+      "branches_missed": 2784,
+      "branch_percent": 57.21
     },
     "src/apps/mne_digitize": {
       "files": 12,
@@ -179,25 +190,25 @@
     },
     "src/apps/mne_launcher": {
       "files": 13,
-      "lines_found": 2860,
-      "lines_hit": 2649,
-      "lines_missed": 211,
-      "line_percent": 92.62,
-      "branches_found": 2497,
-      "branches_hit": 1651,
-      "branches_missed": 846,
-      "branch_percent": 66.12
+      "lines_found": 2968,
+      "lines_hit": 2742,
+      "lines_missed": 226,
+      "line_percent": 92.39,
+      "branches_found": 2631,
+      "branches_hit": 1719,
+      "branches_missed": 912,
+      "branch_percent": 65.34
     },
     "src/apps/mne_scan": {
-      "files": 45,
-      "lines_found": 10613,
-      "lines_hit": 9548,
-      "lines_missed": 1065,
-      "line_percent": 89.97,
-      "branches_found": 9820,
-      "branches_hit": 6398,
-      "branches_missed": 3422,
-      "branch_percent": 65.15
+      "files": 47,
+      "lines_found": 11007,
+      "lines_hit": 9926,
+      "lines_missed": 1081,
+      "line_percent": 90.18,
+      "branches_found": 10370,
+      "branches_hit": 6759,
+      "branches_missed": 3611,
+      "branch_percent": 65.18
     },
     "src/libs/mne/acq": {
       "files": 126,
@@ -206,20 +217,20 @@
       "lines_missed": 1219,
       "line_percent": 92.02,
       "branches_found": 11416,
-      "branches_hit": 8159,
-      "branches_missed": 3257,
-      "branch_percent": 71.47
+      "branches_hit": 8157,
+      "branches_missed": 3259,
+      "branch_percent": 71.45
     },
     "src/libs/mne/base": {
       "files": 44,
-      "lines_found": 5438,
-      "lines_hit": 5135,
+      "lines_found": 5440,
+      "lines_hit": 5137,
       "lines_missed": 303,
       "line_percent": 94.43,
-      "branches_found": 5142,
-      "branches_hit": 4038,
-      "branches_missed": 1104,
-      "branch_percent": 78.53
+      "branches_found": 5192,
+      "branches_hit": 4079,
+      "branches_missed": 1113,
+      "branch_percent": 78.56
     },
     "src/libs/mne/channels": {
       "files": 16,
@@ -233,48 +244,48 @@
       "branch_percent": 77.66
     },
     "src/libs/mne/connectivity": {
-      "files": 25,
-      "lines_found": 1580,
-      "lines_hit": 1442,
-      "lines_missed": 138,
-      "line_percent": 91.27,
-      "branches_found": 1491,
-      "branches_hit": 934,
-      "branches_missed": 557,
-      "branch_percent": 62.64
+      "files": 26,
+      "lines_found": 1528,
+      "lines_hit": 1453,
+      "lines_missed": 75,
+      "line_percent": 95.09,
+      "branches_found": 1439,
+      "branches_hit": 951,
+      "branches_missed": 488,
+      "branch_percent": 66.09
     },
     "src/libs/mne/core": {
       "files": 50,
-      "lines_found": 3942,
-      "lines_hit": 3688,
-      "lines_missed": 254,
-      "line_percent": 93.56,
-      "branches_found": 3917,
-      "branches_hit": 2834,
-      "branches_missed": 1083,
-      "branch_percent": 72.35
+      "lines_found": 3980,
+      "lines_hit": 3728,
+      "lines_missed": 252,
+      "line_percent": 93.67,
+      "branches_found": 3953,
+      "branches_hit": 2877,
+      "branches_missed": 1076,
+      "branch_percent": 72.78
     },
     "src/libs/mne/dsp": {
       "files": 81,
-      "lines_found": 10880,
-      "lines_hit": 10455,
-      "lines_missed": 425,
-      "line_percent": 96.09,
-      "branches_found": 10529,
-      "branches_hit": 7218,
-      "branches_missed": 3311,
-      "branch_percent": 68.55
+      "lines_found": 10938,
+      "lines_hit": 10563,
+      "lines_missed": 375,
+      "line_percent": 96.57,
+      "branches_found": 10655,
+      "branches_hit": 7377,
+      "branches_missed": 3278,
+      "branch_percent": 69.24
     },
     "src/libs/mne/engine": {
       "files": 100,
-      "lines_found": 13816,
-      "lines_hit": 12878,
-      "lines_missed": 938,
-      "line_percent": 93.21,
-      "branches_found": 12476,
-      "branches_hit": 8618,
-      "branches_missed": 3858,
-      "branch_percent": 69.08
+      "lines_found": 13961,
+      "lines_hit": 13036,
+      "lines_missed": 925,
+      "line_percent": 93.37,
+      "branches_found": 12764,
+      "branches_hit": 8795,
+      "branches_missed": 3969,
+      "branch_percent": 68.9
     },
     "src/libs/mne/fs": {
       "files": 16,
@@ -289,36 +300,36 @@
     },
     "src/libs/mne/fwd": {
       "files": 58,
-      "lines_found": 9555,
-      "lines_hit": 8913,
-      "lines_missed": 642,
-      "line_percent": 93.28,
-      "branches_found": 7991,
-      "branches_hit": 5464,
-      "branches_missed": 2527,
-      "branch_percent": 68.38
+      "lines_found": 9580,
+      "lines_hit": 8956,
+      "lines_missed": 624,
+      "line_percent": 93.49,
+      "branches_found": 8033,
+      "branches_hit": 5542,
+      "branches_missed": 2491,
+      "branch_percent": 68.99
     },
     "src/libs/mne/inv": {
       "files": 88,
-      "lines_found": 8638,
-      "lines_hit": 8146,
-      "lines_missed": 492,
-      "line_percent": 94.3,
-      "branches_found": 8253,
-      "branches_hit": 5551,
-      "branches_missed": 2702,
-      "branch_percent": 67.26
+      "lines_found": 8665,
+      "lines_hit": 8179,
+      "lines_missed": 486,
+      "line_percent": 94.39,
+      "branches_found": 8283,
+      "branches_hit": 5593,
+      "branches_missed": 2690,
+      "branch_percent": 67.52
     },
     "src/libs/mne/io": {
       "files": 103,
-      "lines_found": 17022,
-      "lines_hit": 15728,
-      "lines_missed": 1294,
+      "lines_found": 17030,
+      "lines_hit": 15735,
+      "lines_missed": 1295,
       "line_percent": 92.4,
-      "branches_found": 15556,
-      "branches_hit": 11022,
-      "branches_missed": 4534,
-      "branch_percent": 70.85
+      "branches_found": 15574,
+      "branches_hit": 11055,
+      "branches_missed": 4519,
+      "branch_percent": 70.98
     },
     "src/libs/mne/math": {
       "files": 18,
@@ -327,20 +338,20 @@
       "lines_missed": 40,
       "line_percent": 97.57,
       "branches_found": 2004,
-      "branches_hit": 1394,
-      "branches_missed": 610,
-      "branch_percent": 69.56
+      "branches_hit": 1390,
+      "branches_missed": 614,
+      "branch_percent": 69.36
     },
     "src/libs/mne/ml": {
       "files": 36,
-      "lines_found": 2402,
-      "lines_hit": 2263,
-      "lines_missed": 139,
-      "line_percent": 94.21,
-      "branches_found": 2022,
-      "branches_hit": 1415,
-      "branches_missed": 607,
-      "branch_percent": 69.98
+      "lines_found": 2405,
+      "lines_hit": 2268,
+      "lines_missed": 137,
+      "line_percent": 94.3,
+      "branches_found": 2028,
+      "branches_hit": 1431,
+      "branches_missed": 597,
+      "branch_percent": 70.56
     },
     "src/libs/mne/mna": {
       "files": 29,
@@ -367,13 +378,13 @@
     "src/libs/mne/network": {
       "files": 7,
       "lines_found": 356,
-      "lines_hit": 322,
-      "lines_missed": 34,
-      "line_percent": 90.45,
+      "lines_hit": 325,
+      "lines_missed": 31,
+      "line_percent": 91.29,
       "branches_found": 184,
-      "branches_hit": 133,
-      "branches_missed": 51,
-      "branch_percent": 72.28
+      "branches_hit": 136,
+      "branches_missed": 48,
+      "branch_percent": 73.91
     },
     "src/libs/mne/pybridge": {
       "files": 2,
@@ -388,25 +399,25 @@
     },
     "src/libs/mne/stats": {
       "files": 14,
-      "lines_found": 1757,
-      "lines_hit": 1676,
-      "lines_missed": 81,
-      "line_percent": 95.39,
-      "branches_found": 1674,
-      "branches_hit": 1042,
-      "branches_missed": 632,
-      "branch_percent": 62.25
+      "lines_found": 1767,
+      "lines_hit": 1709,
+      "lines_missed": 58,
+      "line_percent": 96.72,
+      "branches_found": 1692,
+      "branches_hit": 1102,
+      "branches_missed": 590,
+      "branch_percent": 65.13
     },
     "src/libs/mne/viz": {
       "files": 263,
-      "lines_found": 38751,
-      "lines_hit": 35903,
-      "lines_missed": 2848,
-      "line_percent": 92.65,
-      "branches_found": 31941,
-      "branches_hit": 21789,
-      "branches_missed": 10152,
-      "branch_percent": 68.22
+      "lines_found": 38755,
+      "lines_hit": 36013,
+      "lines_missed": 2742,
+      "line_percent": 92.92,
+      "branches_found": 31951,
+      "branches_hit": 21939,
+      "branches_missed": 10012,
+      "branch_percent": 68.66
     },
     "src/tools/acquisition": {
       "files": 9,
@@ -443,25 +454,25 @@
     },
     "src/tools/info": {
       "files": 13,
-      "lines_found": 1378,
-      "lines_hit": 1263,
-      "lines_missed": 115,
-      "line_percent": 91.65,
-      "branches_found": 1065,
-      "branches_hit": 751,
-      "branches_missed": 314,
-      "branch_percent": 70.52
+      "lines_found": 1400,
+      "lines_hit": 1307,
+      "lines_missed": 93,
+      "line_percent": 93.36,
+      "branches_found": 1095,
+      "branches_hit": 788,
+      "branches_missed": 307,
+      "branch_percent": 71.96
     },
     "src/tools/installation": {
       "files": 1,
-      "lines_found": 391,
-      "lines_hit": 320,
-      "lines_missed": 71,
-      "line_percent": 81.84,
-      "branches_found": 550,
-      "branches_hit": 317,
-      "branches_missed": 233,
-      "branch_percent": 57.64
+      "lines_found": 442,
+      "lines_hit": 373,
+      "lines_missed": 69,
+      "line_percent": 84.39,
+      "branches_found": 612,
+      "branches_hit": 381,
+      "branches_missed": 231,
+      "branch_percent": 62.25
     },
     "src/tools/inverse": {
       "files": 15,
@@ -476,14 +487,14 @@
     },
     "src/tools/preprocessing": {
       "files": 23,
-      "lines_found": 2673,
-      "lines_hit": 2549,
-      "lines_missed": 124,
-      "line_percent": 95.36,
-      "branches_found": 2056,
-      "branches_hit": 1524,
-      "branches_missed": 532,
-      "branch_percent": 74.12
+      "lines_found": 2678,
+      "lines_hit": 2563,
+      "lines_missed": 115,
+      "line_percent": 95.71,
+      "branches_found": 2062,
+      "branches_hit": 1536,
+      "branches_missed": 526,
+      "branch_percent": 74.49
     },
     "src/tools/server": {
       "files": 33,
@@ -532,18 +543,18 @@
   },
   "priority_files": [
     {
-      "path": "src/apps/mne_analyze/app/analyze_views.cpp",
-      "component": "src/apps/mne_analyze",
-      "lines_found": 1291,
-      "lines_hit": 1020,
-      "lines_missed": 271
-    },
-    {
       "path": "src/apps/mne_browse/ui/browse_commands.cpp",
       "component": "src/apps/mne_browse",
-      "lines_found": 1710,
-      "lines_hit": 1440,
-      "lines_missed": 270
+      "lines_found": 1957,
+      "lines_hit": 1676,
+      "lines_missed": 281
+    },
+    {
+      "path": "src/apps/mne_analyze/app/analyze_views.cpp",
+      "component": "src/apps/mne_analyze",
+      "lines_found": 1293,
+      "lines_hit": 1022,
+      "lines_missed": 271
     },
     {
       "path": "src/apps/mne_scan/ui/scan_window.cpp",
@@ -555,36 +566,29 @@
     {
       "path": "src/libs/mne/viz/workbench/workbench_shell.cpp",
       "component": "src/libs/mne/viz",
-      "lines_found": 3100,
-      "lines_hit": 2870,
-      "lines_missed": 230
+      "lines_found": 3102,
+      "lines_hit": 2883,
+      "lines_missed": 219
     },
     {
       "path": "src/apps/mne_scan/core/scan_session.cpp",
       "component": "src/apps/mne_scan",
-      "lines_found": 2656,
-      "lines_hit": 2440,
+      "lines_found": 2657,
+      "lines_hit": 2441,
       "lines_missed": 216
     },
     {
       "path": "src/apps/mne_analyze/app/analyze_window.cpp",
       "component": "src/apps/mne_analyze",
-      "lines_found": 1944,
-      "lines_hit": 1744,
-      "lines_missed": 200
-    },
-    {
-      "path": "src/libs/mne/viz/workbench/tile_workspace.cpp",
-      "component": "src/libs/mne/viz",
-      "lines_found": 1647,
-      "lines_hit": 1459,
-      "lines_missed": 188
+      "lines_found": 1995,
+      "lines_hit": 1792,
+      "lines_missed": 203
     },
     {
       "path": "src/libs/mne/viz/app/window_endpoint.cpp",
       "component": "src/libs/mne/viz",
-      "lines_found": 1507,
-      "lines_hit": 1321,
+      "lines_found": 1509,
+      "lines_hit": 1323,
       "lines_missed": 186
     },
     {
@@ -593,6 +597,13 @@
       "lines_found": 1906,
       "lines_hit": 1728,
       "lines_missed": 178
+    },
+    {
+      "path": "src/libs/mne/viz/workbench/tile_workspace.cpp",
+      "component": "src/libs/mne/viz",
+      "lines_found": 1647,
+      "lines_hit": 1485,
+      "lines_missed": 162
     },
     {
       "path": "src/apps/mne_scan/ui/scan_window_views.cpp",
@@ -604,9 +615,9 @@
     {
       "path": "src/libs/mne/fwd/bem/conductor_model.cpp",
       "component": "src/libs/mne/fwd",
-      "lines_found": 1865,
-      "lines_hit": 1706,
-      "lines_missed": 159
+      "lines_found": 1863,
+      "lines_hit": 1705,
+      "lines_missed": 158
     },
     {
       "path": "src/apps/mne_browse/ui/browse_window.cpp",
@@ -618,9 +629,16 @@
     {
       "path": "src/apps/mne_analyze/core/analyze_commands.cpp",
       "component": "src/apps/mne_analyze",
-      "lines_found": 785,
-      "lines_hit": 653,
+      "lines_found": 787,
+      "lines_hit": 655,
       "lines_missed": 132
+    },
+    {
+      "path": "src/libs/mne/engine/launcher/launcher.cpp",
+      "component": "src/libs/mne/engine",
+      "lines_found": 1400,
+      "lines_hit": 1269,
+      "lines_missed": 131
     },
     {
       "path": "src/libs/mne/fwd/source_space/source_space.cpp",
@@ -632,16 +650,9 @@
     {
       "path": "src/apps/mne_analyze/core/analyze_session.cpp",
       "component": "src/apps/mne_analyze",
-      "lines_found": 1385,
-      "lines_hit": 1258,
-      "lines_missed": 127
-    },
-    {
-      "path": "src/libs/mne/engine/launcher/launcher.cpp",
-      "component": "src/libs/mne/engine",
-      "lines_found": 1267,
-      "lines_hit": 1144,
-      "lines_missed": 123
+      "lines_found": 1440,
+      "lines_hit": 1315,
+      "lines_missed": 125
     },
     {
       "path": "src/libs/mne/viz/app/application.cpp",
@@ -656,13 +667,6 @@
       "lines_found": 871,
       "lines_hit": 749,
       "lines_missed": 122
-    },
-    {
-      "path": "src/libs/mne/viz/host/trace_browser_tools.cpp",
-      "component": "src/libs/mne/viz",
-      "lines_found": 691,
-      "lines_hit": 571,
-      "lines_missed": 120
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_file_content.cpp",
@@ -681,16 +685,16 @@
     {
       "path": "src/libs/mne/io/fiff/fiff_stream.cpp",
       "component": "src/libs/mne/io",
-      "lines_found": 1658,
-      "lines_hit": 1549,
+      "lines_found": 1645,
+      "lines_hit": 1536,
       "lines_missed": 109
     },
     {
       "path": "src/libs/mne/viz/panels/form_view.cpp",
       "component": "src/libs/mne/viz",
       "lines_found": 1311,
-      "lines_hit": 1206,
-      "lines_missed": 105
+      "lines_hit": 1208,
+      "lines_missed": 103
     },
     {
       "path": "src/apps/mne_launcher/ui/launcher_catalog_figure.cpp",
@@ -705,9 +709,26 @@
       "lines_found": 1027,
       "lines_hit": 931,
       "lines_missed": 96
+    },
+    {
+      "path": "src/libs/mne/io/hdf5/hdf5_storage.cpp",
+      "component": "src/libs/mne/io",
+      "lines_found": 771,
+      "lines_hit": 685,
+      "lines_missed": 86
     }
   ],
   "files": [
+    {
+      "path": "src/apps/common/ubm_event_p.h",
+      "scope": "apps",
+      "component": "src/apps/common",
+      "lines_found": 57,
+      "lines_hit": 52,
+      "lines_missed": 5,
+      "branches_found": 68,
+      "branches_hit": 38
+    },
     {
       "path": "src/apps/mne_analyze/app/analyze_brain_scene.cpp",
       "scope": "apps",
@@ -716,7 +737,7 @@
       "lines_hit": 651,
       "lines_missed": 111,
       "branches_found": 1016,
-      "branches_hit": 749
+      "branches_hit": 747
     },
     {
       "path": "src/apps/mne_analyze/app/analyze_brain_scene.h",
@@ -752,11 +773,11 @@
       "path": "src/apps/mne_analyze/app/analyze_views.cpp",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 1291,
-      "lines_hit": 1020,
+      "lines_found": 1293,
+      "lines_hit": 1022,
       "lines_missed": 271,
-      "branches_found": 1078,
-      "branches_hit": 680
+      "branches_found": 1086,
+      "branches_hit": 687
     },
     {
       "path": "src/apps/mne_analyze/app/analyze_views.h",
@@ -772,11 +793,11 @@
       "path": "src/apps/mne_analyze/app/analyze_window.cpp",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 1944,
-      "lines_hit": 1744,
-      "lines_missed": 200,
-      "branches_found": 2078,
-      "branches_hit": 1347
+      "lines_found": 1995,
+      "lines_hit": 1792,
+      "lines_missed": 203,
+      "branches_found": 2176,
+      "branches_hit": 1407
     },
     {
       "path": "src/apps/mne_analyze/app/analyze_window.h",
@@ -805,8 +826,8 @@
       "lines_found": 590,
       "lines_hit": 549,
       "lines_missed": 41,
-      "branches_found": 523,
-      "branches_hit": 312
+      "branches_found": 525,
+      "branches_hit": 314
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_anatomy.h",
@@ -842,8 +863,8 @@
       "path": "src/apps/mne_analyze/core/analyze_commands.cpp",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 785,
-      "lines_hit": 653,
+      "lines_found": 787,
+      "lines_hit": 655,
       "lines_missed": 132,
       "branches_found": 940,
       "branches_hit": 340
@@ -852,11 +873,11 @@
       "path": "src/apps/mne_analyze/core/analyze_commands.h",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 2,
-      "lines_hit": 2,
+      "lines_found": 3,
+      "lines_hit": 3,
       "lines_missed": 0,
-      "branches_found": 2,
-      "branches_hit": 2
+      "branches_found": 0,
+      "branches_hit": 0
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_connectivity.cpp",
@@ -926,7 +947,7 @@
       "lines_hit": 992,
       "lines_missed": 114,
       "branches_found": 1031,
-      "branches_hit": 659
+      "branches_hit": 660
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_file_content.h",
@@ -952,11 +973,11 @@
       "path": "src/apps/mne_analyze/core/analyze_inverse.cpp",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 822,
-      "lines_hit": 742,
-      "lines_missed": 80,
-      "branches_found": 734,
-      "branches_hit": 456
+      "lines_found": 862,
+      "lines_hit": 777,
+      "lines_missed": 85,
+      "branches_found": 798,
+      "branches_hit": 490
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_mri_planes.cpp",
@@ -982,31 +1003,41 @@
       "path": "src/apps/mne_analyze/core/analyze_preprocess.cpp",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 612,
-      "lines_hit": 552,
-      "lines_missed": 60,
-      "branches_found": 530,
-      "branches_hit": 321
+      "lines_found": 816,
+      "lines_hit": 741,
+      "lines_missed": 75,
+      "branches_found": 732,
+      "branches_hit": 446
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_project.cpp",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 174,
-      "lines_hit": 138,
-      "lines_missed": 36,
-      "branches_found": 121,
-      "branches_hit": 73
+      "lines_found": 177,
+      "lines_hit": 143,
+      "lines_missed": 34,
+      "branches_found": 123,
+      "branches_hit": 77
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_project.h",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 1,
-      "lines_hit": 1,
+      "lines_found": 0,
+      "lines_hit": 0,
       "lines_missed": 0,
       "branches_found": 0,
       "branches_hit": 0
+    },
+    {
+      "path": "src/apps/mne_analyze/core/analyze_recompute.cpp",
+      "scope": "apps",
+      "component": "src/apps/mne_analyze",
+      "lines_found": 265,
+      "lines_hit": 233,
+      "lines_missed": 32,
+      "branches_found": 310,
+      "branches_hit": 162
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_results.cpp",
@@ -1026,37 +1057,37 @@
       "lines_hit": 61,
       "lines_missed": 1,
       "branches_found": 78,
-      "branches_hit": 45
+      "branches_hit": 46
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_session.cpp",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 1385,
-      "lines_hit": 1258,
-      "lines_missed": 127,
-      "branches_found": 1479,
-      "branches_hit": 954
+      "lines_found": 1440,
+      "lines_hit": 1315,
+      "lines_missed": 125,
+      "branches_found": 1531,
+      "branches_hit": 1000
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_session.h",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 37,
-      "lines_hit": 37,
+      "lines_found": 39,
+      "lines_hit": 39,
       "lines_missed": 0,
-      "branches_found": 194,
-      "branches_hit": 166
+      "branches_found": 198,
+      "branches_hit": 169
     },
     {
       "path": "src/apps/mne_analyze/core/analyze_ubm_probe.cpp",
       "scope": "apps",
       "component": "src/apps/mne_analyze",
-      "lines_found": 128,
-      "lines_hit": 126,
-      "lines_missed": 2,
-      "branches_found": 176,
-      "branches_hit": 102
+      "lines_found": 266,
+      "lines_hit": 252,
+      "lines_missed": 14,
+      "branches_found": 292,
+      "branches_hit": 166
     },
     {
       "path": "src/apps/mne_anonymize/app/main.cpp",
@@ -1252,11 +1283,11 @@
       "path": "src/apps/mne_browse/core/browse_session.cpp",
       "scope": "apps",
       "component": "src/apps/mne_browse",
-      "lines_found": 1029,
-      "lines_hit": 946,
+      "lines_found": 1042,
+      "lines_hit": 959,
       "lines_missed": 83,
-      "branches_found": 974,
-      "branches_hit": 665
+      "branches_found": 996,
+      "branches_hit": 692
     },
     {
       "path": "src/apps/mne_browse/core/browse_session.h",
@@ -1267,6 +1298,16 @@
       "lines_missed": 3,
       "branches_found": 30,
       "branches_hit": 23
+    },
+    {
+      "path": "src/apps/mne_browse/core/browse_ubm.cpp",
+      "scope": "apps",
+      "component": "src/apps/mne_browse",
+      "lines_found": 100,
+      "lines_hit": 89,
+      "lines_missed": 11,
+      "branches_found": 190,
+      "branches_hit": 113
     },
     {
       "path": "src/apps/mne_browse/ui/browse_analysis.cpp",
@@ -1292,11 +1333,11 @@
       "path": "src/apps/mne_browse/ui/browse_commands.cpp",
       "scope": "apps",
       "component": "src/apps/mne_browse",
-      "lines_found": 1710,
-      "lines_hit": 1440,
-      "lines_missed": 270,
-      "branches_found": 2036,
-      "branches_hit": 805
+      "lines_found": 1957,
+      "lines_hit": 1676,
+      "lines_missed": 281,
+      "branches_found": 2424,
+      "branches_hit": 1023
     },
     {
       "path": "src/apps/mne_browse/ui/browse_commands.h",
@@ -1326,7 +1367,7 @@
       "lines_hit": 704,
       "lines_missed": 58,
       "branches_found": 581,
-      "branches_hit": 378
+      "branches_hit": 381
     },
     {
       "path": "src/apps/mne_browse/ui/browse_views.h",
@@ -1345,7 +1386,7 @@
       "lines_found": 1256,
       "lines_hit": 1121,
       "lines_missed": 135,
-      "branches_found": 1118,
+      "branches_found": 1120,
       "branches_hit": 676
     },
     {
@@ -1692,11 +1733,11 @@
       "path": "src/apps/mne_launcher/ui/launcher_window.cpp",
       "scope": "apps",
       "component": "src/apps/mne_launcher",
-      "lines_found": 1071,
-      "lines_hit": 1015,
-      "lines_missed": 56,
-      "branches_found": 1057,
-      "branches_hit": 720
+      "lines_found": 1179,
+      "lines_hit": 1108,
+      "lines_missed": 71,
+      "branches_found": 1191,
+      "branches_hit": 788
     },
     {
       "path": "src/apps/mne_launcher/ui/launcher_window.h",
@@ -1712,11 +1753,11 @@
       "path": "src/apps/mne_scan/app/headless.cpp",
       "scope": "apps",
       "component": "src/apps/mne_scan",
-      "lines_found": 183,
-      "lines_hit": 171,
-      "lines_missed": 12,
-      "branches_found": 126,
-      "branches_hit": 90
+      "lines_found": 236,
+      "lines_hit": 223,
+      "lines_missed": 13,
+      "branches_found": 220,
+      "branches_hit": 169
     },
     {
       "path": "src/apps/mne_scan/app/main.cpp",
@@ -1736,7 +1777,7 @@
       "lines_hit": 252,
       "lines_missed": 10,
       "branches_found": 212,
-      "branches_hit": 159
+      "branches_hit": 158
     },
     {
       "path": "src/apps/mne_scan/core/scan_agent_safety.h",
@@ -1882,8 +1923,8 @@
       "path": "src/apps/mne_scan/core/scan_session.cpp",
       "scope": "apps",
       "component": "src/apps/mne_scan",
-      "lines_found": 2656,
-      "lines_hit": 2440,
+      "lines_found": 2657,
+      "lines_hit": 2441,
       "lines_missed": 216,
       "branches_found": 2429,
       "branches_hit": 1482
@@ -1917,6 +1958,26 @@
       "lines_missed": 0,
       "branches_found": 4,
       "branches_hit": 2
+    },
+    {
+      "path": "src/apps/mne_scan/core/scan_ubm_replay.cpp",
+      "scope": "apps",
+      "component": "src/apps/mne_scan",
+      "lines_found": 310,
+      "lines_hit": 299,
+      "lines_missed": 11,
+      "branches_found": 426,
+      "branches_hit": 262
+    },
+    {
+      "path": "src/apps/mne_scan/core/scan_ubm_windows.h",
+      "scope": "apps",
+      "component": "src/apps/mne_scan",
+      "lines_found": 30,
+      "lines_hit": 26,
+      "lines_missed": 4,
+      "branches_found": 30,
+      "branches_hit": 21
     },
     {
       "path": "src/apps/mne_scan/ui/scan_command_model.cpp",
@@ -2206,7 +2267,7 @@
       "lines_hit": 930,
       "lines_missed": 36,
       "branches_found": 596,
-      "branches_hit": 494
+      "branches_hit": 493
     },
     {
       "path": "src/libs/mne/acq/clock_model.h",
@@ -3236,7 +3297,7 @@
       "lines_hit": 166,
       "lines_missed": 26,
       "branches_found": 198,
-      "branches_hit": 112
+      "branches_hit": 110
     },
     {
       "path": "src/libs/mne/acq/mr_readout.cpp",
@@ -3276,7 +3337,7 @@
       "lines_hit": 35,
       "lines_missed": 1,
       "branches_found": 112,
-      "branches_hit": 90
+      "branches_hit": 91
     },
     {
       "path": "src/libs/mne/acq/sample_convert.cpp",
@@ -3565,8 +3626,8 @@
       "lines_found": 16,
       "lines_hit": 16,
       "lines_missed": 0,
-      "branches_found": 110,
-      "branches_hit": 60
+      "branches_found": 114,
+      "branches_hit": 63
     },
     {
       "path": "src/libs/mne/base/json.cpp",
@@ -3585,8 +3646,8 @@
       "lines_found": 172,
       "lines_hit": 170,
       "lines_missed": 2,
-      "branches_found": 989,
-      "branches_hit": 789
+      "branches_found": 1033,
+      "branches_hit": 824
     },
     {
       "path": "src/libs/mne/base/json_stream_parser.cpp",
@@ -3812,11 +3873,11 @@
       "path": "src/libs/mne/base/temporary_directory.h",
       "scope": "libs",
       "component": "src/libs/mne/base",
-      "lines_found": 4,
-      "lines_hit": 4,
+      "lines_found": 6,
+      "lines_hit": 6,
       "lines_missed": 0,
-      "branches_found": 34,
-      "branches_hit": 18
+      "branches_found": 36,
+      "branches_hit": 21
     },
     {
       "path": "src/libs/mne/base/thread_pool.cpp",
@@ -4032,11 +4093,11 @@
       "path": "src/libs/mne/connectivity/connectivity_data.cpp",
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
-      "lines_found": 192,
-      "lines_hit": 163,
+      "lines_found": 194,
+      "lines_hit": 165,
       "lines_missed": 29,
-      "branches_found": 144,
-      "branches_hit": 73
+      "branches_found": 146,
+      "branches_hit": 75
     },
     {
       "path": "src/libs/mne/connectivity/connectivity_data.h",
@@ -4063,10 +4124,10 @@
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
       "lines_found": 18,
-      "lines_hit": 13,
-      "lines_missed": 5,
+      "lines_hit": 15,
+      "lines_missed": 3,
       "branches_found": 4,
-      "branches_hit": 3
+      "branches_hit": 4
     },
     {
       "path": "src/libs/mne/connectivity/metrics/coherency.cpp",
@@ -4076,7 +4137,7 @@
       "lines_hit": 128,
       "lines_missed": 6,
       "branches_found": 134,
-      "branches_hit": 94
+      "branches_hit": 96
     },
     {
       "path": "src/libs/mne/connectivity/metrics/connectivity_metric.cpp",
@@ -4093,60 +4154,60 @@
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
       "lines_found": 37,
-      "lines_hit": 33,
-      "lines_missed": 4,
+      "lines_hit": 35,
+      "lines_missed": 2,
       "branches_found": 34,
-      "branches_hit": 21
+      "branches_hit": 22
     },
     {
       "path": "src/libs/mne/connectivity/metrics/cross_correlation.cpp",
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
       "lines_found": 49,
-      "lines_hit": 44,
-      "lines_missed": 5,
+      "lines_hit": 46,
+      "lines_missed": 3,
       "branches_found": 48,
-      "branches_hit": 27
+      "branches_hit": 31
     },
     {
       "path": "src/libs/mne/connectivity/metrics/debiased_squared_weighted_phase_lag_index.cpp",
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
-      "lines_found": 126,
-      "lines_hit": 113,
-      "lines_missed": 13,
-      "branches_found": 126,
-      "branches_hit": 78
+      "lines_found": 111,
+      "lines_hit": 109,
+      "lines_missed": 2,
+      "branches_found": 110,
+      "branches_hit": 75
     },
     {
       "path": "src/libs/mne/connectivity/metrics/directed_transfer_function.cpp",
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
       "lines_found": 35,
-      "lines_hit": 30,
-      "lines_missed": 5,
+      "lines_hit": 32,
+      "lines_missed": 3,
       "branches_found": 20,
-      "branches_hit": 15
+      "branches_hit": 16
     },
     {
       "path": "src/libs/mne/connectivity/metrics/granger_causality.cpp",
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
       "lines_found": 53,
-      "lines_hit": 49,
-      "lines_missed": 4,
+      "lines_hit": 51,
+      "lines_missed": 2,
       "branches_found": 52,
-      "branches_hit": 32
+      "branches_hit": 33
     },
     {
       "path": "src/libs/mne/connectivity/metrics/imag_coherence.cpp",
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
       "lines_found": 18,
-      "lines_hit": 13,
-      "lines_missed": 5,
+      "lines_hit": 15,
+      "lines_missed": 3,
       "branches_found": 4,
-      "branches_hit": 3
+      "branches_hit": 4
     },
     {
       "path": "src/libs/mne/connectivity/metrics/mvar_model.cpp",
@@ -4173,50 +4234,60 @@
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
       "lines_found": 44,
-      "lines_hit": 39,
-      "lines_missed": 5,
+      "lines_hit": 41,
+      "lines_missed": 3,
       "branches_found": 28,
-      "branches_hit": 18
+      "branches_hit": 19
     },
     {
       "path": "src/libs/mne/connectivity/metrics/phase_lag_index.cpp",
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
-      "lines_found": 102,
-      "lines_hit": 85,
-      "lines_missed": 17,
-      "branches_found": 104,
-      "branches_hit": 56
+      "lines_found": 91,
+      "lines_hit": 89,
+      "lines_missed": 2,
+      "branches_found": 92,
+      "branches_hit": 63
     },
     {
       "path": "src/libs/mne/connectivity/metrics/phase_locking_value.cpp",
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
-      "lines_found": 102,
-      "lines_hit": 95,
-      "lines_missed": 7,
-      "branches_found": 98,
-      "branches_hit": 66
+      "lines_found": 91,
+      "lines_hit": 89,
+      "lines_missed": 2,
+      "branches_found": 86,
+      "branches_hit": 59
+    },
+    {
+      "path": "src/libs/mne/connectivity/metrics/spectral_sums_p.h",
+      "scope": "libs",
+      "component": "src/libs/mne/connectivity",
+      "lines_found": 6,
+      "lines_hit": 6,
+      "lines_missed": 0,
+      "branches_found": 8,
+      "branches_hit": 7
     },
     {
       "path": "src/libs/mne/connectivity/metrics/unbiased_squared_phase_lag_index.cpp",
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
-      "lines_found": 106,
-      "lines_hit": 99,
-      "lines_missed": 7,
-      "branches_found": 106,
-      "branches_hit": 70
+      "lines_found": 95,
+      "lines_hit": 93,
+      "lines_missed": 2,
+      "branches_found": 94,
+      "branches_hit": 63
     },
     {
       "path": "src/libs/mne/connectivity/metrics/weighted_phase_lag_index.cpp",
       "scope": "libs",
       "component": "src/libs/mne/connectivity",
-      "lines_found": 109,
-      "lines_hit": 93,
-      "lines_missed": 16,
-      "branches_found": 112,
-      "branches_hit": 64
+      "lines_found": 97,
+      "lines_hit": 94,
+      "lines_missed": 3,
+      "branches_found": 102,
+      "branches_hit": 70
     },
     {
       "path": "src/libs/mne/connectivity/network/connectivity_network.cpp",
@@ -4295,8 +4366,8 @@
       "lines_found": 32,
       "lines_hit": 32,
       "lines_missed": 0,
-      "branches_found": 66,
-      "branches_hit": 49
+      "branches_found": 68,
+      "branches_hit": 50
     },
     {
       "path": "src/libs/mne/core/average_description.h",
@@ -4372,11 +4443,11 @@
       "path": "src/libs/mne/core/compensation.cpp",
       "scope": "libs",
       "component": "src/libs/mne/core",
-      "lines_found": 46,
-      "lines_hit": 44,
-      "lines_missed": 2,
-      "branches_found": 36,
-      "branches_hit": 22
+      "lines_found": 60,
+      "lines_hit": 60,
+      "lines_missed": 0,
+      "branches_found": 52,
+      "branches_hit": 39
     },
     {
       "path": "src/libs/mne/core/compensation.h",
@@ -4432,11 +4503,11 @@
       "path": "src/libs/mne/core/dig_point_set.cpp",
       "scope": "libs",
       "component": "src/libs/mne/core",
-      "lines_found": 35,
-      "lines_hit": 34,
+      "lines_found": 46,
+      "lines_hit": 45,
       "lines_missed": 1,
-      "branches_found": 32,
-      "branches_hit": 24
+      "branches_found": 48,
+      "branches_hit": 38
     },
     {
       "path": "src/libs/mne/core/dig_point_set.h",
@@ -4665,8 +4736,8 @@
       "lines_found": 2,
       "lines_hit": 2,
       "lines_missed": 0,
-      "branches_found": 14,
-      "branches_hit": 13
+      "branches_found": 18,
+      "branches_hit": 18
     },
     {
       "path": "src/libs/mne/core/position_set.cpp",
@@ -4752,11 +4823,11 @@
       "path": "src/libs/mne/core/transform_set.cpp",
       "scope": "libs",
       "component": "src/libs/mne/core",
-      "lines_found": 52,
-      "lines_hit": 50,
+      "lines_found": 65,
+      "lines_hit": 63,
       "lines_missed": 2,
-      "branches_found": 54,
-      "branches_hit": 39
+      "branches_found": 52,
+      "branches_hit": 45
     },
     {
       "path": "src/libs/mne/core/transform_set.h",
@@ -4793,10 +4864,10 @@
       "scope": "libs",
       "component": "src/libs/mne/dsp",
       "lines_found": 188,
-      "lines_hit": 177,
-      "lines_missed": 11,
+      "lines_hit": 178,
+      "lines_missed": 10,
       "branches_found": 200,
-      "branches_hit": 138
+      "branches_hit": 139
     },
     {
       "path": "src/libs/mne/dsp/artifacts/artifact_detector.h",
@@ -4983,10 +5054,10 @@
       "scope": "libs",
       "component": "src/libs/mne/dsp",
       "lines_found": 21,
-      "lines_hit": 17,
-      "lines_missed": 4,
+      "lines_hit": 21,
+      "lines_missed": 0,
       "branches_found": 54,
-      "branches_hit": 39
+      "branches_hit": 44
     },
     {
       "path": "src/libs/mne/dsp/filter/filter_kernel.cpp",
@@ -5052,11 +5123,11 @@
       "path": "src/libs/mne/dsp/filter/iir_design.cpp",
       "scope": "libs",
       "component": "src/libs/mne/dsp",
-      "lines_found": 739,
-      "lines_hit": 712,
-      "lines_missed": 27,
+      "lines_found": 726,
+      "lines_hit": 703,
+      "lines_missed": 23,
       "branches_found": 568,
-      "branches_hit": 434
+      "branches_hit": 440
     },
     {
       "path": "src/libs/mne/dsp/filter/iir_design.h",
@@ -5152,11 +5223,11 @@
       "path": "src/libs/mne/dsp/ica/ica.cpp",
       "scope": "libs",
       "component": "src/libs/mne/dsp",
-      "lines_found": 646,
-      "lines_hit": 595,
-      "lines_missed": 51,
-      "branches_found": 808,
-      "branches_hit": 447
+      "lines_found": 662,
+      "lines_hit": 646,
+      "lines_missed": 16,
+      "branches_found": 836,
+      "branches_hit": 531
     },
     {
       "path": "src/libs/mne/dsp/ica/ica.h",
@@ -5172,11 +5243,11 @@
       "path": "src/libs/mne/dsp/ica/infomax.cpp",
       "scope": "libs",
       "component": "src/libs/mne/dsp",
-      "lines_found": 157,
-      "lines_hit": 140,
-      "lines_missed": 17,
-      "branches_found": 166,
-      "branches_hit": 98
+      "lines_found": 162,
+      "lines_hit": 161,
+      "lines_missed": 1,
+      "branches_found": 178,
+      "branches_hit": 119
     },
     {
       "path": "src/libs/mne/dsp/ica/orica.cpp",
@@ -5273,10 +5344,10 @@
       "scope": "libs",
       "component": "src/libs/mne/dsp",
       "lines_found": 451,
-      "lines_hit": 424,
-      "lines_missed": 27,
+      "lines_hit": 425,
+      "lines_missed": 26,
       "branches_found": 432,
-      "branches_hit": 307
+      "branches_hit": 309
     },
     {
       "path": "src/libs/mne/dsp/raw_processing.h",
@@ -5542,18 +5613,18 @@
       "path": "src/libs/mne/dsp/universal_brain_preprocessor.cpp",
       "scope": "libs",
       "component": "src/libs/mne/dsp",
-      "lines_found": 216,
-      "lines_hit": 211,
-      "lines_missed": 5,
-      "branches_found": 250,
-      "branches_hit": 181
+      "lines_found": 265,
+      "lines_hit": 249,
+      "lines_missed": 16,
+      "branches_found": 336,
+      "branches_hit": 221
     },
     {
       "path": "src/libs/mne/dsp/universal_brain_preprocessor.h",
       "scope": "libs",
       "component": "src/libs/mne/dsp",
-      "lines_found": 1,
-      "lines_hit": 1,
+      "lines_found": 2,
+      "lines_hit": 2,
       "lines_missed": 0,
       "branches_found": 0,
       "branches_hit": 0
@@ -5666,7 +5737,7 @@
       "lines_hit": 237,
       "lines_missed": 4,
       "branches_found": 369,
-      "branches_hit": 308
+      "branches_hit": 310
     },
     {
       "path": "src/libs/mne/engine/compiled_graph.cpp",
@@ -5842,11 +5913,11 @@
       "path": "src/libs/mne/engine/launcher/launcher.cpp",
       "scope": "libs",
       "component": "src/libs/mne/engine",
-      "lines_found": 1267,
-      "lines_hit": 1144,
-      "lines_missed": 123,
-      "branches_found": 1560,
-      "branches_hit": 999
+      "lines_found": 1400,
+      "lines_hit": 1269,
+      "lines_missed": 131,
+      "branches_found": 1816,
+      "branches_hit": 1142
     },
     {
       "path": "src/libs/mne/engine/launcher/launcher.h",
@@ -6016,7 +6087,7 @@
       "lines_hit": 297,
       "lines_missed": 18,
       "branches_found": 226,
-      "branches_hit": 159
+      "branches_hit": 160
     },
     {
       "path": "src/libs/mne/engine/nodes/connectivity_stream.h",
@@ -6036,7 +6107,7 @@
       "lines_hit": 167,
       "lines_missed": 8,
       "branches_found": 146,
-      "branches_hit": 92
+      "branches_hit": 93
     },
     {
       "path": "src/libs/mne/engine/nodes/covariance_stream.h",
@@ -6133,10 +6204,10 @@
       "scope": "libs",
       "component": "src/libs/mne/engine",
       "lines_found": 318,
-      "lines_hit": 282,
-      "lines_missed": 36,
+      "lines_hit": 286,
+      "lines_missed": 32,
       "branches_found": 296,
-      "branches_hit": 196
+      "branches_hit": 197
     },
     {
       "path": "src/libs/mne/engine/nodes/forward_stream.h",
@@ -6145,8 +6216,8 @@
       "lines_found": 1,
       "lines_hit": 1,
       "lines_missed": 0,
-      "branches_found": 4,
-      "branches_hit": 1
+      "branches_found": 16,
+      "branches_hit": 4
     },
     {
       "path": "src/libs/mne/engine/nodes/head_position_stream.cpp",
@@ -6342,11 +6413,11 @@
       "path": "src/libs/mne/engine/nodes/source_estimate_stream.cpp",
       "scope": "libs",
       "component": "src/libs/mne/engine",
-      "lines_found": 660,
-      "lines_hit": 585,
-      "lines_missed": 75,
-      "branches_found": 688,
-      "branches_hit": 435
+      "lines_found": 671,
+      "lines_hit": 613,
+      "lines_missed": 58,
+      "branches_found": 708,
+      "branches_hit": 460
     },
     {
       "path": "src/libs/mne/engine/nodes/source_estimate_stream.h",
@@ -6426,7 +6497,7 @@
       "lines_hit": 257,
       "lines_missed": 21,
       "branches_found": 240,
-      "branches_hit": 160
+      "branches_hit": 161
     },
     {
       "path": "src/libs/mne/engine/nodes/volume_folder_source.h",
@@ -6532,8 +6603,8 @@
       "path": "src/libs/mne/engine/update_check.cpp",
       "scope": "libs",
       "component": "src/libs/mne/engine",
-      "lines_found": 567,
-      "lines_hit": 543,
+      "lines_found": 568,
+      "lines_hit": 544,
       "lines_missed": 24,
       "branches_found": 440,
       "branches_hit": 319
@@ -6812,11 +6883,11 @@
       "path": "src/libs/mne/fwd/bem/conductor_model.cpp",
       "scope": "libs",
       "component": "src/libs/mne/fwd",
-      "lines_found": 1865,
-      "lines_hit": 1706,
-      "lines_missed": 159,
-      "branches_found": 1344,
-      "branches_hit": 919
+      "lines_found": 1863,
+      "lines_hit": 1705,
+      "lines_missed": 158,
+      "branches_found": 1346,
+      "branches_hit": 946
     },
     {
       "path": "src/libs/mne/fwd/bem/conductor_model.h",
@@ -6955,8 +7026,8 @@
       "lines_found": 6,
       "lines_hit": 6,
       "lines_missed": 0,
-      "branches_found": 66,
-      "branches_hit": 41
+      "branches_found": 64,
+      "branches_hit": 40
     },
     {
       "path": "src/libs/mne/fwd/compute/sensor_coil_set.cpp",
@@ -7002,11 +7073,11 @@
       "path": "src/libs/mne/fwd/forward.cpp",
       "scope": "libs",
       "component": "src/libs/mne/fwd",
-      "lines_found": 984,
-      "lines_hit": 907,
-      "lines_missed": 77,
-      "branches_found": 988,
-      "branches_hit": 633
+      "lines_found": 1011,
+      "lines_hit": 951,
+      "lines_missed": 60,
+      "branches_found": 1030,
+      "branches_hit": 680
     },
     {
       "path": "src/libs/mne/fwd/forward.h",
@@ -7106,7 +7177,7 @@
       "lines_hit": 1307,
       "lines_missed": 131,
       "branches_found": 1099,
-      "branches_hit": 798
+      "branches_hit": 799
     },
     {
       "path": "src/libs/mne/fwd/source_space/source_space.h",
@@ -7166,7 +7237,7 @@
       "lines_hit": 354,
       "lines_missed": 10,
       "branches_found": 356,
-      "branches_hit": 260
+      "branches_hit": 264
     },
     {
       "path": "src/libs/mne/fwd/source_space/source_spaces.h",
@@ -7742,11 +7813,11 @@
       "path": "src/libs/mne/inv/inverse_operator.cpp",
       "scope": "libs",
       "component": "src/libs/mne/inv",
-      "lines_found": 583,
-      "lines_hit": 530,
+      "lines_found": 591,
+      "lines_hit": 538,
       "lines_missed": 53,
-      "branches_found": 498,
-      "branches_hit": 312
+      "branches_found": 510,
+      "branches_hit": 322
     },
     {
       "path": "src/libs/mne/inv/inverse_operator.h",
@@ -7992,11 +8063,11 @@
       "path": "src/libs/mne/inv/resolution_matrix.cpp",
       "scope": "libs",
       "component": "src/libs/mne/inv",
-      "lines_found": 104,
-      "lines_hit": 96,
-      "lines_missed": 8,
-      "branches_found": 124,
-      "branches_hit": 68
+      "lines_found": 123,
+      "lines_hit": 121,
+      "lines_missed": 2,
+      "branches_found": 142,
+      "branches_hit": 100
     },
     {
       "path": "src/libs/mne/inv/source_connectivity.h",
@@ -8262,18 +8333,18 @@
       "path": "src/libs/mne/io/bids/bids_coordinate_system.cpp",
       "scope": "libs",
       "component": "src/libs/mne/io",
-      "lines_found": 68,
-      "lines_hit": 68,
-      "lines_missed": 0,
-      "branches_found": 74,
-      "branches_hit": 59
+      "lines_found": 82,
+      "lines_hit": 81,
+      "lines_missed": 1,
+      "branches_found": 92,
+      "branches_hit": 76
     },
     {
       "path": "src/libs/mne/io/bids/bids_coordinate_system.h",
       "scope": "libs",
       "component": "src/libs/mne/io",
-      "lines_found": 1,
-      "lines_hit": 1,
+      "lines_found": 0,
+      "lines_hit": 0,
       "lines_missed": 0,
       "branches_found": 0,
       "branches_hit": 0
@@ -8552,11 +8623,11 @@
       "path": "src/libs/mne/io/eeglab/eeglab_reader.cpp",
       "scope": "libs",
       "component": "src/libs/mne/io",
-      "lines_found": 407,
-      "lines_hit": 376,
+      "lines_found": 411,
+      "lines_hit": 380,
       "lines_missed": 31,
-      "branches_found": 406,
-      "branches_hit": 282
+      "branches_found": 400,
+      "branches_hit": 278
     },
     {
       "path": "src/libs/mne/io/eeglab/eeglab_reader.h",
@@ -8852,18 +8923,18 @@
       "path": "src/libs/mne/io/fiff/fiff_stream.cpp",
       "scope": "libs",
       "component": "src/libs/mne/io",
-      "lines_found": 1658,
-      "lines_hit": 1549,
+      "lines_found": 1645,
+      "lines_hit": 1536,
       "lines_missed": 109,
-      "branches_found": 1215,
-      "branches_hit": 907
+      "branches_found": 1219,
+      "branches_hit": 917
     },
     {
       "path": "src/libs/mne/io/fiff/fiff_stream.h",
       "scope": "libs",
       "component": "src/libs/mne/io",
-      "lines_found": 26,
-      "lines_hit": 24,
+      "lines_found": 22,
+      "lines_hit": 20,
       "lines_missed": 2,
       "branches_found": 12,
       "branches_hit": 10
@@ -8876,7 +8947,7 @@
       "lines_hit": 279,
       "lines_missed": 62,
       "branches_found": 261,
-      "branches_hit": 183
+      "branches_hit": 186
     },
     {
       "path": "src/libs/mne/io/fiff/fiff_tag.h",
@@ -8886,7 +8957,7 @@
       "lines_hit": 128,
       "lines_missed": 8,
       "branches_found": 174,
-      "branches_hit": 112
+      "branches_hit": 116
     },
     {
       "path": "src/libs/mne/io/fiff/fiff_time.h",
@@ -9072,11 +9143,11 @@
       "path": "src/libs/mne/io/matlab/matlab_file.cpp",
       "scope": "libs",
       "component": "src/libs/mne/io",
-      "lines_found": 659,
-      "lines_hit": 605,
+      "lines_found": 667,
+      "lines_hit": 613,
       "lines_missed": 54,
-      "branches_found": 641,
-      "branches_hit": 439
+      "branches_found": 643,
+      "branches_hit": 442
     },
     {
       "path": "src/libs/mne/io/matlab/matlab_file.h",
@@ -9236,7 +9307,7 @@
       "lines_hit": 514,
       "lines_missed": 4,
       "branches_found": 762,
-      "branches_hit": 527
+      "branches_hit": 522
     },
     {
       "path": "src/libs/mne/math/kmeans.h",
@@ -9306,7 +9377,7 @@
       "lines_hit": 67,
       "lines_missed": 6,
       "branches_found": 226,
-      "branches_hit": 138
+      "branches_hit": 139
     },
     {
       "path": "src/libs/mne/math/matrix_io.cpp",
@@ -9573,20 +9644,20 @@
       "scope": "libs",
       "component": "src/libs/mne/ml",
       "lines_found": 130,
-      "lines_hit": 128,
-      "lines_missed": 2,
+      "lines_hit": 129,
+      "lines_missed": 1,
       "branches_found": 206,
-      "branches_hit": 143
+      "branches_hit": 149
     },
     {
       "path": "src/libs/mne/ml/decoding/universal_brain_probe_p.h",
       "scope": "libs",
       "component": "src/libs/mne/ml",
-      "lines_found": 12,
-      "lines_hit": 12,
+      "lines_found": 14,
+      "lines_hit": 14,
       "lines_missed": 0,
-      "branches_found": 16,
-      "branches_hit": 16
+      "branches_found": 20,
+      "branches_hit": 18
     },
     {
       "path": "src/libs/mne/ml/inference_backend_registry.cpp",
@@ -9673,17 +9744,17 @@
       "scope": "libs",
       "component": "src/libs/mne/ml",
       "lines_found": 430,
-      "lines_hit": 391,
-      "lines_missed": 39,
+      "lines_hit": 392,
+      "lines_missed": 38,
       "branches_found": 410,
-      "branches_hit": 260
+      "branches_hit": 267
     },
     {
       "path": "src/libs/mne/ml/model_store.h",
       "scope": "libs",
       "component": "src/libs/mne/ml",
-      "lines_found": 2,
-      "lines_hit": 2,
+      "lines_found": 3,
+      "lines_hit": 3,
       "lines_missed": 0,
       "branches_found": 0,
       "branches_hit": 0
@@ -9725,8 +9796,8 @@
       "lines_found": 2,
       "lines_hit": 2,
       "lines_missed": 0,
-      "branches_found": 0,
-      "branches_hit": 0
+      "branches_found": 2,
+      "branches_hit": 1
     },
     {
       "path": "src/libs/mne/ml/robust_scaler.cpp",
@@ -10233,10 +10304,10 @@
       "scope": "libs",
       "component": "src/libs/mne/network",
       "lines_found": 145,
-      "lines_hit": 135,
-      "lines_missed": 10,
+      "lines_hit": 138,
+      "lines_missed": 7,
       "branches_found": 70,
-      "branches_hit": 53
+      "branches_hit": 56
     },
     {
       "path": "src/libs/mne/network/udp_socket.h",
@@ -10286,7 +10357,7 @@
       "lines_hit": 397,
       "lines_missed": 4,
       "branches_found": 322,
-      "branches_hit": 246
+      "branches_hit": 244
     },
     {
       "path": "src/libs/mne/stats/cluster_permutation_test.h",
@@ -10303,10 +10374,10 @@
       "scope": "libs",
       "component": "src/libs/mne/stats",
       "lines_found": 588,
-      "lines_hit": 562,
-      "lines_missed": 26,
+      "lines_hit": 578,
+      "lines_missed": 10,
       "branches_found": 690,
-      "branches_hit": 394
+      "branches_hit": 446
     },
     {
       "path": "src/libs/mne/stats/covariance_estimation.h",
@@ -10332,11 +10403,11 @@
       "path": "src/libs/mne/stats/covariance_estimator.h",
       "scope": "libs",
       "component": "src/libs/mne/stats",
-      "lines_found": 61,
-      "lines_hit": 61,
+      "lines_found": 68,
+      "lines_hit": 68,
       "lines_missed": 0,
-      "branches_found": 74,
-      "branches_hit": 31
+      "branches_found": 90,
+      "branches_hit": 36
     },
     {
       "path": "src/libs/mne/stats/erp_measures.cpp",
@@ -10362,11 +10433,11 @@
       "path": "src/libs/mne/stats/f_test.cpp",
       "scope": "libs",
       "component": "src/libs/mne/stats",
-      "lines_found": 44,
-      "lines_hit": 38,
-      "lines_missed": 6,
-      "branches_found": 52,
-      "branches_hit": 21
+      "lines_found": 47,
+      "lines_hit": 47,
+      "lines_missed": 0,
+      "branches_found": 54,
+      "branches_hit": 25
     },
     {
       "path": "src/libs/mne/stats/f_test.h",
@@ -10393,10 +10464,10 @@
       "scope": "libs",
       "component": "src/libs/mne/stats",
       "lines_found": 149,
-      "lines_hit": 141,
-      "lines_missed": 8,
+      "lines_hit": 142,
+      "lines_missed": 7,
       "branches_found": 133,
-      "branches_hit": 72
+      "branches_hit": 73
     },
     {
       "path": "src/libs/mne/stats/t_test.h",
@@ -10542,11 +10613,11 @@
       "path": "src/libs/mne/viz/app/window_endpoint.cpp",
       "scope": "libs",
       "component": "src/libs/mne/viz",
-      "lines_found": 1507,
-      "lines_hit": 1321,
+      "lines_found": 1509,
+      "lines_hit": 1323,
       "lines_missed": 186,
-      "branches_found": 1857,
-      "branches_hit": 890
+      "branches_found": 1865,
+      "branches_hit": 896
     },
     {
       "path": "src/libs/mne/viz/app/window_runner.cpp",
@@ -10863,10 +10934,10 @@
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 292,
-      "lines_hit": 277,
-      "lines_missed": 15,
+      "lines_hit": 278,
+      "lines_missed": 14,
       "branches_found": 278,
-      "branches_hit": 223
+      "branches_hit": 222
     },
     {
       "path": "src/libs/mne/viz/brain/geometryinfo.h",
@@ -11526,7 +11597,7 @@
       "lines_hit": 603,
       "lines_missed": 80,
       "branches_found": 624,
-      "branches_hit": 470
+      "branches_hit": 471
     },
     {
       "path": "src/libs/mne/viz/figures/font_face.h",
@@ -11606,7 +11677,7 @@
       "lines_hit": 82,
       "lines_missed": 1,
       "branches_found": 216,
-      "branches_hit": 181
+      "branches_hit": 180
     },
     {
       "path": "src/libs/mne/viz/figures/image_plot.cpp",
@@ -11655,8 +11726,8 @@
       "lines_found": 429,
       "lines_hit": 418,
       "lines_missed": 11,
-      "branches_found": 311,
-      "branches_hit": 259
+      "branches_found": 307,
+      "branches_hit": 256
     },
     {
       "path": "src/libs/mne/viz/figures/scene_figure.cpp",
@@ -12006,7 +12077,7 @@
       "lines_hit": 563,
       "lines_missed": 22,
       "branches_found": 578,
-      "branches_hit": 452
+      "branches_hit": 451
     },
     {
       "path": "src/libs/mne/viz/gpu/software_renderer.h",
@@ -12113,10 +12184,10 @@
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 1358,
-      "lines_hit": 1286,
-      "lines_missed": 72,
+      "lines_hit": 1297,
+      "lines_missed": 61,
       "branches_found": 1064,
-      "branches_hit": 734
+      "branches_hit": 746
     },
     {
       "path": "src/libs/mne/viz/host/trace_browser_client.h",
@@ -12126,17 +12197,17 @@
       "lines_hit": 42,
       "lines_missed": 0,
       "branches_found": 78,
-      "branches_hit": 50
+      "branches_hit": 52
     },
     {
       "path": "src/libs/mne/viz/host/trace_browser_tools.cpp",
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 691,
-      "lines_hit": 571,
-      "lines_missed": 120,
+      "lines_hit": 610,
+      "lines_missed": 81,
       "branches_found": 878,
-      "branches_hit": 479
+      "branches_hit": 553
     },
     {
       "path": "src/libs/mne/viz/host/trace_tools.cpp",
@@ -12163,10 +12234,10 @@
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 112,
-      "lines_hit": 95,
-      "lines_missed": 17,
+      "lines_hit": 109,
+      "lines_missed": 3,
       "branches_found": 34,
-      "branches_hit": 16
+      "branches_hit": 23
     },
     {
       "path": "src/libs/mne/viz/host/trace_view_client.h",
@@ -12373,10 +12444,10 @@
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 1311,
-      "lines_hit": 1206,
-      "lines_missed": 105,
+      "lines_hit": 1208,
+      "lines_missed": 103,
       "branches_found": 1033,
-      "branches_hit": 747
+      "branches_hit": 748
     },
     {
       "path": "src/libs/mne/viz/panels/form_view.h",
@@ -12546,7 +12617,7 @@
       "lines_hit": 15,
       "lines_missed": 5,
       "branches_found": 96,
-      "branches_hit": 85
+      "branches_hit": 86
     },
     {
       "path": "src/libs/mne/viz/views/pane_layout.cpp",
@@ -12693,10 +12764,10 @@
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 94,
-      "lines_hit": 91,
-      "lines_missed": 3,
+      "lines_hit": 92,
+      "lines_missed": 2,
       "branches_found": 58,
-      "branches_hit": 46
+      "branches_hit": 47
     },
     {
       "path": "src/libs/mne/viz/views/trace_markers.h",
@@ -12736,7 +12807,7 @@
       "lines_hit": 39,
       "lines_missed": 0,
       "branches_found": 82,
-      "branches_hit": 56
+      "branches_hit": 57
     },
     {
       "path": "src/libs/mne/viz/views/view_animator.cpp",
@@ -12763,10 +12834,10 @@
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 482,
-      "lines_hit": 426,
-      "lines_missed": 56,
+      "lines_hit": 427,
+      "lines_missed": 55,
       "branches_found": 308,
-      "branches_hit": 239
+      "branches_hit": 240
     },
     {
       "path": "src/libs/mne/viz/workbench/chrome_painter.h",
@@ -12913,10 +12984,10 @@
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 1647,
-      "lines_hit": 1459,
-      "lines_missed": 188,
+      "lines_hit": 1485,
+      "lines_missed": 162,
       "branches_found": 1519,
-      "branches_hit": 1048
+      "branches_hit": 1085
     },
     {
       "path": "src/libs/mne/viz/workbench/tile_workspace.h",
@@ -13012,11 +13083,11 @@
       "path": "src/libs/mne/viz/workbench/workbench_shell.cpp",
       "scope": "libs",
       "component": "src/libs/mne/viz",
-      "lines_found": 3100,
-      "lines_hit": 2870,
-      "lines_missed": 230,
-      "branches_found": 2755,
-      "branches_hit": 1939
+      "lines_found": 3102,
+      "lines_hit": 2883,
+      "lines_missed": 219,
+      "branches_found": 2761,
+      "branches_hit": 1951
     },
     {
       "path": "src/libs/mne/viz/workbench/workbench_shell.h",
@@ -13612,11 +13683,11 @@
       "path": "src/tools/info/mne_collect_transforms/main.cpp",
       "scope": "tools",
       "component": "src/tools/info",
-      "lines_found": 72,
-      "lines_hit": 56,
-      "lines_missed": 16,
-      "branches_found": 54,
-      "branches_hit": 28
+      "lines_found": 94,
+      "lines_hit": 90,
+      "lines_missed": 4,
+      "branches_found": 80,
+      "branches_hit": 56
     },
     {
       "path": "src/tools/info/mne_compare_fif_files/main.cpp",
@@ -13653,10 +13724,10 @@
       "scope": "tools",
       "component": "src/tools/info",
       "lines_found": 72,
-      "lines_hit": 53,
-      "lines_missed": 19,
-      "branches_found": 56,
-      "branches_hit": 25
+      "lines_hit": 63,
+      "lines_missed": 9,
+      "branches_found": 60,
+      "branches_hit": 34
     },
     {
       "path": "src/tools/info/mne_list_proj/main.cpp",
@@ -13732,11 +13803,11 @@
       "path": "src/tools/installation/mne_launcher/main.cpp",
       "scope": "tools",
       "component": "src/tools/installation",
-      "lines_found": 391,
-      "lines_hit": 320,
-      "lines_missed": 71,
-      "branches_found": 550,
-      "branches_hit": 317
+      "lines_found": 442,
+      "lines_hit": 373,
+      "lines_missed": 69,
+      "branches_found": 612,
+      "branches_hit": 381
     },
     {
       "path": "src/tools/inverse/mne_average_estimates/main.cpp",
@@ -13952,11 +14023,11 @@
       "path": "src/tools/preprocessing/mne_change_nave/main.cpp",
       "scope": "tools",
       "component": "src/tools/preprocessing",
-      "lines_found": 38,
-      "lines_hit": 27,
-      "lines_missed": 11,
-      "branches_found": 26,
-      "branches_hit": 10
+      "lines_found": 43,
+      "lines_hit": 41,
+      "lines_missed": 2,
+      "branches_found": 32,
+      "branches_hit": 22
     },
     {
       "path": "src/tools/preprocessing/mne_compensate_data/main.cpp",

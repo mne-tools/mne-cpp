@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "source": {
-    "run_url": "https://github.com/chdinh/mne-cpp/actions/runs/51707688309",
-    "commit": "6ce0653c6cc45dfb4b6788b380919070d1fe5b3f"
+    "run_url": "https://github.com/chdinh/mne-cpp/actions/runs/52242053008",
+    "commit": "c321ea77a76dac24959955ff47f8e081e6bbba77"
   },
   "platforms": {
     "macos-26": {
-      "tests": 521,
+      "tests": 522,
       "failures": 0,
       "skipped": 19,
       "results": {
@@ -16,11 +16,11 @@
         },
         "ex_acq_devices_brainflow": {
           "status": "run",
-          "seconds": 1.2
+          "seconds": 1.3
         },
         "ex_acq_devices_modalities": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.2
         },
         "ex_acq_devices_sdl": {
           "status": "skipped",
@@ -28,7 +28,7 @@
         },
         "ex_acq_mri": {
           "status": "run",
-          "seconds": 2.0
+          "seconds": 1.7
         },
         "ex_acq_oddball": {
           "status": "run",
@@ -36,15 +36,15 @@
         },
         "ex_acq_performance": {
           "status": "run",
-          "seconds": 7.6
+          "seconds": 7.5
         },
         "ex_acq_polhemus": {
           "status": "run",
-          "seconds": 2.9
+          "seconds": 2.7
         },
         "ex_acq_record": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "ex_acq_scope": {
           "status": "run",
@@ -60,15 +60,15 @@
         },
         "ex_bem_source_spaces": {
           "status": "run",
-          "seconds": 1.3
+          "seconds": 1.4
         },
         "ex_bids": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "ex_brain_scene": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.2
         },
         "ex_brain_scene_qt": {
           "status": "run",
@@ -96,7 +96,7 @@
         },
         "ex_decoding": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "ex_dsp_analysis": {
           "status": "run",
@@ -112,11 +112,11 @@
         },
         "ex_dsp_maxwell": {
           "status": "run",
-          "seconds": 4.2
+          "seconds": 3.9
         },
         "ex_dsp_preprocessing": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "ex_dsp_spectral": {
           "status": "run",
@@ -124,11 +124,11 @@
         },
         "ex_dsp_streaming": {
           "status": "run",
-          "seconds": 1.2
+          "seconds": 1.3
         },
         "ex_engine": {
           "status": "run",
-          "seconds": 4.0
+          "seconds": 4.2
         },
         "ex_engine_audio_output": {
           "status": "run",
@@ -136,23 +136,23 @@
         },
         "ex_engine_inference": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.2
         },
         "ex_engine_live": {
           "status": "run",
-          "seconds": 2.8
+          "seconds": 2.7
         },
         "ex_engine_scan": {
           "status": "run",
-          "seconds": 8.5
+          "seconds": 10.8
         },
         "ex_engine_setup": {
           "status": "run",
-          "seconds": 1.2
+          "seconds": 1.1
         },
         "ex_engine_streams": {
           "status": "run",
-          "seconds": 8.7
+          "seconds": 9.4
         },
         "ex_fiff_structure": {
           "status": "run",
@@ -160,11 +160,11 @@
         },
         "ex_fs": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.2
         },
         "ex_fwd_api": {
           "status": "run",
-          "seconds": 1.7
+          "seconds": 1.9
         },
         "ex_ieeg": {
           "status": "run",
@@ -172,15 +172,15 @@
         },
         "ex_inv_api": {
           "status": "run",
-          "seconds": 1.8
+          "seconds": 2.0
         },
         "ex_inv_beamformer": {
           "status": "run",
-          "seconds": 0.9
+          "seconds": 1.0
         },
         "ex_inv_dipole_fit": {
           "status": "run",
-          "seconds": 1.3
+          "seconds": 1.7
         },
         "ex_inv_hpi": {
           "status": "run",
@@ -188,11 +188,11 @@
         },
         "ex_inverse_cmne": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.8
         },
         "ex_lsl": {
           "status": "run",
-          "seconds": 1.8
+          "seconds": 1.9
         },
         "ex_math": {
           "status": "run",
@@ -200,7 +200,7 @@
         },
         "ex_ml": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.6
         },
         "ex_mna": {
           "status": "run",
@@ -208,11 +208,11 @@
         },
         "ex_mri": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.2
         },
         "ex_mri_closed_loop": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.5
         },
         "ex_network": {
           "status": "run",
@@ -240,7 +240,7 @@
         },
         "ex_read_fwd": {
           "status": "run",
-          "seconds": 7.9
+          "seconds": 5.3
         },
         "ex_read_raw": {
           "status": "run",
@@ -256,7 +256,7 @@
         },
         "ex_viz_application_headless": {
           "status": "run",
-          "seconds": 1.3
+          "seconds": 0.8
         },
         "ex_viz_application_qt": {
           "status": "run",
@@ -264,7 +264,7 @@
         },
         "ex_viz_application_registry": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "ex_viz_application_sdl": {
           "status": "skipped",
@@ -272,11 +272,11 @@
         },
         "ex_viz_figures": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "ex_viz_workbench": {
           "status": "run",
-          "seconds": 1.1
+          "seconds": 1.0
         },
         "ex_viz_workbench_detach": {
           "status": "skipped",
@@ -288,7 +288,7 @@
         },
         "ex_viz_workbench_qt_host": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "ex_viz_workbench_window": {
           "status": "skipped",
@@ -296,11 +296,11 @@
         },
         "mne_analyze_headless": {
           "status": "run",
-          "seconds": 1.2
+          "seconds": 1.0
         },
         "mne_analyze_qt": {
           "status": "run",
-          "seconds": 0.6
+          "seconds": 0.8
         },
         "mne_analyze_registry": {
           "status": "run",
@@ -308,11 +308,11 @@
         },
         "mne_analyze_sdl": {
           "status": "skipped",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "mne_anonymize_gui_headless": {
           "status": "run",
-          "seconds": 1.3
+          "seconds": 0.9
         },
         "mne_anonymize_gui_qt": {
           "status": "run",
@@ -328,7 +328,7 @@
         },
         "mne_browse_headless": {
           "status": "run",
-          "seconds": 1.3
+          "seconds": 1.5
         },
         "mne_browse_qt": {
           "status": "run",
@@ -344,7 +344,7 @@
         },
         "mne_digitize_headless": {
           "status": "run",
-          "seconds": 1.4
+          "seconds": 1.2
         },
         "mne_digitize_qt": {
           "status": "run",
@@ -364,7 +364,7 @@
         },
         "mne_inspect_headless": {
           "status": "run",
-          "seconds": 0.8
+          "seconds": 1.2
         },
         "mne_inspect_qt": {
           "status": "run",
@@ -380,11 +380,11 @@
         },
         "mne_launcher_gui_headless": {
           "status": "run",
-          "seconds": 0.9
+          "seconds": 1.1
         },
         "mne_launcher_gui_registry": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "mne_launcher_gui_sdl": {
           "status": "skipped",
@@ -392,15 +392,15 @@
         },
         "test_acq_acquisition_device": {
           "status": "run",
-          "seconds": 3.7
+          "seconds": 3.4
         },
         "test_acq_blochsim": {
           "status": "run",
-          "seconds": 1.1
+          "seconds": 0.6
         },
         "test_acq_devices": {
           "status": "run",
-          "seconds": 20.1
+          "seconds": 20.3
         },
         "test_acq_dlpack_export": {
           "status": "run",
@@ -412,19 +412,19 @@
         },
         "test_acq_fiff_head_digitization": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.7
         },
         "test_acq_fiff_recorder": {
           "status": "run",
-          "seconds": 6.8
+          "seconds": 7.5
         },
         "test_acq_fiff_replay": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "test_acq_lsl": {
           "status": "run",
-          "seconds": 12.5
+          "seconds": 11.6
         },
         "test_acq_minimal_program": {
           "status": "run",
@@ -436,7 +436,7 @@
         },
         "test_acq_recording_session": {
           "status": "run",
-          "seconds": 5.8
+          "seconds": 6.0
         },
         "test_acq_sample_convert": {
           "status": "run",
@@ -452,7 +452,7 @@
         },
         "test_acq_stream_recorder": {
           "status": "run",
-          "seconds": 2.9
+          "seconds": 3.2
         },
         "test_acq_stream_timebase": {
           "status": "run",
@@ -464,39 +464,39 @@
         },
         "test_analyze_core": {
           "status": "run",
-          "seconds": 85.8
+          "seconds": 105.7
         },
         "test_analyze_dipoles": {
           "status": "run",
-          "seconds": 27.6
+          "seconds": 31.2
         },
         "test_analyze_headless": {
           "status": "run",
-          "seconds": 6.9
+          "seconds": 11.9
         },
         "test_analyze_headless_anatomy": {
           "status": "run",
-          "seconds": 45.1
+          "seconds": 56.9
         },
         "test_analyze_headless_cookbook": {
           "status": "run",
-          "seconds": 58.4
+          "seconds": 74.5
         },
         "test_analyze_headless_preprocess": {
           "status": "run",
-          "seconds": 14.0
+          "seconds": 71.0
         },
         "test_analyze_ubm_probe": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 3.4
         },
         "test_analyze_view": {
           "status": "run",
-          "seconds": 29.6
+          "seconds": 39.1
         },
         "test_analyze_window": {
           "status": "run",
-          "seconds": 37.5
+          "seconds": 50.1
         },
         "test_anonymize_core": {
           "status": "run",
@@ -508,15 +508,15 @@
         },
         "test_anonymize_paths": {
           "status": "run",
-          "seconds": 4.3
+          "seconds": 4.1
         },
         "test_anonymize_window": {
           "status": "run",
-          "seconds": 1.1
+          "seconds": 1.0
         },
         "test_api_registry": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_atlas_lookup": {
           "status": "run",
@@ -532,7 +532,7 @@
         },
         "test_base_circular_buffer": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.2
         },
         "test_base_command_line": {
           "status": "run",
@@ -560,7 +560,7 @@
         },
         "test_base_process": {
           "status": "run",
-          "seconds": 0.7
+          "seconds": 0.9
         },
         "test_base_raster_image": {
           "status": "run",
@@ -592,7 +592,7 @@
         },
         "test_base_thread_pool": {
           "status": "run",
-          "seconds": 2.8
+          "seconds": 2.7
         },
         "test_base_timing": {
           "status": "run",
@@ -608,7 +608,7 @@
         },
         "test_beamformer": {
           "status": "run",
-          "seconds": 8.1
+          "seconds": 9.0
         },
         "test_beamformer_python": {
           "status": "run",
@@ -624,27 +624,31 @@
         },
         "test_browse_core": {
           "status": "run",
-          "seconds": 66.4
+          "seconds": 67.8
         },
         "test_browse_headless": {
           "status": "run",
-          "seconds": 7.3
+          "seconds": 7.4
         },
         "test_browse_scrolling": {
           "status": "run",
-          "seconds": 132.5
+          "seconds": 140.3
+        },
+        "test_browse_ubm_search": {
+          "status": "run",
+          "seconds": 0.1
         },
         "test_browse_window": {
           "status": "run",
-          "seconds": 120.5
+          "seconds": 118.0
         },
         "test_browse_window_one_thread": {
           "status": "run",
-          "seconds": 124.0
+          "seconds": 130.9
         },
         "test_browse_window_two_threads": {
           "status": "run",
-          "seconds": 116.9
+          "seconds": 130.2
         },
         "test_channels_channel_derivation": {
           "status": "run",
@@ -668,11 +672,11 @@
         },
         "test_cmne": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "test_compute_raw_inverse": {
           "status": "run",
-          "seconds": 2.7
+          "seconds": 3.9
         },
         "test_connectivity_amplitude_envelope_correlation": {
           "status": "run",
@@ -680,7 +684,7 @@
         },
         "test_connectivity_directed": {
           "status": "run",
-          "seconds": 1.8
+          "seconds": 2.2
         },
         "test_connectivity_metrics": {
           "status": "run",
@@ -724,7 +728,7 @@
         },
         "test_core_epochs_drop_log": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "test_core_evoked_python": {
           "status": "run",
@@ -760,31 +764,31 @@
         },
         "test_crossval_covariance": {
           "status": "run",
-          "seconds": 1.8
+          "seconds": 2.0
         },
         "test_description_parser": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_digitize_core": {
           "status": "run",
-          "seconds": 0.7
+          "seconds": 0.6
         },
         "test_digitize_window": {
           "status": "run",
-          "seconds": 2.6
+          "seconds": 2.3
         },
         "test_dipole_fit": {
           "status": "run",
-          "seconds": 2.2
+          "seconds": 2.4
         },
         "test_dipole_fit_python": {
           "status": "run",
-          "seconds": 5.5
+          "seconds": 5.6
         },
         "test_doc_shots": {
           "status": "run",
-          "seconds": 24.3
+          "seconds": 22.6
         },
         "test_dsp_annotate_artifact": {
           "status": "run",
@@ -792,7 +796,7 @@
         },
         "test_dsp_artifact_detector": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "test_dsp_asr": {
           "status": "run",
@@ -824,7 +828,7 @@
         },
         "test_dsp_decoder_io_python": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_dsp_display_preprocessing": {
           "status": "run",
@@ -856,7 +860,7 @@
         },
         "test_dsp_filter_python": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "test_dsp_find_blinks": {
           "status": "run",
@@ -872,11 +876,11 @@
         },
         "test_dsp_ica": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_dsp_ica_python": {
           "status": "run",
-          "seconds": 16.9
+          "seconds": 16.5
         },
         "test_dsp_iir_filter": {
           "status": "run",
@@ -892,7 +896,7 @@
         },
         "test_dsp_maxwell_python": {
           "status": "run",
-          "seconds": 13.2
+          "seconds": 13.9
         },
         "test_dsp_movement_compensation": {
           "status": "run",
@@ -900,7 +904,7 @@
         },
         "test_dsp_multitaper": {
           "status": "run",
-          "seconds": 0.9
+          "seconds": 0.7
         },
         "test_dsp_peak_finder": {
           "status": "run",
@@ -908,11 +912,11 @@
         },
         "test_dsp_preprocessing_python": {
           "status": "run",
-          "seconds": 5.1
+          "seconds": 4.4
         },
         "test_dsp_reconstruct_proj": {
           "status": "run",
-          "seconds": 10.5
+          "seconds": 12.2
         },
         "test_dsp_resample": {
           "status": "run",
@@ -944,7 +948,7 @@
         },
         "test_dsp_streaming_kernels": {
           "status": "run",
-          "seconds": 1.7
+          "seconds": 2.0
         },
         "test_dsp_tfr_io_python": {
           "status": "run",
@@ -952,11 +956,11 @@
         },
         "test_dsp_universal_brain_preprocessor": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.2
         },
         "test_dsp_universal_brain_python": {
           "status": "run",
-          "seconds": 18.4
+          "seconds": 14.0
         },
         "test_dsp_xdawn": {
           "status": "run",
@@ -972,7 +976,7 @@
         },
         "test_engine_api": {
           "status": "run",
-          "seconds": 4.6
+          "seconds": 9.9
         },
         "test_engine_command_registry": {
           "status": "run",
@@ -988,15 +992,15 @@
         },
         "test_engine_covariance_stream_python": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.7
         },
         "test_engine_evoked_stream": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "test_engine_executor": {
           "status": "run",
-          "seconds": 11.4
+          "seconds": 13.0
         },
         "test_engine_inference_stream": {
           "status": "run",
@@ -1008,15 +1012,15 @@
         },
         "test_engine_launcher": {
           "status": "run",
-          "seconds": 2.8
+          "seconds": 3.6
         },
         "test_engine_live": {
           "status": "run",
-          "seconds": 2.5
+          "seconds": 2.6
         },
         "test_engine_mcp_clients": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_engine_model_store_commands": {
           "status": "run",
@@ -1044,15 +1048,15 @@
         },
         "test_engine_scan2x_equivalence": {
           "status": "run",
-          "seconds": 3.5
+          "seconds": 3.9
         },
         "test_engine_scan2x_equivalence_forward": {
           "status": "run",
-          "seconds": 8.7
+          "seconds": 8.8
         },
         "test_engine_scan2x_equivalence_inverse": {
           "status": "run",
-          "seconds": 4.6
+          "seconds": 4.4
         },
         "test_engine_scan_nodes": {
           "status": "run",
@@ -1068,15 +1072,15 @@
         },
         "test_engine_signal_output": {
           "status": "run",
-          "seconds": 5.8
+          "seconds": 5.5
         },
         "test_engine_update_check": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.2
         },
         "test_engine_volume_folder_source": {
           "status": "run",
-          "seconds": 0.8
+          "seconds": 1.0
         },
         "test_epochs": {
           "status": "run",
@@ -1084,7 +1088,7 @@
         },
         "test_field_map": {
           "status": "run",
-          "seconds": 4.6
+          "seconds": 5.3
         },
         "test_fiff_byte_swap": {
           "status": "run",
@@ -1092,11 +1096,11 @@
         },
         "test_fiff_core_python": {
           "status": "run",
-          "seconds": 2.0
+          "seconds": 2.2
         },
         "test_fiff_coverage": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "test_fiff_data_types": {
           "status": "run",
@@ -1108,11 +1112,11 @@
         },
         "test_fiff_fs_library": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.7
         },
         "test_fiff_io_evoked_info": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "test_fiff_mne_types_io": {
           "status": "run",
@@ -1120,11 +1124,11 @@
         },
         "test_fiff_raw_formats_python": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_fiff_raw_io": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "test_fiff_raw_save_python": {
           "status": "run",
@@ -1132,7 +1136,7 @@
         },
         "test_fiff_rwr": {
           "status": "run",
-          "seconds": 1.8
+          "seconds": 3.0
         },
         "test_fiff_stream_python": {
           "status": "run",
@@ -1140,11 +1144,11 @@
         },
         "test_fiffsimulator_ssp": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_filter_data": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "test_filter_kernel": {
           "status": "run",
@@ -1152,7 +1156,7 @@
         },
         "test_filtering": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.3
         },
         "test_fine_calibration": {
           "status": "run",
@@ -1164,7 +1168,7 @@
         },
         "test_fs_annotation_labels": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "test_fs_io": {
           "status": "run",
@@ -1176,11 +1180,11 @@
         },
         "test_fwd_anatomy_setup": {
           "status": "run",
-          "seconds": 21.3
+          "seconds": 31.4
         },
         "test_fwd_bem_data": {
           "status": "run",
-          "seconds": 0.9
+          "seconds": 1.5
         },
         "test_fwd_bem_driver_python": {
           "status": "run",
@@ -1188,7 +1192,7 @@
         },
         "test_fwd_bem_field_computation": {
           "status": "run",
-          "seconds": 23.7
+          "seconds": 29.7
         },
         "test_fwd_bem_field_integrals": {
           "status": "run",
@@ -1208,15 +1212,15 @@
         },
         "test_fwd_forward": {
           "status": "run",
-          "seconds": 2.6
+          "seconds": 3.8
         },
         "test_fwd_head_to_mri_fit": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.7
         },
         "test_fwd_label_adjacency": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.7
         },
         "test_fwd_library": {
           "status": "run",
@@ -1224,15 +1228,15 @@
         },
         "test_fwd_models": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_fwd_python": {
           "status": "run",
-          "seconds": 11.1
+          "seconds": 10.3
         },
         "test_fwd_sample_forward": {
           "status": "run",
-          "seconds": 21.4
+          "seconds": 25.4
         },
         "test_fwd_source_space_ops_python": {
           "status": "run",
@@ -1240,7 +1244,7 @@
         },
         "test_fwd_source_space_python": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_fwd_sphere_settings": {
           "status": "run",
@@ -1260,11 +1264,11 @@
         },
         "test_hpi_fit": {
           "status": "run",
-          "seconds": 1.3
+          "seconds": 1.1
         },
         "test_hpi_fit_integration": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "test_hpi_model_parameters": {
           "status": "run",
@@ -1280,15 +1284,15 @@
         },
         "test_inspect_library": {
           "status": "run",
-          "seconds": 23.8
+          "seconds": 27.7
         },
         "test_inspect_profile": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "test_inspect_readers": {
           "status": "run",
-          "seconds": 40.3
+          "seconds": 48.7
         },
         "test_inv_beamformer_io_python": {
           "status": "run",
@@ -1308,27 +1312,27 @@
         },
         "test_inv_cov_python": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.2
         },
         "test_inv_dipole_rap_mne": {
           "status": "run",
-          "seconds": 2.0
+          "seconds": 2.8
         },
         "test_inv_eloreta_python": {
           "status": "run",
-          "seconds": 6.8
+          "seconds": 8.1
         },
         "test_inv_loreta": {
           "status": "run",
-          "seconds": 21.5
+          "seconds": 27.3
         },
         "test_inv_music_dipoles": {
           "status": "run",
-          "seconds": 4.3
+          "seconds": 4.9
         },
         "test_inv_noise_whitener": {
           "status": "run",
-          "seconds": 1.2
+          "seconds": 1.6
         },
         "test_inv_raw_data_python": {
           "status": "run",
@@ -1340,11 +1344,11 @@
         },
         "test_inv_rt_library": {
           "status": "run",
-          "seconds": 10.5
+          "seconds": 13.4
         },
         "test_inv_sample_results": {
           "status": "run",
-          "seconds": 8.9
+          "seconds": 10.1
         },
         "test_inv_source_estimate_h5_python": {
           "status": "run",
@@ -1356,7 +1360,7 @@
         },
         "test_inv_source_placement": {
           "status": "run",
-          "seconds": 11.5
+          "seconds": 13.3
         },
         "test_inv_sparse": {
           "status": "run",
@@ -1364,11 +1368,11 @@
         },
         "test_inverse_data": {
           "status": "run",
-          "seconds": 4.6
+          "seconds": 4.4
         },
         "test_inverse_rap_dipole": {
           "status": "run",
-          "seconds": 7.1
+          "seconds": 6.8
         },
         "test_io_annotations_python": {
           "status": "run",
@@ -1408,7 +1412,7 @@
         },
         "test_io_hdf5_fuzz": {
           "status": "run",
-          "seconds": 25.1
+          "seconds": 26.1
         },
         "test_io_mef_python": {
           "status": "run",
@@ -1424,7 +1428,7 @@
         },
         "test_io_read_raw": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "test_io_snirf_python": {
           "status": "run",
@@ -1440,7 +1444,7 @@
         },
         "test_launcher_background": {
           "status": "run",
-          "seconds": 7.8
+          "seconds": 7.5
         },
         "test_launcher_window": {
           "status": "run",
@@ -1448,11 +1452,11 @@
         },
         "test_lcmv_python": {
           "status": "run",
-          "seconds": 43.0
+          "seconds": 43.8
         },
         "test_lsl": {
           "status": "run",
-          "seconds": 18.3
+          "seconds": 18.0
         },
         "test_math_kmeans": {
           "status": "run",
@@ -1476,7 +1480,7 @@
         },
         "test_math_sphere": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_math_warp": {
           "status": "run",
@@ -1484,31 +1488,31 @@
         },
         "test_mcp_contract_analyze": {
           "status": "run",
-          "seconds": 411.2
+          "seconds": 415.9
         },
         "test_mcp_contract_anonymize": {
           "status": "run",
-          "seconds": 103.8
+          "seconds": 101.0
         },
         "test_mcp_contract_browse": {
           "status": "run",
-          "seconds": 192.5
+          "seconds": 204.1
         },
         "test_mcp_contract_digitize": {
           "status": "run",
-          "seconds": 116.1
+          "seconds": 119.8
         },
         "test_mcp_contract_inspect": {
           "status": "run",
-          "seconds": 217.5
+          "seconds": 215.4
         },
         "test_mcp_contract_launcher": {
           "status": "run",
-          "seconds": 188.1
+          "seconds": 167.4
         },
         "test_mcp_contract_scan": {
           "status": "run",
-          "seconds": 119.5
+          "seconds": 119.2
         },
         "test_mesh_interpolation": {
           "status": "run",
@@ -1532,11 +1536,11 @@
         },
         "test_ml_model_trainer": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.2
         },
         "test_ml_models": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.0
         },
         "test_ml_riemannian_mdm": {
           "status": "run",
@@ -1552,7 +1556,7 @@
         },
         "test_ml_ubm_encoder": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "test_ml_ubm_encoder_python": {
           "status": "skipped",
@@ -1560,11 +1564,11 @@
         },
         "test_ml_ubm_probe": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_mna_bids": {
           "status": "run",
-          "seconds": 0.7
+          "seconds": 0.9
         },
         "test_mna_file": {
           "status": "run",
@@ -1572,7 +1576,7 @@
         },
         "test_mna_inverse_pipeline": {
           "status": "run",
-          "seconds": 3.0
+          "seconds": 2.1
         },
         "test_mna_serialization": {
           "status": "run",
@@ -1580,31 +1584,31 @@
         },
         "test_mne_acq_bench": {
           "status": "run",
-          "seconds": 15.3
+          "seconds": 9.3
         },
         "test_mne_acq_latency": {
           "status": "run",
-          "seconds": 2.3
+          "seconds": 2.4
         },
         "test_mne_acq_soak": {
           "status": "run",
-          "seconds": 24.4
+          "seconds": 23.8
         },
         "test_mne_acq_tool": {
           "status": "run",
-          "seconds": 12.1
+          "seconds": 12.0
         },
         "test_mne_acq_tool_oracle": {
           "status": "run",
-          "seconds": 0.6
+          "seconds": 0.7
         },
         "test_mne_anonymize": {
           "status": "run",
-          "seconds": 1.3
+          "seconds": 1.5
         },
         "test_mne_compute_raw_inverse": {
           "status": "run",
-          "seconds": 4.5
+          "seconds": 4.3
         },
         "test_mne_data_types": {
           "status": "run",
@@ -1612,7 +1616,7 @@
         },
         "test_mne_extended": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.4
         },
         "test_mne_flash_bem": {
           "status": "run",
@@ -1624,27 +1628,27 @@
         },
         "test_mne_hemisphere_epoch": {
           "status": "run",
-          "seconds": 1.9
+          "seconds": 1.5
         },
         "test_mne_inv_coverage": {
           "status": "run",
-          "seconds": 5.7
+          "seconds": 3.2
         },
         "test_mne_io_coverage": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "test_mne_label_python": {
           "status": "run",
-          "seconds": 5.4
+          "seconds": 2.8
         },
         "test_mne_launcher": {
           "status": "run",
-          "seconds": 6.5
+          "seconds": 5.7
         },
         "test_mne_library": {
           "status": "run",
-          "seconds": 7.1
+          "seconds": 5.8
         },
         "test_mne_mcp": {
           "status": "run",
@@ -1656,23 +1660,23 @@
         },
         "test_mne_setup_mri": {
           "status": "run",
-          "seconds": 1.0
+          "seconds": 0.6
         },
         "test_mne_source_analysis": {
           "status": "run",
-          "seconds": 10.2
+          "seconds": 7.5
         },
         "test_mne_source_data": {
           "status": "run",
-          "seconds": 1.6
+          "seconds": 1.1
         },
         "test_mne_surf2bem": {
           "status": "run",
-          "seconds": 1.1
+          "seconds": 0.9
         },
         "test_mne_test": {
           "status": "run",
-          "seconds": 1.1
+          "seconds": 1.3
         },
         "test_mne_testing_helper": {
           "status": "run",
@@ -1680,15 +1684,15 @@
         },
         "test_mne_watershed_bem": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "test_mri_deface": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "test_mri_io": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.1
         },
         "test_mri_slicer": {
           "status": "run",
@@ -1704,7 +1708,7 @@
         },
         "test_network": {
           "status": "run",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "test_network_visualization": {
           "status": "run",
@@ -1712,7 +1716,7 @@
         },
         "test_nifti_reader": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.2
         },
         "test_picard_ica": {
           "status": "run",
@@ -1724,7 +1728,7 @@
         },
         "test_polhemus_coregistration": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "test_project_resume_layout": {
           "status": "run",
@@ -1732,7 +1736,7 @@
         },
         "test_pybridge_python_runner": {
           "status": "run",
-          "seconds": 5.7
+          "seconds": 5.1
         },
         "test_rap_music_truth": {
           "status": "run",
@@ -1748,7 +1752,7 @@
         },
         "test_rt_server_fiff_replay": {
           "status": "run",
-          "seconds": 6.8
+          "seconds": 6.4
         },
         "test_rtserver_commands": {
           "status": "run",
@@ -1760,11 +1764,11 @@
         },
         "test_scan2x_references": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_scan_agents": {
           "status": "run",
-          "seconds": 10.2
+          "seconds": 10.3
         },
         "test_scan_alpha": {
           "status": "run",
@@ -1772,7 +1776,7 @@
         },
         "test_scan_digitize": {
           "status": "run",
-          "seconds": 3.3
+          "seconds": 2.8
         },
         "test_scan_frames": {
           "status": "run",
@@ -1784,27 +1788,27 @@
         },
         "test_scan_headless": {
           "status": "run",
-          "seconds": 8.0
+          "seconds": 8.8
         },
         "test_scan_replay_auditory": {
           "status": "run",
-          "seconds": 18.8
+          "seconds": 18.6
         },
         "test_scan_replay_eeg": {
           "status": "run",
-          "seconds": 13.5
+          "seconds": 11.5
         },
         "test_scan_replay_peaks": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "test_scan_replay_sample": {
           "status": "run",
-          "seconds": 15.8
+          "seconds": 13.0
         },
         "test_scan_replay_volume": {
           "status": "run",
-          "seconds": 13.5
+          "seconds": 11.7
         },
         "test_scan_session": {
           "status": "run",
@@ -1812,15 +1816,15 @@
         },
         "test_scan_window": {
           "status": "run",
-          "seconds": 69.4
+          "seconds": 67.6
         },
         "test_sensor_field_mapper": {
           "status": "run",
-          "seconds": 5.8
+          "seconds": 4.9
         },
         "test_sensor_streaming": {
           "status": "run",
-          "seconds": 1.6
+          "seconds": 1.4
         },
         "test_setup_forward_model": {
           "status": "run",
@@ -1844,7 +1848,7 @@
         },
         "test_source_streaming": {
           "status": "run",
-          "seconds": 6.2
+          "seconds": 6.3
         },
         "test_source_token": {
           "status": "run",
@@ -1852,7 +1856,7 @@
         },
         "test_spectral_connectivity": {
           "status": "run",
-          "seconds": 2.1
+          "seconds": 2.0
         },
         "test_stats_cluster_permutation_test": {
           "status": "run",
@@ -1860,7 +1864,7 @@
         },
         "test_stats_covariance_estimation": {
           "status": "run",
-          "seconds": 34.2
+          "seconds": 31.5
         },
         "test_stats_covariance_estimator": {
           "status": "run",
@@ -1868,7 +1872,7 @@
         },
         "test_stats_erp_measures": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_surface_checks": {
           "status": "run",
@@ -1884,15 +1888,15 @@
         },
         "test_tool_check_eeg_locations": {
           "status": "run",
-          "seconds": 1.0
+          "seconds": 0.5
         },
         "test_tool_compute_pipeline": {
           "status": "run",
-          "seconds": 97.4
+          "seconds": 77.8
         },
         "test_tool_conversion_extended": {
           "status": "run",
-          "seconds": 2.0
+          "seconds": 1.1
         },
         "test_tool_conversion_functions": {
           "status": "run",
@@ -1900,11 +1904,11 @@
         },
         "test_tool_data_pipeline": {
           "status": "run",
-          "seconds": 47.6
+          "seconds": 33.9
         },
         "test_tool_exit_codes": {
           "status": "run",
-          "seconds": 8.2
+          "seconds": 4.8
         },
         "test_tool_forward_generation": {
           "status": "run",
@@ -1912,11 +1916,11 @@
         },
         "test_tool_forward_surface": {
           "status": "run",
-          "seconds": 4.2
+          "seconds": 1.6
         },
         "test_tool_info_helpers": {
           "status": "run",
-          "seconds": 0.7
+          "seconds": 0.3
         },
         "test_tool_inverse_computation": {
           "status": "run",
@@ -1924,19 +1928,19 @@
         },
         "test_tool_inverse_estimates": {
           "status": "run",
-          "seconds": 26.6
+          "seconds": 17.8
         },
         "test_tool_inverse_operator": {
           "status": "run",
-          "seconds": 24.0
+          "seconds": 14.7
         },
         "test_tool_list_source_space": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "test_tool_preproc_helpers": {
           "status": "run",
-          "seconds": 1.3
+          "seconds": 0.8
         },
         "test_tool_preprocessing": {
           "status": "run",
@@ -1948,11 +1952,11 @@
         },
         "test_tool_show_fiff": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "test_tool_smoke": {
           "status": "run",
-          "seconds": 3.2
+          "seconds": 3.5
         },
         "test_tool_surface_math": {
           "status": "run",
@@ -1964,31 +1968,31 @@
         },
         "test_viz_application": {
           "status": "run",
-          "seconds": 6.1
+          "seconds": 6.5
         },
         "test_viz_backend_conformance": {
           "status": "run",
-          "seconds": 1.2
+          "seconds": 1.4
         },
         "test_viz_backend_conformance_bench": {
           "status": "run",
-          "seconds": 3.3
+          "seconds": 4.3
         },
         "test_viz_brain_placement": {
           "status": "run",
-          "seconds": 30.4
+          "seconds": 38.0
         },
         "test_viz_brain_placement_renderers": {
           "status": "run",
-          "seconds": 10.9
+          "seconds": 11.9
         },
         "test_viz_brain_scene_integration": {
           "status": "run",
-          "seconds": 2.7
+          "seconds": 2.5
         },
         "test_viz_brain_scene_view": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_viz_brain_view": {
           "status": "run",
@@ -2000,15 +2004,15 @@
         },
         "test_viz_colormap_python": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_viz_figure_view": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_viz_fonts": {
           "status": "run",
-          "seconds": 1.9
+          "seconds": 1.3
         },
         "test_viz_form_view": {
           "status": "run",
@@ -2020,19 +2024,19 @@
         },
         "test_viz_qt_brainsurface": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_viz_qt_headless": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.2
         },
         "test_viz_qt_render_surface_view": {
           "status": "run",
-          "seconds": 1.7
+          "seconds": 1.2
         },
         "test_viz_qt_viewers2": {
           "status": "run",
-          "seconds": 0.6
+          "seconds": 0.5
         },
         "test_viz_raw_stream_browser": {
           "status": "run",
@@ -2068,11 +2072,11 @@
         },
         "test_viz_topomap_python": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_viz_trace_browser": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "test_viz_trace_buffer": {
           "status": "run",
@@ -2092,12 +2096,12 @@
         },
         "test_viz_workbench": {
           "status": "run",
-          "seconds": 3.8
+          "seconds": 2.8
         }
       }
     },
     "ubuntu-24.04": {
-      "tests": 521,
+      "tests": 522,
       "failures": 0,
       "skipped": 20,
       "results": {
@@ -2139,7 +2143,7 @@
         },
         "ex_acq_scope": {
           "status": "run",
-          "seconds": 8.2
+          "seconds": 8.1
         },
         "ex_acq_scope_sdl": {
           "status": "skipped",
@@ -2151,7 +2155,7 @@
         },
         "ex_bem_source_spaces": {
           "status": "run",
-          "seconds": 11.7
+          "seconds": 8.0
         },
         "ex_bids": {
           "status": "run",
@@ -2163,7 +2167,7 @@
         },
         "ex_brain_scene_qt": {
           "status": "run",
-          "seconds": 5.2
+          "seconds": 5.3
         },
         "ex_brain_scene_sdl": {
           "status": "skipped",
@@ -2203,15 +2207,15 @@
         },
         "ex_dsp_maxwell": {
           "status": "run",
-          "seconds": 6.0
+          "seconds": 5.9
         },
         "ex_dsp_preprocessing": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "ex_dsp_spectral": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.2
         },
         "ex_dsp_streaming": {
           "status": "run",
@@ -2219,7 +2223,7 @@
         },
         "ex_engine": {
           "status": "run",
-          "seconds": 7.8
+          "seconds": 7.9
         },
         "ex_engine_audio_output": {
           "status": "run",
@@ -2235,15 +2239,15 @@
         },
         "ex_engine_scan": {
           "status": "run",
-          "seconds": 83.8
+          "seconds": 85.8
         },
         "ex_engine_setup": {
           "status": "run",
-          "seconds": 4.4
+          "seconds": 4.3
         },
         "ex_engine_streams": {
           "status": "run",
-          "seconds": 21.7
+          "seconds": 21.6
         },
         "ex_fiff_structure": {
           "status": "run",
@@ -2255,7 +2259,7 @@
         },
         "ex_fwd_api": {
           "status": "run",
-          "seconds": 4.1
+          "seconds": 4.0
         },
         "ex_ieeg": {
           "status": "run",
@@ -2275,7 +2279,7 @@
         },
         "ex_inv_hpi": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "ex_inverse_cmne": {
           "status": "run",
@@ -2307,7 +2311,7 @@
         },
         "ex_network": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "ex_plot_widgets": {
           "status": "run",
@@ -2331,7 +2335,7 @@
         },
         "ex_read_fwd": {
           "status": "run",
-          "seconds": 9.6
+          "seconds": 9.4
         },
         "ex_read_raw": {
           "status": "run",
@@ -2363,7 +2367,7 @@
         },
         "ex_viz_figures": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 1.1
         },
         "ex_viz_workbench": {
           "status": "run",
@@ -2395,7 +2399,7 @@
         },
         "mne_analyze_registry": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "mne_analyze_sdl": {
           "status": "skipped",
@@ -2503,7 +2507,7 @@
         },
         "test_acq_fiff_head_digitization": {
           "status": "run",
-          "seconds": 0.8
+          "seconds": 0.9
         },
         "test_acq_fiff_recorder": {
           "status": "run",
@@ -2555,39 +2559,39 @@
         },
         "test_analyze_core": {
           "status": "run",
-          "seconds": 165.1
+          "seconds": 168.1
         },
         "test_analyze_dipoles": {
           "status": "run",
-          "seconds": 67.2
+          "seconds": 65.1
         },
         "test_analyze_headless": {
           "status": "run",
-          "seconds": 18.9
+          "seconds": 18.4
         },
         "test_analyze_headless_anatomy": {
           "status": "run",
-          "seconds": 234.3
+          "seconds": 223.5
         },
         "test_analyze_headless_cookbook": {
           "status": "run",
-          "seconds": 244.1
+          "seconds": 246.2
         },
         "test_analyze_headless_preprocess": {
           "status": "run",
-          "seconds": 24.9
+          "seconds": 105.1
         },
         "test_analyze_ubm_probe": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 3.7
         },
         "test_analyze_view": {
           "status": "run",
-          "seconds": 60.1
+          "seconds": 59.5
         },
         "test_analyze_window": {
           "status": "run",
-          "seconds": 131.3
+          "seconds": 135.4
         },
         "test_anonymize_core": {
           "status": "run",
@@ -2595,15 +2599,15 @@
         },
         "test_anonymize_headless": {
           "status": "run",
-          "seconds": 1.6
+          "seconds": 1.5
         },
         "test_anonymize_paths": {
           "status": "run",
-          "seconds": 4.3
+          "seconds": 4.2
         },
         "test_anonymize_window": {
           "status": "run",
-          "seconds": 3.8
+          "seconds": 3.7
         },
         "test_api_registry": {
           "status": "run",
@@ -2699,7 +2703,7 @@
         },
         "test_beamformer": {
           "status": "run",
-          "seconds": 19.5
+          "seconds": 19.4
         },
         "test_beamformer_python": {
           "status": "run",
@@ -2715,27 +2719,31 @@
         },
         "test_browse_core": {
           "status": "run",
-          "seconds": 98.9
+          "seconds": 95.7
         },
         "test_browse_headless": {
           "status": "run",
-          "seconds": 9.4
+          "seconds": 9.2
         },
         "test_browse_scrolling": {
           "status": "run",
           "seconds": 35.9
         },
+        "test_browse_ubm_search": {
+          "status": "run",
+          "seconds": 0.2
+        },
         "test_browse_window": {
           "status": "run",
-          "seconds": 198.7
+          "seconds": 187.1
         },
         "test_browse_window_one_thread": {
           "status": "run",
-          "seconds": 230.6
+          "seconds": 223.7
         },
         "test_browse_window_two_threads": {
           "status": "run",
-          "seconds": 226.7
+          "seconds": 223.8
         },
         "test_channels_channel_derivation": {
           "status": "run",
@@ -2763,7 +2771,7 @@
         },
         "test_compute_raw_inverse": {
           "status": "run",
-          "seconds": 7.7
+          "seconds": 7.6
         },
         "test_connectivity_amplitude_envelope_correlation": {
           "status": "run",
@@ -2795,7 +2803,7 @@
         },
         "test_core_covariance": {
           "status": "run",
-          "seconds": 2.1
+          "seconds": 2.0
         },
         "test_core_covariance_python": {
           "status": "run",
@@ -2823,7 +2831,7 @@
         },
         "test_core_hed_python": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.2
         },
         "test_core_info": {
           "status": "run",
@@ -2851,7 +2859,7 @@
         },
         "test_crossval_covariance": {
           "status": "run",
-          "seconds": 1.8
+          "seconds": 2.0
         },
         "test_description_parser": {
           "status": "run",
@@ -2871,7 +2879,7 @@
         },
         "test_dipole_fit_python": {
           "status": "run",
-          "seconds": 12.7
+          "seconds": 12.6
         },
         "test_doc_shots": {
           "status": "run",
@@ -2967,7 +2975,7 @@
         },
         "test_dsp_ica_python": {
           "status": "run",
-          "seconds": 24.7
+          "seconds": 24.5
         },
         "test_dsp_iir_filter": {
           "status": "run",
@@ -2983,7 +2991,7 @@
         },
         "test_dsp_maxwell_python": {
           "status": "run",
-          "seconds": 27.9
+          "seconds": 27.8
         },
         "test_dsp_movement_compensation": {
           "status": "run",
@@ -2991,7 +2999,7 @@
         },
         "test_dsp_multitaper": {
           "status": "run",
-          "seconds": 1.3
+          "seconds": 1.2
         },
         "test_dsp_peak_finder": {
           "status": "run",
@@ -2999,7 +3007,7 @@
         },
         "test_dsp_preprocessing_python": {
           "status": "run",
-          "seconds": 9.3
+          "seconds": 9.4
         },
         "test_dsp_reconstruct_proj": {
           "status": "run",
@@ -3035,7 +3043,7 @@
         },
         "test_dsp_streaming_kernels": {
           "status": "run",
-          "seconds": 3.0
+          "seconds": 2.9
         },
         "test_dsp_tfr_io_python": {
           "status": "run",
@@ -3047,7 +3055,7 @@
         },
         "test_dsp_universal_brain_python": {
           "status": "run",
-          "seconds": 20.7
+          "seconds": 22.0
         },
         "test_dsp_xdawn": {
           "status": "run",
@@ -3063,7 +3071,7 @@
         },
         "test_engine_api": {
           "status": "run",
-          "seconds": 17.9
+          "seconds": 23.5
         },
         "test_engine_command_registry": {
           "status": "run",
@@ -3071,7 +3079,7 @@
         },
         "test_engine_control_channel": {
           "status": "run",
-          "seconds": 1.9
+          "seconds": 2.0
         },
         "test_engine_covariance_stream": {
           "status": "run",
@@ -3135,11 +3143,11 @@
         },
         "test_engine_scan2x_equivalence": {
           "status": "run",
-          "seconds": 12.4
+          "seconds": 12.2
         },
         "test_engine_scan2x_equivalence_forward": {
           "status": "run",
-          "seconds": 106.0
+          "seconds": 106.7
         },
         "test_engine_scan2x_equivalence_inverse": {
           "status": "run",
@@ -3151,11 +3159,11 @@
         },
         "test_engine_scheduling": {
           "status": "run",
-          "seconds": 6.6
+          "seconds": 6.7
         },
         "test_engine_setup": {
           "status": "run",
-          "seconds": 2.7
+          "seconds": 2.8
         },
         "test_engine_signal_output": {
           "status": "run",
@@ -3183,7 +3191,7 @@
         },
         "test_fiff_core_python": {
           "status": "run",
-          "seconds": 3.2
+          "seconds": 3.1
         },
         "test_fiff_coverage": {
           "status": "run",
@@ -3195,7 +3203,7 @@
         },
         "test_fiff_extended": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.2
         },
         "test_fiff_fs_library": {
           "status": "run",
@@ -3255,7 +3263,7 @@
         },
         "test_fs_annotation_labels": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "test_fs_io": {
           "status": "run",
@@ -3267,11 +3275,11 @@
         },
         "test_fwd_anatomy_setup": {
           "status": "run",
-          "seconds": 214.1
+          "seconds": 194.5
         },
         "test_fwd_bem_data": {
           "status": "run",
-          "seconds": 3.5
+          "seconds": 3.4
         },
         "test_fwd_bem_driver_python": {
           "status": "run",
@@ -3279,7 +3287,7 @@
         },
         "test_fwd_bem_field_computation": {
           "status": "run",
-          "seconds": 209.4
+          "seconds": 213.5
         },
         "test_fwd_bem_field_integrals": {
           "status": "run",
@@ -3299,7 +3307,7 @@
         },
         "test_fwd_forward": {
           "status": "run",
-          "seconds": 50.1
+          "seconds": 52.9
         },
         "test_fwd_head_to_mri_fit": {
           "status": "run",
@@ -3319,11 +3327,11 @@
         },
         "test_fwd_python": {
           "status": "run",
-          "seconds": 64.2
+          "seconds": 65.0
         },
         "test_fwd_sample_forward": {
           "status": "run",
-          "seconds": 155.3
+          "seconds": 161.2
         },
         "test_fwd_source_space_ops_python": {
           "status": "run",
@@ -3343,7 +3351,7 @@
         },
         "test_geometryinfo": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "test_hpi_data_updater": {
           "status": "run",
@@ -3351,11 +3359,11 @@
         },
         "test_hpi_fit": {
           "status": "run",
-          "seconds": 6.4
+          "seconds": 6.3
         },
         "test_hpi_fit_integration": {
           "status": "run",
-          "seconds": 2.9
+          "seconds": 2.8
         },
         "test_hpi_model_parameters": {
           "status": "run",
@@ -3371,7 +3379,7 @@
         },
         "test_inspect_library": {
           "status": "run",
-          "seconds": 61.8
+          "seconds": 65.1
         },
         "test_inspect_profile": {
           "status": "run",
@@ -3379,7 +3387,7 @@
         },
         "test_inspect_readers": {
           "status": "run",
-          "seconds": 135.9
+          "seconds": 146.7
         },
         "test_inv_beamformer_io_python": {
           "status": "run",
@@ -3387,7 +3395,7 @@
         },
         "test_inv_channel_selection": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_inv_convenience": {
           "status": "run",
@@ -3403,15 +3411,15 @@
         },
         "test_inv_dipole_rap_mne": {
           "status": "run",
-          "seconds": 5.6
+          "seconds": 5.5
         },
         "test_inv_eloreta_python": {
           "status": "run",
-          "seconds": 16.3
+          "seconds": 16.1
         },
         "test_inv_loreta": {
           "status": "run",
-          "seconds": 152.5
+          "seconds": 153.1
         },
         "test_inv_music_dipoles": {
           "status": "run",
@@ -3435,7 +3443,7 @@
         },
         "test_inv_sample_results": {
           "status": "run",
-          "seconds": 11.3
+          "seconds": 11.2
         },
         "test_inv_source_estimate_h5_python": {
           "status": "run",
@@ -3447,7 +3455,7 @@
         },
         "test_inv_source_placement": {
           "status": "run",
-          "seconds": 25.2
+          "seconds": 24.1
         },
         "test_inv_sparse": {
           "status": "run",
@@ -3455,7 +3463,7 @@
         },
         "test_inverse_data": {
           "status": "run",
-          "seconds": 15.8
+          "seconds": 15.7
         },
         "test_inverse_rap_dipole": {
           "status": "run",
@@ -3491,7 +3499,7 @@
         },
         "test_io_epochs_python": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "test_io_hdf5": {
           "status": "run",
@@ -3499,7 +3507,7 @@
         },
         "test_io_hdf5_fuzz": {
           "status": "run",
-          "seconds": 45.2
+          "seconds": 44.6
         },
         "test_io_mef_python": {
           "status": "run",
@@ -3531,15 +3539,15 @@
         },
         "test_launcher_background": {
           "status": "run",
-          "seconds": 5.9
+          "seconds": 6.1
         },
         "test_launcher_window": {
           "status": "run",
-          "seconds": 5.3
+          "seconds": 5.2
         },
         "test_lcmv_python": {
           "status": "run",
-          "seconds": 106.5
+          "seconds": 105.7
         },
         "test_lsl": {
           "status": "run",
@@ -3575,31 +3583,31 @@
         },
         "test_mcp_contract_analyze": {
           "status": "run",
-          "seconds": 616.3
+          "seconds": 621.8
         },
         "test_mcp_contract_anonymize": {
           "status": "run",
-          "seconds": 50.3
+          "seconds": 49.8
         },
         "test_mcp_contract_browse": {
           "status": "run",
-          "seconds": 104.4
+          "seconds": 105.3
         },
         "test_mcp_contract_digitize": {
           "status": "run",
-          "seconds": 52.1
+          "seconds": 52.0
         },
         "test_mcp_contract_inspect": {
           "status": "run",
-          "seconds": 154.2
+          "seconds": 155.1
         },
         "test_mcp_contract_launcher": {
           "status": "run",
-          "seconds": 49.4
+          "seconds": 49.3
         },
         "test_mcp_contract_scan": {
           "status": "run",
-          "seconds": 57.9
+          "seconds": 58.4
         },
         "test_mesh_interpolation": {
           "status": "run",
@@ -3655,7 +3663,7 @@
         },
         "test_mna_bids": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "test_mna_file": {
           "status": "run",
@@ -3663,7 +3671,7 @@
         },
         "test_mna_inverse_pipeline": {
           "status": "run",
-          "seconds": 7.5
+          "seconds": 7.6
         },
         "test_mna_serialization": {
           "status": "run",
@@ -3671,7 +3679,7 @@
         },
         "test_mne_acq_bench": {
           "status": "run",
-          "seconds": 10.8
+          "seconds": 10.9
         },
         "test_mne_acq_latency": {
           "status": "run",
@@ -3683,7 +3691,7 @@
         },
         "test_mne_acq_tool": {
           "status": "run",
-          "seconds": 19.2
+          "seconds": 19.1
         },
         "test_mne_acq_tool_oracle": {
           "status": "run",
@@ -3695,11 +3703,11 @@
         },
         "test_mne_compute_raw_inverse": {
           "status": "run",
-          "seconds": 10.1
+          "seconds": 10.0
         },
         "test_mne_data_types": {
           "status": "run",
-          "seconds": 17.9
+          "seconds": 15.0
         },
         "test_mne_extended": {
           "status": "run",
@@ -3707,15 +3715,15 @@
         },
         "test_mne_flash_bem": {
           "status": "run",
-          "seconds": 1.0
+          "seconds": 1.1
         },
         "test_mne_forward_ops": {
           "status": "run",
-          "seconds": 13.1
+          "seconds": 12.9
         },
         "test_mne_hemisphere_epoch": {
           "status": "run",
-          "seconds": 8.0
+          "seconds": 7.9
         },
         "test_mne_inv_coverage": {
           "status": "run",
@@ -3727,19 +3735,19 @@
         },
         "test_mne_label_python": {
           "status": "run",
-          "seconds": 4.9
+          "seconds": 4.8
         },
         "test_mne_launcher": {
           "status": "run",
-          "seconds": 246.2
+          "seconds": 251.1
         },
         "test_mne_library": {
           "status": "run",
-          "seconds": 17.9
+          "seconds": 17.6
         },
         "test_mne_mcp": {
           "status": "run",
-          "seconds": 37.3
+          "seconds": 37.0
         },
         "test_mne_projections": {
           "status": "run",
@@ -3747,19 +3755,19 @@
         },
         "test_mne_setup_mri": {
           "status": "run",
-          "seconds": 1.1
+          "seconds": 1.0
         },
         "test_mne_source_analysis": {
           "status": "run",
-          "seconds": 35.5
+          "seconds": 35.7
         },
         "test_mne_source_data": {
           "status": "run",
-          "seconds": 3.1
+          "seconds": 2.9
         },
         "test_mne_surf2bem": {
           "status": "run",
-          "seconds": 3.5
+          "seconds": 3.4
         },
         "test_mne_test": {
           "status": "run",
@@ -3823,7 +3831,7 @@
         },
         "test_pybridge_python_runner": {
           "status": "run",
-          "seconds": 5.2
+          "seconds": 5.3
         },
         "test_rap_music_truth": {
           "status": "run",
@@ -3835,7 +3843,7 @@
         },
         "test_resolution_matrix": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_rt_server_fiff_replay": {
           "status": "run",
@@ -3855,7 +3863,7 @@
         },
         "test_scan_agents": {
           "status": "run",
-          "seconds": 8.1
+          "seconds": 8.2
         },
         "test_scan_alpha": {
           "status": "run",
@@ -3875,15 +3883,15 @@
         },
         "test_scan_headless": {
           "status": "run",
-          "seconds": 10.0
+          "seconds": 12.7
         },
         "test_scan_replay_auditory": {
           "status": "run",
-          "seconds": 39.4
+          "seconds": 40.5
         },
         "test_scan_replay_eeg": {
           "status": "run",
-          "seconds": 26.6
+          "seconds": 26.3
         },
         "test_scan_replay_peaks": {
           "status": "run",
@@ -3891,19 +3899,19 @@
         },
         "test_scan_replay_sample": {
           "status": "run",
-          "seconds": 30.8
+          "seconds": 30.5
         },
         "test_scan_replay_volume": {
           "status": "run",
-          "seconds": 28.6
+          "seconds": 28.1
         },
         "test_scan_session": {
           "status": "run",
-          "seconds": 15.5
+          "seconds": 15.4
         },
         "test_scan_window": {
           "status": "run",
-          "seconds": 64.9
+          "seconds": 65.2
         },
         "test_sensor_field_mapper": {
           "status": "run",
@@ -3915,11 +3923,11 @@
         },
         "test_setup_forward_model": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_signalModel": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_source_estimate_io": {
           "status": "run",
@@ -3939,11 +3947,11 @@
         },
         "test_source_token": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_spectral_connectivity": {
           "status": "run",
-          "seconds": 1.3
+          "seconds": 1.2
         },
         "test_stats_cluster_permutation_test": {
           "status": "run",
@@ -3951,7 +3959,7 @@
         },
         "test_stats_covariance_estimation": {
           "status": "run",
-          "seconds": 57.9
+          "seconds": 57.8
         },
         "test_stats_covariance_estimator": {
           "status": "run",
@@ -3975,15 +3983,15 @@
         },
         "test_tool_check_eeg_locations": {
           "status": "run",
-          "seconds": 1.1
+          "seconds": 1.0
         },
         "test_tool_compute_pipeline": {
           "status": "run",
-          "seconds": 49.1
+          "seconds": 48.7
         },
         "test_tool_conversion_extended": {
           "status": "run",
-          "seconds": 2.2
+          "seconds": 2.1
         },
         "test_tool_conversion_functions": {
           "status": "run",
@@ -3991,11 +3999,11 @@
         },
         "test_tool_data_pipeline": {
           "status": "run",
-          "seconds": 86.0
+          "seconds": 84.2
         },
         "test_tool_exit_codes": {
           "status": "run",
-          "seconds": 19.3
+          "seconds": 19.7
         },
         "test_tool_forward_generation": {
           "status": "run",
@@ -4015,23 +4023,23 @@
         },
         "test_tool_inverse_estimates": {
           "status": "run",
-          "seconds": 56.8
+          "seconds": 56.2
         },
         "test_tool_inverse_operator": {
           "status": "run",
-          "seconds": 53.4
+          "seconds": 53.8
         },
         "test_tool_list_source_space": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "test_tool_preproc_helpers": {
           "status": "run",
-          "seconds": 2.7
+          "seconds": 2.6
         },
         "test_tool_preprocessing": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "test_tool_screenshot_regression": {
           "status": "run",
@@ -4039,11 +4047,11 @@
         },
         "test_tool_show_fiff": {
           "status": "run",
-          "seconds": 1.1
+          "seconds": 1.0
         },
         "test_tool_smoke": {
           "status": "run",
-          "seconds": 11.4
+          "seconds": 11.2
         },
         "test_tool_surface_math": {
           "status": "run",
@@ -4067,7 +4075,7 @@
         },
         "test_viz_brain_placement": {
           "status": "run",
-          "seconds": 99.7
+          "seconds": 108.7
         },
         "test_viz_brain_placement_renderers": {
           "status": "skipped",
@@ -4107,7 +4115,7 @@
         },
         "test_viz_gpu_frame": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "test_viz_qt_brainsurface": {
           "status": "run",
@@ -4155,7 +4163,7 @@
         },
         "test_viz_source_surface_mapping": {
           "status": "run",
-          "seconds": 20.7
+          "seconds": 20.6
         },
         "test_viz_topomap_python": {
           "status": "run",
@@ -4183,12 +4191,12 @@
         },
         "test_viz_workbench": {
           "status": "run",
-          "seconds": 6.3
+          "seconds": 6.1
         }
       }
     },
     "windows-2025-vs2026": {
-      "tests": 521,
+      "tests": 522,
       "failures": 0,
       "skipped": 20,
       "results": {
@@ -4210,7 +4218,7 @@
         },
         "ex_acq_mri": {
           "status": "run",
-          "seconds": 1.6
+          "seconds": 1.7
         },
         "ex_acq_oddball": {
           "status": "run",
@@ -4226,11 +4234,11 @@
         },
         "ex_acq_record": {
           "status": "run",
-          "seconds": 0.6
+          "seconds": 0.7
         },
         "ex_acq_scope": {
           "status": "run",
-          "seconds": 8.2
+          "seconds": 8.1
         },
         "ex_acq_scope_sdl": {
           "status": "skipped",
@@ -4254,7 +4262,7 @@
         },
         "ex_brain_scene_qt": {
           "status": "run",
-          "seconds": 5.2
+          "seconds": 5.1
         },
         "ex_brain_scene_sdl": {
           "status": "skipped",
@@ -4270,7 +4278,7 @@
         },
         "ex_connectivity_metrics": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "ex_core_api": {
           "status": "run",
@@ -4282,7 +4290,7 @@
         },
         "ex_dsp_analysis": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "ex_dsp_artifacts": {
           "status": "run",
@@ -4306,11 +4314,11 @@
         },
         "ex_dsp_streaming": {
           "status": "run",
-          "seconds": 1.1
+          "seconds": 1.2
         },
         "ex_engine": {
           "status": "run",
-          "seconds": 5.8
+          "seconds": 5.9
         },
         "ex_engine_audio_output": {
           "status": "run",
@@ -4318,23 +4326,23 @@
         },
         "ex_engine_inference": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.2
         },
         "ex_engine_live": {
           "status": "run",
-          "seconds": 3.0
+          "seconds": 3.1
         },
         "ex_engine_scan": {
           "status": "run",
-          "seconds": 19.0
+          "seconds": 20.2
         },
         "ex_engine_setup": {
           "status": "run",
-          "seconds": 2.5
+          "seconds": 2.7
         },
         "ex_engine_streams": {
           "status": "run",
-          "seconds": 15.4
+          "seconds": 14.7
         },
         "ex_fiff_structure": {
           "status": "run",
@@ -4346,7 +4354,7 @@
         },
         "ex_fwd_api": {
           "status": "run",
-          "seconds": 2.8
+          "seconds": 2.9
         },
         "ex_ieeg": {
           "status": "run",
@@ -4354,15 +4362,15 @@
         },
         "ex_inv_api": {
           "status": "run",
-          "seconds": 3.2
+          "seconds": 3.1
         },
         "ex_inv_beamformer": {
           "status": "run",
-          "seconds": 2.0
+          "seconds": 1.9
         },
         "ex_inv_dipole_fit": {
           "status": "run",
-          "seconds": 2.4
+          "seconds": 2.5
         },
         "ex_inv_hpi": {
           "status": "run",
@@ -4382,7 +4390,7 @@
         },
         "ex_ml": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "ex_mna": {
           "status": "run",
@@ -4390,7 +4398,7 @@
         },
         "ex_mri": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 1.5
         },
         "ex_mri_closed_loop": {
           "status": "run",
@@ -4422,7 +4430,7 @@
         },
         "ex_read_fwd": {
           "status": "run",
-          "seconds": 10.3
+          "seconds": 11.2
         },
         "ex_read_raw": {
           "status": "run",
@@ -4434,11 +4442,11 @@
         },
         "ex_stats": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "ex_viz_application_headless": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "ex_viz_application_qt": {
           "status": "run",
@@ -4454,11 +4462,11 @@
         },
         "ex_viz_figures": {
           "status": "run",
-          "seconds": 2.7
+          "seconds": 11.1
         },
         "ex_viz_workbench": {
           "status": "run",
-          "seconds": 3.1
+          "seconds": 3.4
         },
         "ex_viz_workbench_detach": {
           "status": "skipped",
@@ -4466,7 +4474,7 @@
         },
         "ex_viz_workbench_qt": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "ex_viz_workbench_qt_host": {
           "status": "run",
@@ -4478,7 +4486,7 @@
         },
         "mne_analyze_headless": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "mne_analyze_qt": {
           "status": "run",
@@ -4510,7 +4518,7 @@
         },
         "mne_browse_headless": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "mne_browse_qt": {
           "status": "run",
@@ -4526,7 +4534,7 @@
         },
         "mne_digitize_headless": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "mne_digitize_qt": {
           "status": "run",
@@ -4562,11 +4570,11 @@
         },
         "mne_launcher_gui_headless": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "mne_launcher_gui_registry": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "mne_launcher_gui_sdl": {
           "status": "skipped",
@@ -4578,11 +4586,11 @@
         },
         "test_acq_blochsim": {
           "status": "run",
-          "seconds": 2.0
+          "seconds": 1.9
         },
         "test_acq_devices": {
           "status": "run",
-          "seconds": 15.0
+          "seconds": 14.9
         },
         "test_acq_dlpack_export": {
           "status": "run",
@@ -4594,11 +4602,11 @@
         },
         "test_acq_fiff_head_digitization": {
           "status": "run",
-          "seconds": 2.1
+          "seconds": 2.0
         },
         "test_acq_fiff_recorder": {
           "status": "run",
-          "seconds": 17.5
+          "seconds": 18.7
         },
         "test_acq_fiff_replay": {
           "status": "run",
@@ -4618,7 +4626,7 @@
         },
         "test_acq_recording_session": {
           "status": "run",
-          "seconds": 8.7
+          "seconds": 8.8
         },
         "test_acq_sample_convert": {
           "status": "run",
@@ -4626,7 +4634,7 @@
         },
         "test_acq_sample_stream": {
           "status": "run",
-          "seconds": 51.0
+          "seconds": 51.4
         },
         "test_acq_stream_error": {
           "status": "run",
@@ -4634,7 +4642,7 @@
         },
         "test_acq_stream_recorder": {
           "status": "run",
-          "seconds": 6.5
+          "seconds": 7.2
         },
         "test_acq_stream_timebase": {
           "status": "run",
@@ -4646,31 +4654,31 @@
         },
         "test_analyze_core": {
           "status": "run",
-          "seconds": 140.9
+          "seconds": 146.3
         },
         "test_analyze_dipoles": {
           "status": "run",
-          "seconds": 41.7
+          "seconds": 41.2
         },
         "test_analyze_headless": {
           "status": "run",
-          "seconds": 10.9
+          "seconds": 10.8
         },
         "test_analyze_headless_anatomy": {
           "status": "run",
-          "seconds": 85.9
+          "seconds": 85.5
         },
         "test_analyze_headless_cookbook": {
           "status": "run",
-          "seconds": 107.7
+          "seconds": 116.1
         },
         "test_analyze_headless_preprocess": {
           "status": "run",
-          "seconds": 20.2
+          "seconds": 89.9
         },
         "test_analyze_ubm_probe": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 3.5
         },
         "test_analyze_view": {
           "status": "run",
@@ -4678,11 +4686,11 @@
         },
         "test_analyze_window": {
           "status": "run",
-          "seconds": 61.4
+          "seconds": 68.8
         },
         "test_anonymize_core": {
           "status": "run",
-          "seconds": 1.0
+          "seconds": 1.1
         },
         "test_anonymize_headless": {
           "status": "run",
@@ -4690,7 +4698,7 @@
         },
         "test_anonymize_paths": {
           "status": "run",
-          "seconds": 9.9
+          "seconds": 10.5
         },
         "test_anonymize_window": {
           "status": "run",
@@ -4734,7 +4742,7 @@
         },
         "test_base_logger": {
           "status": "run",
-          "seconds": 0.1
+          "seconds": 0.0
         },
         "test_base_portable_random": {
           "status": "run",
@@ -4742,7 +4750,7 @@
         },
         "test_base_process": {
           "status": "run",
-          "seconds": 4.0
+          "seconds": 3.9
         },
         "test_base_raster_image": {
           "status": "run",
@@ -4774,7 +4782,7 @@
         },
         "test_base_thread_pool": {
           "status": "run",
-          "seconds": 3.2
+          "seconds": 3.3
         },
         "test_base_timing": {
           "status": "run",
@@ -4806,27 +4814,31 @@
         },
         "test_browse_core": {
           "status": "run",
-          "seconds": 81.6
+          "seconds": 82.5
         },
         "test_browse_headless": {
           "status": "run",
-          "seconds": 10.0
+          "seconds": 9.9
         },
         "test_browse_scrolling": {
           "status": "run",
-          "seconds": 37.1
+          "seconds": 37.5
+        },
+        "test_browse_ubm_search": {
+          "status": "run",
+          "seconds": 0.2
         },
         "test_browse_window": {
           "status": "run",
-          "seconds": 135.7
+          "seconds": 139.0
         },
         "test_browse_window_one_thread": {
           "status": "run",
-          "seconds": 202.9
+          "seconds": 207.1
         },
         "test_browse_window_two_threads": {
           "status": "run",
-          "seconds": 200.4
+          "seconds": 202.6
         },
         "test_channels_channel_derivation": {
           "status": "run",
@@ -4862,11 +4874,11 @@
         },
         "test_connectivity_directed": {
           "status": "run",
-          "seconds": 4.1
+          "seconds": 4.2
         },
         "test_connectivity_metrics": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_connectivity_network": {
           "status": "run",
@@ -4950,7 +4962,7 @@
         },
         "test_digitize_core": {
           "status": "run",
-          "seconds": 0.8
+          "seconds": 0.9
         },
         "test_digitize_window": {
           "status": "run",
@@ -4966,7 +4978,7 @@
         },
         "test_doc_shots": {
           "status": "run",
-          "seconds": 15.8
+          "seconds": 15.6
         },
         "test_dsp_annotate_artifact": {
           "status": "run",
@@ -5030,7 +5042,7 @@
         },
         "test_dsp_filter_design": {
           "status": "run",
-          "seconds": 8.7
+          "seconds": 8.8
         },
         "test_dsp_filter_kernel_file": {
           "status": "run",
@@ -5074,7 +5086,7 @@
         },
         "test_dsp_maxwell_python": {
           "status": "run",
-          "seconds": 29.7
+          "seconds": 29.6
         },
         "test_dsp_movement_compensation": {
           "status": "run",
@@ -5138,15 +5150,15 @@
         },
         "test_dsp_universal_brain_python": {
           "status": "run",
-          "seconds": 19.9
+          "seconds": 21.5
         },
         "test_dsp_xdawn": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_edf2fiff_rwr": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.4
         },
         "test_electrode_object": {
           "status": "run",
@@ -5154,7 +5166,7 @@
         },
         "test_engine_api": {
           "status": "run",
-          "seconds": 10.0
+          "seconds": 15.7
         },
         "test_engine_command_registry": {
           "status": "run",
@@ -5170,7 +5182,7 @@
         },
         "test_engine_covariance_stream_python": {
           "status": "run",
-          "seconds": 0.7
+          "seconds": 0.6
         },
         "test_engine_evoked_stream": {
           "status": "run",
@@ -5190,11 +5202,11 @@
         },
         "test_engine_launcher": {
           "status": "run",
-          "seconds": 3.0
+          "seconds": 2.8
         },
         "test_engine_live": {
           "status": "run",
-          "seconds": 15.7
+          "seconds": 16.0
         },
         "test_engine_mcp_clients": {
           "status": "run",
@@ -5206,7 +5218,7 @@
         },
         "test_engine_mri": {
           "status": "run",
-          "seconds": 0.9
+          "seconds": 0.8
         },
         "test_engine_raw_display_buffer": {
           "status": "run",
@@ -5230,11 +5242,11 @@
         },
         "test_engine_scan2x_equivalence_forward": {
           "status": "run",
-          "seconds": 23.1
+          "seconds": 20.4
         },
         "test_engine_scan2x_equivalence_inverse": {
           "status": "run",
-          "seconds": 8.8
+          "seconds": 8.2
         },
         "test_engine_scan_nodes": {
           "status": "run",
@@ -5246,11 +5258,11 @@
         },
         "test_engine_setup": {
           "status": "run",
-          "seconds": 3.4
+          "seconds": 3.5
         },
         "test_engine_signal_output": {
           "status": "run",
-          "seconds": 5.6
+          "seconds": 5.5
         },
         "test_engine_update_check": {
           "status": "run",
@@ -5258,7 +5270,7 @@
         },
         "test_engine_volume_folder_source": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "test_epochs": {
           "status": "run",
@@ -5282,7 +5294,7 @@
         },
         "test_fiff_data_types": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.2
         },
         "test_fiff_extended": {
           "status": "run",
@@ -5290,7 +5302,7 @@
         },
         "test_fiff_fs_library": {
           "status": "run",
-          "seconds": 1.5
+          "seconds": 1.7
         },
         "test_fiff_io_evoked_info": {
           "status": "run",
@@ -5314,7 +5326,7 @@
         },
         "test_fiff_rwr": {
           "status": "run",
-          "seconds": 5.3
+          "seconds": 5.4
         },
         "test_fiff_stream_python": {
           "status": "run",
@@ -5358,7 +5370,7 @@
         },
         "test_fwd_anatomy_setup": {
           "status": "run",
-          "seconds": 56.5
+          "seconds": 56.2
         },
         "test_fwd_bem_data": {
           "status": "run",
@@ -5370,7 +5382,7 @@
         },
         "test_fwd_bem_field_computation": {
           "status": "run",
-          "seconds": 80.6
+          "seconds": 80.7
         },
         "test_fwd_bem_field_integrals": {
           "status": "run",
@@ -5414,11 +5426,11 @@
         },
         "test_fwd_sample_forward": {
           "status": "run",
-          "seconds": 26.7
+          "seconds": 26.5
         },
         "test_fwd_source_space_ops_python": {
           "status": "run",
-          "seconds": 5.0
+          "seconds": 4.9
         },
         "test_fwd_source_space_python": {
           "status": "run",
@@ -5442,7 +5454,7 @@
         },
         "test_hpi_fit": {
           "status": "run",
-          "seconds": 2.9
+          "seconds": 3.0
         },
         "test_hpi_fit_integration": {
           "status": "run",
@@ -5462,7 +5474,7 @@
         },
         "test_inspect_library": {
           "status": "run",
-          "seconds": 34.7
+          "seconds": 34.6
         },
         "test_inspect_profile": {
           "status": "run",
@@ -5470,7 +5482,7 @@
         },
         "test_inspect_readers": {
           "status": "run",
-          "seconds": 75.3
+          "seconds": 75.9
         },
         "test_inv_beamformer_io_python": {
           "status": "run",
@@ -5490,7 +5502,7 @@
         },
         "test_inv_cov_python": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "test_inv_dipole_rap_mne": {
           "status": "run",
@@ -5498,15 +5510,15 @@
         },
         "test_inv_eloreta_python": {
           "status": "run",
-          "seconds": 16.0
+          "seconds": 16.4
         },
         "test_inv_loreta": {
           "status": "run",
-          "seconds": 62.0
+          "seconds": 62.2
         },
         "test_inv_music_dipoles": {
           "status": "run",
-          "seconds": 9.9
+          "seconds": 10.0
         },
         "test_inv_noise_whitener": {
           "status": "run",
@@ -5522,15 +5534,15 @@
         },
         "test_inv_rt_library": {
           "status": "run",
-          "seconds": 27.3
+          "seconds": 27.5
         },
         "test_inv_sample_results": {
           "status": "run",
-          "seconds": 10.6
+          "seconds": 10.7
         },
         "test_inv_source_estimate_h5_python": {
           "status": "run",
-          "seconds": 0.2
+          "seconds": 0.1
         },
         "test_inv_source_morph_io_python": {
           "status": "run",
@@ -5538,7 +5550,7 @@
         },
         "test_inv_source_placement": {
           "status": "run",
-          "seconds": 19.8
+          "seconds": 19.6
         },
         "test_inv_sparse": {
           "status": "run",
@@ -5546,7 +5558,7 @@
         },
         "test_inverse_data": {
           "status": "run",
-          "seconds": 11.9
+          "seconds": 12.0
         },
         "test_inverse_rap_dipole": {
           "status": "run",
@@ -5590,11 +5602,11 @@
         },
         "test_io_hdf5_fuzz": {
           "status": "run",
-          "seconds": 58.6
+          "seconds": 58.4
         },
         "test_io_mef_python": {
           "status": "run",
-          "seconds": 0.8
+          "seconds": 0.9
         },
         "test_io_raw_writer": {
           "status": "run",
@@ -5622,15 +5634,15 @@
         },
         "test_launcher_background": {
           "status": "run",
-          "seconds": 7.5
+          "seconds": 7.4
         },
         "test_launcher_window": {
           "status": "run",
-          "seconds": 4.3
+          "seconds": 4.4
         },
         "test_lcmv_python": {
           "status": "run",
-          "seconds": 130.7
+          "seconds": 131.2
         },
         "test_lsl": {
           "status": "run",
@@ -5666,31 +5678,31 @@
         },
         "test_mcp_contract_analyze": {
           "status": "run",
-          "seconds": 463.2
+          "seconds": 475.5
         },
         "test_mcp_contract_anonymize": {
           "status": "run",
-          "seconds": 93.4
+          "seconds": 92.7
         },
         "test_mcp_contract_browse": {
           "status": "run",
-          "seconds": 178.4
+          "seconds": 182.6
         },
         "test_mcp_contract_digitize": {
           "status": "run",
-          "seconds": 101.6
+          "seconds": 101.4
         },
         "test_mcp_contract_inspect": {
           "status": "run",
-          "seconds": 223.5
+          "seconds": 217.4
         },
         "test_mcp_contract_launcher": {
           "status": "run",
-          "seconds": 146.3
+          "seconds": 143.8
         },
         "test_mcp_contract_scan": {
           "status": "run",
-          "seconds": 140.8
+          "seconds": 141.3
         },
         "test_mesh_interpolation": {
           "status": "run",
@@ -5754,7 +5766,7 @@
         },
         "test_mna_inverse_pipeline": {
           "status": "run",
-          "seconds": 3.7
+          "seconds": 3.8
         },
         "test_mna_serialization": {
           "status": "run",
@@ -5770,11 +5782,11 @@
         },
         "test_mne_acq_soak": {
           "status": "run",
-          "seconds": 24.2
+          "seconds": 24.8
         },
         "test_mne_acq_tool": {
           "status": "run",
-          "seconds": 15.3
+          "seconds": 15.1
         },
         "test_mne_acq_tool_oracle": {
           "status": "run",
@@ -5786,7 +5798,7 @@
         },
         "test_mne_compute_raw_inverse": {
           "status": "run",
-          "seconds": 10.2
+          "seconds": 10.1
         },
         "test_mne_data_types": {
           "status": "run",
@@ -5798,11 +5810,11 @@
         },
         "test_mne_flash_bem": {
           "status": "run",
-          "seconds": 3.2
+          "seconds": 3.0
         },
         "test_mne_forward_ops": {
           "status": "run",
-          "seconds": 8.5
+          "seconds": 8.6
         },
         "test_mne_hemisphere_epoch": {
           "status": "run",
@@ -5810,7 +5822,7 @@
         },
         "test_mne_inv_coverage": {
           "status": "run",
-          "seconds": 8.1
+          "seconds": 8.2
         },
         "test_mne_io_coverage": {
           "status": "run",
@@ -5818,11 +5830,11 @@
         },
         "test_mne_label_python": {
           "status": "run",
-          "seconds": 5.8
+          "seconds": 5.9
         },
         "test_mne_launcher": {
           "status": "run",
-          "seconds": 7.5
+          "seconds": 8.7
         },
         "test_mne_library": {
           "status": "run",
@@ -5830,7 +5842,7 @@
         },
         "test_mne_mcp": {
           "status": "run",
-          "seconds": 59.2
+          "seconds": 61.0
         },
         "test_mne_projections": {
           "status": "run",
@@ -5838,19 +5850,19 @@
         },
         "test_mne_setup_mri": {
           "status": "run",
-          "seconds": 1.5
+          "seconds": 1.6
         },
         "test_mne_source_analysis": {
           "status": "run",
-          "seconds": 17.3
+          "seconds": 17.4
         },
         "test_mne_source_data": {
           "status": "run",
-          "seconds": 1.8
+          "seconds": 1.9
         },
         "test_mne_surf2bem": {
           "status": "run",
-          "seconds": 4.4
+          "seconds": 3.8
         },
         "test_mne_test": {
           "status": "run",
@@ -5858,11 +5870,11 @@
         },
         "test_mne_testing_helper": {
           "status": "run",
-          "seconds": 4.6
+          "seconds": 4.8
         },
         "test_mne_watershed_bem": {
           "status": "run",
-          "seconds": 0.6
+          "seconds": 0.7
         },
         "test_mri_deface": {
           "status": "run",
@@ -5902,7 +5914,7 @@
         },
         "test_pipeline_graph_execution": {
           "status": "run",
-          "seconds": 0.0
+          "seconds": 0.1
         },
         "test_polhemus_coregistration": {
           "status": "run",
@@ -5914,7 +5926,7 @@
         },
         "test_pybridge_python_runner": {
           "status": "run",
-          "seconds": 8.4
+          "seconds": 8.2
         },
         "test_rap_music_truth": {
           "status": "run",
@@ -5930,7 +5942,7 @@
         },
         "test_rt_server_fiff_replay": {
           "status": "run",
-          "seconds": 5.5
+          "seconds": 5.6
         },
         "test_rtserver_commands": {
           "status": "run",
@@ -5946,7 +5958,7 @@
         },
         "test_scan_agents": {
           "status": "run",
-          "seconds": 8.7
+          "seconds": 8.8
         },
         "test_scan_alpha": {
           "status": "run",
@@ -5954,7 +5966,7 @@
         },
         "test_scan_digitize": {
           "status": "run",
-          "seconds": 2.9
+          "seconds": 3.0
         },
         "test_scan_frames": {
           "status": "run",
@@ -5966,11 +5978,11 @@
         },
         "test_scan_headless": {
           "status": "run",
-          "seconds": 10.5
+          "seconds": 12.6
         },
         "test_scan_replay_auditory": {
           "status": "run",
-          "seconds": 28.3
+          "seconds": 28.5
         },
         "test_scan_replay_eeg": {
           "status": "run",
@@ -5982,19 +5994,19 @@
         },
         "test_scan_replay_sample": {
           "status": "run",
-          "seconds": 20.2
+          "seconds": 20.1
         },
         "test_scan_replay_volume": {
           "status": "run",
-          "seconds": 16.7
+          "seconds": 16.4
         },
         "test_scan_session": {
           "status": "run",
-          "seconds": 14.6
+          "seconds": 14.7
         },
         "test_scan_window": {
           "status": "run",
-          "seconds": 82.8
+          "seconds": 81.1
         },
         "test_sensor_field_mapper": {
           "status": "run",
@@ -6026,7 +6038,7 @@
         },
         "test_source_streaming": {
           "status": "run",
-          "seconds": 6.1
+          "seconds": 6.0
         },
         "test_source_token": {
           "status": "run",
@@ -6042,7 +6054,7 @@
         },
         "test_stats_covariance_estimation": {
           "status": "run",
-          "seconds": 40.0
+          "seconds": 39.8
         },
         "test_stats_covariance_estimator": {
           "status": "run",
@@ -6066,15 +6078,15 @@
         },
         "test_tool_check_eeg_locations": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "test_tool_compute_pipeline": {
           "status": "run",
-          "seconds": 53.0
+          "seconds": 53.3
         },
         "test_tool_conversion_extended": {
           "status": "run",
-          "seconds": 2.6
+          "seconds": 2.4
         },
         "test_tool_conversion_functions": {
           "status": "run",
@@ -6082,11 +6094,11 @@
         },
         "test_tool_data_pipeline": {
           "status": "run",
-          "seconds": 74.7
+          "seconds": 74.9
         },
         "test_tool_exit_codes": {
           "status": "run",
-          "seconds": 12.7
+          "seconds": 13.0
         },
         "test_tool_forward_generation": {
           "status": "run",
@@ -6094,11 +6106,11 @@
         },
         "test_tool_forward_surface": {
           "status": "run",
-          "seconds": 3.6
+          "seconds": 3.9
         },
         "test_tool_info_helpers": {
           "status": "run",
-          "seconds": 0.5
+          "seconds": 0.6
         },
         "test_tool_inverse_computation": {
           "status": "run",
@@ -6106,11 +6118,11 @@
         },
         "test_tool_inverse_estimates": {
           "status": "run",
-          "seconds": 47.2
+          "seconds": 47.3
         },
         "test_tool_inverse_operator": {
           "status": "run",
-          "seconds": 35.9
+          "seconds": 35.8
         },
         "test_tool_list_source_space": {
           "status": "run",
@@ -6118,15 +6130,15 @@
         },
         "test_tool_preproc_helpers": {
           "status": "run",
-          "seconds": 3.0
+          "seconds": 2.8
         },
         "test_tool_preprocessing": {
           "status": "run",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "test_tool_screenshot_regression": {
           "status": "run",
-          "seconds": 0.8
+          "seconds": 1.2
         },
         "test_tool_show_fiff": {
           "status": "run",
@@ -6134,7 +6146,7 @@
         },
         "test_tool_smoke": {
           "status": "run",
-          "seconds": 7.2
+          "seconds": 6.8
         },
         "test_tool_surface_math": {
           "status": "run",
@@ -6158,15 +6170,15 @@
         },
         "test_viz_brain_placement": {
           "status": "run",
-          "seconds": 50.8
+          "seconds": 46.0
         },
         "test_viz_brain_placement_renderers": {
           "status": "skipped",
-          "seconds": 16.4
+          "seconds": 16.5
         },
         "test_viz_brain_scene_integration": {
           "status": "run",
-          "seconds": 2.5
+          "seconds": 2.4
         },
         "test_viz_brain_scene_view": {
           "status": "run",
@@ -6246,7 +6258,7 @@
         },
         "test_viz_source_surface_mapping": {
           "status": "run",
-          "seconds": 27.1
+          "seconds": 25.5
         },
         "test_viz_topomap_python": {
           "status": "run",
@@ -6254,7 +6266,7 @@
         },
         "test_viz_trace_browser": {
           "status": "run",
-          "seconds": 0.3
+          "seconds": 0.2
         },
         "test_viz_trace_buffer": {
           "status": "run",

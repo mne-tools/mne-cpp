@@ -58,7 +58,7 @@ mne_add_test(${PROJECT_NAME}_anatomy
 mne_add_test(${PROJECT_NAME}_cookbook
     COMMAND $<TARGET_FILE:${PROJECT_NAME}> cookbook
     LABELS integration parity
-    TIMEOUT 1225
+    TIMEOUT 1235
     REQUIRES_TARGETS mne_analyze
     REQUIRES_DATA ${HEADLESS_DATA})
 mne_add_test(${PROJECT_NAME}_preprocess

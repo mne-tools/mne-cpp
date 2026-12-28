@@ -15,6 +15,11 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Scientific results and command-line tools
 
+- Minimum-norm estimates and SNR predictions now use inverse-operator channel order even when a recording
+  is reordered. Failed setup no longer leaves the previous kernel active.
+- EDF and BDF readers use complete records for timing and preserve trigger codes across calibration.
+- Overlap-add filtering keeps the last FIFF sample and aligns reverse blocks. Filtered averages retain
+  complete epochs at recording boundaries and apply artifact thresholds to the selected channels.
 - Analyze can bypass, re-enable and reorder filtering and resampling on a new branch, including through
   dSPM. Bypassed operations keep their settings and leave the samples unchanged. Moving a filter checks
   its frequency limits at the new position.
