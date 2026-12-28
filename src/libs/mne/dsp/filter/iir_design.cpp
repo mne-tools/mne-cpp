@@ -294,8 +294,9 @@ Expected<ZeroPoleGain> ellipap(int n, double rp, double rs)
     const double epsSq = pow10m1(0.1 * rp);
     const double eps = std::sqrt(epsSq);
     const double ck1Sq = epsSq / pow10m1(0.1 * rs);
-    if (ck1Sq == 0.0) {
-        return fail(ErrorCode::InvalidArgument, "cannot design an elliptic filter with rp {} dB and rs {} dB", rp, rs);
+    // At unit modulus the prototype poles are on the imaginary axis; above it the design is not real.
+    if (!(ck1Sq > 0.0 && ck1Sq < 1.0)) {
+        return fail(ErrorCode::InvalidArgument, "elliptic design needs resolvable 0 < ripple < attenuation, got {} dB and {} dB", rp, rs);
     }
     const double val0 = ellipk(ck1Sq);
     const double m = ellipdeg(n, ck1Sq);

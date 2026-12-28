@@ -121,7 +121,8 @@ struct ZeroPoleGain
  * @param[in] family   The prototype.
  * @param[in] order    The order N, at least 1 (at most 25 for Bessel).
  * @param[in] rp       The pass-band ripple in dB (Chebyshev I, elliptic).
- * @param[in] rs       The stop-band attenuation in dB (Chebyshev II, elliptic).
+ * @param[in] rs       The stop-band attenuation in dB (Chebyshev II, elliptic); must exceed @p rp for an
+ *                     elliptic prototype of order greater than one.
  *
  * @since 3.0.0
  */

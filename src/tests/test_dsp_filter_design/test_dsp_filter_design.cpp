@@ -524,6 +524,20 @@ public:
         MNE_VERIFY(sos_error(zpk_to_sos(ZeroPoleGain{.zeros = {}, .poles = {}, .gain = 2.0}), {{2.0, 0.0, 0.0, 1.0, 0.0, 0.0}}) == 0.0);
         MNE_VERIFY(sos_error(zpk_to_sos(ZeroPoleGain{.zeros = {{0.5, 0.0}}, .poles = {}, .gain = 1.0}), {{1.0, -0.5, 0.0, 1.0, 0.0, 0.0}}) == 0.0);
 
+        // signal.zpk2sos([], [0.5], 0.5): one real pole, implicit zero at the origin.
+        DesignedFilter smoother;
+        smoother.sfreq = 256.0;
+        smoother.family = FilterFamily::Butterworth;
+        smoother.phase = FilterPhase::Forward;
+        smoother.sos = zpk_to_sos(ZeroPoleGain{.zeros = {}, .poles = {{0.5, 0.0}}, .gain = 0.5});
+        MNE_VERIFY(sos_error(smoother.sos, {{0.5, 0.0, 0.0, 1.0, -0.5, 0.0}}) == 0.0);
+        const ImpulseResponse impulse = filter_impulse_response(smoother, 12);
+        MNE_COMPARE(impulse.values.size(), Index{12});
+        for (Index i = 0; i < impulse.values.size(); ++i) {
+            MNE_COMPARE(impulse.times(i), i / 256.0);
+            MNE_COMPARE(impulse.values(i), std::ldexp(0.5, -static_cast<int>(i)));
+        }
+
         // What scipy refuses
         MNE_VERIFY(!iir_prototype(IirFamily::Butterworth, 0, 0.0, 0.0).has_value());
         MNE_VERIFY(!iir_prototype(IirFamily::ChebyshevI, 4, 0.0, 0.0).has_value());
@@ -658,6 +672,8 @@ public:
             {0.0, 100.0, FilterBand::LowPass, {{100.0, 500.0}}, {{0.0, 90.0}}},
             {20.0, 0.0, FilterBand::HighPass, {{0.0, 20.0}}, {{24.0, 500.0}}},
             {20.0, 100.0, FilterBand::BandPass, {{0.0, 20.0}, {100.0, 500.0}}, {{24.0, 90.0}}},
+            // The transition bands overlap: measure the pass band at the midpoint only.
+            {20.0, 24.0, FilterBand::BandPass, {{0.0, 20.0}, {24.0, 500.0}}, {{22.0, 22.0}}},
             {100.0, 20.0, FilterBand::BandStop, {{20.0, 100.0}}, {{0.0, 10.0}, {104.0, 500.0}}},
         };
         for (const Case& test : cases) {
@@ -670,6 +686,10 @@ public:
             MNE_VERIFY2(std::abs(c.stopband_attenuation - 50.0) < 1e-6, std::format("{}: {} dB", filter_band_name(test.band), c.stopband_attenuation));
             MNE_COMPARE(c.poles, test.band == FilterBand::BandPass || test.band == FilterBand::BandStop ? 12 : 6);
             MNE_VERIFY(c.causal && !c.zero_phase && c.stable);
+            if (test.h_freq == 24.0) {
+                // scipy.signal.freqz_sos(cheby2(6, 50, [20, 24], 'bandpass', fs=1000, output='sos'), [22], fs=1000)
+                MNE_VERIFY(std::abs(filter_response(*f, 22.0) - std::complex<double>(0.9745472586281854, -0.22418215963851038)) < 1e-10);
+            }
         }
     }
 
@@ -694,14 +714,24 @@ public:
         equiripple.family = FilterFamily::FirEquiripple;
         equiripple.passband_ripple = 0.0;
         MNE_VERIFY(fails_with(create_filter(sfreq, 0.0, 40.0, equiripple), "equiripple targets"));
+        // Only 1 Hz at each end of the spectrum is constrained, too little for a 31-tap Remez grid.
+        equiripple.passband_ripple = 1.0;
+        equiripple.length = 31;
+        equiripple.h_trans_bandwidth = 498.0;
+        MNE_VERIFY(fails_with(create_filter(sfreq, 0.0, 1.0, equiripple), "dense grid"));
         FilterDesign flatElliptic;
         flatElliptic.family = FilterFamily::Elliptic;
         flatElliptic.passband_ripple = 0.0;
         MNE_VERIFY(fails_with(create_filter(sfreq, 0.0, 40.0, flatElliptic), "ripple"));
+        // At equal ripple and attenuation the elliptic modulus is one: the prototype poles lie on the imaginary axis.
+        MNE_VERIFY(!iir_prototype(IirFamily::Elliptic, 4, 1.0, 1.0).has_value());
+        MNE_VERIFY(!iir_prototype(IirFamily::Elliptic, 4, 2.0, 1.0).has_value());
         // A Butterworth low-pass of order 4 at 0.01 Hz rings for longer than estimate_ringing_samples looks (100000
         // samples); a high-pass at 0.001 Hz has no tail above 0.1 % of its first sample, as in MNE-Python
         FilterDesign butter;
         butter.family = FilterFamily::Butterworth;
+        // At this cutoff the bilinear transform rounds the pole radii to exactly one in double precision.
+        MNE_VERIFY(fails_with(create_filter(sfreq, 0.0, 1e-16, butter), "unstable"));
         Expected<DesignedFilter> slow = create_filter(sfreq, 0.0, 0.01, butter);
         MNE_VERIFY(warns(slow, "Could not properly estimate ringing"));
         MNE_COMPARE(slow->padlen, 100000);
