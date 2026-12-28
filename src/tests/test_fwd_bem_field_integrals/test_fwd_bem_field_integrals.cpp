@@ -238,8 +238,8 @@ void TestFwdBemFieldIntegrals::coilFrames()
     model.bem_method = method;
     model.nsol = linear ? surface->np : surface->ntri;
     model.solution = MatrixXf::Identity(model.nsol, model.nsol);
-    model.source_mult = VectorXf::Constant(1, 2.0 / sigma);
-    model.field_mult = VectorXf::Constant(1, sigma);
+    model.source_mult = VectorXf::Constant(1, static_cast<float>(2.0 / sigma));
+    model.field_mult = VectorXf::Constant(1, static_cast<float>(sigma));
 
     // Head -> MRI: quarter turn about z, then (-2, 1, 1) mm. The source lies inside the octahedron.
     Matrix3f rotation;
