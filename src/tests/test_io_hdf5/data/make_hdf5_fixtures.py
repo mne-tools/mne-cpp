@@ -14,6 +14,8 @@ The fixtures cover what MNE-CPP's HDF5 reader supports (TASK 29, T29.1):
   partial edge chunks, unallocated chunks read as the fill value, and the chunk indexes HDF5 picks: the v1 B-tree
   (libver earliest) and the single-chunk, fixed-array (paged and not), extensible-array and v2 B-tree indexes
   (libver latest).
+* ``signals_short.h5``, ``signals_paged.h5``  the same channel-by-sample selection in different chunk indexes,
+  checked directly in test_io_hdf5 rather than expanding the sparse recording into hdf5_oracle.json.
 * ``h5py_groups_<libver>.h5``    nested groups, a group of 300 links (a multi-level symbol table, or dense link
   storage in a fractal heap and v2 B-tree), many and large attributes (dense attribute storage), soft and hard
   links, creation-order tracking.
@@ -379,7 +381,27 @@ def set_istore_k(fcpl, k):
         raise RuntimeError("H5Pset_istore_k failed")
 
 
+def write_signal_fixtures():
+    """A big-endian ADC burst with missing samples on both sides, across chunk boundaries."""
+    burst = np.array([[31, -41, 51], [32, -42, 52]], dtype=">i2")
+    with h5py.File(HERE / "signals_short.h5", "w", libver="latest") as f:
+        f["adc"] = burst.dtype
+        early = h5py.h5p.create(h5py.h5p.DATASET_CREATE)
+        early.set_alloc_time(h5py.h5d.ALLOC_TIME_EARLY)
+        for name, options in (("implicit", dict(dcpl=early)),
+                              ("filtered", dict(maxshape=(None, None), compression="gzip", shuffle=True)),
+                              ("append", dict(maxshape=(3, None)))):
+            signals = f.create_dataset(name, (3, 7), dtype=f["adc"], fillvalue=-32768, chunks=(2, 4), **options)
+            signals[1:, 3:6] = burst
+    with h5py.File(HERE / "signals_paged.h5", "w", libver="latest") as f:
+        signals = f.create_dataset("append", (3, 46000), dtype=burst.dtype, fillvalue=-32768,
+                                   chunks=(1, 1), maxshape=(3, None))
+        # Sample 45052 starts the next data block of the extensible array (two pages per block).
+        signals[1:, 45051:45054] = burst
+
+
 def write_h5py_fixtures():
+    write_signal_fixtures()
     for libver in LIBVERS:
         with h5py.File(HERE / f"h5py_types_{libver}.h5", "w", libver=libver) as f:
             all_types(f)

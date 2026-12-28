@@ -684,7 +684,9 @@
         "src/tests/test_io_hdf5/data/hdf5_oracle.json": "511a024fd36ca6162da42f7083cae0afa71349162663b2f7f6838c4de73f21c1",
         "src/tests/test_io_hdf5/data/mnecpp_h5io.h5": "4826b84979308045f4148c4a8c608205f19a5670cee60f2604e277c2aebd4cbb",
         "src/tests/test_io_hdf5/data/mnecpp_written.h5": "69ddff5697e6cbe0aeb932de66888cfe74b08b56f47d6dbefaec9ffd8255f271",
-        "src/tests/test_io_hdf5/data/mnecpp_written_oracle.json": "7b5c11bd449c583d477934b68928b80752e2e637e8e3d9f8a9e21b98b58c324b"
+        "src/tests/test_io_hdf5/data/mnecpp_written_oracle.json": "7b5c11bd449c583d477934b68928b80752e2e637e8e3d9f8a9e21b98b58c324b",
+        "src/tests/test_io_hdf5/data/signals_paged.h5": "c9fb40a36b40c36592412905a9f6e118e707d716428a6617d28dddbdeda99988",
+        "src/tests/test_io_hdf5/data/signals_short.h5": "aa439122dc4c97d93b2c011994551323c2100aa075c27bc8b1b503ff95d83364"
       }
     },
     "test_io_mef_python": {

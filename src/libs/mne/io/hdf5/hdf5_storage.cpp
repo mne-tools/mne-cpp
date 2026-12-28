@@ -754,6 +754,10 @@ Expected<std::vector<Chunk>> HDF5FileData::chunks(const StorageLayout& layout, c
                     index += dataElements[s];
                 }
             }
+            // Unallocated trailing blocks describe future capacity, not storage that must fit in this file.
+            while (!secondaryBlocks.empty() && secondaryBlocks.back() == kUndefinedAddress) {
+                secondaryBlocks.pop_back();
+            }
             for (std::uint64_t i = 0; i < secondaryBlocks.size(); ++i) {
                 const unsigned s = indexSuperBlocks + static_cast<unsigned>(i);
                 const std::uint64_t first = index;
@@ -765,8 +769,9 @@ Expected<std::vector<Chunk>> HDF5FileData::chunks(const StorageLayout& layout, c
                     continue;
                 }
                 // Secondary block: "EASB", version, client ID, header address, block offset, page bitmap, data blocks
-                const bool paged = dataElements[s] > pageElements;
-                const std::uint64_t bitmapBytes = paged ? (dataBlocks[s] * (dataElements[s] / pageElements) + 7) / 8 : 0;
+                // HDF5 reserves whole bytes per data block but packs the page bits consecutively.
+                const std::uint64_t pagesPerBlock = dataElements[s] > pageElements ? dataElements[s] / pageElements : 0;
+                const std::uint64_t bitmapBytes = dataBlocks[s] * ((pagesPerBlock + 7) / 8);
                 auto sblock = read(secondaryBlocks[i], 4 + 1 + 1 + offsetSize + blockOffsetBytes + bitmapBytes + dataBlocks[s] * offsetSize + 4);
                 if (!sblock) {
                     return std::unexpected(sblock.error());
@@ -790,7 +795,7 @@ Expected<std::vector<Chunk>> HDF5FileData::chunks(const StorageLayout& layout, c
                     if (addresses[k] == kUndefinedAddress) {
                         continue;
                     }
-                    auto done = readDataBlock(addresses[k], dataElements[s], first + k * dataElements[s], bitmap, paged ? k * (dataElements[s] / pageElements) : 0);
+                    auto done = readDataBlock(addresses[k], dataElements[s], first + k * dataElements[s], bitmap, k * pagesPerBlock);
                     if (!done) {
                         return std::unexpected(done.error());
                     }

@@ -535,6 +535,7 @@ public:
     void readsWhatH5pyReads();
     void findsTheChunkIndexesHDF5Writes();
     void readsBlocksOfDatasets();
+    void readsSignalWindows();
     void reportsMissingObjectsAndForeignFiles();
     void writesWhatItReads();
     void writesWhatH5pyReads();
@@ -642,6 +643,31 @@ void TestIOHDF5::readsBlocksOfDatasets()
     } catch (const std::exception& e) {
         MNE_FAIL(e.what());
     }
+}
+
+//=============================================================================================================
+
+void TestIOHDF5::readsSignalWindows()
+{
+    // h5py's signals[1:, first:first + 5]: two channels, three ADC samples and a missing sample on each side.
+    const std::vector<std::int64_t> expected = {-32768, 31, -41, 51, -32768, -32768, 32, -42, 52, -32768};
+    const std::vector<std::uint64_t> count = {2, 5};
+    const auto check = [&](const char* file, const char* name, HDF5ChunkIndex index, std::uint64_t first) {
+        const auto recording = HDF5File::open(kData / file);
+        MNE_VERIFY2(recording.has_value(), recording.error().what());
+        const auto signals = recording->root().dataset(name);
+        MNE_VERIFY2(signals.has_value(), signals.error().what());
+        MNE_COMPARE(signals->chunkIndex(), index);
+        MNE_COMPARE(signals->datatype().byteOrder(), HDF5ByteOrder::BigEndian);
+        const auto window = signals->read(std::vector<std::uint64_t>{1, first}, count);
+        MNE_VERIFY2(window.has_value(), std::format("{}:{}: {}", file, name, window.error().what()).c_str());
+        MNE_COMPARE(window->shape(), count);
+        MNE_COMPARE(window->integers(), expected);
+    };
+    check("signals_short.h5", "implicit", HDF5ChunkIndex::Implicit, 2);
+    check("signals_short.h5", "filtered", HDF5ChunkIndex::BTreeV2, 2);
+    check("signals_short.h5", "append", HDF5ChunkIndex::ExtensibleArray, 2);
+    check("signals_paged.h5", "append", HDF5ChunkIndex::ExtensibleArray, 45050);
 }
 
 //=============================================================================================================
@@ -1245,4 +1271,4 @@ void TestIOHDF5::readsMneObjectsOfH5io()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestIOHDF5, MNE_TEST_DATA(readsWhatH5pyReads), MNE_TEST(findsTheChunkIndexesHDF5Writes), MNE_TEST(readsBlocksOfDatasets), MNE_TEST(reportsMissingObjectsAndForeignFiles), MNE_TEST(writesWhatItReads), MNE_TEST(writesWhatH5pyReads), MNE_TEST(refusesWhatItCannotWrite), MNE_TEST(readsWhatH5ioReads), MNE_TEST(writesWhatH5ioReads), MNE_TEST(describesEveryDatatype), MNE_TEST(convertsValuesOnlyAsTheyAre), MNE_TEST(refusesValuesItCannotEncode), MNE_TEST(listsLinksAndAttributes), MNE_TEST(refusesWhatH5ioDidNotWrite), MNE_TEST(convertsH5ioObjects), MNE_TEST(readsMneObjectsOfH5io))
+MNE_TEST_MAIN(TestIOHDF5, MNE_TEST_DATA(readsWhatH5pyReads), MNE_TEST(findsTheChunkIndexesHDF5Writes), MNE_TEST(readsBlocksOfDatasets), MNE_TEST(readsSignalWindows), MNE_TEST(reportsMissingObjectsAndForeignFiles), MNE_TEST(writesWhatItReads), MNE_TEST(writesWhatH5pyReads), MNE_TEST(refusesWhatItCannotWrite), MNE_TEST(readsWhatH5ioReads), MNE_TEST(writesWhatH5ioReads), MNE_TEST(describesEveryDatatype), MNE_TEST(convertsValuesOnlyAsTheyAre), MNE_TEST(refusesValuesItCannotEncode), MNE_TEST(listsLinksAndAttributes), MNE_TEST(refusesWhatH5ioDidNotWrite), MNE_TEST(convertsH5ioObjects), MNE_TEST(readsMneObjectsOfH5io))
