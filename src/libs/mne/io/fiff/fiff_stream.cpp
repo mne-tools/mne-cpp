@@ -2001,7 +2001,7 @@ std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFSt
         if (bResetRange) {
             chs[k].range = 1.0; // Reset to 1.0 because we always write floats.
         }
-        cals[k] = chs[k].cal;
+        cals[k] = static_cast<double>(chs[k].range) * chs[k].cal;
         t_pStream->write_ch_info(chs[k]);
     }
     //

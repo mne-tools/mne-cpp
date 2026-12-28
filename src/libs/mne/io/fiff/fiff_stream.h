@@ -561,7 +561,7 @@ public:
      *
      * @param[in] path           The file to create.
      * @param[in] info           The measurement info block of the source file.
-     * @param[out] cals          A copy of the calibration values.
+     * @param[out] cals          Stored-to-SI factors (range times cal) in output channel order, after any range reset.
      * @param[in] sel            Which channels will be included in the output file (optional).
      * @param[in] bResetRange    Flag whether to reset the channel range to 1.0. Default is true.
      * @param[in] dataType       FIFF_DATA_PACK of the buffers that follow: FIFFT_FLOAT (write_raw_buffer), or
@@ -582,7 +582,7 @@ public:
      *
      * @param[in] bytes          Where to write; the returned stream owns them.
      * @param[in] info           The measurement info block of the source file.
-     * @param[out] cals          A copy of the calibration values.
+     * @param[out] cals          Stored-to-SI factors (range times cal) in output channel order, after any range reset.
      * @param[in] sel            Which channels will be included in the output (optional).
      * @param[in] bResetRange    Flag whether to reset the channel range to 1.0. Default is true.
      * @param[in] dataType       FIFF_DATA_PACK of the buffers that follow, as for the path overload.
@@ -866,8 +866,8 @@ public:
      *
      * Writes a raw buffer.
      *
-     * @param[in] buf        the buffer to write.
-     * @param[in] cals       calibration factors.
+     * @param[in] buf        Physical values in SI units (channels x samples).
+     * @param[in] cals       Stored-to-SI factors from start_writing_raw(), one per channel.
      *
      * @return true if succeeded, false otherwise.
      */

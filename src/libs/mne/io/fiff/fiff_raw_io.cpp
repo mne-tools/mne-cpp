@@ -24,6 +24,7 @@
 #include "fiff_constants.h"
 #include "fiff_stream.h"
 #include "fiff_tag.h"
+#include "fiff_tag_values_p.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -33,9 +34,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <format>
+#include <limits>
 #include <memory>
 #include <optional>
 
@@ -127,38 +130,35 @@ mne::Expected<mne::detail::FIFFRawDirectory> mne::detail::read_raw_directory(FIF
     if (info.nchan <= 0) {
         return fail(ErrorCode::Format, "the measurement info of {} reports {} channels", name, info.nchan);
     }
-    const auto readInt = [&stream](const FIFFDirEntry& entry) -> std::optional<fiff_int_t> {
-        const std::optional<FIFFTag> tag = stream.read_tag(entry.pos);
-        const fiff_int_t* value = tag ? tag->to_int() : nullptr;
-        return value ? std::optional<fiff_int_t>(*value) : std::nullopt;
+    const auto readInt = [&stream](const FIFFDirEntry& entry) {
+        return fiff_int_of(stream.read_tag(entry.pos));
     };
 
     std::size_t first = 0;
-    fiff_int_t firstSamp = 0;
     fiff_int_t firstSkip = 0;
     if (dir[first].kind == FIFF_FIRST_SAMPLE) {
         const std::optional<fiff_int_t> value = readInt(dir[first++]);
         if (!value) {
             return fail(ErrorCode::Format, "cannot read the first sample of {}", name);
         }
-        firstSamp = *value;
+        index.firstSample = *value;
     }
     // An initial skip can only be applied once the buffer size is known
     if (first < dir.size() && dir[first].kind == FIFF_DATA_SKIP) {
         const std::optional<fiff_int_t> value = readInt(dir[first++]);
-        if (!value) {
+        if (!value || *value < 0) {
             return fail(ErrorCode::Format, "cannot read the initial skip of {}", name);
         }
         firstSkip = *value;
     }
 
-    index.firstSample = firstSamp;
+    std::int64_t nextSample = index.firstSample;
     fiff_int_t nskip = 0;
     for (std::size_t k = first; k < dir.size(); ++k) {
         const FIFFDirEntry& ent = dir[k];
         if (ent.kind == FIFF_DATA_SKIP) {
             const std::optional<fiff_int_t> value = readInt(ent);
-            if (!value) {
+            if (!value || *value < 0) {
                 return fail(ErrorCode::Format, "cannot read a skip of {}", name);
             }
             nskip = *value;
@@ -183,22 +183,35 @@ mne::Expected<mne::detail::FIFFRawDirectory> mne::detail::read_raw_directory(FIF
             default:
                 return fail(ErrorCode::Format, "{} has data buffers of type {}, which cannot be read", name, ent.type);
         }
-        const fiff_int_t nsamp = ent.size / (bytesPerValue * info.nchan);
+        const std::int64_t frameBytes = static_cast<std::int64_t>(bytesPerValue) * info.nchan;
+        if (ent.size <= 0 || ent.size % frameBytes != 0) {
+            return fail(ErrorCode::Format, "raw buffer at {} in {} has {} bytes, expected whole frames of {} bytes", ent.pos, name, ent.size, frameBytes);
+        }
+        const std::int64_t nsamp = ent.size / frameBytes;
+        // Check the inclusive endpoints before narrowing; even a small file can skip many buffers.
+        const std::int64_t start = nextSample + firstSkip * nsamp;
+        const std::int64_t dataStart = start + nskip * nsamp;
+        const std::int64_t last = dataStart + nsamp - 1;
+        constexpr auto maxSample = std::numeric_limits<fiff_int_t>::max();
+        if (last > maxSample || last - (firstSkip > 0 ? start : index.firstSample) >= maxSample) {
+            return fail(ErrorCode::Format, "raw sample range in {} exceeds the FIFF sample index range", name);
+        }
         if (firstSkip > 0) {
-            firstSamp += nsamp * firstSkip;
-            index.firstSample = firstSamp;
+            index.firstSample = static_cast<fiff_int_t>(start);
             firstSkip = 0;
         }
         if (nskip > 0) {
             // A skip has the default entry (kind -1); readers fill it with zeros
-            index.buffers.push_back({FIFFDirEntry{}, firstSamp, firstSamp + nskip * nsamp - 1, nskip * nsamp});
-            firstSamp += nskip * nsamp;
+            index.buffers.push_back({FIFFDirEntry{}, static_cast<fiff_int_t>(start), static_cast<fiff_int_t>(dataStart - 1), static_cast<fiff_int_t>(nskip * nsamp)});
             nskip = 0;
         }
-        index.buffers.push_back({ent, firstSamp, firstSamp + nsamp - 1, nsamp});
-        firstSamp += nsamp;
+        index.buffers.push_back({ent, static_cast<fiff_int_t>(dataStart), static_cast<fiff_int_t>(last), static_cast<fiff_int_t>(nsamp)});
+        nextSample = last + 1;
     }
-    index.lastSample = firstSamp - 1;
+    if (nextSample <= std::numeric_limits<fiff_int_t>::min()) {
+        return fail(ErrorCode::Format, "invalid last sample in {}", name);
+    }
+    index.lastSample = static_cast<fiff_int_t>(nextSample - 1);
     info.filename = name;
     return index;
 }
@@ -275,7 +288,7 @@ bool FIFFRawSource::read_segment(const Raw& raw,
     //
     std::int32_t nchan = raw.info.nchan;
     std::int32_t dest = 0; //1;
-    std::int32_t i, k, r;
+    std::int32_t i = 0, k = 0, r = 0;
 
     using T = Eigen::Triplet<double>;
     std::vector<T> tripletList;
@@ -359,27 +372,28 @@ bool FIFFRawSource::read_segment(const Raw& raw,
     }
 
     MatrixXd one;
-    fiff_int_t first_pick, last_pick, picksamp;
     for (const FIFFRawDir& thisRawDir : this->rawdir) {
         //
         //  Do we need this buffer
         //
         if (thisRawDir.last >= from) {
+            // Intersect the inclusive sample ranges before subtracting the buffer origin.
+            const fiff_int_t first_pick = std::max(from, thisRawDir.first) - thisRawDir.first;
+            const fiff_int_t last_pick = std::min(to, thisRawDir.last) - thisRawDir.first;
+            const fiff_int_t picksamp = last_pick - first_pick + 1;
             if (thisRawDir.ent.kind == -1) {
-                //
-                //  Take the easy route: skip is translated to zeros
-                //
                 if (do_debug)
                     mne::Log::debug("S");
-                if (sel.cols() <= 0)
-                    one.resize(nchan, thisRawDir.nsamp);
-                else
-                    one.resize(sel.cols(), thisRawDir.nsamp);
-
-                one.setZero();
+                // A skip can span many buffers; zero only the requested samples.
+                data.middleCols(dest, picksamp).setZero();
             } else {
-                std::optional<FIFFTag> t_pTag;
-                t_pTag = fid.read_tag(thisRawDir.ent.pos);
+                const auto t_pTag = fid.read_tag(thisRawDir.ent.pos);
+                if (!t_pTag || t_pTag->kind != FIFF_DATA_BUFFER || t_pTag->type != thisRawDir.ent.type || t_pTag->size() != static_cast<std::size_t>(thisRawDir.ent.size)) {
+                    mne::Log::warning("[FIFFRawSource::read_segment] Missing or changed data buffer at {} in {}", thisRawDir.ent.pos, raw.info.filename);
+                    if (open_here)
+                        fid.close();
+                    return false;
+                }
                 //
                 //   Depending on the state of the projection and selection
                 //   we proceed a little bit differently
@@ -458,62 +472,18 @@ bool FIFFRawSource::read_segment(const Raw& raw,
                         return false;
                     }
                 }
+                data.middleCols(dest, picksamp) = one.middleCols(first_pick, picksamp);
             }
-            //
-            //  The picking logic is a bit complicated
-            //
-            if (to >= thisRawDir.last && from <= thisRawDir.first) {
-                //
-                //  We need the whole buffer
-                //
-                first_pick = 0; //1;
-                last_pick = thisRawDir.nsamp - 1;
-                if (do_debug)
-                    mne::Log::debug("W");
-            } else if (from > thisRawDir.first) {
-                first_pick = from - thisRawDir.first; // + 1;
-                if (to < thisRawDir.last) {
-                    //
-                    //  Something from the middle
-                    //
-                    last_pick = thisRawDir.nsamp + to - thisRawDir.last - 1; //is this alright?
-                    if (do_debug)
-                        mne::Log::debug("M");
-                } else {
-                    //
-                    //  From the middle to the end
-                    //
-                    last_pick = thisRawDir.nsamp - 1;
-                    if (do_debug)
-                        mne::Log::debug("E");
-                }
-            } else {
-                //
-                //  From the beginning to the middle
-                //
-                first_pick = 0;                    //1;
-                last_pick = to - thisRawDir.first; // + 1;
-                if (do_debug)
-                    mne::Log::debug("B");
-            }
-            //
-            //  Now we are ready to pick
-            //
-            picksamp = last_pick - first_pick + 1;
+            dest += picksamp;
 
             if (do_debug) {
+                if (from > thisRawDir.first)
+                    mne::Log::debug("{}", to < thisRawDir.last ? "M" : "E");
+                else
+                    mne::Log::debug("{}", to < thisRawDir.last ? "B" : "W");
                 mne::Log::debug("first_pick: {}", first_pick);
                 mne::Log::debug("last_pick: {}", last_pick);
                 mne::Log::debug("picksamp: {}", picksamp);
-            }
-
-            if (picksamp > 0) {
-                //                    for(r = 0; r < data->rows(); ++r)
-                //                        for(c = 0; c < picksamp; ++c)
-                //                            (*data)(r,dest + c) = one(r,first_pick + c);
-                data.block(0, dest, data.rows(), picksamp) = one.block(0, first_pick, data.rows(), picksamp);
-
-                dest += picksamp;
             }
         }
         //
@@ -536,7 +506,7 @@ bool FIFFRawSource::read_segment(const Raw& raw,
     times = MatrixXd(1, to - from + 1);
 
     for (i = 0; i < times.cols(); ++i)
-        times(0, i) = static_cast<float>(from + i) / raw.info.sfreq;
+        times(0, i) = static_cast<double>(from + i) / raw.info.sfreq;
 
     return true;
 }

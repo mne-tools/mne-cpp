@@ -135,7 +135,11 @@ void TestFiffRawFormatsPython::readsFormat()
     MNE_VERIFY2(closeTo(data.topRows(9).cwiseAbs().sum(), absSum, 1e-6), std::format("{:.12g}", data.topRows(9).cwiseAbs().sum()));
     MNE_VERIFY(closeTo(data(6, 7), eeg7, 1e-6));
     MNE_COMPARE(data.row(9).maxCoeff(), 2.0);
-    MNE_VERIFY(std::abs(times(0, 0) - 13900 / raw.info.sfreq) < 1e-6);
+    // MNE-Python 1.13.2: raw.first_time + raw.times[[0, -1]] in acquisition seconds.
+    MNE_COMPARE(times.rows(), 1);
+    MNE_COMPARE(times.cols(), 120);
+    MNE_COMPARE(times(0, 0), 46.28589104835986);
+    MNE_COMPARE(times(0, 119), 46.68215155445733);
 
     // Channel selection in a different order, part of the record only.
     RowVectorXi sel(3);

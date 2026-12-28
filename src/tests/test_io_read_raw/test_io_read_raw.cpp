@@ -120,7 +120,7 @@ void compareWithReference(const Raw& raw, const Reference& ref, double relTol)
     MNE_VERIFY2(near(data.row(0).cwiseAbs().sum(), ref.sumAbsFirst, relTol), std::format("{:.17g}", data.row(0).cwiseAbs().sum()));
     MNE_VERIFY2(near(data.row(data.rows() - 1).cwiseAbs().sum(), ref.sumAbsLast, relTol), std::format("{:.17g}", data.row(data.rows() - 1).cwiseAbs().sum()));
     // Times count from sample 0 of the recording, as raw.first_samp / sfreq does in MNE-Python
-    MNE_COMPARE(times(0, 0), static_cast<double>(static_cast<float>(ref.firstSamp) / raw.info.sfreq));
+    MNE_COMPARE(times(0, 0), ref.firstSamp / ref.sfreq);
 
     MatrixXd segment;
     MNE_VERIFY(raw.read_raw_segment(segment, times, ref.firstSamp + 5, ref.firstSamp + 14));

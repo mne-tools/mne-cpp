@@ -69,7 +69,7 @@ public:
      *
      * @param[in] raw          The raw data.
      * @param[out] data        The data matrix (channels x samples).
-     * @param[out] times       The time values corresponding to the samples.
+     * @param[out] times       Acquisition time in seconds (1 x samples), absolute sample number divided by sfreq.
      * @param[out] multSegment The multiplication matrix used (compensator, projection, calibration).
      * @param[in] from         First sample to include; -1 for the first sample of the data.
      * @param[in] to           Last sample to include; -1 for the last sample of the data.

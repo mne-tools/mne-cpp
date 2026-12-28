@@ -150,7 +150,7 @@ void TestFiffRawSavePython::savesSubRange()
         MNE_COMPARE(static_cast<int>((data.row(4).array() != 0.0).count()), stimNonZero);
 
     // Times start at the first written sample.
-    MNE_VERIFY(std::abs(times(0, 0) - back.first_samp / back.info.sfreq) < 1e-6);
+    MNE_COMPARE(times(0, 0), static_cast<double>(back.first_samp) / back.info.sfreq);
 }
 
 //=============================================================================================================

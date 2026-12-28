@@ -68,6 +68,7 @@
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <regex>
 #include <string>
 #include <vector>
@@ -88,6 +89,27 @@ using namespace Eigen;
 
 namespace
 {
+
+Info raw_info()
+{
+    Info info;
+    info.sfreq = 1024.0f;
+    info.linefreq = 50.0f;
+    info.nchan = 2;
+    ChannelInfo channel;
+    channel.kind = FIFFV_EEG_CH;
+    channel.unit = FIFF_UNIT_V;
+    channel.ch_name = "EEG 001";
+    channel.range = 2.7f;
+    channel.cal = 1e-6f;
+    info.chs.push_back(channel);
+    channel.ch_name = "EEG 002";
+    channel.range = 0.5f;
+    channel.cal = 4e-6f;
+    info.chs.push_back(channel);
+    info.ch_names = {"EEG 001", "EEG 002"};
+    return info;
+}
 
 MatrixXf sparseReference()
 {
@@ -123,6 +145,9 @@ public:
     void readsDamagedMeasInfo();
     void readsTagTypes();
     void tagByteOrder();
+    void readsSignedShortRaw();
+    void writesPhysicalRaw();
+    void rejectsDamagedRaw();
     void printsDirectoryTree();
     void refusesUnwritablePath();
     void writesAnnotationsAndDevice();
@@ -779,6 +804,181 @@ void TestFiffStreamPython::tagByteOrder()
 
 //=============================================================================================================
 
+void TestFiffStreamPython::readsSignedShortRaw()
+{
+    // FIFFT_SHORT, not FIFFT_DAU_PACK16. Each pair is one frame. Checked against MNE-Python 1.13.2
+    // raw.get_data() and raw.first_time + raw.times, including the zero-filled three-frame gap.
+    const auto path = m_dir.file_path("signed_short_raw.fif");
+    RowVectorXd cals;
+    auto out = FIFFStream::start_writing_raw(path, raw_info(), cals, defaultMatrixXi, false, FIFFT_SHORT);
+    MNE_VERIFY(out);
+    constexpr int first = 1 << 24; // adjacent sample numbers are no longer distinguishable in float
+    constexpr int skip = 1;
+    out->write_int(FIFF_FIRST_SAMPLE, &first);
+    constexpr std::int16_t frames[] = {-32768, 32767, 258, -259, -7, 31, 0, 0, 0, 0, 0, 0, -3, 4, 99, 301, 12, -21};
+    FIFFTag tag;
+    tag.kind = FIFF_DATA_BUFFER;
+    tag.type = FIFFT_SHORT;
+    tag.next = FIFFV_NEXT_SEQ;
+    tag.resize(6 * sizeof(std::int16_t));
+    std::memcpy(tag.data(), frames, tag.size());
+    out->write_tag(tag);
+    out->write_int(FIFF_DATA_SKIP, &skip);
+    std::memcpy(tag.data(), frames + 12, tag.size());
+    out->write_tag(tag);
+    out->finish_writing_raw();
+
+    auto raw = read_raw_fif(path);
+    MNE_VERIFY(raw);
+    MNE_COMPARE(raw->first_samp, first);
+    MNE_COMPARE(raw->last_samp, first + 8);
+    MatrixXd data, times;
+    MNE_VERIFY(raw->read_raw_segment(data, times));
+    MNE_COMPARE(data.rows(), 2);
+    MNE_COMPARE(data.cols(), 9);
+    MNE_COMPARE(times.rows(), 1);
+    MNE_COMPARE(times.cols(), 9);
+    const double scale0 = static_cast<double>(2.7f) * 1e-6f;
+    const double scale1 = 0.5 * 4e-6f;
+    for (int s = 0; s < 9; ++s) {
+        MNE_COMPARE(data(0, s), frames[2 * s] * scale0);
+        MNE_COMPARE(data(1, s), frames[2 * s + 1] * scale1);
+        MNE_COMPARE(times(0, s), (first + s) / 1024.0);
+    }
+
+    RowVectorXi pick(1);
+    pick[0] = 1;
+    MatrixXd selected, selectedTimes;
+    MNE_VERIFY(raw->read_raw_segment(selected, selectedTimes, first + 1, first + 6, pick, true));
+    MNE_COMPARE(selected, data.block(1, 1, 1, 6));
+    MNE_COMPARE(selectedTimes, times.middleCols(1, 6));
+    MNE_VERIFY(raw->read_raw_segment(selected, selectedTimes, first + 4, first + 4));
+    MNE_COMPARE(selected, data.middleCols(4, 1));
+    MNE_COMPARE(selectedTimes(0, 0), (first + 4) / 1024.0);
+
+    // Compensate x by subtracting y/4, then remove the two-channel mean. The operators do not commute.
+    raw->comp.kind = 1;
+    raw->comp.data.data.resize(2, 2);
+    raw->comp.data.data << 1, -0.25, 0, 1;
+    raw->proj.resize(2, 2);
+    raw->proj << 0.5, -0.5, -0.5, 0.5;
+    MatrixXd projected;
+    MNE_VERIFY(raw->read_raw_segment(projected, times));
+    MNE_COMPARE(projected.rows(), 2);
+    MNE_COMPARE(projected.cols(), 9);
+    for (int s = 0; s < 9; ++s) {
+        const double expected = (data(0, s) - 1.25 * data(1, s)) / 2;
+        MNE_COMPARE(projected(0, s), expected);
+        MNE_COMPARE(projected(1, s), -expected);
+    }
+    SparseMatrix<double> mult;
+    MNE_VERIFY(raw->read_raw_segment(selected, selectedTimes, mult, first + 7, first + 7, pick, true));
+    MNE_COMPARE(selected, projected.block(1, 7, 1, 1));
+    MNE_COMPARE(selectedTimes(0, 0), (first + 7) / 1024.0);
+    MNE_COMPARE(mult.rows(), 1);
+    MNE_COMPARE(mult.cols(), 2);
+    MNE_COMPARE(mult.coeff(0, 0), -0.5 * scale0);
+    MNE_COMPARE(mult.coeff(0, 1), 0.625 * scale1);
+}
+
+//=============================================================================================================
+
+void TestFiffStreamPython::writesPhysicalRaw()
+{
+    // Calibrated volts, with channels written in reverse order. Preserving range must not scale the data twice.
+    MatrixXi picks(1, 2);
+    picks << 1, 0;
+    MatrixXd volts(2, 3);
+    volts << 2e-6, -4e-6, 8e-6, -2.7e-6, 5.4e-6, 0;
+    for (bool reset : {false, true}) {
+        const auto path = m_dir.file_path(reset ? "reset_raw.fif" : "preserved_raw.fif");
+        RowVectorXd cals;
+        auto out = FIFFStream::start_writing_raw(path, raw_info(), cals, picks, reset);
+        MNE_VERIFY(out);
+        MNE_VERIFY(!out->write_raw_buffer(volts.topRows(1), cals));
+        MNE_VERIFY(out->write_raw_buffer(volts, cals));
+        out->finish_writing_raw();
+        const auto raw = read_raw_fif(path);
+        MNE_VERIFY(raw);
+        MNE_COMPARE(raw->info.chs.size(), 2);
+        MNE_COMPARE(raw->info.chs[0].ch_name, std::string("EEG 002"));
+        MNE_COMPARE(raw->info.chs[0].range, reset ? 1.0f : 0.5f);
+        MNE_COMPARE(raw->info.chs[1].range, reset ? 1.0f : 2.7f);
+        MatrixXd data, times;
+        MNE_VERIFY(raw->read_raw_segment(data, times));
+        MNE_COMPARE(data.rows(), 2);
+        MNE_COMPARE(data.cols(), 3);
+        MNE_VERIFY((data - volts).cwiseAbs().maxCoeff() < 5e-13);
+    }
+}
+
+//=============================================================================================================
+
+void TestFiffStreamPython::rejectsDamagedRaw()
+{
+    const auto path = m_dir.file_path("damaged_raw.fif");
+    const auto check = [&path](auto write) {
+        RowVectorXd cals;
+        auto out = FIFFStream::start_writing_raw(path, raw_info(), cals);
+        MNE_VERIFY(out);
+        write(*out);
+        out->finish_writing_raw();
+        const auto result = read_raw_fif(path);
+        MNE_VERIFY(!result);
+        MNE_COMPARE(result.error().code, ErrorCode::Format);
+    };
+    const float samples[] = {1, 2, 3, 4};
+    check([&](FIFFStream& out) { out.write_float(FIFF_DATA_BUFFER, samples, 3); }); // incomplete second frame
+    check([&](FIFFStream& out) {
+        constexpr int skip = 1 << 30; // two samples per buffer: first sample would exceed int32
+        out.write_int(FIFF_DATA_SKIP, &skip);
+        out.write_float(FIFF_DATA_BUFFER, samples, 4);
+    });
+    check([&](FIFFStream& out) {
+        constexpr int skip = -1;
+        out.write_float(FIFF_DATA_BUFFER, samples, 4);
+        out.write_int(FIFF_DATA_SKIP, &skip);
+        out.write_float(FIFF_DATA_BUFFER, samples, 4);
+    });
+    check([&](FIFFStream& out) {
+        FIFFTag truncated;
+        truncated.kind = FIFF_FIRST_SAMPLE;
+        truncated.type = FIFFT_INT;
+        truncated.next = FIFFV_NEXT_SEQ;
+        truncated.resize(2);
+        out.write_tag(truncated);
+        out.write_float(FIFF_DATA_BUFFER, samples, 4);
+    });
+    check([&](FIFFStream& out) {
+        out.write_float(FIFF_DATA_SKIP, samples);
+        out.write_float(FIFF_DATA_BUFFER, samples, 4);
+    });
+    check([&](FIFFStream& out) {
+        out.write_float(FIFF_DATA_BUFFER, samples, 4);
+        out.write_float(FIFF_DATA_SKIP, samples);
+        out.write_float(FIFF_DATA_BUFFER, samples, 4);
+    });
+
+    // The last sample may still be INT32_MAX. The stream can change between indexing and a lazy read.
+    RowVectorXd cals;
+    auto out = FIFFStream::start_writing_raw(path, raw_info(), cals);
+    MNE_VERIFY(out);
+    constexpr int first = std::numeric_limits<std::int32_t>::max() - 1;
+    out->write_int(FIFF_FIRST_SAMPLE, &first);
+    const auto pos = out->write_float(FIFF_DATA_BUFFER, samples, 4);
+    out->finish_writing_raw();
+    const auto raw = read_raw_fif(path);
+    MNE_VERIFY(raw);
+    MNE_COMPARE(raw->last_samp, first + 1);
+    MatrixXd data, times;
+    MNE_VERIFY(raw->read_raw_segment(data, times));
+    MNE_COMPARE(times(0, 1) - times(0, 0), 1.0 / 1024.0);
+    std::filesystem::resize_file(path, pos + 16 + sizeof(samples) - 1);
+    MNE_VERIFY(!raw->read_raw_segment(data, times));
+}
+
+//=============================================================================================================
+
 void TestFiffStreamPython::printsDirectoryTree()
 {
     // mne-python fiff_open on test_fwd_ctf_comp_python/data/ctf_grade0_raw.fif: blocks depth-first (its root 0 is
@@ -991,4 +1191,4 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestFiffStreamPython, MNE_TEST_DATA(sparseMatrices), MNE_TEST(intMatrix), MNE_TEST(namedMatrix), MNE_TEST(compensationCalibration), MNE_TEST(matrixAcrossChunks), MNE_TEST(projectors), MNE_TEST(coordTrans), MNE_TEST(copiesProcessingHistory), MNE_TEST(attachesEnvironment), MNE_TEST(readsFloatCovariance), MNE_TEST(readsMeasInfo), MNE_TEST(readsDamagedMeasInfo), MNE_TEST(readsTagTypes), MNE_TEST(tagByteOrder), MNE_TEST(printsDirectoryTree), MNE_TEST(refusesUnwritablePath), MNE_TEST(writesAnnotationsAndDevice))
+MNE_TEST_MAIN(TestFiffStreamPython, MNE_TEST_DATA(sparseMatrices), MNE_TEST(intMatrix), MNE_TEST(namedMatrix), MNE_TEST(compensationCalibration), MNE_TEST(matrixAcrossChunks), MNE_TEST(projectors), MNE_TEST(coordTrans), MNE_TEST(copiesProcessingHistory), MNE_TEST(attachesEnvironment), MNE_TEST(readsFloatCovariance), MNE_TEST(readsMeasInfo), MNE_TEST(readsDamagedMeasInfo), MNE_TEST(readsTagTypes), MNE_TEST(tagByteOrder), MNE_TEST(readsSignedShortRaw), MNE_TEST(writesPhysicalRaw), MNE_TEST(rejectsDamagedRaw), MNE_TEST(printsDirectoryTree), MNE_TEST(refusesUnwritablePath), MNE_TEST(writesAnnotationsAndDevice))
