@@ -2527,7 +2527,10 @@ void AnalyzeWindow::update_inspector()
                 const auto& result = node["result"];
                 std::string operation = "Unknown";
                 std::string summary = "Unavailable";
-                if (node["op_type"].to_string() == "analyze.evoked.average" && result["nave"].is_integer()) {
+                if (!node["enabled"].to_bool(true) && (node["op_type"].to_string() == "analyze.preprocess.filter" || node["op_type"].to_string() == "analyze.preprocess.resample")) {
+                    operation = node["op_type"].to_string() == "analyze.preprocess.filter" ? "Filter" : "Resample";
+                    summary = "Bypassed";
+                } else if (node["op_type"].to_string() == "analyze.evoked.average" && result["nave"].is_integer()) {
                     operation = "Average";
                     summary = std::format("{} epochs", result["nave"].to_integer());
                 } else if (node["op_type"].to_string() == "analyze.covariance.compute") {

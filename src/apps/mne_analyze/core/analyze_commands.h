@@ -169,8 +169,9 @@ private:
         JSONObject attributes;
         RecordingPlanner plan;
         AnalyzeFileKind output;
+        bool enabled = true;
     };
-    [[nodiscard]] std::expected<std::vector<RecordingStage>, CommandError> recording_stages(const AnalyzeSession::File& result, std::size_t step, const JSONObject& changes) const;
+    [[nodiscard]] std::expected<std::vector<RecordingStage>, CommandError> recording_stages(const AnalyzeSession::File& result, std::size_t step, const JSONObject& edits) const;
     [[nodiscard]] static viz::JobPlan::Work inverse_work(const std::filesystem::path& forward, const std::filesystem::path& covariance,
                                                          const std::filesystem::path& measurement, const std::filesystem::path& output, const JSONObject& params, bool checkGeometry);
     void register_history_commands();

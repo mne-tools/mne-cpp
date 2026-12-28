@@ -110,6 +110,41 @@ std::unexpected<CommandError> invalid_history(std::string message)
     return std::unexpected(CommandError{"invalid_params", std::move(message), "Choose a result from analyze.history.list, its original recording and a new output file."});
 }
 
+void record_step(const std::string& command, const JSONObject& params, const std::string& inputHash, const std::string& outputHash,
+                 const JSONObject& result, bool enabled, JSONArray& steps)
+{
+    PipelineNode node;
+    node.id = std::format("step-{}", steps.size() + 1);
+    node.op_type = command;
+    node.attributes = params.without({"file", "measurement", "overwrite"});
+    node.tool_version = MNE_CPP_VERSION;
+    if (enabled) {
+        node.executed_at = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
+    } else {
+        node.extras.insert("enabled", false);
+    }
+    node.dirty = false;
+    PipelinePort input;
+    input.name = "measurement";
+    input.data_kind = PortDataKind::FiffRaw;
+    if (!steps.empty()) {
+        input.source_node_id = steps[steps.size() - 1]["id"].to_std_string();
+        input.source_port_name = "result";
+    }
+    node.inputs.push_back(input);
+    PipelinePort output;
+    output.name = "result";
+    output.direction = PortDirection::Output;
+    output.data_kind = command == "analyze.evoked.average" ? PortDataKind::Evoked : (command == "analyze.covariance.compute" ? PortDataKind::Covariance : PortDataKind::FiffRaw);
+    output.cached_result_hash = outputHash;
+    node.outputs.push_back(output);
+    node.verification.provenance.input_hashes["measurement"] = inputHash;
+    node.verification.provenance.mne_cpp_version = node.tool_version;
+    node.extras.insert("output_sha256", outputHash);
+    node.extras.insert("result", result.without({"file"}));
+    steps.append(node.to_json());
+}
+
 Outcome run_step(const viz::JobContext& job, const viz::JobPlan::Work& work, const std::string& command,
                  const JSONObject& params, const std::string& inputHash, JSONArray& steps)
 {
@@ -124,32 +159,7 @@ Outcome run_step(const viz::JobContext& job, const viz::JobPlan::Work& work, con
     if (!digest) {
         return std::unexpected(analyze_error_of(digest.error()));
     }
-    PipelineNode node;
-    node.id = std::format("step-{}", steps.size() + 1);
-    node.op_type = command;
-    node.attributes = params.without({"file", "measurement", "overwrite"});
-    node.tool_version = MNE_CPP_VERSION;
-    node.executed_at = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
-    node.dirty = false;
-    PipelinePort input;
-    input.name = "measurement";
-    input.data_kind = PortDataKind::FiffRaw;
-    if (!steps.empty()) {
-        input.source_node_id = steps[steps.size() - 1]["id"].to_std_string();
-        input.source_port_name = "result";
-    }
-    node.inputs.push_back(input);
-    PipelinePort output;
-    output.name = "result";
-    output.direction = PortDirection::Output;
-    output.data_kind = command == "analyze.evoked.average" ? PortDataKind::Evoked : (command == "analyze.covariance.compute" ? PortDataKind::Covariance : PortDataKind::FiffRaw);
-    output.cached_result_hash = *digest;
-    node.outputs.push_back(output);
-    node.verification.provenance.input_hashes["measurement"] = inputHash;
-    node.verification.provenance.mne_cpp_version = node.tool_version;
-    node.extras.insert("output_sha256", *digest);
-    node.extras.insert("result", result->to_object().without({"file"}));
-    steps.append(node.to_json());
+    record_step(command, params, inputHash, *digest, result->to_object(), true, steps);
     return result;
 }
 
@@ -561,8 +571,11 @@ void AnalyzeCommands::add_recording_job(CommandEntry entry, RecordingPlanner pla
 
 //=============================================================================================================
 
-std::expected<std::vector<AnalyzeCommands::RecordingStage>, CommandError> AnalyzeCommands::recording_stages(const AnalyzeSession::File& result, std::size_t step, const JSONObject& changes) const
+std::expected<std::vector<AnalyzeCommands::RecordingStage>, CommandError> AnalyzeCommands::recording_stages(const AnalyzeSession::File& result, std::size_t step, const JSONObject& edits) const
 {
+    if (step && !edits.contains("changes") && !edits.contains("enabled") && !edits.contains("move_to")) {
+        return invalid_history("Specify parameter changes, an enabled state or a new position for the step.");
+    }
     // Project metadata is not a command queue. Resolve only recording planners on the application thread.
     std::vector<RecordingStage> nodes;
     for (std::size_t i = 0; i < result.processing.size(); ++i) {
@@ -573,9 +586,22 @@ std::expected<std::vector<AnalyzeCommands::RecordingStage>, CommandError> Analyz
             node["output_sha256"].to_string().size() != 64 || (i && node["verification"]["provenance"]["input_hashes"]["measurement"] != result.processing[i - 1]["output_sha256"])) {
             return invalid_history("Unsupported or disconnected processing history.");
         }
+        if (node.to_object().contains("enabled") && !node["enabled"].is_bool()) {
+            return invalid_history("An operation's enabled state must be true or false.");
+        }
+        bool enabled = node["enabled"].to_bool(true);
+        if (!enabled && (expected != AnalyzeFileKind::Raw || node["output_sha256"] != node["verification"]["provenance"]["input_hashes"]["measurement"])) {
+            return invalid_history("A disabled recording operation must pass its input through unchanged.");
+        }
         auto attributes = node["attributes"].to_object();
         if (i + 1 == step) {
-            for (const auto& change : changes) {
+            if (edits.contains("enabled")) {
+                if (expected != AnalyzeFileKind::Raw) {
+                    return invalid_history("Only a filter or resampling step can be disabled or re-enabled.");
+                }
+                enabled = edits["enabled"].to_bool();
+            }
+            for (const auto& change : edits["changes"].to_object()) {
                 attributes.insert(change.key(), change.value());
             }
         }
@@ -585,7 +611,21 @@ std::expected<std::vector<AnalyzeCommands::RecordingStage>, CommandError> Analyz
         if (const auto errors = check_json_schema(attributes, operation->second.schema); !errors.empty()) {
             return invalid_history(std::format("Step {}: {}", i + 1, errors.front()));
         }
-        nodes.push_back({operation->first, std::move(attributes), operation->second.plan, expected});
+        nodes.push_back({operation->first, std::move(attributes), operation->second.plan, expected, enabled});
+    }
+    if (edits.contains("move_to")) {
+        const auto position = edits["move_to"].to_integer();
+        if (step == 0 || step > nodes.size() || position < 1 || position > std::ssize(nodes) || nodes[step - 1].output != AnalyzeFileKind::Raw ||
+            nodes[static_cast<std::size_t>(position - 1)].output != AnalyzeFileKind::Raw) {
+            return invalid_history("Move only recording operations, before the average or covariance.");
+        }
+        const auto from = nodes.begin() + static_cast<std::ptrdiff_t>(step - 1);
+        const auto to = nodes.begin() + static_cast<std::ptrdiff_t>(position - 1);
+        if (from < to) {
+            std::rotate(from, from + 1, to + 1);
+        } else if (from > to) {
+            std::rotate(to, from, from + 1);
+        }
     }
     return nodes;
 }
@@ -595,6 +635,14 @@ std::expected<std::vector<AnalyzeCommands::RecordingStage>, CommandError> Analyz
 CommandOutcome AnalyzeCommands::run_recording_stage(const viz::JobContext& job, const RecordingStage& stage, const std::filesystem::path& input,
                                                     const std::filesystem::path& output, const std::string& inputHash, JSONArray& steps)
 {
+    if (!stage.enabled) {
+        if (job.cancelled()) {
+            return std::unexpected(cancelled_error());
+        }
+        const JSONObject bypassed{{"bypassed", true}};
+        record_step(stage.command, stage.attributes, inputHash, inputHash, bypassed, false, steps);
+        return bypassed;
+    }
     auto options = stage.attributes;
     options.insert("file", utf8_from_path(output));
     const auto plan = stage.plan(options, input);
@@ -638,8 +686,10 @@ void AnalyzeCommands::register_history_commands()
                                                      {"measurement", analyze_file_property("Original recording", "The original raw file or its open id. Its SHA-256 must match the first input.").without({"default"})},
                                                      {"step", JSONObject{{"type", "integer"}, {"minimum", 1}}},
                                                      {"changes", JSONObject{{"type", "object"}, {"description", "Processing parameters to replace at this step; no file or overwrite options."}}},
+                                                     {"enabled", JSONObject{{"type", "boolean"}, {"description", "Enable or bypass this recording operation without losing its settings."}}},
+                                                     {"move_to", JSONObject{{"type", "integer"}, {"minimum", 1}, {"description", "Final position of this recording operation, before epoching (1-based)."}}},
                                                      {"file", analyze_file_property("New result", "A new FIFF file: _raw.fif, -ave.fif or -cov.fif according to the last step.").without({"default"})}},
-                                          {"result", "measurement", "step", "changes", "file"});
+                                          {"result", "measurement", "step", "file"});
     branch.result = analyze_result_schema("{job, label}; the job returns the new file, id, final operation result and processing nodes.");
     branch.effects = EffectConfigure | EffectWriteFile;
     branch.examples = {JSONObject{{"result", "f2"}, {"measurement", "f1"}, {"step", 1}, {"changes", JSONObject{{"h_freq", 30.0}}}, {"file", "branch_raw.fif"}}};
@@ -653,7 +703,7 @@ void AnalyzeCommands::register_history_commands()
         if (!input) {
             return std::unexpected(input.error());
         }
-        auto nodes = recording_stages(*result, static_cast<std::size_t>(step), params["changes"].to_object());
+        auto nodes = recording_stages(*result, static_cast<std::size_t>(step), params);
         if (!nodes) {
             return std::unexpected(nodes.error());
         }
@@ -686,11 +736,13 @@ void AnalyzeCommands::register_history_commands()
                 }
                 last = done->to_object();
                 inputHash = steps[steps.size() - 1]["output_sha256"].to_std_string();
-                if (steps.size() > 1) {
-                    std::error_code ignored;
-                    std::filesystem::remove(current, ignored);
+                if (node.enabled) {
+                    if (current != source) {
+                        std::error_code ignored;
+                        std::filesystem::remove(current, ignored);
+                    }
+                    current = next;
                 }
-                current = next;
             }
             if (job.cancelled()) {
                 return std::unexpected(cancelled_error());

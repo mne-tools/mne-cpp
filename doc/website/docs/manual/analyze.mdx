@@ -438,6 +438,16 @@ Analyze checks the original recording's SHA-256, then runs the chain from the st
 The new result uses the 1–30 Hz band and the same 100 Hz sampling rate. The earlier results remain open.
 Undo closes the new result without deleting its file; redo reopens it. The file must still be available.
 
+To keep a filter or resampling step in the history without applying it, replace `"changes": {"h_freq": 30}`
+with `"enabled": false`. The Inspector marks the step **Bypassed**. Its input passes through unchanged.
+Use the new result ID with `"enabled": true` and another destination to apply the saved settings again.
+
+To move the first step to second place, set `"step": 1, "move_to": 2`. Both positions count from 1,
+including bypassed steps. Only recording operations can move, and they must stay before the average or
+covariance. Analyze checks the filter against the sampling frequency **at its new position**. For example,
+after resampling to 100 Hz, a 60 Hz low-pass filter is invalid. These controls also work with
+`analyze.history.recompute` below. If combined, edits apply to the selected step before it moves.
+
 The chain can also end in **Average the epochs** or **Compute noise covariance**. Use the ID of the average
 or covariance as `result`, and a new `-ave.fif` or `-cov.fif` destination. Editing the filter then cuts the epochs
 again before computing the new result. The average lists the accepted trigger samples in `epoch_samples`, on

@@ -863,6 +863,16 @@ int main()
     check_average(slowId, 0.01, 3.589550606e-13);
     check_average(fastId, 0.005, 9.985837293e-14);
     shoot(application, frame, "mne_analyze_evoked_branch");
+    CHECK(application.run("analyze.history.branch", JSONObject{{"result", fastId}, {"measurement", originalId}, {"step", 1}, {"enabled", false}, {"file", utf8_from_path(dir.path() / "native-ave.fif")}}).has_value());
+    CHECK(pump(frame, job_ended));
+    const auto nativeId = session.selected_file();
+    CHECK(nativeId != fastId);
+    check_average(nativeId, 1.0 / 300.3074951171875, -5.381006569e-14);
+    shoot(application, frame, "mne_analyze_evoked_bypass");
+    CHECK(application.run("edit.undo").has_value() && session.selected_file() == fastId);
+    CHECK(application.run("edit.redo").has_value() && session.selected_file() == nativeId);
+    check_average(nativeId, 1.0 / 300.3074951171875, -5.381006569e-14);
+    CHECK(application.run("edit.undo").has_value() && session.selected_file() == fastId);
     CHECK(application.run("edit.undo").has_value() && session.selected_file() == slowId);
     CHECK(application.run("edit.undo").has_value() && session.selected_file() == resampledId);
     CHECK(application.run("edit.undo").has_value());

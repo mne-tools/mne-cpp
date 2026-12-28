@@ -150,8 +150,10 @@ void AnalyzeCommands::register_recompute_command()
                                                     {"forward", field("Forward solution", "Open forward solution ID used for the inverse.")},
                                                     {"step", JSONObject{{"type", "integer"}, {"minimum", 1}}},
                                                     {"changes", JSONObject{{"type", "object"}, {"description", "Recording parameters to replace at the 1-based step."}}},
+                                                    {"enabled", JSONObject{{"type", "boolean"}, {"description", "Enable or bypass this recording operation without losing its settings."}}},
+                                                    {"move_to", JSONObject{{"type", "integer"}, {"minimum", 1}, {"description", "Final position of this recording operation, before epoching (1-based)."}}},
                                                     {"directory", field("New branch", "New directory for the recomputed FIFF files.")}},
-                                         {"result", "measurement", "evoked", "covariance", "forward", "step", "changes", "directory"});
+                                         {"result", "measurement", "evoked", "covariance", "forward", "step", "directory"});
     entry.result = analyze_result_schema("{job, label}; the job returns evoked, covariance and inverse IDs, the processing graph and the dSPM peak.");
     entry.examples = {JSONObject{{"result", "f7"}, {"measurement", "f1"}, {"evoked", "f4"}, {"covariance", "f5"}, {"forward", "f6"}, {"step", 1}, {"changes", JSONObject{{"h_freq", 30}}}, {"directory", "comparison-30Hz"}}};
     entry.effects = EffectConfigure | EffectWriteFile;
@@ -192,7 +194,7 @@ void AnalyzeCommands::register_recompute_command()
         }
         const auto original = evoked->processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_std_string();
         const std::vector<Dependency> inputs{{"original recording", *raw, original}, {"average", evoked->content->path, hashes["measurement"].to_std_string()}, {"noise covariance", covariance->content->path, hashes["covariance"].to_std_string()}, {"forward solution", forward->content->path, hashes["forward"].to_std_string()}, {"inverse", result->content->path, inverse["output_sha256"].to_std_string()}};
-        auto planned = recording_stages(*evoked, static_cast<std::size_t>(step), params["changes"].to_object());
+        auto planned = recording_stages(*evoked, static_cast<std::size_t>(step), params);
         if (!planned) {
             return std::unexpected(planned.error());
         }
@@ -248,11 +250,13 @@ void AnalyzeCommands::register_recompute_command()
                 if (!done) {
                     return done;
                 }
-                if (i > 0) {
-                    std::error_code ignored;
-                    std::filesystem::remove(recording, ignored);
+                if (stages[i].enabled) {
+                    if (recording != inputs[0].path) {
+                        std::error_code ignored;
+                        std::filesystem::remove(recording, ignored);
+                    }
+                    recording = next;
                 }
-                recording = next;
                 digest = prefix[i]["output_sha256"].to_std_string();
             }
             auto average = prefix;

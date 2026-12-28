@@ -15,6 +15,10 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Scientific results and command-line tools
 
+- Analyze can bypass, re-enable and reorder filtering and resampling on a new branch, including through
+  dSPM. Bypassed operations keep their settings and leave the samples unchanged. Moving a filter checks
+  its frequency limits at the new position.
+
 - `analyze.history.recompute` edits a shared recording branch once, updates the evoked average, noise
   covariance and inverse, and displays the new dSPM peak. Undo restores the earlier results without
   deleting files. The branch records its input hashes and typed dependencies in the project.

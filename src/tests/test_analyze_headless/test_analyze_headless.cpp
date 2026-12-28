@@ -869,6 +869,53 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     CHECK(std::abs(samples(eeg, 500) - 9.08783186e-6) < 1e-11);
     CHECK(samples(trigger, 4657 - recording->first_samp) == 0.0 && samples(trigger, 4658 - recording->first_samp) == 2.0);
 
+    // MNE-Python 1.13.2: bypass the filter, then move it after resampling and re-enable it at 30 Hz.
+    const auto sourceCopy = dir / "controls_raw.fif";
+    CHECK(std::filesystem::copy_file(raw, sourceCopy));
+    JSONObject edit{{"measurement", utf8_from_path(sourceCopy)}, {"result", original["result"]["id"]}, {"step", 1}, {"enabled", false}, {"file", utf8_from_path(dir / "bypass_raw.fif")}};
+    const auto bypass = run_job(client, "analyze.history.branch", edit);
+    CHECK(bypass["state"].to_string() == "done" && std::filesystem::exists(sourceCopy));
+    const auto& skipped = bypass["result"]["processing"][0];
+    CHECK(skipped["enabled"].is_bool() && !skipped["enabled"].to_bool() && !skipped.to_object().contains("executed_at"));
+    CHECK(skipped["attributes"]["h_freq"].to_double() == 40.0 && skipped["output_sha256"] == steps[0]["verification"]["provenance"]["input_hashes"]["measurement"]);
+    const auto check_control = [&](const std::string& name, double first, double second) {
+        auto read = read_raw(dir / name);
+        CHECK(read && read->first_samp == 4296 && read->last_samp == 6295 && read->info.ch_names == recording->info.ch_names);
+        if (read && read->read_raw_segment(samples, times, read->first_samp, read->last_samp)) {
+            CHECK(std::abs(samples(eeg, 100) - first) < 1e-11 && std::abs(samples(eeg, 500) - second) < 1e-11);
+            CHECK(samples(trigger, 361) == 0.0 && samples(trigger, 362) == 2.0);
+        } else {
+            CHECK(false);
+        }
+    };
+    check_control("bypass_raw.fif", -8.03415303e-6, -8.14509330e-6);
+    edit["result"] = bypass["result"]["id"];
+    edit["step"] = 2;
+    edit["file"] = utf8_from_path(dir / "identity_raw.fif");
+    const auto identity = run_job(client, "analyze.history.branch", edit);
+    CHECK(identity["state"].to_string() == "done" && identity["result"]["processing"][1]["output_sha256"] == skipped["output_sha256"]);
+    CHECK(std::filesystem::file_size(dir / "identity_raw.fif") == std::filesystem::file_size(sourceCopy));
+    edit["step"] = 1;
+    edit["enabled"] = true;
+    edit["move_to"] = 2;
+    edit["changes"] = JSONObject{{"h_freq", 60.0}};
+    edit["file"] = utf8_from_path(dir / "moved_raw.fif");
+    const auto invalid = run_job(client, "analyze.history.branch", edit);
+    CHECK(invalid["state"].to_string() == "failed" && invalid["error"]["hint"].to_std_string().contains("50 Hz") && !std::filesystem::exists(dir / "moved_raw.fif"));
+    edit["changes"] = JSONObject{{"h_freq", 30.0}};
+    const auto moved = run_job(client, "analyze.history.branch", edit);
+    CHECK(moved["state"].to_string() == "done" && moved["result"]["processing"][0]["op_type"].to_string() == "analyze.preprocess.resample");
+    CHECK(moved["result"]["processing"][1]["inputs"][0]["source_node"] == moved["result"]["processing"][0]["id"]);
+    check_control("moved_raw.fif", -4.21855274e-6, 9.09224077e-6);
+    edit["result"] = moved["result"]["id"];
+    edit["step"] = 2;
+    edit["move_to"] = 1;
+    edit.remove("changes");
+    edit.remove("enabled");
+    edit["file"] = utf8_from_path(dir / "returned_raw.fif");
+    CHECK(run_job(client, "analyze.history.branch", edit)["state"].to_string() == "done");
+    check_control("returned_raw.fif", -3.77435066e-6, 9.08783186e-6);
+
     // Recompute each dependent from the edited filter, not the old 40 Hz result.
     for (const auto& [command, suffix] : {std::pair{"analyze.evoked.average", "-ave.fif"}, {"analyze.covariance.compute", "-cov.fif"}}) {
         const bool averaging = std::string_view(suffix) == "-ave.fif";
@@ -881,6 +928,12 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
         const auto revisedFile = dir / (std::string("edited") + suffix);
         branch["result"] = initial["result"]["id"];
         branch["file"] = utf8_from_path(revisedFile);
+        reject("move_to", 3);
+        auto disableTerminal = branch;
+        disableTerminal["step"] = 3;
+        disableTerminal["changes"] = JSONObject{};
+        disableTerminal["enabled"] = false;
+        CHECK(!client.call("analyze.history.branch", disableTerminal, 60s));
         const auto edited = run_job(client, "analyze.history.branch", branch);
         const auto& result = edited["result"];
         CHECK(edited["state"].to_string() == "done" && result["processing"].to_array().size() == 3);
