@@ -168,6 +168,13 @@ def check_browse_extraction(browse, model, report, raw, vectors):
     search = {key: extracted[key] for key in ('file', 'first_sample', 'last_sample', 'sfreq', 'windows')}
     for i, at in enumerate(samples):
         ranked = browse.call('browse.ubm.search', dict(search, query_sample=int(at), limit=len(windows) - 1))
+        if i == 0:
+            direct = browse.call('browse.ubm.extract', dict(params, query_sample=int(at), limit=len(windows) - 1))
+            provenance = ('file', 'first_sample', 'last_sample', 'sfreq', 'features', 'model_sha256')
+            require('windows' not in direct and all(direct[key] == extracted[key] for key in provenance),
+                    'Unexpected embeddings or missing provenance in native Browse ranking')
+            require(direct['query'] == ranked['query'] and direct['matches'] == ranked['matches'],
+                    'Native Browse ranking differs from extract then search')
         cosine = unit @ unit[i]
         order = [j for j in np.lexsort((samples, -cosine)) if j != i]
         require(ranked['query']['sample'] == at, 'Wrong Browse query')

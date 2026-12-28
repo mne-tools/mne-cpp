@@ -257,8 +257,10 @@ bool matches_recording(const BrowseSession& session, std::string_view recording,
         std::isfinite(session.sfreq()) && session.sfreq() > 0.0 && clock["sfreq"].to_double() == session.sfreq();
 }
 
-/** Rank supplied pooled UBM windows on the recording's original clock, without changing the session. */
-CommandOutcome search_embeddings(const BrowseSession& session, const JSONObject& params)
+constexpr int defaultMatchLimit = 5;
+
+/** Rank supplied or locally extracted UBM windows on the original clock without changing the session. */
+CommandOutcome search_embeddings(const BrowseSession& session, const JSONObject& params, const JSONValue& querySample, int matchLimit)
 {
     const auto sample = [](const JSONValue& value) {
         return value.is_integer() ? value.to_integer() : -1;
@@ -282,7 +284,7 @@ CommandOutcome search_embeddings(const BrowseSession& session, const JSONObject&
             return std::unexpected(invalid(std::format("Repeated window sample {}.", anchor), "Give each window a distinct sample."));
         }
     }
-    const auto query = windows.find(sample(params["query_sample"]));
+    const auto query = windows.find(sample(querySample));
     if (query == windows.end()) {
         return std::unexpected(invalid("No window at query_sample.", "Use the absolute integer sample of a supplied window, not its index."));
     }
@@ -317,7 +319,7 @@ CommandOutcome search_embeddings(const BrowseSession& session, const JSONObject&
         return JSONObject{{"begin", row["begin"]}, {"end", row["end"]}, {"sample", row["sample"]}, {"time", (row["sample"].to_integer() - session.first_sample()) / sfreq}};
     };
     JSONArray matches;
-    const auto limit = static_cast<std::size_t>(params["limit"].to_int());
+    const auto limit = static_cast<std::size_t>(matchLimit);
     for (const auto& [score, anchor] : scores) {
         if (matches.size() == limit) {
             break;
@@ -327,6 +329,33 @@ CommandOutcome search_embeddings(const BrowseSession& session, const JSONObject&
         matches.append(std::move(match));
     }
     return JSONObject{{"query", location(query->second)}, {"matches", std::move(matches)}};
+}
+
+/** Extract once on the analysis snapshot and optionally return just the ranking and provenance. @since 3.0.0 */
+CommandOutcome extract_embeddings(const BrowseSession& snapshot, const JSONObject& params)
+{
+    const bool rank = params.contains("query_sample");
+    const auto& query = params["query_sample"];
+    if (!rank && params.contains("limit")) {
+        return std::unexpected(invalid("limit requires query_sample.", "Choose an anchor from samples to rank matches, or omit limit to return embeddings."));
+    }
+    if (rank && (!query.is_integer() || !params["samples"].to_array().contains(query))) {
+        return std::unexpected(invalid("No window at query_sample.", "Use an absolute integer anchor from samples, not its index."));
+    }
+    auto result = snapshot.extract_ubm_windows(params);
+    if (!result) {
+        return std::unexpected(failed(result.error(), "Use the original recording, trusted encoder and unmodified Analyze calibration. Check the held-out window bounds."));
+    }
+    if (rank) {
+        const auto ranked = search_embeddings(snapshot, *result, query, params["limit"].to_int(defaultMatchLimit));
+        if (!ranked) {
+            return std::unexpected(ranked.error());
+        }
+        result->remove("windows");
+        result->insert("query", (*ranked)["query"]);
+        result->insert("matches", (*ranked)["matches"]);
+    }
+    return std::move(*result);
 }
 
 /** Validate the entire batch before touching the recording or its undo history. @since 3.0.0 */
@@ -990,31 +1019,30 @@ void BrowseCommands::add_recording_commands()
     decode["description"] = "Analyze's analyze.ubm.decode result or just its required fields. Embeddings and decisions are ignored.";
     const JSONObject exampleIdentity{{"model_id", "universal-brain-xtiny-eeg"}, {"mne_cpp.device", "eeg"}, {"mne_cpp.weights", "random initialisation, seed 0"}, {"mne_cpp.weights_licence", "none (random initialisation)"}, {"mne_cpp.weights_sha256", ""}, {"mne_cpp.attribution", ""}, {"feature_id", "mne-cpp.ubm-event-mean/1:7676616393111d80f45a35b09704771bf59a1d3ef927c822057b8f8062aabae4"}, {"dimensions", 2}};
     const JSONObject exampleDecode{{"recording_id", "synthetic_raw.fif"}, {"first_sample", 500}, {"last_sample", 40499}, {"sfreq", 500}, {"training", JSONObject{{"begin", 500}, {"end", 20500}}}, {"training_end", 20500}, {"held_out", JSONObject{{"begin", 20500}, {"end", 40500}}}, {"features", exampleIdentity}, {"channels", JSONArray{JSONObject{{"name", "Cz"}, {"median", 6}, {"iqr_scale", 3}}}}};
+    auto matchLimit = JSONObject{{"type", "integer"}, {"minimum", 1}, {"maximum", 255}, {"description", "Maximum matches for query_sample (default 5)."}};
+    auto extraction = params_of({{"file", stringField}, {"first_sample", sampleNumber}, {"last_sample", sampleNumber}, {"sfreq", numeric}, {"features", identity}, {"model_sha256", stringField}, {"windows", JSONObject{{"type", "array"}, {"items", window}, {"minItems", 2}, {"maxItems", 64}}}, {"query", query}, {"matches", JSONObject{{"type", "array"}, {"items", match}, {"minItems", 1}, {"maxItems", 63}}}},
+                                {"file", "first_sample", "last_sample", "sfreq", "features", "model_sha256"});
+    extraction["oneOf"] = JSONArray{JSONObject{{"required", JSONArray{"windows"}}}, JSONObject{{"required", JSONArray{"query", "matches"}}}};
     add_computation(CommandEntry{.id = "browse.ubm.extract",
                                  .label = "Extract UBM Embeddings",
                                  .group = "Search",
                                  .description = "Encode offline [-2, 6) s windows from the original recording with a trusted local ONNX export and Analyze's training calibration. "
-                                                "Pool [0, 1) s and pass windows to browse.ubm.search. No download or fitting. The example uses a weight-free test graph.",
+                                                "Return pooled [0, 1) s windows or set query_sample to return browse.ubm.search rankings instead, with provenance. No download or fitting. The example uses a weight-free test graph.",
                                  .kind = CommandKind::Command,
                                  .params = params_of({{"model", file("Local EEG or MEG .onnx encoder used in Analyze.")},
                                                       {"model_sha256", text("Encoder SHA-256", "Lowercase sha256 from the trusted ONNX export record, not the weights digest.")},
                                                       {"decode", decode},
-                                                      {"samples", JSONObject{{"type", "array"}, {"items", sampleNumber}, {"minItems", 2}, {"maxItems", 64}}}},
+                                                      {"samples", JSONObject{{"type", "array"}, {"items", sampleNumber}, {"minItems", 2}, {"maxItems", 64}}},
+                                                      {"query_sample", integer("Query sample", "Absolute anchor from samples to rank the other windows by cosine similarity.", 0)},
+                                                      {"limit", matchLimit}},
                                                      {"model", "model_sha256", "decode", "samples"}),
-                                 .result = params_of({{"file", stringField}, {"first_sample", sampleNumber}, {"last_sample", sampleNumber}, {"sfreq", numeric}, {"features", identity}, {"model_sha256", stringField}, {"windows", JSONObject{{"type", "array"}, {"items", window}, {"minItems", 2}, {"maxItems", 64}}}},
-                                                     {"file", "first_sample", "last_sample", "sfreq", "features", "model_sha256", "windows"}),
+                                 .result = std::move(extraction),
                                  .enabled = open,
                                  .effects = EffectConfigure,
                                  .examples = {JSONObject{{"model", "test_only_eeg_moments.onnx"}, {"model_sha256", "4e29955b83079f8502e73b39ce05d4351b5ccb84db750bd845bd0a19e3af4854"}, {"decode", exampleDecode}, {"samples", JSONArray{21500, 22000, 37500}}}}},
-                    std::nullopt,
-                    [](BrowseSession& snapshot, const JSONObject& params) -> CommandOutcome {
-                        auto result = snapshot.extract_ubm_windows(params);
-                        if (!result) {
-                            return std::unexpected(failed(result.error(), "Use the original recording, trusted encoder and unmodified Analyze calibration. Check the held-out window bounds."));
-                        }
-                        return std::move(*result);
-                    });
+                    std::nullopt, extract_embeddings);
 
+    matchLimit["default"] = defaultMatchLimit;
     add(CommandEntry{.id = "browse.ubm.search",
                      .label = "Find Similar Windows",
                      .group = "Search",
@@ -1027,13 +1055,13 @@ void BrowseCommands::add_recording_commands()
                                           {"sfreq", number("Sampling rate", "Original rate.", "Hz", 0)},
                                           {"query_sample", sampleNumber},
                                           {"windows", JSONObject{{"type", "array"}, {"items", window}, {"minItems", 2}, {"maxItems", 256}}},
-                                          {"limit", JSONObject{{"type", "integer"}, {"minimum", 1}, {"maximum", 255}, {"default", 5}}}},
+                                          {"limit", matchLimit}},
                                          {"file", "first_sample", "last_sample", "sfreq", "query_sample", "windows"}),
                      .result = params_of({{"query", query}, {"matches", JSONObject{{"type", "array"}, {"items", match}, {"minItems", 1}, {"maxItems", 255}}}}, {"query", "matches"}),
                      .enabled = open,
                      .effects = EffectObserve,
                      .examples = {JSONObject{{"file", "sample_audvis_raw.fif"}, {"first_sample", 25800}, {"last_sample", 192599}, {"sfreq", 600.614990234375}, {"query_sample", 25800}, {"windows", JSONArray{JSONObject{{"begin", 25800}, {"end", 26401}, {"sample", 25800}, {"embedding", JSONArray{1, 0}}}, JSONObject{{"begin", 26401}, {"end", 27002}, {"sample", 26401}, {"embedding", JSONArray{3, 4}}}}}}},
-                     .handler = [&session](const JSONObject& params) { return search_embeddings(session, params); }});
+                     .handler = [&session](const JSONObject& params) { return search_embeddings(session, params, params["query_sample"], params["limit"].to_int()); }});
 
     add(CommandEntry{.id = "browse.data",
                      .label = "Read Data",

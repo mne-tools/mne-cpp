@@ -383,13 +383,34 @@ file. Use the `sha256` from the trusted JSON export record beside the standalone
 **not** the digest of the original weights. Browse verifies the file before loading it and checks the encoder
 metadata, ordered channel names and training calibration against the result. Nothing is downloaded or fitted.
 
-For example, with `call` sending a command and returning its result through the control channel:
+To find the two closest windows in one call, set `query_sample` to an absolute anchor in `samples`, not
+its index. Only the calibration, clock and split bounds are needed from `decode`; leave out the embeddings,
+events and predictions to keep both the request and response small. Here `call` returns the command result:
 
 ```python
-extracted = call("browse.ubm.extract", {
+fields = ("recording_id", "first_sample", "last_sample", "sfreq", "training_end", "features", "channels")
+calibration = {key: decode[key] for key in fields}
+for split in ("training", "held_out"):
+    calibration[split] = {key: decode[split][key] for key in ("begin", "end")}
+params = {
     "model": str(encoder_path), "model_sha256": export_record["sha256"],
-    "decode": decode, "samples": [110574, 110874, 116527, 121800, 127705],
-})
+    "decode": calibration, "samples": [110574, 110874, 116527, 121800, 127705],
+}
+ranked = call("browse.ubm.extract", dict(params, query_sample=110574, limit=2))
+for match in ranked["matches"]:
+    print(match["sample"], match["time"], match["similarity"])
+```
+
+Browse ranks the extracted vectors before replying. The result contains `query` and `matches` **instead of**
+`windows`, using the same cosine ranking as `browse.ubm.search` below. `limit` (1–255, default 5) requires
+`query_sample`. Each location gives the original `sample`, `[begin, end)` support and `time` in seconds from
+`first_sample`, not a time rounded to the encoder grid. Both modes return the recording `file`, `first_sample`,
+`last_sample`, `sfreq`, `features` and `model_sha256`. Keep these with the results for provenance.
+
+To reuse embeddings across several queries, omit both options:
+
+```python
+extracted = call("browse.ubm.extract", params)
 search = {key: extracted[key] for key in ("file", "first_sample", "last_sample", "sfreq", "windows")}
 matches = call("browse.ubm.search", dict(search, query_sample=110574))["matches"]
 ```
@@ -399,9 +420,9 @@ Choose 2–64 absolute integer anchors, including unlabelled times if desired. E
 six seconds of future context are required. Browse prepares the held-out interval once, independently of
 training, using the recording's original samples rather than display filters or projectors. It rejects BAD or
 EDGE annotations in that interval and more than 40 million selected channel samples at either rate.
-The returned `windows` preserve the requested anchors and outward-rounded original sample bounds. Each vector
-averages the first second after the anchor over all selected channels. Keep `features` and `model_sha256` for
-provenance. Existing embeddings, predictions and labels in `decode` are not used.
+Both modes preserve the requested anchors and round context bounds outwards on the original clock.
+Each vector averages the first second after the anchor over all selected channels using the frozen training
+medians and IQR scales. Existing embeddings, predictions and labels in `decode` are not used.
 
 #### Compare embeddings
 

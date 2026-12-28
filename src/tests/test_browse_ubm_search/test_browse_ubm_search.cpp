@@ -35,7 +35,10 @@
 
 #include <array>
 #include <cmath>
+#include <filesystem>
+#include <iterator>
 #include <limits>
+#include <numbers>
 #include <vector>
 
 using namespace mne;
@@ -57,6 +60,21 @@ JSONObject decode_report(const JSONValue& recording)
 JSONObject window(int begin, int sample, int end, double x, double y)
 {
     return JSONObject{{"begin", begin}, {"sample", sample}, {"end", end}, {"embedding", JSONArray{x, y}}};
+}
+
+/** Write one EEG channel on the nonzero clock of the extraction example. @since 3.0.0 */
+bool write_eeg_recording(const std::filesystem::path& path, const std::vector<float>& data)
+{
+    Info info;
+    info.nchan = 1;
+    info.sfreq = 500;
+    info.lowpass = 250;
+    info.ch_names.push_back("Cz");
+    info.chs.push_back(mne::detail::make_channel("Cz", "eeg", 0));
+    FIFFRawWriter writer;
+    RawWriterOptions options;
+    options.firstSample = 500;
+    return writer.begin(path, info, options) && writer.append(0, RawBlockView(data.data(), 1, std::ssize(data), 1, 1)) && writer.finish();
 }
 } // namespace
 
@@ -174,20 +192,8 @@ public:
         const auto disabled = app.run(entry->id, params);
         MNE_VERIFY(!disabled && disabled.error().code == "disabled");
 
-        Info info;
-        info.nchan = 1;
-        info.sfreq = 500;
-        info.lowpass = 250;
-        info.ch_names.push_back("Cz");
-        info.chs.push_back(mne::detail::make_channel("Cz", "eeg", 0));
         const auto path = m_dir.file_path("synthetic_raw.fif");
-        FIFFRawWriter writer;
-        RawWriterOptions options;
-        options.firstSample = 500;
-        const std::vector<float> data(40000, 0.0f);
-        MNE_VERIFY(writer.begin(path, info, options));
-        MNE_VERIFY(writer.append(0, RawBlockView(data.data(), 1, 40000, 1, 1)));
-        MNE_VERIFY(writer.finish());
+        MNE_VERIFY(write_eeg_recording(path, std::vector<float>(40000, 0.0f)));
         MNE_VERIFY(app.run("browse.open", JSONObject{{"file", utf8_from_path(path)}}));
         auto decode = params["decode"].to_object();
         decode["recording_id"] = utf8_from_path(path);
@@ -213,6 +219,39 @@ public:
         MNE_COMPARE((*ranked)["matches"][1]["time"].to_double(), 43.0);
         MNE_VERIFY(std::abs((*ranked)["matches"][1]["similarity"].to_double() - 1) < 1e-14);
 
+        const auto originalView = session.view();
+        const auto revision = session.analysis_revision();
+        auto request = params;
+        request["query_sample"] = 37500;
+        const auto direct = app.run(entry->id, request);
+        MNE_VERIFY2(direct, direct.error().message);
+        MNE_VERIFY(check_json_schema(*direct, entry->result).empty());
+        MNE_VERIFY(!direct->to_object().contains("windows"));
+        for (const auto key : {"file", "first_sample", "last_sample", "sfreq", "features", "model_sha256"}) {
+            MNE_VERIFY2((*direct)[key] == (*result)[key], key);
+        }
+        MNE_VERIFY((*direct)["query"] == (*ranked)["query"] && (*direct)["matches"] == (*ranked)["matches"]);
+
+        // Equal vectors tie by original sample, not request order. Neither location is on the 200 Hz grid.
+        request["samples"] = JSONArray{37500, 22001, 31000, 35001, 30000, 28500, 25500};
+        request["query_sample"] = 35001;
+        const auto five = app.run(entry->id, request);
+        MNE_VERIFY2(five, five.error().message);
+        MNE_COMPARE((*five)["matches"].to_array().size(), 5U);
+        request["limit"] = 1;
+        const auto top = app.run(entry->id, request);
+        MNE_VERIFY2(top, top.error().message);
+        const JSONObject query{{"sample", 35001}, {"begin", 34001}, {"end", 38001}, {"time", 69.002}};
+        MNE_VERIFY((*top)["query"] == query);
+        MNE_COMPARE((*top)["matches"].to_array().size(), 1U);
+        const auto& best = (*top)["matches"][0];
+        MNE_VERIFY(best == (*five)["matches"][0]);
+        MNE_COMPARE(best["sample"].to_int(), 22001);
+        MNE_COMPARE(best["begin"].to_int(), 21001);
+        MNE_COMPARE(best["end"].to_int(), 25001);
+        MNE_COMPARE(best["time"].to_double(), 43.002);
+        MNE_VERIFY(std::abs(best["similarity"].to_double() - 1) < 1e-14);
+
         const auto rejected = [&](const std::string& key, const JSONValue& value) {
             auto bad = params;
             bad[key] = value;
@@ -223,6 +262,9 @@ public:
         for (const auto& anchors : {JSONArray{21499, 22000}, JSONArray{21500, 37501}, JSONArray{21500, 21501}, JSONArray{21500, 22000.0}, JSONArray{21500}}) {
             MNE_VERIFY(rejected("samples", anchors));
         }
+        MNE_VERIFY(rejected("limit", 1));
+        MNE_VERIFY(rejected("query_sample", 21501));
+        MNE_VERIFY(rejected("query_sample", 21500.0));
         auto changed = decode["features"].to_object();
         changed["mne_cpp.weights"] = "random initialisation, seed 33";
         for (const auto& [key, value] : JSONObject{{"recording_id", "other.fif"}, {"first_sample", 0}, {"sfreq", 200}, {"training_end", 20499}, {"held_out", JSONObject{{"begin", 20499}, {"end", 40500}}}, {"features", changed}, {"channels", JSONArray{JSONObject{{"name", "Cz"}, {"median", 5}, {"iqr_scale", 3}}}}}) {
@@ -230,10 +272,59 @@ public:
             bad[key] = value;
             MNE_VERIFY2(rejected("decode", bad), key);
         }
+        params["query_sample"] = 21500;
+        MNE_VERIFY(rejected("limit", 0) && rejected("limit", 256));
+        MNE_VERIFY(rejected("model_sha256", std::string(64, '0')));
+        MNE_VERIFY(rejected("samples", JSONArray{21500, 21501}));
+        auto overlap = decode;
+        overlap["held_out"] = JSONObject{{"begin", 20499}, {"end", 40500}};
+        MNE_VERIFY(rejected("decode", overlap));
+        MNE_VERIFY(session.view() == originalView && session.analysis_revision() == revision && session.annotations().empty());
         MNE_VERIFY(!app.history().can_undo() && session.unsaved().empty());
         MNE_VERIFY(app.run("browse.annotations.add", JSONObject{{"onset", 40.0}, {"description", "BAD movement"}}));
+        const auto contaminatedRanking = app.run(entry->id, params);
+        MNE_VERIFY(!contaminatedRanking && contaminatedRanking.error().message.contains("BAD movement"));
+        params.remove("query_sample");
         const auto contaminated = app.run(entry->id, params);
         MNE_VERIFY(!contaminated && contaminated.error().message.contains("BAD movement"));
+#else
+        const auto unavailable = app.run(entry->id, params);
+        MNE_VERIFY(!unavailable && unavailable.error().message.contains("ONNX Runtime"));
+#endif
+    }
+
+    void rankExtractedSignal()
+    {
+        BrowseSession session;
+        viz::Application app{browse_application_description(), m_dir.file_path("rank-settings")};
+        BrowseCommands commands{app, session};
+        const auto path = m_dir.file_path("burst_raw.fif");
+        std::vector<float> data(40000, 0.0f);
+        for (int i = 22000; i < 27000; ++i) {
+            data[i] = static_cast<float>(12 * std::sin(2 * std::numbers::pi * 10 * i / 500));
+        }
+        MNE_VERIFY(write_eeg_recording(path, data));
+        MNE_VERIFY(app.run("browse.open", JSONObject{{"file", utf8_from_path(path)}}));
+        const auto entry = app.registry().find("browse.ubm.extract");
+        MNE_VERIFY(entry && !entry->examples.empty());
+        auto params = entry->examples.front();
+        auto decode = params["decode"].to_object();
+        decode["recording_id"] = utf8_from_path(path);
+        params["decode"] = decode;
+        params["samples"] = JSONArray{25500, 37500, 36000};
+        params["query_sample"] = 37500;
+#ifdef MNE_UBM_TEST_DATA
+        params["model"] = MNE_UBM_TEST_DATA "test_only_eeg_moments.onnx";
+        const auto ranked = app.run(entry->id, params);
+        MNE_VERIFY2(ranked, ranked.error().message);
+        // Silence has moments (-2, 4); the scaled 10 Hz burst adds 4^2 / 2 to the second moment.
+        // Allow for passband ripple and the finite burst, but require the later silent window first.
+        const auto& matches = (*ranked)["matches"].to_array();
+        MNE_COMPARE(matches.size(), 2U);
+        MNE_COMPARE(matches[0]["sample"].to_int(), 36000);
+        MNE_COMPARE(matches[1]["sample"].to_int(), 25500);
+        MNE_VERIFY(std::abs(matches[0]["similarity"].to_double() - 1) < 1e-6);
+        MNE_VERIFY(std::abs(matches[1]["similarity"].to_double() - 52 / std::sqrt(20.0 * 148)) < 0.001);
 #else
         const auto unavailable = app.run(entry->id, params);
         MNE_VERIFY(!unavailable && unavailable.error().message.contains("ONNX Runtime"));
@@ -334,4 +425,4 @@ private:
     JSONObject m_params;
 };
 
-MNE_TEST_MAIN(TestBrowseUBMSearch, MNE_TEST(rankAndLocate), MNE_TEST(refuseInvalidInput), MNE_TEST(extractFrozenWindows), MNE_TEST(rejectInvalidPredictions), MNE_TEST(annotatePredictions))
+MNE_TEST_MAIN(TestBrowseUBMSearch, MNE_TEST(rankAndLocate), MNE_TEST(refuseInvalidInput), MNE_TEST(extractFrozenWindows), MNE_TEST(rankExtractedSignal), MNE_TEST(rejectInvalidPredictions), MNE_TEST(annotatePredictions))
