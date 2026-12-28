@@ -1011,10 +1011,10 @@ Writes a raw buffer.
 **Parameters:**
 
 - **buf** : *const Eigen::MatrixXd &*
-  the buffer to write.
+  Physical values in SI units (channels x samples).
 
 - **cals** : *const Eigen::RowVectorXd &*
-  calibration factors.
+  Stored-to-SI factors from `start_writing_raw()`, one per channel.
 
 **Returns:**
 
@@ -1187,7 +1187,7 @@ function [fid,cals] = fiff_start_writing_raw(name,info,sel)
   The measurement info block of the source file.
 
 - **cals** : *Eigen::RowVectorXd &*
-  A copy of the calibration values.
+  Stored-to-SI factors (range times cal) in output channel order, after any range reset.
 
 - **sel** : *Eigen::MatrixXi*
   Which channels will be included in the output file (optional).
@@ -1219,7 +1219,7 @@ in memory.
   The measurement info block of the source file.
 
 - **cals** : *Eigen::RowVectorXd &*
-  A copy of the calibration values.
+  Stored-to-SI factors (range times cal) in output channel order, after any range reset.
 
 - **sel** : *Eigen::MatrixXi*
   Which channels will be included in the output (optional).
@@ -1269,7 +1269,7 @@ Opens the source file, locates the FIFFB_PROCESSING_HISTORY block, reads all tag
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 345"
+````cpp title="src/examples/ex_core_api/main.cpp, line 350"
 FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);

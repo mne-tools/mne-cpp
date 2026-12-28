@@ -46,7 +46,7 @@ Reads a segment from the data buffers of the file, calibrated, compensated and p
   The data matrix (channels x samples).
 
 - **times** : *Eigen::MatrixXd &*
-  The time values corresponding to the samples.
+  Acquisition time in seconds (1 x samples), absolute sample number divided by sfreq.
 
 - **multSegment** : *Eigen::[SparseMatrix](/docs/api/math/sparse-matrix)&lt; double &gt; &*
   The multiplication matrix used (compensator, projection, calibration).

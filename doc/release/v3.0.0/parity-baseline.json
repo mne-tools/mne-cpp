@@ -242,25 +242,25 @@
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 543,
+      "line": 572,
       "text": "0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 646,
+      "line": 675,
       "text": "95 % confidence ellipsoid. The defaults are MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 731,
+      "line": 760,
       "text": "48.3 % of the whitened data, as the same model in MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 731,
+      "line": 760,
       "text": "0.3 % of their peak; with MNE-Python",
       "status": "unsupported"
     },
@@ -272,12 +272,6 @@
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 346,
-      "text": "100% line in the local coverage build, oracle values from MNE-Python",
-      "status": "unsupported"
-    },
-    {
-      "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 347,
       "text": "100% line in the local coverage build, oracle values from MNE-Python",
       "status": "unsupported"
@@ -285,48 +279,54 @@
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 348,
+      "text": "100% line in the local coverage build, oracle values from MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 349,
       "text": "98.4% in the local coverage build; oracle values from MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 725,
+      "line": 726,
       "text": "2.4 % as MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 833,
+      "line": 834,
       "text": "parity, 308 partial, 447 missing, 242 out of scope; 17.3 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 833,
+      "line": 834,
       "text": "parity, 25.9 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 833,
+      "line": 834,
       "text": "parity, 28.8 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 833,
+      "line": 834,
       "text": "28.1 %), gap analysis 60.3 % (from 59.4 %); MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 836,
+      "line": 837,
       "text": "parity (57.9 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 897,
+      "line": 898,
       "text": "Parity 243 -> 264 APIs (28.1 %",
       "status": "unsupported"
     }
@@ -3846,7 +3846,7 @@
       "equivalence": "equivalent",
       "test": "test_fiff_stream_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-07 to 1e-05"
+      "tolerance": "5e-13 to 1e-05"
     },
     {
       "source": "parity",
@@ -4660,7 +4660,7 @@
       "equivalence": "equivalent",
       "test": "test_fiff_stream_python",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-07 to 1e-05"
+      "tolerance": "5e-13 to 1e-05"
     },
     {
       "source": "parity",

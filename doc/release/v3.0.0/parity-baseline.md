@@ -54,21 +54,21 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 | `doc/website/docs/development/quality.mdx:77` | MNE-Python APIs at parity, ratchet floor 28.8% | generated-with-denominator |
 | `doc/website/docs/manual/analyze-cookbook.mdx:132` | MNE-Python's own shrunk covariance moves by 0.8 % | unsupported |
 | `doc/website/docs/manual/analyze.mdx:184` | MNE-Python within 0.1 % | unsupported |
-| `doc/website/docs/manual/analyze.mdx:543` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
-| `doc/website/docs/manual/analyze.mdx:646` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
-| `doc/website/docs/manual/analyze.mdx:731` | 48.3 % of the whitened data, as the same model in MNE-Python | unsupported |
-| `doc/website/docs/manual/analyze.mdx:731` | 0.3 % of their peak; with MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:572` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:675` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:760` | 48.3 % of the whitened data, as the same model in MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:760` | 0.3 % of their peak; with MNE-Python | unsupported |
 | `doc/dev-notes/gap-analysis.md:17` | parity: **53.8% | generated-with-denominator |
-| `doc/dev-notes/v3.0.0-requirements.md:346` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:347` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:348` | 98.4% in the local coverage build; oracle values from MNE-Python | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:725` | 2.4 % as MNE-Python | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:833` | parity, 308 partial, 447 missing, 242 out of scope; 17.3 % | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:833` | parity, 25.9 % | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:833` | parity, 28.8 % | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:833` | 28.1 %), gap analysis 60.3 % (from 59.4 %); MNE-Python | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:836` | parity (57.9 % | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:897` | Parity 243 -> 264 APIs (28.1 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:348` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:349` | 98.4% in the local coverage build; oracle values from MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:726` | 2.4 % as MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:834` | parity, 308 partial, 447 missing, 242 out of scope; 17.3 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:834` | parity, 25.9 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:834` | parity, 28.8 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:834` | 28.1 %), gap analysis 60.3 % (from 59.4 %); MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:837` | parity (57.9 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:898` | Parity 243 -> 264 APIs (28.1 % | unsupported |
 
 ## Equivalence claims
 
@@ -199,7 +199,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.read_label` | `Label::read (mne)` | equivalent | `test_mne_label_python` | 1e-12 to 1e-05 |
 | `mne.read_labels_from_annot` | `mne_annot2labels (CLI) / mne` | equivalent | `test_fs_annotation_labels` | 1e-06 |
 | `mne.read_morph_map` | `mne_make_morph_maps (CLI)` | equivalent | `test_fwd_source_space_ops_python` | 1e-06 to 1e-05 |
-| `mne.read_proj` | `Projection::read` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |
+| `mne.read_proj` | `Projection::read` | equivalent | `test_fiff_stream_python` | 5e-13 to 1e-05 |
 | `mne.read_source_estimate` | `SourceEstimate::read, read_w, read_source_estimate_h5()` | equivalent | `test_inv_source_estimate_h5_python` | 1e-12 to 1e-06 |
 | `mne.read_source_morph` | `read_source_morph()` | equivalent | `test_inv_source_morph_io_python` | 1e-12 |
 | `mne.read_source_spaces` | `SourceSpace::read` | equivalent | `test_fwd_source_space_python` | 0.001 |
@@ -240,7 +240,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.volume_label_adjacency` | `volume_label_adjacency, VolumeLabelAdjacency` | equivalent | `test_fwd_label_adjacency` | exact |
 | `mne.write_bem_solution` | `ConductorModel::fwd_bem_save_model` | equivalent | `test_fwd_bem_driver_python` | 1e-06 to 0.02 |
 | `mne.write_forward_solution` | `Forward::write` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
-| `mne.write_proj` | `Projection::write` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |
+| `mne.write_proj` | `Projection::write` | equivalent | `test_fiff_stream_python` | 5e-13 to 1e-05 |
 | `mne.write_trans` | `write_trans` | equivalent | `test_core_transform` | 1e-07 to 1e-06 |
 | `mne_bids.BIDSPath` | `BIDSPath` | equivalent | `test_bids` | 1e-07 to 0.001 |
 | `mne_bids.get_entity_vals` | `BIDSDataset` | equivalent | `test_bids` | 1e-07 to 0.001 |
