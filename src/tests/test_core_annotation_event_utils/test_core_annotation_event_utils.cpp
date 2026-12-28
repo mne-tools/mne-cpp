@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include <array>
+#include <limits>
 #include <map>
 #include <string>
 #include <cmath>
@@ -268,6 +269,28 @@ void TestCoreAnnotationEventUtils::testFirstSampleOffset()
 
     MNE_COMPARE((recovered[0, 0]), 1000);
     MNE_COMPARE((recovered[1, 0]), 1200);
+
+    // MNE-Python 1.13.2 events_from_annotations on an 8 Hz RawArray, first_samp=1000.
+    Annotations ties;
+    for (const double onset : {0.0625, 0.1875, 0.3125, 0.4375}) {
+        ties.append(onset, 0.0, "1");
+    }
+    const auto rounded = events_from_annotations(ties, 8.0, {}, firstSample);
+    constexpr std::array expected{1000, 1002, 1002, 1004};
+    MNE_COMPARE(rounded.extent(0), expected.size());
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        MNE_COMPARE((rounded[i, 0]), expected[i]);
+    }
+    constexpr auto low = std::numeric_limits<int>::min();
+    constexpr auto high = std::numeric_limits<int>::max();
+    constexpr std::array distant{high, 0, 1};
+    const auto far = annotations_from_events(MatrixView<const int>(distant.data(), 1, 3), 8.0, {}, low);
+    MNE_COMPARE(far.size(), std::size_t{1});
+    MNE_COMPARE(far[0].onset, (static_cast<double>(high) - low) / 8.0);
+    const auto restored = events_from_annotations(far, 8.0, {}, low);
+    MNE_COMPARE((restored[0, 0]), high);
+    MNE_COMPARE(events_from_annotations(ties, 8.0, {}, high).extent(0), std::size_t{0});
+    MNE_COMPARE(events_from_annotations(ties, std::numeric_limits<double>::infinity()).extent(0), std::size_t{0});
 }
 
 //=============================================================================================================

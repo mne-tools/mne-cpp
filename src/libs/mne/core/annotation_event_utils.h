@@ -58,7 +58,8 @@ namespace mne
  * @param[in] event_desc      Label of each event id.
  * @param[in] first_sample    First sample of the recording.
  *
- * @return One annotation per event, in seconds; none for fewer than three columns or nonpositive @p sfreq.
+ * @return One annotation per event in seconds; none for fewer than three columns, nonpositive or
+ *         nonfinite @p sfreq, or unrepresentable onsets.
  * @since 3.0.0
  */
 CORESHARED_EXPORT Annotations annotations_from_events(MatrixView<const int> events,
@@ -78,8 +79,9 @@ CORESHARED_EXPORT Annotations annotations_from_events(MatrixView<const int> even
  * @param[in] event_id       Id of each description.
  * @param[in] first_sample   First sample of the recording.
  *
- * @return A column-major N x 3 matrix, one row per annotation, with samples rounded from seconds
- *         before adding @p first_sample. Empty input or nonpositive @p sfreq yields a 0 x 3 matrix.
+ * @return A column-major N x 3 matrix, one row per annotation. Onsets are rounded to the nearest sample
+ *         (ties to even) before adding @p first_sample. Empty input, nonpositive or nonfinite @p sfreq,
+ *         or a sample outside the integer range yields a 0 x 3 matrix.
  * @since 3.0.0
  */
 CORESHARED_EXPORT Matrix<int> events_from_annotations(const Annotations& annotations,
