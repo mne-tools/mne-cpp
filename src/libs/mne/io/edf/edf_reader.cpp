@@ -42,6 +42,7 @@
 #include <complex>
 #include <cstdint>
 #include <format>
+#include <limits>
 #include <map>
 #include <memory>
 #include <numbers>
@@ -437,8 +438,8 @@ bool EDFReader::parse_header()
     m_measDate = parse_start_date(recordingId, startDate, startTime);
     m_numBytesInHeader = mne::to_int(field(8)).value_or(0);
     field(44); // reserved
-    m_numDataRecords = mne::to_int(field(8)).value_or(0);
-    const auto recordDuration = static_cast<float>(mne::to_double(field(8)).value_or(0.0));
+    const int declaredRecords = mne::to_int(field(8)).value_or(0);
+    const double recordDuration = mne::to_double(field(8)).value_or(0.0);
     const int numChannels = mne::to_int(field(4)).value_or(0);
     if (numChannels <= 0 || static_cast<std::uint64_t>(numChannels) * bytesPerSignal + fixedBytes > m_file->size()) {
         return false;
@@ -453,6 +454,7 @@ bool EDFReader::parse_header()
     }
     cursor = 0;
     m_allChannels.assign(count, EDFChannelInfo{});
+    m_measChannels.clear();
     const auto column = [&](std::size_t width, auto assign) {
         for (EDFChannelInfo& ch : m_allChannels) {
             assign(ch, field(width));
@@ -470,27 +472,46 @@ bool EDFReader::parse_header()
 
     if (m_numBytesInHeader != static_cast<long>(fixedBytes + count * bytesPerSignal)) {
         mne::Log::warning("[EDFReader::parse_header] Header byte count mismatch: read {} expected {}", fixedBytes + count * bytesPerSignal, m_numBytesInHeader);
+        return false;
+    }
+    if (!(recordDuration > 0.0)) {
+        return false;
     }
 
+    // A recording in progress declares -1. As in MNE-Python, use only complete records on disk,
+    // including every annotation signal in the record stride but not in the sampling frequency.
     m_numBytesPerDataRecord = 0;
-    for (std::size_t i = 0; i < count; ++i) {
-        EDFChannelInfo& ch = m_allChannels[i];
-        ch.channelNumber = static_cast<int>(i);
-        ch.sampleCount = ch.samplesPerRecord * m_numDataRecords;
-        ch.frequency = recordDuration > 0.0f ? static_cast<float>(ch.samplesPerRecord) / recordDuration : 0.0f;
+    for (const EDFChannelInfo& ch : m_allChannels) {
+        if (ch.samplesPerRecord <= 0 || ch.samplesPerRecord > (std::numeric_limits<long>::max() - m_numBytesPerDataRecord) / m_bytesPerSample) {
+            return false;
+        }
         m_numBytesPerDataRecord += ch.samplesPerRecord * m_bytesPerSample;
     }
-
-    // As mne.io.read_raw_edf: every signal but the annotation signals is a channel, at the highest rate of a data
-    // (not stimulus) channel; the others are resampled to it
-    m_measChannels.clear();
-    for (EDFChannelInfo& ch : m_allChannels) {
+    const auto completeRecords = (m_file->size() - static_cast<std::uint64_t>(m_numBytesInHeader)) / static_cast<std::uint64_t>(m_numBytesPerDataRecord);
+    if (completeRecords == 0 || completeRecords > std::numeric_limits<int>::max()) {
+        return false;
+    }
+    m_numDataRecords = static_cast<long>(completeRecords);
+    if (declaredRecords != m_numDataRecords) {
+        mne::Log::warning("[EDFReader::parse_header] Header declares {} records; using {} complete records from the file size", declaredRecords, m_numDataRecords);
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+        EDFChannelInfo& ch = m_allChannels[i];
+        if (ch.samplesPerRecord > std::numeric_limits<long>::max() / m_numDataRecords) {
+            return false;
+        }
+        ch.channelNumber = static_cast<int>(i);
+        ch.sampleCount = ch.samplesPerRecord * m_numDataRecords;
+        ch.frequency = static_cast<float>(ch.samplesPerRecord / recordDuration);
         ch.isMeasurement = !isAnnotationLabel(ch.label);
         if (ch.isMeasurement) {
+            if (ch.digitalMin == ch.digitalMax || ch.physicalMin == ch.physicalMax) {
+                mne::Log::warning("[EDFReader::parse_header] {} has a zero calibration range; using one for each zero span", ch.label);
+            }
             m_measChannels.push_back(ch);
         }
     }
-    return !m_measChannels.empty() && samplesPerRecordOf(m_measChannels) > 0 && recordDuration > 0.0f;
+    return !m_measChannels.empty() && sample_count() <= std::numeric_limits<int>::max();
 }
 
 //=============================================================================================================
@@ -581,9 +602,10 @@ MatrixXd EDFReader::read_raw_segment_double(long first, long last) const
     const long numRecords = (offsetInRecord + numSamples + perRecord - 1) / perRecord;
     const auto recordBytes = static_cast<std::size_t>(m_numBytesPerDataRecord);
     std::vector<unsigned char> records(static_cast<std::size_t>(numRecords) * recordBytes);
-    m_file->seek(static_cast<std::uint64_t>(m_numBytesInHeader) + static_cast<std::uint64_t>(firstRecord) * recordBytes);
-    if (m_file->read(records.data(), records.size()) != records.size()) {
+    if (!m_file->seek(static_cast<std::uint64_t>(m_numBytesInHeader) + static_cast<std::uint64_t>(firstRecord) * recordBytes) ||
+        m_file->read(records.data(), records.size()) != records.size()) {
         mne::Log::warning("[EDFReader::read_raw_segment] File ends before sample {}", last);
+        return MatrixXd();
     }
 
     // Channels are interleaved per record; demultiplex and scale them. Signals sampled lower are resampled over the
@@ -593,10 +615,15 @@ MatrixXd EDFReader::read_raw_segment_double(long first, long last) const
     long channelOffset = 0;
     for (const EDFChannelInfo& ch : m_allChannels) {
         if (ch.isMeasurement) {
-            const double digRange = static_cast<double>(ch.digitalMax - ch.digitalMin);
-            const double physRange = ch.physicalMax - ch.physicalMin;
+            const double digRange = ch.digitalMax == ch.digitalMin ? 1.0 : static_cast<double>(ch.digitalMax - ch.digitalMin);
+            const double physRange = ch.physicalMax == ch.physicalMin ? 1.0 : ch.physicalMax - ch.physicalMin;
             const double si = ch.to_si();
             const bool stim = isAutoStimLabel(ch.label);
+            // Form the gain before multiplying, as in MNE-Python. Dividing each sample first can
+            // move an integer trigger just below its code before the truncation to 17 bits.
+            const bool rawStim = stim && m_bytesPerSample == 3;
+            const double gain = rawStim ? 1.0 : physRange / digRange;
+            const double offset = rawStim ? 0.0 : ch.physicalMin - ch.digitalMin * gain;
             const long own = ch.samplesPerRecord;
             VectorXd samples(numRecords * own);
             for (long r = 0; r < numRecords; ++r) {
@@ -610,11 +637,9 @@ MatrixXd EDFReader::read_raw_segment_double(long first, long last) const
                     } else {
                         raw = static_cast<std::int16_t>(raw);
                     }
-                    const double physical = (raw - ch.digitalMin) / digRange * physRange + ch.physicalMin;
-                    double value = physical * si;
-                    if (stim) {
-                        // mne read_raw_bdf keeps the raw stim value; both readers keep its low 17 bits at the full rate
-                        value = own == perRecord ? static_cast<double>(static_cast<int>(m_bytesPerSample == 3 ? raw : physical) & 0x1FFFF) : (m_bytesPerSample == 3 ? raw : physical);
+                    double value = (raw * gain + offset) * si;
+                    if (stim && own == perRecord) {
+                        value = static_cast<int>(value) & 0x1FFFF;
                     }
                     samples(r * own + j) = value;
                 }

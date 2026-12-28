@@ -24,9 +24,12 @@
  * The same parser feeds @ref mne::BIDSRawData and the @c mne_edf2fiff
  * converter. Each channel is scaled from its physical dimension
  * (µV, mV) into SI units, as in mne read_raw_edf, so voltages emerge
- * in volts, matching the MNE-CPP @c mne_io convention. A "Status" or
- * "Trigger" channel keeps the low 17 bits of its value (raw for BDF),
- * as in mne read_raw_edf / read_raw_bdf.
+ * in volts, matching the MNE-CPP @c mne_io convention. A zero digital or
+ * physical span is treated as one with a warning. A full-rate "Status"
+ * or "Trigger" channel keeps the low 17 bits of its value (raw for BDF),
+ * as in mne read_raw_edf / read_raw_bdf. The recording length is based
+ * on complete data records on disk, even when the header count is -1
+ * (recording in progress) or the final record is incomplete.
  *
  * Format reference: Kemp & Olivan, "European data format 'plus'
  * (EDF+)", Clin. Neurophysiol. 114 (2003) 1755–1761; spec at
