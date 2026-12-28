@@ -30,8 +30,15 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include "../common/scoped_log_capture.h"
+#include <mne/base/log.h>
+#include <mne/core/transform.h>
 #include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/compute/sensor_coil.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
+#include <mne/fwd/surface/mesh_surface.h>
 #include <mne/fwd/surface/mesh_triangle.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -46,6 +53,8 @@
 
 #include <cmath>
 #include <format>
+#include <memory>
+#include <numbers>
 #include <string>
 
 //=============================================================================================================
@@ -129,6 +138,8 @@ class TestFwdBemFieldIntegrals
 public:
     void integrals_data();
     void integrals();
+    void coilFrames_data();
+    void coilFrames();
 };
 
 //=============================================================================================================
@@ -197,7 +208,136 @@ void TestFwdBemFieldIntegrals::integrals()
 }
 
 //=============================================================================================================
+
+void TestFwdBemFieldIntegrals::coilFrames_data()
+{
+    mne::test::add_column<int>("method");
+    mne::test::new_row("constant collocation") << FWD_BEM_CONSTANT_COLL;
+    mne::test::new_row("linear collocation") << FWD_BEM_LINEAR_COLL;
+}
+
+void TestFwdBemFieldIntegrals::coilFrames()
+{
+    MNE_FETCH(int, method);
+    const bool linear = method == FWD_BEM_LINEAR_COLL;
+    Mesh mesh;
+    auto surface = std::make_shared<MeshSurface>();
+    surface->coord_frame = FIFFV_COORD_MRI;
+    surface->np = 6;
+    surface->ntri = 8;
+    surface->rr.resize(surface->np, 3);
+    for (int v = 0; v < surface->np; ++v)
+        surface->rr.row(v) = mesh.rr[v].transpose();
+    surface->tris.assign(mesh.tris, mesh.tris + surface->ntri);
+
+    // Identity transfer isolates the two field kernels from the BEM inversion.
+    constexpr double sigma = 0.3; // S/m
+    ConductorModel model;
+    model.surfs.push_back(surface);
+    model.nsurf = 1;
+    model.bem_method = method;
+    model.nsol = linear ? surface->np : surface->ntri;
+    model.solution = MatrixXf::Identity(model.nsol, model.nsol);
+    model.source_mult = VectorXf::Constant(1, 2.0 / sigma);
+    model.field_mult = VectorXf::Constant(1, sigma);
+
+    // Head -> MRI: quarter turn about z, then (-2, 1, 1) mm. The source lies inside the octahedron.
+    Matrix3f rotation;
+    rotation << 0, -1, 0, 1, 0, 0, 0, 0, 1;
+    const mne::Transform headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, rotation, Vector3f(-0.002f, 0.001f, 0.001f));
+    const Vector3f rd(0.002f, -0.003f, 0.001f), moment(3e-9f, 4e-9f, 0);
+    const Vector3d source(0.001, 0.003, 0.002), dipole(-4e-9, 3e-9, 0);
+    const Vector3d dest(0.03, -0.02, 0.06), dir(0, 0.6, 0.8);
+    MNE_COMPARE(model.fwd_bem_set_head_mri_t(headToMri), 0);
+
+    // Potential kernel and its source gradient, expressed along the original head axes.
+    auto kernel = [&](const Vector3d& point, const Vector3d& q) {
+        const Vector3d diff = point - source;
+        const Vector3d unit = diff.normalized();
+        const Matrix3d hessian = 3.0 * unit * unit.transpose() - Matrix3d::Identity();
+        Vector4d result;
+        result[0] = diff.dot(q);
+        result.tail<3>() = rotation.cast<double>().transpose() * hessian * q;
+        result /= std::pow(diff.norm(), 3);
+        return result;
+    };
+    MatrixXd potentials(model.nsol, 4);
+    for (int i = 0; i < model.nsol; ++i) {
+        const Vector3d point = (linear ? mesh.rr[i] : mesh.tris[i].cent).cast<double>();
+        potentials.row(i) = kernel(point, dipole).transpose() / (2.0 * std::numbers::pi * sigma);
+    }
+    MatrixXf actual(model.nsol, 4);
+    if (linear) {
+        model.fwd_bem_lin_pot_calc(rd, moment, nullptr, true, actual.col(0));
+        model.fwd_bem_lin_pot_grad_calc(rd, moment, nullptr, true, actual.col(1), actual.col(2), actual.col(3));
+    } else {
+        model.fwd_bem_pot_calc(rd, moment, nullptr, true, actual.col(0));
+        model.fwd_bem_pot_grad_calc(rd, moment, nullptr, true, actual.col(1), actual.col(2), actual.col(3));
+    }
+    for (int j = 0; j < 4; ++j)
+        MNE_VERIFY(actual.col(j).cast<double>().isApprox(potentials.col(j), 2e-6));
+
+    VectorXd weights = VectorXd::Zero(model.nsol);
+    for (int t = 0; t < surface->ntri; ++t) {
+        const auto& tri = mesh.tris[t];
+        if (linear) {
+            // The simple linear rule assigns one third of the oriented area to each vertex.
+            const Vector3d area = tri.r12.cast<double>().cross(tri.r13.cast<double>()) / 2.0;
+            for (int k = 0; k < 3; ++k) {
+                const int v = tri.vert[k];
+                const Vector3d d = dest - mesh.rr[v].cast<double>();
+                weights[v] += d.dot(area.cross(dir)) / (3.0 * std::pow(d.norm(), 3));
+            }
+        } else {
+            weights[t] = quadrature(tri, dest, dir)[0];
+        }
+    }
+    // Biot-Savart primary and volume currents: T, then T/m along the three head axes.
+    const Vector4d expected = 1e-7 * (kernel(dest, dir.cross(dipole)) + sigma * potentials.transpose() * weights);
+    SensorCoilSet coils;
+    auto& coil = *coils.coils.emplace_back(std::make_unique<SensorCoil>(1));
+    coil.coil_class = FWD_COILC_MAG;
+    coil.type = FWD_COIL_UNKNOWN;
+    coil.w[0] = 1;
+    VectorXf field(1), dx(1), dy(1), dz(1);
+    ScopedLogCapture capture;
+    for (int frame : {FIFFV_COORD_HEAD, FIFFV_COORD_MRI}) {
+        coils.coord_frame = coil.coord_frame = frame;
+        if (frame == FIFFV_COORD_HEAD) {
+            coil.rmag << -0.021f, -0.032f, 0.059f;
+            coil.cosmag << 0.6f, 0, 0.8f;
+        } else {
+            coil.rmag = dest.cast<float>().transpose();
+            coil.cosmag = dir.cast<float>().transpose();
+        }
+        MNE_COMPARE(model.fwd_bem_specify_coils(&coils), 0);
+        MNE_COMPARE(ConductorModel::fwd_bem_field_grad(rd, moment, coils, field, dx, dy, dz, &model), 0);
+        const Vector4d measured(field[0], dx[0], dy[0], dz[0]);
+        for (int j = 0; j < 4; ++j)
+            MNE_VERIFY2(std::abs(measured[j] - expected[j]) < 5e-5 * std::abs(expected[j]),
+                        std::format("Frame {}, component {}: {} vs {}", frame, j, measured[j], expected[j]));
+    }
+
+    // Without a transform the same MRI coil reads the same field, but the gradient is now in MRI axes.
+    model.head_mri_t = mne::Transform();
+    MNE_COMPARE(ConductorModel::fwd_bem_field_grad(source.cast<float>(), dipole.cast<float>(), coils, field, dx, dy, dz, &model), 0);
+    MNE_VERIFY(std::abs(field[0] - expected[0]) < 5e-5 * std::abs(expected[0]));
+    MNE_VERIFY(Vector3d(dx[0], dy[0], dz[0]).isApprox(rotation.cast<double>() * expected.tail<3>(), 5e-5));
+    MNE_VERIFY2(!capture.contains(Log::Level::Warning), capture.dump());
+
+    // A failed respecification must not leave a usable solution in the previous frame.
+    coils.coord_frame = coil.coord_frame = FIFFV_COORD_DEVICE;
+    MNE_COMPARE(model.fwd_bem_specify_coils(&coils), -1);
+    MNE_VERIFY(capture.contains(Log::Level::Warning, "[placement/frame-mismatch]"));
+    MNE_COMPARE(ConductorModel::fwd_bem_field(rd, moment, coils, field, &model), -1);
+    coils.coord_frame = coil.coord_frame = FIFFV_COORD_HEAD;
+    MNE_COMPARE(model.fwd_bem_specify_coils(&coils), -1);
+    MNE_VERIFY(capture.contains(Log::Level::Warning, "[placement/missing-transform]"));
+    MNE_COMPARE(ConductorModel::fwd_bem_field_grad(rd, moment, coils, field, dx, dy, dz, &model), -1);
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestFwdBemFieldIntegrals, MNE_TEST_DATA(integrals))
+MNE_TEST_MAIN(TestFwdBemFieldIntegrals, MNE_TEST_DATA(integrals), MNE_TEST_DATA(coilFrames))

@@ -2217,7 +2217,7 @@ Eigen::MatrixXf ConductorModel::fwd_bem_lin_field_coeff(SensorCoilSet* coils, in
                 coils = tcoils.get();
             }
         } else {
-            mne::Log::warning("{} Incompatible coil coordinate frame {} for fwd_bem_field_coeff", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), coils->coord_frame);
+            mne::Log::warning("{} Incompatible coil coordinate frame {} for fwd_bem_lin_field_coeff", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), coils->coord_frame);
             return Eigen::MatrixXf();
         }
     }
@@ -2338,15 +2338,15 @@ void ConductorModel::fwd_bem_lin_field_calc(const Eigen::Vector3f& rd, const Eig
         for (k = 0; k < nPoints; k++)
             v0p[p++] = mult * fwd_bem_inf_pot(my_rd, my_Q, surfs[s]->point(k));
     }
-    /*
-       * Primary current contribution
-       * (can be calculated in the coil/dipole coordinates)
-       */
+    // The primary field uses the original coil positions, not the MRI copy used for the volume currents.
+    const bool mriCoils = coils.coord_frame == FIFFV_COORD_MRI;
+    const auto& coilRd = mriCoils ? my_rd : rd;
+    const auto& coilQ = mriCoils ? my_Q : Q;
     for (k = 0; k < coils.ncoil(); k++) {
         coil = coils.coils[k].get();
         B[k] = 0.0;
         for (p = 0; p < coil->np; p++)
-            B[k] = B[k] + coil->w[p] * fwd_bem_inf_field(rd, Q, coil->pos(p), coil->dir(p));
+            B[k] = B[k] + coil->w[p] * fwd_bem_inf_field(coilRd, coilQ, coil->pos(p), coil->dir(p));
     }
     /*
        * Volume current contribution
@@ -2397,15 +2397,15 @@ void ConductorModel::fwd_bem_field_calc(const Eigen::Vector3f& rd, const Eigen::
         for (k = 0; k < nTriangles; k++, tri++)
             v0p[p++] = mult * fwd_bem_inf_pot(my_rd, my_Q, tri->cent);
     }
-    /*
-       * Primary current contribution
-       * (can be calculated in the coil/dipole coordinates)
-       */
+    // The primary field uses the original coil positions, not the MRI copy used for the volume currents.
+    const bool mriCoils = coils.coord_frame == FIFFV_COORD_MRI;
+    const auto& coilRd = mriCoils ? my_rd : rd;
+    const auto& coilQ = mriCoils ? my_Q : Q;
     for (k = 0; k < coils.ncoil(); k++) {
         coil = coils.coils[k].get();
         B[k] = 0.0;
         for (p = 0; p < coil->np; p++)
-            B[k] = B[k] + coil->w[p] * fwd_bem_inf_field(rd, Q, coil->pos(p), coil->dir(p));
+            B[k] = B[k] + coil->w[p] * fwd_bem_inf_field(coilRd, coilQ, coil->pos(p), coil->dir(p));
     }
     /*
        * Volume current contribution
@@ -2468,15 +2468,16 @@ void ConductorModel::fwd_bem_field_grad_calc(const Eigen::Vector3f& rd, const Ei
                 v0p[p++] = mult * fwd_bem_inf_pot_der(mri_rd, mri_Q, tri->cent, mri_ee);
             }
         }
-        /*
-         * Primary current contribution
-         * (can be calculated in the coil/dipole coordinates)
-         */
+        // Express the source derivative axis in the same frame as the coil and dipole.
+        const bool mriCoils = coils.coord_frame == FIFFV_COORD_MRI;
+        const auto& coilRd = mriCoils ? mri_rd : rd;
+        const auto& coilQ = mriCoils ? mri_Q : Q;
+        const auto& coilAxis = mriCoils ? mri_ee : ee;
         for (k = 0; k < coils.ncoil(); k++) {
             coil = coils.coils[k].get();
             grad[k] = 0.0;
             for (p = 0; p < coil->np; p++)
-                grad[k] = grad[k] + coil->w[p] * fwd_bem_inf_field_der(rd, Q, coil->pos(p), coil->dir(p), ee);
+                grad[k] = grad[k] + coil->w[p] * fwd_bem_inf_field_der(coilRd, coilQ, coil->pos(p), coil->dir(p), coilAxis);
         }
         /*
          * Volume current contribution
@@ -2574,15 +2575,16 @@ void ConductorModel::fwd_bem_lin_field_grad_calc(const Eigen::Vector3f& rd, cons
             for (k = 0; k < nPoints; k++)
                 v0p[p++] = mult * fwd_bem_inf_pot_der(mri_rd, mri_Q, surfs[s]->point(k), mri_ee);
         }
-        /*
-         * Primary current contribution
-         * (can be calculated in the coil/dipole coordinates)
-         */
+        // Express the source derivative axis in the same frame as the coil and dipole.
+        const bool mriCoils = coils.coord_frame == FIFFV_COORD_MRI;
+        const auto& coilRd = mriCoils ? mri_rd : rd;
+        const auto& coilQ = mriCoils ? mri_Q : Q;
+        const auto& coilAxis = mriCoils ? mri_ee : ee;
         for (k = 0; k < coils.ncoil(); k++) {
             coil = coils.coils[k].get();
             grad[k] = 0.0;
             for (p = 0; p < coil->np; p++)
-                grad[k] = grad[k] + coil->w[p] * fwd_bem_inf_field_der(rd, Q, coil->pos(p), coil->dir(p), ee);
+                grad[k] = grad[k] + coil->w[p] * fwd_bem_inf_field_der(coilRd, coilQ, coil->pos(p), coil->dir(p), coilAxis);
         }
         /*
          * Volume current contribution
