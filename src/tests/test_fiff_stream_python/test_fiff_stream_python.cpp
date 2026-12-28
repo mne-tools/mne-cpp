@@ -26,6 +26,7 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -121,6 +122,7 @@ public:
     void readsMeasInfo();
     void readsDamagedMeasInfo();
     void readsTagTypes();
+    void tagByteOrder();
     void printsDirectoryTree();
     void refusesUnwritablePath();
     void writesAnnotationsAndDevice();
@@ -737,6 +739,46 @@ void TestFiffStreamPython::readsTagTypes()
 
 //=============================================================================================================
 
+void TestFiffStreamPython::tagByteOrder()
+{
+    // A pair of signed 64-bit counters. Check the bytes independently of both decoding paths.
+    const std::int64_t counts[] = {0x0102030405060708LL, -258};
+    const unsigned char big[] = {0, 0, 1, 44, 0, 0, 0, 11, 0, 0, 0, 16, 0, 0, 0, 0,
+                                 1, 2, 3, 4, 5, 6, 7, 8, 255, 255, 255, 255, 255, 255, 254, 254};
+    const unsigned char little[] = {44, 1, 0, 0, 11, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0,
+                                    8, 7, 6, 5, 4, 3, 2, 1, 254, 254, 255, 255, 255, 255, 255, 255};
+    FIFFTag tag;
+    tag.kind = FIFF_DATA_BUFFER;
+    tag.type = FIFFT_LONG;
+    tag.next = FIFFV_NEXT_SEQ;
+    tag.resize(sizeof(counts));
+    std::memcpy(tag.data(), counts, sizeof(counts));
+    for (bool littleEndian : {false, true}) {
+        auto memory = std::make_unique<MemoryByteStream>();
+        const auto& bytes = memory->data();
+        FIFFStream stream(std::move(memory));
+        stream.set_little_endian(littleEndian);
+        stream.write_tag(tag);
+        MNE_COMPARE(bytes.size(), sizeof(big));
+        MNE_VERIFY(std::memcmp(bytes.data(), littleEndian ? little : big, sizeof(big)) == 0);
+        MNE_VERIFY(std::memcmp(tag.data(), counts, sizeof(counts)) == 0);
+
+        const auto whole = stream.read_tag(0);
+        MNE_VERIFY(whole && whole->size() == sizeof(counts));
+        MNE_VERIFY(std::memcmp(whole->data(), counts, sizeof(counts)) == 0);
+        MNE_VERIFY(stream.byte_stream().seek(0));
+        auto header = stream.read_tag_info();
+        MNE_VERIFY(header && header->size() == sizeof(counts));
+        MNE_COMPARE(header->type, FIFFT_LONG);
+        MNE_VERIFY(stream.read_tag_data(*header, 16));
+        MNE_VERIFY(std::memcmp(header->data(), counts, sizeof(counts)) == 0);
+        MNE_VERIFY(!stream.read_tag_data(*header, 17)); // one byte short
+        MNE_VERIFY(!stream.read_tag_info());
+    }
+}
+
+//=============================================================================================================
+
 void TestFiffStreamPython::printsDirectoryTree()
 {
     // mne-python fiff_open on test_fwd_ctf_comp_python/data/ctf_grade0_raw.fif: blocks depth-first (its root 0 is
@@ -949,4 +991,4 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestFiffStreamPython, MNE_TEST_DATA(sparseMatrices), MNE_TEST(intMatrix), MNE_TEST(namedMatrix), MNE_TEST(compensationCalibration), MNE_TEST(matrixAcrossChunks), MNE_TEST(projectors), MNE_TEST(coordTrans), MNE_TEST(copiesProcessingHistory), MNE_TEST(attachesEnvironment), MNE_TEST(readsFloatCovariance), MNE_TEST(readsMeasInfo), MNE_TEST(readsDamagedMeasInfo), MNE_TEST(readsTagTypes), MNE_TEST(printsDirectoryTree), MNE_TEST(refusesUnwritablePath), MNE_TEST(writesAnnotationsAndDevice))
+MNE_TEST_MAIN(TestFiffStreamPython, MNE_TEST_DATA(sparseMatrices), MNE_TEST(intMatrix), MNE_TEST(namedMatrix), MNE_TEST(compensationCalibration), MNE_TEST(matrixAcrossChunks), MNE_TEST(projectors), MNE_TEST(coordTrans), MNE_TEST(copiesProcessingHistory), MNE_TEST(attachesEnvironment), MNE_TEST(readsFloatCovariance), MNE_TEST(readsMeasInfo), MNE_TEST(readsDamagedMeasInfo), MNE_TEST(readsTagTypes), MNE_TEST(tagByteOrder), MNE_TEST(printsDirectoryTree), MNE_TEST(refusesUnwritablePath), MNE_TEST(writesAnnotationsAndDevice))

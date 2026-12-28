@@ -1700,17 +1700,20 @@ std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>
 
 bool FIFFStream::read_tag_data(FIFFTag& tag, fiff_long_t pos)
 {
-    if (pos >= 0) {
-        seek(pos);
+    if (pos >= 0 && !seek(pos)) {
+        return false;
     }
     if (tag.size() > 0) {
         read_raw(tag.data(), tag.size());
-        FIFFTag::convert_tag_data(tag, FIFFV_BIG_ENDIAN, FIFFV_NATIVE_ENDIAN);
+        if (std::exchange(m_readFailed, false)) {
+            return false;
+        }
+        FIFFTag::convert_tag_data(tag, m_littleEndian ? FIFFV_LITTLE_ENDIAN : FIFFV_BIG_ENDIAN, FIFFV_NATIVE_ENDIAN);
     }
-    if (tag.next != FIFFV_NEXT_SEQ) {
-        seek(tag.next);
+    if (tag.next > 0) {
+        return seek(tag.next);
     }
-    return !std::exchange(m_readFailed, false);
+    return true;
 }
 
 //=============================================================================================================
@@ -1723,7 +1726,7 @@ std::optional<FIFFTag> FIFFStream::read_tag_info(bool skip)
     std::int32_t size = 0;
     read(size);
     read(tag.next);
-    if (std::exchange(m_readFailed, false)) {
+    if (std::exchange(m_readFailed, false) || size < 0) {
         return std::nullopt;
     }
     tag.resize(size);
@@ -1746,27 +1749,11 @@ std::optional<FIFFTag> FIFFStream::read_tag_info(bool skip)
 
 std::optional<FIFFTag> FIFFStream::read_tag(fiff_long_t pos)
 {
-    if (pos >= 0) {
-        seek(pos);
-    }
-    FIFFTag tag;
-    read(tag.kind);
-    read(tag.type);
-    std::int32_t size = 0;
-    read(size);
-    read(tag.next);
-    if (std::exchange(m_readFailed, false) || size < 0) {
+    if (pos >= 0 && !seek(pos)) {
         return std::nullopt;
     }
-    tag.resize(size);
-    if (size > 0) {
-        read_raw(tag.data(), size);
-        FIFFTag::convert_tag_data(tag, m_littleEndian ? FIFFV_LITTLE_ENDIAN : FIFFV_BIG_ENDIAN, FIFFV_NATIVE_ENDIAN);
-    }
-    if (tag.next != FIFFV_NEXT_SEQ) {
-        seek(tag.next);
-    }
-    if (std::exchange(m_readFailed, false)) {
+    auto tag = read_tag_info(false);
+    if (!tag || !read_tag_data(*tag)) {
         return std::nullopt;
     }
     return tag;
@@ -2046,9 +2033,8 @@ fiff_long_t FIFFStream::write_tag(const FIFFTag& tag, fiff_long_t pos)
     write(static_cast<std::int32_t>(tag.next));
 
     if (datasize > 0) {
-        // read_tag hands out host byte order; FIFF files are big-endian.
         FIFFTag fileTag(tag);
-        FIFFTag::convert_tag_data(fileTag, FIFFV_NATIVE_ENDIAN, FIFFV_BIG_ENDIAN);
+        FIFFTag::convert_tag_data(fileTag, FIFFV_NATIVE_ENDIAN, m_littleEndian ? FIFFV_LITTLE_ENDIAN : FIFFV_BIG_ENDIAN);
         write_raw(fileTag.data(), datasize);
     }
     return pos;
