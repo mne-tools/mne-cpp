@@ -485,7 +485,7 @@ public:
     /** Reference values produced by mne.preprocessing.peak_finder (mne 1.11) on x below, default and (1.5, -1). */
     void peakFinderMatchesMnePython()
     {
-        const VectorXd x = (VectorXd(14) << 0, 1, 3, 2, 2, 5, 1, 0, 4, 4, 1, 0, 2.5, 0.0).finished();
+        constexpr double x[] = {0, 1, 3, 2, 2, 5, 1, 0, 4, 4, 1, 0, 2.5, 0.0};
         const std::vector<std::pair<int, double>> maxima = peak_finder_mne(x);
         MNE_COMPARE(maxima, (std::vector<std::pair<int, double>>{{5, 5.0}, {8, 4.0}, {12, 2.5}}));
         const std::vector<std::pair<int, double>> minima = peak_finder_mne(x, 1.5, -1);

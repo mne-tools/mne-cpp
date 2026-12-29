@@ -19,6 +19,7 @@
 
 #include <mne/dsp/filter/fir_filter.h>
 #include <mne/dsp/peak_finder.h>
+#include <mne/math/math_global.h>
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/channel_info.h>
@@ -39,6 +40,7 @@
 #include <algorithm>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -293,11 +295,14 @@ std::vector<int> ArtifactDetector::detectEog(const MatrixXd& matData,
     const RowVectorXd filtered = FIRFilter::filterDataZeroDouble(eog.row(best), dSFreq, params.dFilterLow, params.dFilterHigh);
     const double mean = filtered.mean();
     const int extrema = std::abs(filtered.maxCoeff() - mean) > std::abs(filtered.minCoeff() - mean) ? 1 : -1;
-    const int nStart = static_cast<int>(dSFreq * params.dTStart);
+    const VectorView<const double> samples(filtered.data(), static_cast<std::size_t>(filtered.size()));
+    const double skip = std::max(0.0, dSFreq * params.dTStart);
+    if (skip >= static_cast<double>(samples.size()) || !std::in_range<int>(samples.size()))
+        return {};
+    const int nStart = static_cast<int>(skip);
 
     std::vector<int> events;
-    const VectorXd tail = filtered.tail(std::max<Index>(filtered.size() - nStart, 0)).transpose();
-    for (const auto& peak : peak_finder_mne(tail, params.dThreshold, extrema))
+    for (const auto& peak : peak_finder_mne(samples.subspan(nStart), params.dThreshold, extrema))
         events.push_back(peak.first + nStart);
     return events;
 }

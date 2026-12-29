@@ -35,12 +35,7 @@
 //=============================================================================================================
 
 #include "dsp_global.h"
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -77,12 +72,14 @@ struct DSPSHARED_EXPORT PeakFinderParams
  * A peak is a sample that is strictly greater than both its neighbours.
  * Additional filtering by height, distance, and prominence can be applied.
  *
- * @param[in] data      1D signal (row vector or VectorXd).
+ * @param[in] data      Contiguous samples in time order.
  * @param[in] params    Peak detection parameters.
  *
- * @return List of (peak_index, peak_value) pairs, sorted by index.
+ * @return (Sample, value) pairs in increasing order, indexed from zero within @p data.
+ * @throws std::length_error if the sample count exceeds the range of int.
+ * @since 3.0.0
  */
-DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder(const Eigen::VectorXd& data,
+DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder(VectorView<const double> data,
                                                                  const PeakFinderParams& params = PeakFinderParams());
 
 //=============================================================================================================
@@ -92,13 +89,15 @@ DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder(const Eigen::Ve
  * Prominence is the vertical distance from a peak to the highest valley
  * on either side before reaching a higher peak.
  *
- * @param[in] data          1D signal.
- * @param[in] peakIndices   Indices of detected peaks.
+ * @param[in] data          Contiguous samples in time order.
+ * @param[in] peakIndices   Zero-based sample indices within @p data.
  *
- * @return Prominence value for each peak.
+ * @return Prominences in the input signal's units, in the order of @p peakIndices.
+ * @throws std::out_of_range if any index is outside @p data.
+ * @since 3.0.0
  */
-DSPSHARED_EXPORT Eigen::VectorXd peak_prominences(const Eigen::VectorXd& data,
-                                                  const std::vector<int>& peakIndices);
+DSPSHARED_EXPORT Vector<double> peak_prominences(VectorView<const double> data,
+                                                 VectorView<const int> peakIndices);
 
 /**
  * @brief Noise-tolerant extrema search of @c mne.preprocessing.peak_finder.
@@ -106,13 +105,15 @@ DSPSHARED_EXPORT Eigen::VectorXd peak_prominences(const Eigen::VectorXd& data,
  * A peak must rise at least @p thresh above the minimum to its left and fall at least @p thresh
  * before the next one counts; the end points are candidates too.
  *
- * @param[in] data      Non-empty 1D signal.
+ * @param[in] data      Contiguous samples in time order.
  * @param[in] thresh    Required rise/fall; NaN = (max - min) / 4.
  * @param[in] extrema   1 for maxima, -1 for minima.
  *
- * @return List of (peak_index, peak_value) pairs, sorted by index.
+ * @return (Sample, value) pairs indexed from zero within @p data, or no peaks for an empty signal.
+ * @throws std::length_error if the sample count exceeds the range of int.
+ * @since 3.0.0
  */
-DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder_mne(const Eigen::VectorXd& data,
+DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder_mne(VectorView<const double> data,
                                                                      double thresh = std::numeric_limits<double>::quiet_NaN(),
                                                                      int extrema = 1);
 
