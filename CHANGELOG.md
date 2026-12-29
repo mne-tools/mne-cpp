@@ -4,6 +4,12 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+### BCI and automation
+
+- Try synthetic EEG alpha feedback with `scan_alpha.mna` or compare frozen and adaptive P300
+  thresholds under simulated drift in `ex_bci_p300`. New workflows check score withdrawal after
+  stopping, held-out probe decisions, embedding ranking and reversible prediction annotations.
+
 ### Universal Brain Model
 
 - Scan's native 200 Hz acquisition reader can feed a bounded UBM worker. It reports dropped windows,
