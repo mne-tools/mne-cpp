@@ -117,6 +117,7 @@ public:
     //=========================================================================================================
     /**
      * Enable all source points and restore the full vertex list in mesh order.
+     * Expanding a decimated selection invalidates its nearest map and patch statistics.
      */
     void enable_all_sources();
 

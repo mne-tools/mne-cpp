@@ -214,6 +214,12 @@ public:
         MNE_VERIFY(Map<const Vector3f>(space.patches[0]->ave_nn).isApprox(Vector3f::UnitY()));
         MNE_VERIFY(space.nearest[0].patch == &*space.patches[0] && space.nearest[2].patch == &*space.patches[0]);
         MNE_VERIFY(!space.nearest[1].patch && !space.nearest[3].patch);
+        space.enable_all_sources();
+        MNE_VERIFY(space.patches.empty() && space.nearest.empty());
+        MNE_COMPARE(SourceSpace::filter_source_spaces(skull, 0.0f, {}, spaces, nullptr), 0);
+        MNE_VERIFY(space.vertno == std::vector<VertexIndex>({VertexIndex(2)}));
+        space.setNearestData(nearest, distances);
+        MNE_COMPARE(space.add_patch_stats(), 0);
         MNE_COMPARE(SourceSpace::filter_source_spaces(skull, 0.031f, {}, spaces, nullptr), 0);
         MNE_VERIFY(space.vertno.empty());
         MNE_VERIFY(space.patches.empty());

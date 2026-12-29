@@ -984,10 +984,14 @@ std::shared_ptr<SourceSpace> SourceSpace::clone() const
 
 void SourceSpace::enable_all_sources()
 {
+    if (nuse != np) {
+        // The decimated nearest map cannot assign patches to newly enabled vertices.
+        nearest.clear();
+        patches.clear();
+    }
     inuse.setOnes(np);
     nuse = np;
     vertno = index_range<VertexIndex>(np);
-    return;
 }
 
 //=============================================================================================================
