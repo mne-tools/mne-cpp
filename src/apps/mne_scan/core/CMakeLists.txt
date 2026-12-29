@@ -21,6 +21,7 @@ set(SOURCES
     scan_session.cpp
     scan_simulated_export.cpp
     scan_ubm_replay.cpp
+    scan_ubm_stream.cpp
 )
 
 # As in Analyze, the shared SDK deliberately does not export the private probe.
@@ -42,6 +43,7 @@ set(HEADERS
     scan_session.h
     scan_simulated_export.h
     scan_ubm_replay.h
+    scan_ubm_stream.h
     scan_ubm_windows.h
 )
 

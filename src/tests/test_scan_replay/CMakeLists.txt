@@ -8,6 +8,13 @@ cmake_minimum_required(VERSION 3.14)
 project(test_scan_replay LANGUAGES CXX)
 
 enable_testing()
+mne_add_test(test_scan_ubm_stream LABELS integration TIMEOUT 60 REQUIRES_TARGETS mne_scan_core)
+if(NOT MNE_TEST_SKIPPED)
+    add_executable(test_scan_ubm_stream test_scan_ubm_stream.cpp)
+    target_link_libraries(test_scan_ubm_stream PRIVATE mne_scan_core mne_ml)
+    set_target_properties(test_scan_ubm_stream PROPERTIES WIN32_EXECUTABLE FALSE MACOSX_BUNDLE FALSE)
+endif()
+
 # T33.1 runs independently of the sample recording, with synthetic EEG and a replay from memory.
 mne_add_test(test_scan_alpha
     LABELS integration parity
