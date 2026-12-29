@@ -317,6 +317,7 @@ private:
     void update_rail();
     void show_side_panel(const std::string& id);
     void build_history_form();
+    void build_workspace_form(const std::string& section, const std::string& operation);
     void build_view_form();
     void read_view_form();
     void build_step_form();
@@ -394,6 +395,8 @@ private:
     int m_jobListener = 0;
     std::unique_ptr<viz::SettingsForm> m_filesForm;
     std::unique_ptr<viz::FormView> m_filesFormView;
+    std::unique_ptr<viz::SettingsForm> m_workspaceForm;
+    std::unique_ptr<viz::FormView> m_workspaceView;
     std::unique_ptr<viz::SettingsForm> m_historyForm;
     std::unique_ptr<viz::FormView> m_historyView;
     std::unique_ptr<viz::SettingsForm> m_helpForm; // The Help panel of the dock

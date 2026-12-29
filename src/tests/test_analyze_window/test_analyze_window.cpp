@@ -825,7 +825,27 @@ int main()
 
     // Comparing the input and a resampled branch must change both the inspector and the traces.
     const auto originalId = session.selected_file();
-    CHECK(application.run("analyze.preprocess.resample", JSONObject{{"measurement", originalId}, {"sfreq", 100.0}, {"file", utf8_from_path(dir.path() / "preview_raw.fif")}}).has_value());
+    frame.trigger("dock.tab.workspace");
+    frame.update(now_ms());
+    const auto workspace = [&frame]() -> SettingsForm* {
+        auto* panel = dynamic_cast<FormView*>(frame.shell().panel_client("workspace"));
+        return panel ? &panel->form() : nullptr;
+    };
+    CHECK(frame.shell().panel_shown("workspace") && workspace() && workspace()->field("analyze.preprocess.filter|run"));
+    if (workspace()) {
+        workspace()->set_value("workspace.operation", std::string("analyze.preprocess.resample"));
+        frame.update(now_ms());
+        CHECK(workspace() && workspace()->field("analyze.preprocess.resample|run"));
+        workspace()->set_value("analyze.preprocess.resample|measurement", originalId);
+        workspace()->set_value("analyze.preprocess.resample|sfreq", 100.0);
+        workspace()->set_value("analyze.preprocess.resample|file", utf8_from_path(dir.path() / "preview_raw.fif"));
+        frame.trigger("dock.tab.cookbook");
+        frame.trigger("dock.tab.workspace");
+        frame.update(now_ms());
+        CHECK(session.selected_file() == originalId && workspace()->get<std::string>("analyze.preprocess.resample|measurement") == originalId);
+        shoot(application, frame, "mne_analyze_workspace");
+        workspace()->trigger("analyze.preprocess.resample|run");
+    }
     CHECK(pump(frame, job_ended));
     const auto resampledId = session.selected_file();
     CHECK(resampledId != originalId);

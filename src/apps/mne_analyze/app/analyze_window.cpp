@@ -914,6 +914,9 @@ void AnalyzeWindow::apply_theme(const Theme& theme)
     if (m_historyView) {
         m_historyView->set_theme(inspector_theme(theme));
     }
+    if (m_workspaceView) {
+        m_workspaceView->set_theme(inspector_theme(theme));
+    }
     if (m_helpView) {
         m_helpView->set_theme(inspector_theme(theme));
     }
@@ -2386,6 +2389,7 @@ std::vector<RailEntry> AnalyzeWindow::rail_entries() const
     entries.push_back(RailEntry{"files", Icon::Folder, "Files", static_cast<int>(std::min<std::size_t>(m_session.files().size(), 99)), false});
     if (m_profile.cookbook) {
         entries.push_back(RailEntry{"cookbook", Icon::Protocol, "Cookbook", 0, false});
+        entries.push_back(RailEntry{"workspace", Icon::Layers, "Workspace", 0, false});
         if (std::ranges::any_of(m_session.files(), [](const auto& file) { return !file.processing.empty(); })) {
             entries.push_back(RailEntry{"history", Icon::Clock, "History", 0, false});
         }
@@ -2421,6 +2425,64 @@ void AnalyzeWindow::update_rail()
     if (m_historyView) {
         build_history_form();
     }
+}
+
+//=============================================================================================================
+
+void AnalyzeWindow::build_workspace_form(const std::string& section, const std::string& operation)
+{
+    // Keep the catalogue separate from execution: Cookbook, Workspace and automation run the same registry entries.
+    std::map<std::string, std::vector<SettingChoice>> catalogue;
+    for (const auto& command : m_frame.commands().registry_commands()) {
+        if (!command.id.starts_with("analyze.") || command.kind == "status" || command.group == "Workflow" || command.group == "View") {
+            continue;
+        }
+        auto group = command.group;
+        if (command.id.starts_with("analyze.evoked.")) {
+            group = "Epochs and Evoked";
+        } else if (command.id.starts_with("analyze.connectivity.")) {
+            group = "Connectivity";
+        } else if (command.id.starts_with("analyze.ubm.")) {
+            group = "Foundation models";
+        } else if (group == "Inverse" || group == "Forward" || group == "Covariance" || group == "Results") {
+            group = "Source imaging";
+        } else if (group == "File") {
+            group = "Data";
+        }
+        catalogue[group].push_back({command.id, command.label});
+    }
+    if (catalogue.empty()) {
+        return;
+    }
+    std::vector<SettingChoice> sections;
+    for (const auto& [name, commands] : catalogue) {
+        sections.push_back({name, name});
+    }
+    const auto currentSection = catalogue.contains(section) ? section : sections.front().value;
+    auto& commands = catalogue.at(currentSection);
+    const auto current = std::ranges::find(commands, operation, &SettingChoice::value) != commands.end() ? operation : commands.front().value;
+    auto form = std::make_unique<SettingsForm>();
+    form->add_choice("workspace.section", "Section", std::move(sections), currentSection);
+    form->add_choice("workspace.operation", "Operation", std::move(commands), current);
+    const auto entry = m_application.registry().find(current);
+    const bool available = entry && (!entry->enabled || entry->enabled());
+    add_command_controls(*form, current, "Parameters", {}, available ? "" : "This operation is not available in the current document.");
+    form->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
+        if (key == "workspace.section" || key == "workspace.operation") {
+            // Replace the view only after the old form has finished notifying its listeners.
+            m_application.post([this]() {
+                build_workspace_form(m_workspaceForm->get<std::string>("workspace.section"), m_workspaceForm->get<std::string>("workspace.operation"));
+            });
+        } else {
+            run_form_command(*m_workspaceForm, key);
+        }
+    });
+    const auto previousForm = std::move(m_workspaceForm);
+    const auto previousView = std::move(m_workspaceView);
+    m_workspaceForm = std::move(form);
+    m_workspaceView = std::make_unique<FormView>(*m_workspaceForm, inspector_theme(m_theme));
+    m_workspaceView->set_text_metrics(&m_frame.text_metrics());
+    m_frame.shell().set_panel("workspace", "Workspace", m_workspaceView.get());
 }
 
 //=============================================================================================================
@@ -2536,6 +2598,12 @@ void AnalyzeWindow::build_history_form()
 void AnalyzeWindow::show_side_panel(const std::string& id)
 {
     // A click on the active rail entry collapses its panel in the shell; this one opens a panel
+    if (id == "workspace") {
+        if (m_profile.cookbook && !m_workspaceView) {
+            build_workspace_form("Preprocessing", "analyze.preprocess.filter");
+        }
+        return;
+    }
     if (id == "history") {
         if (m_profile.cookbook) {
             build_history_form();

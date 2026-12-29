@@ -26,6 +26,17 @@ views also run as [MNE Inspect](inspect.mdx), the quick viewer without the cookb
 [The cookbook, step by step](analyze-cookbook.mdx) walks every step from the subject's anatomy to the movie, each with its
 MNE-Python call and how the values compare.
 
+## Cookbook and Workspace
+
+Use **Cookbook** for a guided analysis. Open **Workspace** beside it in the right dock to choose an
+operation directly. Both tabs use the same open files, views and undo history. Switching tabs does
+not run an operation or change the recording.
+
+For example, open a raw recording, choose **Preprocessing** and **Resample the raw data** in
+**Workspace**, and enter the recording's ID, the sampling frequency in Hz and a new `_raw.fif` path.
+Review the parameters, then press **Resample the raw data**. The new recording opens alongside the
+original. Use **History** to change the sampling rate on a separate branch.
+
 ## Start
 
 ```bash
