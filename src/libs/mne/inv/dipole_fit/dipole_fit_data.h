@@ -176,7 +176,8 @@ public:
     /**
      * @brief Scale the noise-covariance matrix for a given number of averages.
      *
-     * Re-decomposes the covariance after scaling by nave_old / nave_new.
+     * Rescales the active covariance and its eigenvalues by nave_old / nave_new
+     * and rebuilds the whitener. Both average counts must be positive.
      *
      * Refactored: scale_noise_cov (dipole_fit_setup.c)
      *
@@ -191,7 +192,8 @@ public:
     /**
      * @brief Scale dipole-fit noise covariance for a given number of averages.
      *
-     * Wrapper around scale_noise_cov() called from the dipole-fit pipeline.
+     * Scales the active covariance as scale_noise_cov() does, unless the
+     * noise levels are fixed, in which case the current weighting is kept.
      *
      * Refactored: scale_dipole_fit_noise_cov (dipole_fit_setup.c)
      *
@@ -206,11 +208,11 @@ public:
     /**
      * @brief Select and weight the noise-covariance for the active channel set.
      *
-     * Channels present in the measurement data selection receive unit
-     * weight; omitted channels receive a reduced weight.
-     *
-     * When @p meas is nullptr the function simply scales the noise
-     * covariance for nave = 1 (initial setup case).
+     * Each call starts from the original single-trial covariance. Omitted
+     * channels have their noise standard deviation multiplied by 30.
+     * Passing a null @p sels clears any previous weighting. Fixed noise
+     * and null @p meas use nave = 1; otherwise nave must be positive.
+     * A failed selection leaves the active covariance and whitener intact.
      *
      * Refactored: select_dipole_fit_noise_cov (dipole_fit_setup.c)
      *
@@ -384,7 +386,7 @@ public:
     std::unique_ptr<dipoleFitFuncsRec> mag_dipole_funcs; /**< Functions to fit a magnetic dipole. */
 
     int fixed_noise;                           /**< Were fixed noise values used rather than a noise-covariance matrix read from a file. */
-    std::optional<mne::Covariance> noise_orig; /**< Noise covariance (original, before a channel selection weights it). */
+    std::optional<mne::Covariance> noise_orig; /**< Single-trial covariance before channel selection and averaging. */
     std::optional<mne::Covariance> noise;      /**< Noise covariance over the fit channels: picked, projected, regularised and decomposed. */
     Eigen::MatrixXd whitener;                  /**< Whitener of @ref noise (one row per component, one column per fit channel); since 3.0.0. */
     int nave;                                  /**< How many averages does this correspond to? */

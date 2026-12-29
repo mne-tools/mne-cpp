@@ -17,6 +17,8 @@
 
 #include "../common/mne_test.h"
 #include <mne/inv/dipole_fit/detail/noise_covariance.h>
+#include <mne/inv/dipole_fit/dipole_fit_data.h>
+#include <mne/core/evoked.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/base/string_utils.h>
@@ -162,6 +164,92 @@ public:
     }
 
     //=========================================================================================================
+    // A new selection always starts from the single-trial covariance, not the previous average.
+    //=========================================================================================================
+
+    void testReselectEegNoise()
+    {
+        constexpr int count = 21;
+        Evoked meas;
+        meas.nave = 16;
+        meas.info.nchan = count;
+        DipoleFitData fit;
+        auto& original = fit.noise_orig.emplace();
+        original.diag = true;
+        original.dim = count;
+        original.data = VectorXd::Constant(count, 9e-12); // 3 µV single-trial standard deviation
+        original.chClass = VectorXi::Constant(count, FIFFV_MNE_COV_CH_EEG);
+        for (int k = 0; k < count; ++k) {
+            original.names.push_back("EEG " + std::to_string(k));
+            meas.info.chs.push_back(channel("EEG " + std::to_string(count - k - 1), FIFFV_EEG_CH, FIFF_UNIT_V));
+        }
+
+        // Omit the first measurement channel, the last covariance channel. The other 20 are sufficient.
+        std::vector<int> selected(count, 1);
+        selected.front() = 0;
+        MNE_COMPARE(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, -1, selected.data()), 0);
+        MNE_COMPARE(fit.whitener(0, 0), 4e6 / 3.0);
+        MNE_COMPARE(fit.whitener(count - 1, count - 1), 4e6 / 90.0);
+
+        // Clearing the mask at the same nave must remove the 30-fold standard-deviation penalty.
+        MNE_COMPARE(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, -1, nullptr), 0);
+        MNE_COMPARE(fit.whitener(count - 1, count - 1), 4e6 / 3.0);
+        MNE_COMPARE(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, 4, selected.data()), 0);
+        MNE_COMPARE(fit.whitener(0, 0), 2e6 / 3.0);
+        MNE_COMPARE(fit.whitener(count - 1, count - 1), 2e6 / 90.0);
+
+        // A rejected selection must not leave a stale whitener without its matching covariance.
+        selected[1] = 0;
+        MNE_VERIFY(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, -1, selected.data()) < 0);
+        MNE_VERIFY(fit.noise);
+        MNE_COMPARE(fit.nave, 4);
+        MNE_COMPARE(fit.noise->data(count - 1, 0) * 1e12, 2025.0);
+        MNE_COMPARE(fit.whitener(count - 1, count - 1), 2e6 / 90.0);
+        MNE_COMPARE(DipoleFitData::select_dipole_fit_noise_cov(&fit, nullptr, -1, nullptr), 0);
+        MNE_COMPARE(fit.whitener(count - 1, count - 1), 1e6 / 3.0);
+
+        // Fixed noise still follows the mask, but its variance is independent of the trial count.
+        fit.fixed_noise = true;
+        selected[1] = 1;
+        MNE_COMPARE(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, -1, selected.data()), 0);
+        MNE_COMPARE(DipoleFitData::scale_dipole_fit_noise_cov(&fit, 4), 0);
+        MNE_COMPARE(fit.whitener(0, 0), 1e6 / 3.0);
+        MNE_COMPARE(fit.whitener(count - 1, count - 1), 1e6 / 90.0);
+        original.chClass.resize(0);
+        MNE_VERIFY(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, -1, selected.data()) < 0);
+    }
+
+    void testCorrelatedAverageNoise()
+    {
+        // In µV² the difference mode has eigenvalue 4 - 1 = 3. A [1, -1] µV field
+        // therefore has whitened squared norm 2 * nave / 3, independent of eigenvector signs.
+        Matrix2d data;
+        data << 4e-12, 1e-12, 1e-12, 4e-12;
+        DipoleFitData fit;
+        fit.noise_orig = fullCov({"EEG 1", "EEG 2"}, data);
+        fit.noise_orig->chClass = Vector2i::Constant(FIFFV_MNE_COV_CH_EEG);
+        Evoked meas;
+        meas.nave = 3;
+        const Vector2d field(1e-6, -1e-6);
+        MNE_COMPARE(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, -1, nullptr), 0);
+        MNE_VERIFY(std::abs((fit.whitener * field).squaredNorm() - 2.0) < 1e-6);
+        MNE_COMPARE(DipoleFitData::scale_noise_cov(&fit, 12), 0);
+        MNE_VERIFY(std::abs((fit.whitener * field).squaredNorm() - 8.0) < 1e-6);
+        MNE_COMPARE(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, 6, nullptr), 0);
+        MNE_VERIFY(std::abs((fit.whitener * field).squaredNorm() - 4.0) < 1e-6);
+        MNE_VERIFY(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, 0, nullptr) < 0);
+        MNE_VERIFY(DipoleFitData::scale_noise_cov(&fit, 0) < 0);
+        MNE_VERIFY(DipoleFitData::scale_dipole_fit_noise_cov(&fit, -1) < 0);
+
+        // A full covariance that cannot be decomposed must not replace the last working one.
+        fit.noise_orig->chClass.resize(0);
+        MNE_VERIFY(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, -1, nullptr) < 0);
+        MNE_VERIFY(fit.noise && fit.noise->eig.size() == 2);
+        MNE_COMPARE(fit.nave, 6);
+        MNE_VERIFY(std::abs((fit.whitener * field).squaredNorm() - 4.0) < 1e-6);
+    }
+
+    //=========================================================================================================
     // Projection from both sides
     //=========================================================================================================
 
@@ -241,4 +329,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMNECovMatrix, MNE_TEST(testPickOmitsMegEeg), MNE_TEST(testClassifyAndRegularize), MNE_TEST(testRevertToDiag), MNE_TEST(testProject), MNE_TEST(testReadSampleCov), MNE_TEST(testDecomposeEigen))
+MNE_TEST_MAIN(TestMNECovMatrix, MNE_TEST(testPickOmitsMegEeg), MNE_TEST(testClassifyAndRegularize), MNE_TEST(testRevertToDiag), MNE_TEST(testReselectEegNoise), MNE_TEST(testCorrelatedAverageNoise), MNE_TEST(testProject), MNE_TEST(testReadSampleCov), MNE_TEST(testDecomposeEigen))
