@@ -2089,6 +2089,26 @@
       "topics": []
     },
     {
+      "name": "ex_speech_envelope",
+      "title": "Reconstruct a simulated speech envelope and identify the attended stream",
+      "brief": "Reconstruct a speech-like envelope from simulated EEG using a backward temporal response model",
+      "url": "/docs/examples/math/ex_speech_envelope/",
+      "library": "math",
+      "libraries": [
+        "viz",
+        "math"
+      ],
+      "tasks": [
+        "signal-analysis",
+        "statistics-ml"
+      ],
+      "modalities": [
+        "eeg"
+      ],
+      "level": "intermediate",
+      "topics": []
+    },
+    {
       "name": "ex_st_clustered_inverse_pwl_rap_music",
       "title": "Windowed dipole localization with Powell RAP-MUSIC on simulated sources",
       "brief": "Localize dipole pairs window by window with Powell RAP-MUSIC on a clustered forward solution, on simulated MEG data whose sources are known",
@@ -2206,6 +2226,28 @@
       ],
       "modalities": [
         "eeg",
+        "meg"
+      ],
+      "level": "intermediate",
+      "topics": []
+    },
+    {
+      "name": "ex_visual_field",
+      "title": "Decode left and right visual stimuli from MEG",
+      "brief": "Decode left versus right visual stimuli in the MNE sample MEG recording",
+      "url": "/docs/examples/acq/ex_visual_field/",
+      "library": "acq",
+      "libraries": [
+        "acq",
+        "viz",
+        "math",
+        "base"
+      ],
+      "tasks": [
+        "signal-analysis",
+        "statistics-ml"
+      ],
+      "modalities": [
         "meg"
       ],
       "level": "intermediate",

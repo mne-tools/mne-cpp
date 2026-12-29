@@ -24113,6 +24113,20 @@
         ],
         "level": "intermediate"
       },
+      "ex_speech_envelope": {
+        "title": "Reconstruct a simulated speech envelope and identify the attended stream",
+        "tasks": ["signal-analysis", "statistics-ml"],
+        "modalities": ["eeg"],
+        "level": "intermediate",
+        "library": "math"
+      },
+      "ex_visual_field": {
+        "title": "Decode left and right visual stimuli from MEG",
+        "tasks": ["signal-analysis", "statistics-ml"],
+        "modalities": ["meg"],
+        "level": "intermediate",
+        "library": "acq"
+      },
       "ex_bci_p300": {
         "title": "Compare frozen and adaptive P300 decisions under drift",
         "tasks": [
