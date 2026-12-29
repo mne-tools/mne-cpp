@@ -847,7 +847,18 @@ int main()
     CHECK(application.run("analyze.evoked.average", JSONObject{{"measurement", resampledId}, {"events", JSONArray{1, 2, 3, 4}}, {"file", utf8_from_path(dir.path() / "slow-ave.fif")}}).has_value());
     CHECK(pump(frame, job_ended));
     const auto slowId = session.selected_file();
-    CHECK(application.run("analyze.history.branch", JSONObject{{"result", slowId}, {"measurement", originalId}, {"step", 1}, {"changes", JSONObject{{"sfreq", 200.0}}}, {"file", utf8_from_path(dir.path() / "fast-ave.fif")}}).has_value());
+    CHECK(window.chrome_command("rail.history") && frame.shell().panel_shown("history"));
+    if (auto* history = window.history_form()) {
+        CHECK(history->get<double>("step.1.sfreq") == 100.0 && history->get<bool>("step.1.enabled"));
+        CHECK(history->field("step.2.run") == nullptr && history->get<std::string>("measurement").empty());
+        history->set_value("measurement", originalId);
+        history->set_value("step.1.sfreq", 200.0);
+        history->set_value("file", utf8_from_path(dir.path() / "fast-ave.fif"));
+        shoot(application, frame, "mne_analyze_history");
+        history->trigger("step.1.run");
+    } else {
+        CHECK(false);
+    }
     CHECK(pump(frame, job_ended));
     const auto fastId = session.selected_file();
     CHECK(fastId != slowId);
@@ -863,7 +874,15 @@ int main()
     check_average(slowId, 0.01, 3.589550606e-13);
     check_average(fastId, 0.005, 9.985837293e-14);
     shoot(application, frame, "mne_analyze_evoked_branch");
-    CHECK(application.run("analyze.history.branch", JSONObject{{"result", fastId}, {"measurement", originalId}, {"step", 1}, {"enabled", false}, {"file", utf8_from_path(dir.path() / "native-ave.fif")}}).has_value());
+    if (auto* history = window.history_form()) {
+        CHECK(history->get<double>("step.1.sfreq") == 200.0 && history->get<std::string>("file").empty());
+        history->set_value("measurement", originalId);
+        history->set_value("step.1.enabled", false);
+        history->set_value("file", utf8_from_path(dir.path() / "native-ave.fif"));
+        history->trigger("step.1.run");
+    } else {
+        CHECK(false);
+    }
     CHECK(pump(frame, job_ended));
     const auto nativeId = session.selected_file();
     CHECK(nativeId != fastId);

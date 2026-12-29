@@ -911,6 +911,9 @@ void AnalyzeWindow::apply_theme(const Theme& theme)
     if (m_filesFormView) {
         m_filesFormView->set_theme(inspector_theme(theme));
     }
+    if (m_historyView) {
+        m_historyView->set_theme(inspector_theme(theme));
+    }
     if (m_helpView) {
         m_helpView->set_theme(inspector_theme(theme));
     }
@@ -2340,6 +2343,12 @@ void AnalyzeWindow::on_job(const JobStatus& job)
     for (const std::string& step : job_steps(job.command)) {
         m_stepJobs[step] = job;
     }
+    if (job.command.starts_with("analyze.history.")) {
+        m_stepJobs["history"] = job;
+        if (m_historyForm && m_historyForm->field("history.job")) {
+            show_job(*m_historyForm, "history.job", "history.cancel", "history");
+        }
+    }
     if (ended) {
         // A command that computed in the background (no job command) reports its error to whoever started it
         const std::optional<CommandEntry> entry = m_application.registry().find(job.command);
@@ -2377,6 +2386,9 @@ std::vector<RailEntry> AnalyzeWindow::rail_entries() const
     entries.push_back(RailEntry{"files", Icon::Folder, "Files", static_cast<int>(std::min<std::size_t>(m_session.files().size(), 99)), false});
     if (m_profile.cookbook) {
         entries.push_back(RailEntry{"cookbook", Icon::Protocol, "Cookbook", 0, false});
+        if (std::ranges::any_of(m_session.files(), [](const auto& file) { return !file.processing.empty(); })) {
+            entries.push_back(RailEntry{"history", Icon::Clock, "History", 0, false});
+        }
     }
     entries.push_back(RailEntry{"help", Icon::Help, "Help", 0, true});
     return entries;
@@ -2406,6 +2418,117 @@ void AnalyzeWindow::update_rail()
         // The list of files follows the session
         show_side_panel("files");
     }
+    if (m_historyView) {
+        build_history_form();
+    }
+}
+
+//=============================================================================================================
+
+void AnalyzeWindow::build_history_form()
+{
+    auto form = std::make_unique<SettingsForm>();
+    const auto* selected = m_session.file(m_session.selected_file());
+    const JSONArray empty;
+    const auto& steps = selected ? selected->processing : empty;
+    std::size_t editable = 0;
+    while (editable < steps.size() && (steps[editable]["op_type"].to_string() == "analyze.preprocess.filter" || steps[editable]["op_type"].to_string() == "analyze.preprocess.resample")) {
+        ++editable;
+    }
+    if (!selected || !editable) {
+        form->add_info("history.empty", "Select a branch", "In Files, choose a result with a filter or resampling step.");
+    } else {
+        const auto kind = selected->content->kind;
+        const bool source = kind == AnalyzeFileKind::Inverse;
+        const std::string inputs = "New branch";
+        form->add_info("history.result", "From", utf8_from_path(selected->content->path.filename()), inputs);
+        const auto add_input = [&](const std::string& role, const std::string& label, AnalyzeFileKind inputKind) {
+            std::vector<SettingChoice> choices{{"", "Choose an open file"}};
+            for (const auto& file : m_session.files()) {
+                if (file.content->kind == inputKind) {
+                    choices.push_back({file.id, std::format("{} · {}", file.id, utf8_from_path(file.content->path.filename()))});
+                }
+            }
+            form->add_choice(role, label, std::move(choices), "", inputs);
+        };
+        add_input("measurement", "Original raw", AnalyzeFileKind::Raw);
+        if (source) {
+            add_input("evoked", "Average", AnalyzeFileKind::Evoked);
+            add_input("covariance", "Noise covariance", AnalyzeFileKind::Covariance);
+            add_input("forward", "Forward solution", AnalyzeFileKind::Forward);
+            form->add_text("directory", "New folder", "", inputs);
+        } else {
+            const auto suffix = kind == AnalyzeFileKind::Raw ? "_raw.fif" : (kind == AnalyzeFileKind::Evoked ? "-ave.fif" : "-cov.fif");
+            form->add_text("file", std::format("New file ({})", suffix), "", inputs);
+        }
+        for (std::size_t i = 0; i < editable; ++i) {
+            const auto& node = steps[i];
+            const bool filter = node["op_type"].to_string() == "analyze.preprocess.filter";
+            const auto& options = node["attributes"];
+            const auto prefix = std::format("step.{}.", i + 1);
+            const auto group = std::format("{}. {}", i + 1, filter ? "Filter" : "Resample");
+            form->add_bool(prefix + "enabled", "Enabled", node["enabled"].to_bool(true), group);
+            if (filter) {
+                form->add_double(prefix + "l_freq", "High-pass", options["l_freq"].to_double(0), 0, 1000, 0.1, 2, " Hz", group);
+                form->add_double(prefix + "h_freq", "Low-pass", options["h_freq"].to_double(40), 0, 1000, 1, 2, " Hz", group);
+            } else {
+                form->add_double(prefix + "sfreq", "Sampling rate", options["sfreq"].to_double(100), 1, 100000, 1, 3, " Hz", group);
+            }
+            if (editable > 1) {
+                form->add_int(prefix + "move_to", "Position", static_cast<int>(i + 1), 1, static_cast<int>(editable), 1, {}, group);
+            }
+            form->add_action(prefix + "run", source ? "Apply this step through dSPM" : "Branch from this edit", group);
+        }
+        form->add_info("history.job", "Status", "Idle", "Processing");
+        form->add_action("history.cancel", "Cancel", "Processing");
+        show_job(*form, "history.job", "history.cancel", "history");
+        form->add_listener([this, source, editable, result = selected->id](const std::string& key, const std::optional<SettingValue>&) {
+            if (key == "history.cancel") {
+                const auto running = m_stepJobs.find("history");
+                if (running != m_stepJobs.end() && running->second.state == JobState::Running) {
+                    m_application.post([this, id = running->second.id]() { run("app.cancel", JSONObject{{"job", id}}); });
+                }
+                return;
+            }
+            if (!key.ends_with(".run")) {
+                return;
+            }
+            const auto& fields = *m_historyForm;
+            for (std::size_t i = 0; i < editable; ++i) {
+                const auto prefix = std::format("step.{}.", i + 1);
+                if (key != prefix + "run") {
+                    continue;
+                }
+                JSONObject changes;
+                for (const auto* name : {"l_freq", "h_freq", "sfreq"}) {
+                    if (fields.field(prefix + name)) {
+                        changes.insert(name, fields.get<double>(prefix + name));
+                    }
+                }
+                JSONObject params{{"result", result}, {"step", static_cast<int>(i + 1)}, {"enabled", fields.get<bool>(prefix + "enabled")}, {"changes", changes}};
+                if (editable > 1) {
+                    params.insert("move_to", fields.get<int>(prefix + "move_to"));
+                }
+                for (const auto* role : {"measurement", "evoked", "covariance", "forward", "directory", "file"}) {
+                    if (fields.field(role)) {
+                        params.insert(role, fields.get<std::string>(role));
+                    }
+                }
+                m_application.post([this, source, params, result]() {
+                    if (m_session.selected_file() == result) {
+                        run(source ? "analyze.history.recompute" : "analyze.history.branch", params);
+                    }
+                });
+                break;
+            }
+        });
+    }
+    const auto previousForm = std::move(m_historyForm);
+    const auto previousView = std::move(m_historyView);
+    m_historyForm = std::move(form);
+    m_historyView = std::make_unique<FormView>(*m_historyForm, inspector_theme(m_theme));
+    m_historyView->set_text_metrics(&m_frame.text_metrics());
+    m_frame.shell().set_panel("history", "History", m_historyView.get());
 }
 
 //=============================================================================================================
@@ -2413,6 +2536,12 @@ void AnalyzeWindow::update_rail()
 void AnalyzeWindow::show_side_panel(const std::string& id)
 {
     // A click on the active rail entry collapses its panel in the shell; this one opens a panel
+    if (id == "history") {
+        if (m_profile.cookbook) {
+            build_history_form();
+        }
+        return;
+    }
     if (id == "cookbook" && !m_profile.cookbook) {
         return;
     }

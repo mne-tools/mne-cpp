@@ -253,6 +253,12 @@ public:
         return m_sidePanel.starts_with("cookbook.") ? m_stepForm.get() : nullptr;
     }
 
+    /** @return The selected branch's editing controls, once the History panel has opened. @since 3.0.0 */
+    [[nodiscard]] viz::SettingsForm* history_form()
+    {
+        return m_historyForm.get();
+    }
+
     /** @return The tile of the dipoles over time. @since 3.0.0 */
     [[nodiscard]] const AnalyzeDipoleFigure& dipole_courses() const
     {
@@ -310,6 +316,7 @@ private:
     void update_inspector();
     void update_rail();
     void show_side_panel(const std::string& id);
+    void build_history_form();
     void build_view_form();
     void read_view_form();
     void build_step_form();
@@ -387,6 +394,8 @@ private:
     int m_jobListener = 0;
     std::unique_ptr<viz::SettingsForm> m_filesForm;
     std::unique_ptr<viz::FormView> m_filesFormView;
+    std::unique_ptr<viz::SettingsForm> m_historyForm;
+    std::unique_ptr<viz::FormView> m_historyView;
     std::unique_ptr<viz::SettingsForm> m_helpForm; // The Help panel of the dock
     std::unique_ptr<viz::FormView> m_helpView;
     std::string m_sidePanel; // The panel of the step: "anatomy", "alignment", "cookbook.<step>" or "step"

@@ -458,6 +458,17 @@ Select an evoked file in **Files** to compare its waveform and time axis with an
 step shows the evoked response beside the raw preview. A single-file branch does not replace an inverse
 operator or a source estimate.
 
+### Edit a filter or sampling rate in History
+
+In **Files**, select a processed recording, average, covariance or recomputed inverse. Open the **History**
+tab beside **Cookbook**. Choose the original raw recording from the open files. For a source branch also
+choose the matching average, noise covariance and forward solution. Enter a new file name (a new folder
+for dSPM). No original file is replaced.
+
+Change the frequency in Hz, turn **Enabled** off to bypass a step, or change **Position** to move it
+before epoching. Use the button in that step to apply **only that edit**. The result opens as a new
+branch. Select the earlier file to inspect it, or use Undo to return to the previous branch.
+
 ### Reproduce a recording branch in another session
 
 Use `analyze.history.list` to find the ID of a processed raw recording, evoked average or noise covariance.
