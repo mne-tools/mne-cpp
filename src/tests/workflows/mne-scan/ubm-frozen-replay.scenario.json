@@ -1,0 +1,53 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-scan/ubm-frozen-replay",
+  "title": "Replay a frozen four-condition probe on held-out synthetic UBM features",
+  "description": "No model files. The four log odds are 0, 4x−8, −4x−8 and 8x−32 in condition order. The first two embeddings are identical but have different labels. The last trial scores 12 for condition 7 and 8 for condition 5. Two of four predictions are correct. Original samples start at 100, not zero. This is offline probe arithmetic, not pretrained or live qualification.",
+  "application": {"name": "mne_scan"},
+  "steps": [{
+    "id": "classify",
+    "goal": "Score the held-out examples without refitting, preserving the condition order and recording clock",
+    "command": "scan.ubm.replay",
+    "params": {
+      "probe": {
+        "schema": "mne-cpp.ubm-linear-probe/1",
+        "features": {"model_id": "synthetic-meg", "mne_cpp.device": "meg", "mne_cpp.weights": "synthetic", "mne_cpp.weights_licence": "none (synthetic)", "mne_cpp.weights_sha256": "", "mne_cpp.attribution": "", "feature_id": "mne-cpp.ubm-event-mean/1:7cac1ffa87e0c4be8dc8d659620a5f09add2d100330fe2b29f41a0a1156b08ef", "dimensions": 1},
+        "condition_ids": [41, 7, 13, 5], "training_end": 1080, "shrinkage": 0.1,
+        "origin": [0], "weights": [4, -4, 8], "bias": [0, -8, -8, -32]
+      },
+      "report": {
+        "recording_id": "synthetic-held-out",
+        "features": {"model_id": "synthetic-meg", "mne_cpp.device": "meg", "mne_cpp.weights": "synthetic", "mne_cpp.weights_licence": "none (synthetic)", "mne_cpp.weights_sha256": "", "mne_cpp.attribution": "", "feature_id": "mne-cpp.ubm-event-mean/1:7cac1ffa87e0c4be8dc8d659620a5f09add2d100330fe2b29f41a0a1156b08ef", "dimensions": 1},
+        "channels": [{"name": "MEG 001", "median": 0, "iqr_scale": 1}],
+        "condition_ids": [41, 7, 13, 5], "training_end": 1080, "shrinkage": 0.1,
+        "first_sample": 100, "last_sample": 1411, "sfreq": 10.25,
+        "training": {"begin": 100, "end": 1080},
+        "held_out": {"begin": 1080, "end": 1412, "events": [
+          {"condition_id": 41, "sample": 1101}, {"condition_id": 7, "sample": 1184},
+          {"condition_id": 13, "sample": 1267}, {"condition_id": 5, "sample": 1350}
+        ]},
+        "held_out_embeddings": [
+          {"begin": 1080, "sample": 1101, "end": 1163, "condition_id": 41, "embedding": [3]},
+          {"begin": 1163, "sample": 1184, "end": 1246, "condition_id": 7, "embedding": [3]},
+          {"begin": 1246, "sample": 1267, "end": 1329, "condition_id": 13, "embedding": [-3]},
+          {"begin": 1329, "sample": 1350, "end": 1412, "condition_id": 5, "embedding": [5]}
+        ]
+      }
+    },
+    "expect": [
+      {"kind": "value", "pointer": "/mode", "equals": "offline_embeddings"},
+      {"kind": "value", "pointer": "/accuracy", "equals": 0.5},
+      {"kind": "value", "pointer": "/decisions", "length": 4},
+      {"kind": "value", "pointer": "/decisions/0/onset_s", "equals": 97.65853658536585, "abs_tol": 1e-10},
+      {"kind": "value", "pointer": "/decisions/0/scores/1", "equals": 4},
+      {"kind": "value", "pointer": "/decisions/0/predicted", "equals": 7},
+      {"kind": "value", "pointer": "/decisions/1/predicted", "equals": 7},
+      {"kind": "value", "pointer": "/decisions/2/predicted", "equals": 13},
+      {"kind": "value", "pointer": "/decisions/3/scores/1", "equals": 12},
+      {"kind": "value", "pointer": "/decisions/3/scores/3", "equals": 8},
+      {"kind": "value", "pointer": "/decisions/3/predicted", "equals": 7},
+      {"kind": "value", "pointer": "/decisions/3/end", "equals": 1412}
+    ]
+  }]
+}

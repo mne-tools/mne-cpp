@@ -70,6 +70,32 @@ panels of the instrument - **Sources**, **Pipeline**, **Events** and **Notes** -
 [dock](app-window.mdx#the-dock-of-panels) at the right, above the inspector; **View › Panels** lists them with `⌘1` to
 `⌘9` (`Ctrl+1` to `Ctrl+9`).
 
+## Try alpha feedback without hardware
+
+Open `resources/mne_scan/setups/scan_alpha.mna` with `setup.load`. This setup uses two synthetic EEG
+channels at 100 Hz. It never records, drives a display for a participant or sends a stimulus.
+
+1. Call `observe.result` with `{"node":"meter","name":"alpha"}`. Before `scan.start`, the status is
+   `waiting` and the score is null.
+2. Start with `scan.start` and observe the same result again. The meter estimates alpha power in V²
+   on **EEG 002** every 25 samples using the preceding 100 samples. The first four windows establish a
+   frozen reference. The first independent scoring window spans samples 175–274 inclusive.
+3. Use `z_score` only when the status is `feedback`. A missing score is not zero. After `scan.stop`,
+   expect `stopped`, with both power and score null.
+
+For a separate offline BCI demonstration, [compare frozen and adaptive P300 thresholds](../examples/dsp/ex_bci_p300.mdx).
+The synthetic example scores each block before updating from its labels. Neither demonstration measures
+physical feedback latency or performance on people.
+
+### Replay a frozen UBM probe
+
+`scan.ubm.replay` takes `probe` and `report` JSON objects. Use the exported probe and held-out
+embeddings from the same Analyze run. Keep the original first sample, rate, channel calibration and
+condition order. The result gives the predicted IDs, scores and recording-relative onsets. `predict_ns`
+times the probe alone. It does not include encoding or the six seconds of future context used by the
+offline model. The `mne-analyze/ubm-probe` and `mne-scan/ubm-frozen-replay` scenarios exercise the
+arithmetic with synthetic embeddings and no pretrained weights.
+
 ## Choose what to record
 
 In **Settings → Recording → Recording format**, choose before pressing `Ctrl+R`:

@@ -1,0 +1,24 @@
+{
+  "mna_version": "1.0",
+  "name": "Synthetic EEG alpha feedback",
+  "description": "Observe alpha power and a frozen-baseline score on a simulated channel. No participant output, recording or stimulation.",
+  "created": "2026-12-29T00:00:00Z",
+  "modified": "2026-12-29T00:00:00Z",
+  "subjects": [],
+  "pipeline": [],
+  "setups": [{
+    "name": "scan_alpha",
+    "sources": [{"id": "source", "type": "stream_source", "reference": true, "attributes": {"uri": "synthetic://?eeg=2&sfreq=100&seed=7"}}],
+    "graph": {
+      "nodes": [{
+        "id": "meter",
+        "op_type": "alpha_feedback",
+        "exec_mode": "stream",
+        "attributes": {"channel": "EEG 002"},
+        "inputs": [{"name": "in", "data_kind": "raw", "direction": "input", "source_node": "source", "source_port": "out"}],
+        "outputs": []
+      }]
+    },
+    "execution": {"block_size": 17, "parallel": false}
+  }]
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-analyze/ubm-probe",
+  "title": "Fit and export a four-condition probe without training on the test interval",
+  "description": "Synthetic embeddings only. Means 0, 4, −4 and 8 with deviations ±1 give pooled ML variance 1. Equal-prior log odds relative to condition 41 are 0, 4x−8, −4x−8 and 8x−32. The companion Scan replay uses these analytical coefficients and the same held-out trials, not a fitted test-set threshold.",
+  "application": {"name": "mne_analyze"},
+  "steps": [{
+    "id": "train-and-evaluate",
+    "goal": "Fit on the first eight events, evaluate only the four later events and export the frozen probe",
+    "command": "analyze.ubm.probe",
+    "params": {
+      "file": "${out}/frozen.json",
+      "condition_ids": [41, 7, 13, 5],
+      "shrinkage": 0.1,
+      "training": {
+        "recording_id": "synthetic-held-out",
+        "features": {"model_id": "synthetic-meg", "mne_cpp.device": "meg", "mne_cpp.weights": "synthetic", "mne_cpp.weights_licence": "none (synthetic)", "mne_cpp.weights_sha256": "", "mne_cpp.attribution": "", "feature_id": "mne-cpp.ubm-event-mean/1:7cac1ffa87e0c4be8dc8d659620a5f09add2d100330fe2b29f41a0a1156b08ef", "dimensions": 1},
+        "events": [
+          {"begin": 416, "sample": 437, "end": 499, "condition_id": 41, "embedding": [-1]},
+          {"begin": 499, "sample": 520, "end": 582, "condition_id": 7, "embedding": [3]},
+          {"begin": 582, "sample": 603, "end": 665, "condition_id": 13, "embedding": [-5]},
+          {"begin": 665, "sample": 686, "end": 748, "condition_id": 5, "embedding": [7]},
+          {"begin": 748, "sample": 769, "end": 831, "condition_id": 41, "embedding": [1]},
+          {"begin": 831, "sample": 852, "end": 914, "condition_id": 7, "embedding": [5]},
+          {"begin": 914, "sample": 935, "end": 997, "condition_id": 13, "embedding": [-3]},
+          {"begin": 997, "sample": 1018, "end": 1080, "condition_id": 5, "embedding": [9]}
+        ]
+      },
+      "held_out": {
+        "recording_id": "synthetic-held-out",
+        "features": {"model_id": "synthetic-meg", "mne_cpp.device": "meg", "mne_cpp.weights": "synthetic", "mne_cpp.weights_licence": "none (synthetic)", "mne_cpp.weights_sha256": "", "mne_cpp.attribution": "", "feature_id": "mne-cpp.ubm-event-mean/1:7cac1ffa87e0c4be8dc8d659620a5f09add2d100330fe2b29f41a0a1156b08ef", "dimensions": 1},
+        "events": [
+          {"begin": 1080, "sample": 1101, "end": 1163, "condition_id": 41, "embedding": [3]},
+          {"begin": 1163, "sample": 1184, "end": 1246, "condition_id": 7, "embedding": [3]},
+          {"begin": 1246, "sample": 1267, "end": 1329, "condition_id": 13, "embedding": [-3]},
+          {"begin": 1329, "sample": 1350, "end": 1412, "condition_id": 5, "embedding": [5]}
+        ]
+      }
+    },
+    "expect": [
+      {"kind": "value", "pointer": "/training_events", "length": 8},
+      {"kind": "value", "pointer": "/training_end", "equals": 1080},
+      {"kind": "value", "pointer": "/accuracy", "equals": 0.5},
+      {"kind": "value", "pointer": "/decisions", "length": 4},
+      {"kind": "value", "pointer": "/decisions/0/actual", "equals": 41},
+      {"kind": "value", "pointer": "/decisions/0/predicted", "equals": 7},
+      {"kind": "value", "pointer": "/decisions/0/scores/1", "equals": 4, "abs_tol": 1e-10},
+      {"kind": "value", "pointer": "/decisions/1/predicted", "equals": 7},
+      {"kind": "value", "pointer": "/decisions/2/predicted", "equals": 13},
+      {"kind": "value", "pointer": "/decisions/3/scores/1", "equals": 12, "abs_tol": 1e-10},
+      {"kind": "value", "pointer": "/decisions/3/scores/3", "equals": 8, "abs_tol": 1e-10},
+      {"kind": "value", "pointer": "/decisions/3/predicted", "equals": 7}
+    ]
+  }]
+}

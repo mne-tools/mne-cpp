@@ -1,0 +1,55 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-scan/alpha-feedback",
+  "title": "Observe simulated EEG alpha feedback and verify that stopping clears the score",
+  "description": "A 100 Hz synthetic stream in 17-sample blocks exercises one-second windows every 25 samples. The first four windows (ending at 99, 124, 149 and 174) calibrate a frozen baseline. A scored window cannot overlap the baseline, so the earliest score ends at sample 274. This tests observation only, not physical presentation or clinical effectiveness.",
+  "application": {"name": "mne_scan"},
+  "data": {"files": {"setup": "resources/mne_scan/setups/scan_alpha.mna"}},
+  "steps": [
+    {
+      "id": "open",
+      "goal": "Open the two-channel synthetic EEG alpha setup without connecting a device",
+      "command": "setup.load",
+      "params": {"file": "${data:setup}"},
+      "expect": [{"kind": "value", "pointer": "/setup", "equals": "scan_alpha"}]
+    },
+    {
+      "id": "before-data",
+      "goal": "Check that no score is available before acquisition starts",
+      "command": "observe.result",
+      "params": {"node": "meter", "name": "alpha"},
+      "expect": [
+        {"kind": "value", "pointer": "/summary/status", "equals": "waiting"},
+        {"kind": "value", "pointer": "/summary/z_score", "equals": null}
+      ]
+    },
+    {
+      "id": "calibrate",
+      "goal": "Start acquisition and wait for a valid score on EEG 002 after calibration",
+      "command": "scan.start",
+      "budget_s": 60,
+      "until": {"command": "observe.result", "params": {"node": "meter", "name": "alpha"}, "pointer": "/summary/status", "equals": "feedback"},
+      "expect": [
+        {"kind": "value", "pointer": "/summary/channel", "equals": "EEG 002"},
+        {"kind": "value", "pointer": "/summary/sfreq", "equals": 100},
+        {"kind": "value", "pointer": "/summary/window", "equals": 100},
+        {"kind": "value", "pointer": "/summary/hop", "equals": 25},
+        {"kind": "value", "pointer": "/summary/sample", "min": 274},
+        {"kind": "value", "pointer": "/summary/power_v2", "min": 0, "max": 1e-8},
+        {"kind": "value", "pointer": "/summary/z_score", "min": -1e300, "max": 1e300}
+      ]
+    },
+    {
+      "id": "stop",
+      "goal": "Stop the simulation and verify that neither power nor the last score is presented as current",
+      "command": "scan.stop",
+      "budget_s": 30,
+      "until": {"command": "observe.result", "params": {"node": "meter", "name": "alpha"}, "pointer": "/summary/status", "equals": "stopped"},
+      "expect": [
+        {"kind": "value", "pointer": "/summary/power_v2", "equals": null},
+        {"kind": "value", "pointer": "/summary/z_score", "equals": null}
+      ]
+    }
+  ]
+}

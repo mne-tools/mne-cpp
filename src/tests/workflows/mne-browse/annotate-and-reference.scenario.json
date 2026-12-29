@@ -1480,6 +1480,50 @@
           "equals": 0
         }
       ]
+    },
+    {
+      "id": "similar-windows",
+      "goal": "Find the nearest supplied synthetic embeddings, breaking a cosine tie by the earlier original sample",
+      "command": "browse.ubm.search",
+      "params": {
+        "file": "${out}/sample_audvis_raw.fif",
+        "first_sample": 25800, "last_sample": 192599, "sfreq": 600.614990234375,
+        "query_sample": 110574,
+        "windows": [
+          {"begin": 121000, "sample": 121800, "end": 122000, "embedding": [3, -4]},
+          {"begin": 110000, "sample": 110574, "end": 111000, "embedding": [1, 0]},
+          {"begin": 116000, "sample": 116527, "end": 117000, "embedding": [3, 4]}
+        ]
+      },
+      "expect": [
+        {"kind": "value", "pointer": "/matches", "length": 2},
+        {"kind": "value", "pointer": "/matches/0/sample", "equals": 116527},
+        {"kind": "value", "pointer": "/matches/0/time", "equals": 151.0568358685088, "abs_tol": 1e-8},
+        {"kind": "value", "pointer": "/matches/0/similarity", "equals": 0.6, "abs_tol": 1e-12},
+        {"kind": "value", "pointer": "/matches/1/sample", "equals": 121800}
+      ]
+    },
+    {
+      "id": "annotate-predictions",
+      "goal": "Add the predicted labels at both matches as one reversible edit, retaining attribution and original samples",
+      "command": "browse.ubm.annotate",
+      "params": {"decode": {
+        "recording_id": "${out}/sample_audvis_raw.fif",
+        "first_sample": 25800, "last_sample": 192599, "sfreq": 600.614990234375,
+        "features": {"model_id": "synthetic-eeg", "mne_cpp.weights_licence": "none (synthetic)", "mne_cpp.attribution": "Synthetic example"},
+        "condition_ids": [1, 2, 3, 4],
+        "decisions": [{"sample": 116527, "predicted": 1}, {"sample": 121800, "predicted": 4}]
+      }},
+      "expect": [
+        {"kind": "value", "pointer": "/annotations", "length": 2},
+        {"kind": "value", "pointer": "/annotations/0/description", "equals": "UBM/1"},
+        {"kind": "value", "pointer": "/annotations/0/extras/sample", "equals": 116527},
+        {"kind": "value", "pointer": "/annotations/0/onset", "equals": 151.0568358685088, "abs_tol": 1e-8},
+        {"kind": "value", "pointer": "/annotations/1/description", "equals": "UBM/4"},
+        {"kind": "value", "pointer": "/annotations/1/onset", "equals": 159.8361705267103, "abs_tol": 1e-8},
+        {"kind": "value", "pointer": "/annotations/1/extras/mne_cpp.attribution", "equals": "Synthetic example"},
+        {"kind": "undo_redo", "state_command": "browse.annotations.list"}
+      ]
     }
   ]
 }
