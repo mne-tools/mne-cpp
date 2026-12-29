@@ -48,6 +48,12 @@ Prefer an existing library or a subdirectory owned by it. Before adding or remov
 layers, installed SDK, ABI and build cost with the maintainer. Use native C++23 matrix views and owners, not
 consumer adapters. The Eigen bridge is private to math implementation files. Do not include it in other libraries,
 tools, examples or tests. Do not expose Eigen in new SDK headers or add transitive dependencies for convenience.
+
+Choose types by what the data means at the call site. Prefer `Matrix` and `Vector` for owned mathematical
+objects and `MatrixView` and `VectorView` for borrowed mathematical operands. Prefer `std::span` for borrowed
+sequences of samples, indices or buffer elements. `VectorView<T>` is an alias for `std::span<T>`: choose the
+spelling that makes the operation clear, without adding wrappers, conversions or unnecessary dependencies.
+
 For offline formulas, prefer readable native expressions such as `y - A * x` and `X * X.T() / (n - 1)` for
 centred real samples. Use `.H()` when the transpose must conjugate. Use preallocated kernels in real-time paths.
 
@@ -93,11 +99,14 @@ including `@since`.
 
 ## Product and engineering priorities
 
-**User experience is the top product priority.** People should enjoy using MNE-CPP, from their first visit to
-the website to the code they write every day. Treat clarity, visual quality and consistency as part of the work,
+**User experience is the top product priority.** Make MNE-CPP beautiful and a pleasure to use, from the first
+website visit to the code people write every day. Treat clarity, visual quality and consistency as part of the work,
 not a polish pass before release. Review the actual task from the user's perspective:
 
-- Library and CLI: read the call site or command. Make the formula clear, units and shapes explicit, and errors actionable.
+- Library: design expressive, idiomatic C++ that researchers familiar with Python, NumPy and MNE-Python can
+  read. Start with the call site. Use familiar scientific names, make units and shapes explicit, and let the
+  formula stand out without conversion boilerplate.
+- CLI: read the command and its output. Make defaults predictable, units explicit and errors actionable.
 - Website, docs and examples: follow the links, run the example and check that the result matches what the page promises.
 - Applications and figures: inspect the rendered result. Check hierarchy, typography, spacing, accessibility and the path
   through loading, empty states, errors and recovery. Use the same scientific terms across all surfaces.

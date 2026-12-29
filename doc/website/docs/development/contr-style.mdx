@@ -11,7 +11,16 @@ User experience is the top product priority. Start with the task someone wants t
 will write, follow the instructions they will see, and inspect the interface or figure they will use. Carry the
 same names, units and visual conventions from the website to the application and the API.
 
-For example, a reader should be able to recognize the sample covariance of `n` centred real observations stored
+Write idiomatic C++ that researchers coming from Python, NumPy and MNE-Python can read. Start with the
+call site: use familiar scientific names, state the shapes and units, and keep the formula visible.
+
+Choose parameter types by meaning. Use `Matrix` and `Vector` for owned mathematical objects and
+`MatrixView` and `VectorView` for borrowed operands. For a borrowed sequence of samples, indices or buffer
+elements, prefer `std::span`. For example, the right-hand side of a linear system is a `VectorView<const double>`,
+while a peak detector takes `std::span<const double> samples`. These are two spellings of the same type,
+so no conversion or adapter is needed.
+
+A reader should be able to recognize the sample covariance of `n` centred real observations stored
 as columns of `X`:
 
 ```cpp
