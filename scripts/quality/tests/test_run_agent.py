@@ -613,6 +613,10 @@ class CopilotBackendTest(unittest.TestCase):
 
 
 class SelectionAndTokenTest(unittest.TestCase):
+    def test_one_missing_scenario_rejects_the_entire_agent_selection(self) -> None:
+        with self.assertRaisesRegex(agent.replay.RunnerError, "no scenario mne-analyze/missing"):
+            agent.select_scenarios(["mne-analyze/compare-branches", "mne-analyze/missing"])
+
     def test_token_sources_in_order(self) -> None:
         class Done:
             def __init__(self, stdout: str, returncode: int) -> None:

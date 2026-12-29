@@ -154,6 +154,26 @@ class FakeSession:
         return self.listed.pop(0) if len(self.listed) > 1 else self.listed[0]
 
 
+class TestAnalyzeBindings(unittest.TestCase):
+    def test_bind_open_and_finished_job_without_falling_back_to_selection(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            session = FakeSession(Path(folder), [{"ids": ["f17"]}, {"job": "2"}, {"state": "done", "result": {"id": "f29"}}, {}], [[]])
+            run = runner.ScenarioRun({"application": {"name": "mne_analyze"}}, session, Path(folder), Path(folder))
+            run.run_step({"id": "raw", "goal": "Open raw", "command": "analyze.file.open"})
+            run.run_step({"id": "average", "goal": "Average", "command": "analyze.evoked.average", "wait": True,
+                          "params": {"measurement": "${file_id:raw}"}})
+            run.run_step({"id": "export", "goal": "Export", "command": "analyze.history.export",
+                          "params": {"result": "${file_id:average}"}})
+            self.assertEqual(session.calls[1][2], {"measurement": "f17"})
+            self.assertEqual(session.calls[-1][2], {"result": "f29"})
+            for result in ({"ids": ["f1", "f2"]}, {"id": "../file"}, {"job": "f2"}):
+                run.remember_file({"id": "invalid"}, result)
+                failure = run.run_step({"id": "bad", "goal": "Do not dispatch", "command": "analyze.file.select",
+                                        "params": {"id": "${file_id:invalid}"}})
+                self.assertTrue(failure.failures)
+            self.assertEqual(len(session.calls), 4)
+
+
 class TestScan(unittest.TestCase):
     """MNE Scan: the consolidated tool, the service the runner starts as the operator, steps that wait."""
 

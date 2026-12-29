@@ -217,7 +217,10 @@ def check_scenario(path: Path, scenario: Any, validator: Any, registries: Dict[s
                 if placeholder == "out":
                     continue
                 kind, _, name = placeholder.partition(":")
-                if kind != "data" or name not in data_files:
+                if kind == "file_id":
+                    if application != "mne_analyze" or text != "${" + placeholder + "}" or name not in seen_steps or name == step["id"]:
+                        problems.append(f"{where}: ${{{placeholder}}} must be a whole argument referencing an earlier Analyze step")
+                elif kind != "data" or name not in data_files:
                     problems.append(f"{where}: ${{{placeholder}}} is neither ${{out}} nor a file of data.files")
         for expectation in step.get("expect", []):
             kind = expectation["kind"]

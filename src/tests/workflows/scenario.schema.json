@@ -189,7 +189,7 @@
         "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
         "goal": {"description": "What a person wants, in their words, without command names.", "type": "string", "minLength": 8},
         "command": {"description": "The reference command of the registry.", "type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"},
-        "params": {"type": "object"},
+        "params": {"type": "object", "description": "In Analyze a whole argument may be ${file_id:step-id} for the single file returned by a successful earlier step (id or one entry in ids). Jobs bind the finished result, never the job number."},
         "as": {"description": "In a user-window journey and with the MNE Scan service the runner starts: who runs the step. operator runs it over the operator's client of the control channel, as the person at the window would (e.g. setting the recording folder or confirming a stimulation protocol, which agents never may); by default the agent runs it through mne_mcp.", "enum": ["agent", "operator"]},
         "wait": {"description": "For a job: wait for it (app.job) and check the expectations against its result.", "type": "boolean"},
         "until": {

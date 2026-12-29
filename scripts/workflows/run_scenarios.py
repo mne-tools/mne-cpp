@@ -50,6 +50,9 @@ starts for a headless scenario too. With ``consent.remembered`` the runner then 
 grant (``dialog.alternative.grant``), starts a second instance that lets agents act without a new grant, and revokes it
 always, after which agents observe again and ``agents.act.<program>`` of ``settings.json`` is gone.
 
+An Analyze step can use ``${file_id:step-id}`` as an entire parameter value to bind the single file ID
+returned by a successful earlier command or completed job. Missing and ambiguous IDs fail before dispatch.
+
 It writes ``report.json`` and ``report.md`` with the screenshots to ``--out`` and fails when an expectation is not
 met. Scenarios whose data is missing are skipped and say so.
 
@@ -329,18 +332,23 @@ class ScenarioReport:
         return any(step.failures for step in self.steps)
 
 
-def substitute(value: Any, data: Dict[str, str], out: Path) -> Any:
+def substitute(value: Any, data: Dict[str, str], out: Path, file_ids: Optional[Dict[str, str]] = None) -> Any:
     if isinstance(value, str):
         def replace(match: "re.Match[str]") -> str:
             name = match.group(1)
             if name == "out":
                 return str(out)
+            if name.startswith("file_id:"):
+                source = name.partition(":")[2]
+                if match.group(0) != value or not file_ids or source not in file_ids:
+                    raise RunnerError(f"{value}: expected a single Analyze file ID from an earlier successful step")
+                return file_ids[source]
             return str(REPO_ROOT / data[name.partition(":")[2]])
         return PLACEHOLDER.sub(replace, value)
     if isinstance(value, dict):
-        return {key: substitute(item, data, out) for key, item in value.items()}
+        return {key: substitute(item, data, out, file_ids) for key, item in value.items()}
     if isinstance(value, list):
-        return [substitute(item, data, out) for item in value]
+        return [substitute(item, data, out, file_ids) for item in value]
     return value
 
 
@@ -533,6 +541,15 @@ class ScenarioRun:
         self.effects: Dict[str, List[str]] = {}
         # The operator's client of a user-window journey, for its steps "as": "operator"
         self.operator: Optional["OperatorClient"] = None
+        self.file_ids: Dict[str, str] = {}
+
+    def remember_file(self, step: Dict[str, Any], result: Any) -> None:
+        """Keep only an unambiguous Analyze file ID, never an arbitrary result string or an output path."""
+        if self.application != "mne_analyze" or not isinstance(result, dict):
+            return
+        ids = result.get("ids", [result.get("id")])
+        if isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str) and re.fullmatch(r"f[0-9]+", ids[0]):
+            self.file_ids[step["id"]] = ids[0]
 
     def read_effects(self) -> None:
         """The effects of every command of the running instance (mne_command search), to tell steps that change
@@ -594,6 +611,8 @@ class ScenarioRun:
                 report.failures += self.check(expectation, step, result, before, report)
             except RunnerError as error:
                 report.failures.append(str(error))
+        if not report.failures:
+            self.remember_file(step, result)
         return report
 
     def settle_ui(self, expectations: List[Dict[str, Any]]) -> None:
@@ -627,7 +646,11 @@ class ScenarioRun:
         return []
 
     def run_command(self, step: Dict[str, Any], report: StepReport) -> Any:
-        params = substitute(step.get("params", {}), self.data, self.out)
+        try:
+            params = substitute(step.get("params", {}), self.data, self.out, self.file_ids)
+        except RunnerError as error:
+            report.failures.append(str(error))
+            return None
         if step.get("as") == "operator":
             if self.operator is None:
                 report.failures.append(f"{step['command']} runs as the operator, which only a user-window journey has")
@@ -1110,6 +1133,19 @@ def find_mcp(bin_dir: Path) -> Path:
     raise RunnerError(f"no mne_mcp in {bin_dir}")
 
 
+def scenario_files(ids: List[str]) -> List[Path]:
+    """Use the same set of requested journeys in deterministic and agent runs, or reject the selection."""
+    files = sorted(SCENARIO_DIR.rglob(f"*{SUFFIX}"))
+    if not ids:
+        return files
+    available = {f"{path.parent.name}/{path.name[: -len(SUFFIX)]}": path for path in files}
+    requested = set(ids)
+    unknown = requested.difference(available)
+    if unknown:
+        raise RunnerError(f"no scenario {', '.join(sorted(unknown))}")
+    return [path for name, path in available.items() if name in requested]
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--bin", type=Path, required=True, help="the folder of mne_mcp and the applications")
@@ -1119,14 +1155,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     arguments = parser.parse_args(argv)
     try:
         mcp = find_mcp(arguments.bin)
-        files = sorted(SCENARIO_DIR.rglob(f"*{SUFFIX}"))
-        if arguments.scenario:
-            available = {f"{path.parent.name}/{path.name[: -len(SUFFIX)]}": path for path in files}
-            requested = set(arguments.scenario)
-            unknown = requested.difference(available)
-            if unknown:
-                raise RunnerError(f"no scenario {', '.join(sorted(unknown))}")
-            files = [path for name, path in available.items() if name in requested]
+        files = scenario_files(arguments.scenario)
         arguments.out.mkdir(parents=True, exist_ok=True)
         reports = []
         for path in files:

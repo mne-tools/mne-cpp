@@ -180,6 +180,17 @@ class TestScenarios(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("${data:raw} is neither ${out} nor a file of data.files", output)
 
+    def test_analyze_file_reference_must_be_a_whole_argument_from_a_prior_step(self) -> None:
+        scenario = copy.deepcopy(SCENARIO)
+        params = scenario["steps"][1]["params"]
+        params["reference"] = "${file_id:open}"
+        self.assertEqual(self.run_validator(scenario)[0], 0)
+        for value in ("${file_id:dspm}", "${file_id:forward}", "${file_id:unknown}", "path/${file_id:open}"):
+            params["reference"] = value
+            code, output = self.run_validator(scenario)
+            self.assertEqual(code, 1, value)
+            self.assertIn("an earlier Analyze step", output)
+
     def test_prepared_data(self) -> None:
         """The tools of data.prepare are tools of src/tools whose arguments use ${out} and the files of data.files."""
         scenario = copy.deepcopy(SCENARIO)

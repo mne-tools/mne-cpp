@@ -250,6 +250,7 @@ class StepContext:
     max_turns: int
     watch: Callable[[], str]
     data: Dict[str, str] = field(default_factory=dict)
+    file_ids: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -506,7 +507,11 @@ class ReplayCheckBackend:
         step = context.step
         client = self.client_factory(server["command"], server["args"], server["env"], context.cwd)
         try:
-            reply = client.call_tool(context.app_tool, {"command": step["command"], "params": replay.substitute(step.get("params", {}), context.data, context.out)})
+            try:
+                params = replay.substitute(step.get("params", {}), context.data, context.out, context.file_ids)
+            except replay.RunnerError as error:
+                return BackendStep(failure=str(error))
+            reply = client.call_tool(context.app_tool, {"command": step["command"], "params": params})
             result = (reply.get("structuredContent") or {}).get("result")
             job = result.get("job") if step.get("wait") and isinstance(result, dict) else None
             if job is not None and not context.watch():
@@ -762,7 +767,7 @@ class AgentScenarioRun(replay.ScenarioRun):
         self.watch_offset, self.watched = offset, 0
         context = StepContext(self.scenario, step, number, agent_prompt(self.scenario, step, number, self.memory, self.app_tool, self.out), self.app_tool,
                               self.out, self.cwd, self.config, self.config_file, self.transcripts, self.options.step_timeout_s + float(step.get("budget_s", 0)),
-                              self.options.max_turns, self.watch, self.data)
+                              self.options.max_turns, self.watch, self.data, self.file_ids.copy())
         started = time.monotonic()
         try:
             outcome = self.backend.run_step(context)
@@ -799,6 +804,11 @@ class AgentScenarioRun(replay.ScenarioRun):
             if "budget_s" in step:
                 report.expectations.append(asdict(self.judge_budget(step, calls, report)))
         report.verdict = "not_run" if report.limit == "model" else verdict(report)
+        if report.verdict == "passed":
+            for call in reversed(calls):
+                if call.kind == "command" and call.command == step["command"] and call.ok:
+                    self.remember_file(step, call.job_result if step.get("wait") else call.result)
+                    break
         if self.step_screenshots and report.limit != "model":
             self.screenshot_step(step, number, report)
         done = [call.short() for call in calls if call.kind == "command" and call.ok and not is_read_only(self.registry.get(call.command))]
@@ -843,7 +853,7 @@ class AgentScenarioRun(replay.ScenarioRun):
         if is_read_only(self.registry.get(command)):
             if not commands:
                 return None, "the agent ran no command in this step"
-            reply = self.call(command, replay.substitute(step.get("params", {}), self.data, self.out))
+            reply = self.call(command, replay.substitute(step.get("params", {}), self.data, self.out, self.file_ids))
             if "error" in reply:
                 raise replay.RunnerError(f"{command} on the state the agent left failed: {reply['error'].get('code')}: {reply['error'].get('message')}")
             return reply.get("result"), ""
@@ -1156,12 +1166,7 @@ def current_commit() -> str:
 
 
 def select_scenarios(ids: List[str]) -> List[Dict[str, Any]]:
-    files = sorted(replay.SCENARIO_DIR.rglob(f"*{replay.SUFFIX}"))
-    if ids:
-        files = [path for path in files if f"{path.parent.name}/{path.name[: -len(replay.SUFFIX)]}" in ids]
-        if not files:
-            raise replay.RunnerError(f"no scenario {', '.join(ids)}")
-    return [json.loads(path.read_text(encoding="utf-8")) for path in files]
+    return [json.loads(path.read_text(encoding="utf-8")) for path in replay.scenario_files(ids)]
 
 
 def notice(message: str) -> None:

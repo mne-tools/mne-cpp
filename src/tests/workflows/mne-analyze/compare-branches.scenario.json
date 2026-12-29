@@ -1,0 +1,68 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-analyze/compare-branches",
+  "title": "Reproduce an evoked branch and compare it at two sampling rates",
+  "description": "The truncated MEG recording starts at original sample 12900. MNE-Python 1.13.2: resample to 100 or 200 Hz, reopen single-precision FIFF, average stimulus codes 1–4 with projections and a through-zero baseline. At 100 ms the two native time axes refer to indices 30 and 60. This checks timing and SI units, not source localization.",
+  "application": {"name": "mne_analyze"},
+  "data": {
+    "requires": ["mne-cpp-test-data"],
+    "files": {"raw": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"}
+  },
+  "agent": {"goal": "Compare the same averaged evoked response at 100 and 200 Hz, reproducing the faster branch from its exported script. Leave both responses open."},
+  "steps": [
+    {
+      "id": "open", "goal": "Open the short sample recording without changing its contents",
+      "command": "analyze.file.open", "params": {"file": "${data:raw}"},
+      "expect": [{"kind": "value", "pointer": "/kind", "equals": "raw"}]
+    },
+    {
+      "id": "resampled", "goal": "Resample the recording to 100 Hz and save it as slow_raw.fif",
+      "command": "analyze.preprocess.resample", "wait": true,
+      "params": {"measurement": "${file_id:open}", "sfreq": 100, "file": "${out}/slow_raw.fif"},
+      "expect": [{"kind": "value", "pointer": "/first_samp", "equals": 4296}, {"kind": "value", "pointer": "/n_times", "equals": 2000}]
+    },
+    {
+      "id": "slow", "goal": "Average events 1, 2, 3 and 4 together on that recording using the default rejection and baseline, saving slow-ave.fif",
+      "command": "analyze.evoked.average", "wait": true,
+      "params": {"measurement": "${file_id:resampled}", "events": [1, 2, 3, 4], "file": "${out}/slow-ave.fif"},
+      "expect": [{"kind": "value", "pointer": "/nave", "equals": 21}, {"kind": "value", "pointer": "/samples", "equals": 71}]
+    },
+    {
+      "id": "fast", "goal": "Branch from the average by changing its first step to 200 Hz on the original input and save fast-ave.fif",
+      "command": "analyze.history.branch", "wait": true,
+      "params": {"result": "${file_id:slow}", "measurement": "${file_id:open}", "step": 1, "changes": {"sfreq": 200}, "file": "${out}/fast-ave.fif"},
+      "expect": [{"kind": "value", "pointer": "/samples", "equals": 141}, {"kind": "value", "pointer": "/nave", "equals": 21}, {"kind": "undo_redo", "state_command": "analyze.history.list"}]
+    },
+    {
+      "id": "export", "goal": "Export the faster average's processing script to faster.json",
+      "command": "analyze.history.export", "params": {"result": "${file_id:fast}", "file": "${out}/faster.json"},
+      "expect": [{"kind": "value", "pointer": "/steps", "equals": 2}, {"kind": "value", "pointer": "/measurement_sha256", "length": 64}]
+    },
+    {
+      "id": "repeat", "goal": "Replay faster.json from the original raw recording into repeat-ave.fif",
+      "command": "analyze.history.replay", "wait": true,
+      "params": {"script": "${out}/faster.json", "measurement": "${file_id:open}", "file": "${out}/repeat-ave.fif"},
+      "expect": [{"kind": "value", "pointer": "/sfreq", "equals": 200}, {"kind": "value", "pointer": "/nave", "equals": 21}]
+    },
+    {
+      "id": "cursor", "goal": "Move the cursor to 100 milliseconds after stimulus onset",
+      "command": "analyze.view.time", "params": {"time": 0.1}
+    },
+    {
+      "id": "compare", "goal": "Overlay the reproduced average with the original 100 Hz average on MEG 0113 at the cursor",
+      "command": "analyze.history.compare",
+      "params": {"result": "${file_id:repeat}", "reference": "${file_id:slow}", "channel": "MEG 0113"},
+      "expect": [
+        {"kind": "value", "pointer": "/unit", "equals": "T/m"},
+        {"kind": "value", "pointer": "/selected_sample/sample", "equals": 60},
+        {"kind": "value", "pointer": "/reference_sample/sample", "equals": 30},
+        {"kind": "value", "pointer": "/selected_sample/time_s", "equals": 0.1, "abs_tol": 1e-7},
+        {"kind": "value", "pointer": "/reference_sample/time_s", "equals": 0.1, "abs_tol": 1e-7},
+        {"kind": "value", "pointer": "/selected_sample/value", "equals": 9.985837293e-14, "abs_tol": 1e-17},
+        {"kind": "value", "pointer": "/reference_sample/value", "equals": 3.589550606e-13, "abs_tol": 1e-17},
+        {"kind": "screenshot", "name": "overlay", "tile": "evoked", "expected_anatomy": "Sensor waveforms only: solid 200 Hz and dashed 100 Hz MEG 0113, both aligned to stimulus onset with a 100 ms cursor."}
+      ]
+    }
+  ]
+}
