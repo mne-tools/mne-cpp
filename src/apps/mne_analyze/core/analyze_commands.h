@@ -163,6 +163,7 @@ private:
     void register_inverse_commands();
     void register_preprocess_commands();
     void register_cleaning_commands();
+    void register_decoding_commands();
     struct RecordingStage
     {
         std::string command;
@@ -189,10 +190,21 @@ private:
         std::string measurement_hash;
         std::string forward_hash;
         std::string covariance_hash;
+        double snr = 3.0;
     };
-    [[nodiscard]] static std::expected<JSONObject, CommandError> source_script(const JSONArray& history);
+    struct SourceCache
+    {
+        std::filesystem::path average;
+        std::filesystem::path covariance;
+        std::filesystem::path inverse;
+        JSONArray average_steps;
+        JSONArray covariance_steps;
+        JSONObject inverse_node;
+    };
+    [[nodiscard]] static std::expected<JSONObject, CommandError> source_bindings(const JSONArray& history);
+    [[nodiscard]] std::expected<JSONObject, CommandError> history_script(const AnalyzeSession::File& result) const;
     [[nodiscard]] std::expected<SourceBranch, CommandError> source_stages(const JSONObject& script) const;
-    [[nodiscard]] std::expected<viz::JobPlan, CommandError> plan_source_branch(const JSONObject& params, SourceBranch branch, std::vector<SourceInput> prior = {});
+    [[nodiscard]] std::expected<viz::JobPlan, CommandError> plan_source_branch(const JSONObject& params, SourceBranch branch, std::vector<SourceInput> prior = {}, SourceCache cache = {});
     void register_recording_scripts();
     [[nodiscard]] static viz::JobPlan::Work inverse_work(const std::filesystem::path& forward, const std::filesystem::path& covariance,
                                                          const std::filesystem::path& measurement, const std::filesystem::path& output, const JSONObject& params, bool checkGeometry);

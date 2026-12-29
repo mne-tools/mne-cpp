@@ -52,7 +52,8 @@ constexpr std::string_view kExecutableSuffix = "";
 constexpr std::uint32_t kViewerEffects = EffectObserve | EffectConfigure | EffectConsent;
 
 /** The commands of the analysis, which MNE Analyze has and MNE Inspect leaves to it: a prefix ends with '.'. */
-constexpr std::array<std::string_view, 15> kAnalysis = {"analyze.step",
+constexpr std::array<std::string_view, 16> kAnalysis = {"analyze.step",
+                                                        "analyze.decode.",
                                                         "analyze.sample.open",
                                                         "analyze.anatomy.",
                                                         "analyze.coreg.",

@@ -398,6 +398,8 @@ private:
     std::unique_ptr<viz::FormView> m_filesFormView;
     std::unique_ptr<viz::SettingsForm> m_workspaceForm;
     std::unique_ptr<viz::FormView> m_workspaceView;
+    std::string m_decodingJob;
+    std::uint64_t m_decodingRevision = 0;
     std::unique_ptr<viz::SettingsForm> m_historyForm;
     std::unique_ptr<viz::FormView> m_historyView;
     std::unique_ptr<viz::SettingsForm> m_helpForm; // The Help panel of the dock

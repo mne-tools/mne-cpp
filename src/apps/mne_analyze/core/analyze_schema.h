@@ -38,6 +38,9 @@
 namespace mne
 {
 
+/** Read one bounded JSON document, rejecting duplicate keys before building the object. @since 3.0.0 */
+[[nodiscard]] std::expected<JSONDocument, CommandError> read_analyze_json(const std::filesystem::path& path, std::size_t maxBytes);
+
 //=============================================================================================================
 /**
  * @param[in] properties    The parameters by name.

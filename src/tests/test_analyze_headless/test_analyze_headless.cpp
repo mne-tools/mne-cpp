@@ -1094,6 +1094,56 @@ void check_source_branch(ControlClient& client, const std::filesystem::path& sam
     const auto restored = run_job(client, command, params);
     CHECK(restored["state"].to_string() == "done" && restored["result"]["peak"] == originalPeak);
 
+    // MNE-Python 1.13.2, same inclusive crop and FIFF boundaries: vary only the named operation.
+    const auto downstream = [&](int step, const JSONObject& changes, const std::string& name, const JSONArray& reused, int vertex, int sampleIndex, double value) {
+        auto edit = params;
+        edit["step"] = step;
+        edit["changes"] = changes;
+        edit["directory"] = utf8_from_path(dir / name);
+        const auto status = run_job(client, command, edit);
+        const auto& branch = status["result"];
+        if (status["state"].to_string() != "done") {
+            CHECK(false);
+            return JSONObject{};
+        }
+        CHECK(branch["reused"].to_array() == reused);
+        CHECK(branch["processing"][2]["verification"]["provenance"]["input_hashes"]["measurement"] == branch["processing"][3]["verification"]["provenance"]["input_hashes"]["measurement"]);
+        auto expected = peak;
+        expected["vertex"] = vertex;
+        expected["value"] = value;
+        if (vertex == 70819) {
+            expected["position_mm"] = JSONArray{-42.66230392, -20.73265076, 29.87286568};
+        }
+        check_peak(name, branch["peak"], JSONObject{{"peak_sample", sampleIndex}, {"peak_time", sampleIndex * 0.01 - 0.2}, {"peak", expected}});
+        for (const auto& role : reused) {
+            const int index = role.to_string() == "evoked" ? 2 : (role.to_string() == "covariance" ? 3 : 4);
+            CHECK(branch["processing"][index] == graph[index]);
+        }
+        CHECK(!call(client, "edit.undo").is_null() && call(client, "analyze.results.peak") == originalPeak);
+        return branch.to_object();
+    };
+    auto invalidEdit = params;
+    invalidEdit["directory"] = utf8_from_path(dir / "invalid-edit");
+    for (const auto& [number, change] : {std::pair{3, JSONObject{{"file", "unexpected-ave.fif"}}}, {4, JSONObject{{"overwrite", true}}}, {5, JSONObject{{"depth", 2}}}, {6, JSONObject{{"method", "sLORETA"}}}, {6, JSONObject{{"snr", 0}}}, {7, JSONObject{{"snr", 2}}}}) {
+        invalidEdit["step"] = number;
+        invalidEdit["changes"] = change;
+        CHECK(!client.call(command, invalidEdit, 60s));
+    }
+    CHECK(!std::filesystem::exists(dir / "invalid-edit"));
+    const auto otherEvent = downstream(3, JSONObject{{"events", JSONArray{2}}}, "right-ear", JSONArray{}, 70819, 30, 23.1734287642);
+    CHECK(otherEvent["processing"][2]["result"]["nave"].to_integer() == 35);
+    downstream(4, JSONObject{{"tmax", -0.05}}, "short-noise", JSONArray{}, 66907, 31, 23.8720874847);
+    const auto shorter = read_cov(dir / "short-noise/short-noise-cov.fif");
+    CHECK(shorter && shorter->nfree == 2191);
+    downstream(5, JSONObject{{"depth", 0.5}}, "depth", JSONArray{"evoked", "covariance"}, 66907, 31, 23.5489497959);
+    const auto snrBranch = downstream(6, JSONObject{{"snr", 2}}, "snr", JSONArray{"evoked", "covariance", "inverse"}, 70819, 31, 25.9164036592);
+    CHECK(!call(client, "edit.redo").is_null() && call(client, "analyze.results.peak") == snrBranch["peak"]);
+    const auto snrScript = utf8_from_path(dir / "snr.json");
+    call(client, "analyze.history.export", JSONObject{{"result", snrBranch["inverse"]}, {"file", snrScript}});
+    CHECK(read_json(dir / "snr.json")["steps"][5]["attributes"]["snr"].to_double() == 2);
+    const auto snrReplay = run_job(client, "analyze.history.replay", JSONObject{{"measurement", utf8_from_path(original)}, {"script", snrScript}, {"forward", forward}, {"directory", utf8_from_path(dir / "repeat-snr")}});
+    CHECK(snrReplay["state"].to_string() == "done" && snrReplay["result"]["peak"] == snrBranch["peak"]);
+
     const auto scriptPath = dir / "auditory-source.json";
     const auto exported = call(client, "analyze.history.export", JSONObject{{"result", result["inverse"]}, {"file", utf8_from_path(scriptPath)}});
     if (exported["steps"].to_integer() != 6) {

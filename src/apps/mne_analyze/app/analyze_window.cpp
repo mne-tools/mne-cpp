@@ -2324,6 +2324,12 @@ void AnalyzeWindow::add_command_controls(SettingsForm& form, const std::string& 
     }
     std::vector<ControlDescription> controls = CommandModel::argument_controls(*command);
     for (ControlDescription& control : controls) {
+        if (id == "analyze.decode.speech_envelope" && control.id == "ridge") {
+            // Sensor variances in SI units can be much smaller than a six-decimal spin box can show.
+            control.kind = ControlDescription::Kind::Text;
+            control.value = std::string();
+            control.description = "Positive penalty in squared sensor units. Scientific notation is accepted, e.g. 2e-12.";
+        }
         control.id = id + "|" + control.id;
         control.group = group;
     }
@@ -2364,8 +2370,34 @@ void AnalyzeWindow::run_form_command(const SettingsForm& form, const std::string
             values[name.substr(id.size() + 1)] = value;
         }
     }
+    if (id == "analyze.decode.speech_envelope") {
+        const auto ridge = mne::to_double(form.get<std::string>(id + "|ridge"));
+        if (!ridge || !std::isfinite(*ridge) || *ridge <= 0) {
+            report_failure(id, CommandError{"invalid_params", "Enter a positive ridge penalty in squared sensor units.", "Use scientific notation for small values, e.g. 2e-12."});
+            return;
+        }
+        values["ridge"] = *ridge;
+    }
     if (const RegistryCommand* command = m_frame.commands().find(id)) {
         const JSONObject params = CommandModel::arguments_of(*command, values);
+        if (id.starts_with("analyze.decode.")) {
+            // Only this form's job may publish a score. Changing inputs invalidates pending results too.
+            m_application.post([this, id, params, revision = m_decodingRevision]() {
+                if (revision != m_decodingRevision) {
+                    return;
+                }
+                const auto started = m_application.run(id, params);
+                if (!started) {
+                    m_workspaceForm->set_value("workspace.score", started.error().message);
+                    report_failure(id, started.error());
+                    return;
+                }
+                m_decodingJob = (*started)["job"].to_std_string();
+                m_workspaceForm->set_value("workspace.score", std::string("Computing…"));
+                m_workspaceForm->set_enabled(id + "|run", false, "Wait for the current analysis to finish.");
+            });
+            return;
+        }
         // The command runs after the form's listener returned
         m_application.post([this, id, params]() { run(id, params); });
     }
@@ -2379,6 +2411,12 @@ void AnalyzeWindow::on_job(const JobStatus& job)
     m_job = job;
     for (const std::string& step : job_steps(job.command)) {
         m_stepJobs[step] = job;
+    }
+    if (job.id == m_decodingJob && m_workspaceForm && m_workspaceForm->get<std::string>("workspace.operation") == job.command) {
+        const bool running = job.state == JobState::Running;
+        const std::string summary = job.state == JobState::Done ? job.result["summary"].to_std_string() : (running ? job.message : job.error_message);
+        m_workspaceForm->set_value("workspace.score", summary.empty() ? job.label : summary);
+        m_workspaceForm->set_enabled(job.command + "|run", !running, "Wait for the current analysis to finish.");
     }
     if (job.command.starts_with("analyze.history.")) {
         m_stepJobs["history"] = job;
@@ -2505,6 +2543,11 @@ void AnalyzeWindow::build_workspace_form(const std::string& section, const std::
     form->add_choice("workspace.operation", "Operation", std::move(commands), current);
     const auto entry = m_application.registry().find(current);
     const bool available = entry && (!entry->enabled || entry->enabled());
+    ++m_decodingRevision;
+    m_decodingJob.clear();
+    if (current.starts_with("analyze.decode.")) {
+        form->add_info("workspace.score", "Offline result", "Choose an aligned JSON file and run the analysis.");
+    }
     add_command_controls(*form, current, "Parameters", {}, available ? "" : "This operation is not available in the current document.");
     form->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
         if (key == "workspace.section" || key == "workspace.operation") {
@@ -2512,6 +2555,11 @@ void AnalyzeWindow::build_workspace_form(const std::string& section, const std::
             m_application.post([this]() {
                 build_workspace_form(m_workspaceForm->get<std::string>("workspace.section"), m_workspaceForm->get<std::string>("workspace.operation"));
             });
+        } else if (key.starts_with("analyze.decode.") && !key.ends_with("|run")) {
+            ++m_decodingRevision;
+            m_decodingJob.clear();
+            m_workspaceForm->set_value("workspace.score", std::string("Ready to run"));
+            m_workspaceForm->set_enabled(m_workspaceForm->get<std::string>("workspace.operation") + "|run", true);
         } else {
             run_form_command(*m_workspaceForm, key);
         }
@@ -2576,7 +2624,9 @@ void AnalyzeWindow::build_history_form()
             });
         }
     }
-    if (!selected || !editable) {
+    const bool sourceGraph = selected && selected->content->kind == AnalyzeFileKind::Inverse && steps.size() >= 3 && steps.size() <= 256 &&
+        steps[steps.size() - 1]["op_type"].to_string() == "analyze.results.apply_inverse";
+    if (!selected || (!editable && !sourceGraph)) {
         if (!comparable) {
             form->add_info("history.empty", "Select a branch", "In Files, choose a processed result or two averages of the same events.");
         }
@@ -2622,10 +2672,41 @@ void AnalyzeWindow::build_history_form()
             }
             form->add_action(prefix + "run", source ? "Apply this step through dSPM" : "Branch from this edit", group);
         }
+        const auto count = sourceGraph ? steps.size() : editable;
+        for (std::size_t i = editable; i < count; ++i) {
+            const auto& options = steps[i]["attributes"];
+            const auto operation = steps[i]["op_type"].to_string();
+            const auto prefix = std::format("step.{}.", i + 1);
+            const auto title = [i](const char* name) {
+                return std::format("{}. {}", i + 1, name);
+            };
+            std::string group;
+            if (operation == "analyze.evoked.average") {
+                group = title("Average");
+                form->add_double(prefix + "tmin", "Epoch start", options["tmin"].to_double(-0.2), -5, 0, 0.01, 3, " s", group);
+                form->add_double(prefix + "tmax", "Epoch end", options["tmax"].to_double(0.5), 0, 5, 0.01, 3, " s", group);
+            } else if (operation == "analyze.covariance.compute" && options["source"].to_string() != "raw") {
+                group = title("Noise covariance");
+                form->add_double(prefix + "tmin", "Window start", options["tmin"].to_double(-0.2), -5, 0, 0.01, 3, " s", group);
+                form->add_double(prefix + "tmax", "Window end", options["tmax"].to_double(0), -5, 5, 0.01, 3, " s", group);
+            } else if (operation == "analyze.inverse.make") {
+                group = title("Inverse");
+                form->add_double(prefix + "depth", "Depth weighting", options["depth"].to_double(0.8), 0, 1, 0.05, 2, {}, group);
+                if (!options["fixed"].to_bool()) {
+                    form->add_double(prefix + "loose", "Loose orientation", options["loose"].to_double(0.2), 0, 1, 0.05, 2, {}, group);
+                }
+            } else if (operation == "analyze.results.apply_inverse" && options["method"].to_string() == "dSPM") {
+                group = title("dSPM");
+                form->add_double(prefix + "snr", "Signal-to-noise ratio", options["snr"].to_double(3), 0.1, 100, 0.1, 2, {}, group);
+            } else {
+                continue;
+            }
+            form->add_action(prefix + "run", "Apply this step through dSPM", group);
+        }
         form->add_info("history.job", "Status", "Idle", "Processing");
         form->add_action("history.cancel", "Cancel", "Processing");
         show_job(*form, "history.job", "history.cancel", "history");
-        form->add_listener([this, source, editable, result = selected->id](const std::string& key, const std::optional<SettingValue>&) {
+        form->add_listener([this, source, editable, count, result = selected->id](const std::string& key, const std::optional<SettingValue>&) {
             if (key == "history.cancel") {
                 const auto running = m_stepJobs.find("history");
                 if (running != m_stepJobs.end() && running->second.state == JobState::Running) {
@@ -2637,19 +2718,22 @@ void AnalyzeWindow::build_history_form()
                 return;
             }
             const auto& fields = *m_historyForm;
-            for (std::size_t i = 0; i < editable; ++i) {
+            for (std::size_t i = 0; i < count; ++i) {
                 const auto prefix = std::format("step.{}.", i + 1);
                 if (key != prefix + "run") {
                     continue;
                 }
                 JSONObject changes;
-                for (const auto* name : {"l_freq", "h_freq", "sfreq"}) {
+                for (const auto* name : {"l_freq", "h_freq", "sfreq", "tmin", "tmax", "depth", "loose", "snr"}) {
                     if (fields.field(prefix + name)) {
                         changes.insert(name, fields.get<double>(prefix + name));
                     }
                 }
-                JSONObject params{{"result", result}, {"step", static_cast<int>(i + 1)}, {"enabled", fields.get<bool>(prefix + "enabled")}, {"changes", changes}};
-                if (editable > 1) {
+                JSONObject params{{"result", result}, {"step", static_cast<int>(i + 1)}, {"changes", changes}};
+                if (i < editable) {
+                    params.insert("enabled", fields.get<bool>(prefix + "enabled"));
+                }
+                if (i < editable && editable > 1) {
                     params.insert("move_to", fields.get<int>(prefix + "move_to"));
                 }
                 for (const auto* role : {"measurement", "evoked", "covariance", "forward", "directory", "file"}) {

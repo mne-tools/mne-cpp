@@ -30,7 +30,8 @@ endif()
 
 add_executable(${PROJECT_NAME} test_analyze_window.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_analyze_app)
-target_compile_definitions(${PROJECT_NAME} PRIVATE ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_analyze_core/data/analyze_oracle.json"
+target_compile_definitions(${PROJECT_NAME} PRIVATE DECODING_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../workflows/mne-analyze"
+                                                   ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_analyze_core/data/analyze_oracle.json"
                                                    COREG_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_fwd_head_to_mri_fit/data/coreg_oracle.json")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES

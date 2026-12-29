@@ -945,6 +945,56 @@ int main()
     CHECK(application.run("edit.undo").has_value() && session.selected_file() == resampledId);
     CHECK(application.run("edit.undo").has_value());
 
+    frame.trigger("dock.tab.workspace");
+    frame.update(now_ms());
+    if (workspace()) {
+        workspace()->set_value("workspace.section", std::string("Decoding"));
+        frame.update(now_ms());
+        const std::string speech = "analyze.decode.speech_envelope";
+        workspace()->set_value("workspace.operation", speech);
+        frame.update(now_ms());
+        workspace()->set_value(speech + "|file", std::string(DECODING_DIR "/speech-envelope.json"));
+        workspace()->set_value(speech + "|first_lag", -1);
+        workspace()->set_value(speech + "|last_lag", 1);
+        workspace()->set_value(speech + "|warmup", 2);
+        workspace()->set_value(speech + "|ridge", std::string("2e-12"));
+        workspace()->trigger(speech + "|run");
+        CHECK(pump(frame, [&] { return job_ended() && application.jobs().back().command == speech; }));
+        CHECK(application.jobs().back().state == JobState::Done);
+        CHECK(workspace()->get<std::string>("workspace.score").contains("r(A) 0.357"));
+        shoot(application, frame, "mne_analyze_speech_envelope");
+        std::ifstream input(DECODING_DIR "/speech-envelope.json");
+        const auto fixture = JSONDocument::from_json(std::string(std::istreambuf_iterator<char>(input), {}));
+        for (const auto& change : JSONObject{{"begin", 25810}, {"channels", JSONArray{"Pz", "Cz"}}, {"data", JSONArray{JSONArray{1, 2}, JSONArray{1}}}}) {
+            auto block = fixture["held_out"].to_object();
+            block.insert(change.key(), change.value());
+            auto altered = fixture.object();
+            altered.insert("held_out", block);
+            const auto file = dir.path() / "invalid-speech.json";
+            std::ofstream(file) << JSONDocument(altered).to_json();
+            workspace()->set_value(speech + "|file", utf8_from_path(file));
+            CHECK(!workspace()->get<std::string>("workspace.score").contains("r(A)"));
+            workspace()->trigger(speech + "|run");
+            CHECK(pump(frame, job_ended));
+            CHECK(application.jobs().back().state == JobState::Failed && application.jobs().back().error == "invalid_params");
+            CHECK(!workspace()->get<std::string>("workspace.score").contains("r(A)"));
+        }
+        const std::string ssvep = "analyze.decode.ssvep";
+        workspace()->set_value("workspace.operation", ssvep);
+        frame.update(now_ms());
+        workspace()->set_value(ssvep + "|file", std::string(DECODING_DIR "/ssvep.json"));
+        workspace()->set_value(ssvep + "|frequencies", std::string("12, 16, 8"));
+        workspace()->set_value(ssvep + "|harmonics", 1);
+        workspace()->set_value(ssvep + "|threshold", 0.8);
+        workspace()->trigger(ssvep + "|run");
+        CHECK(pump(frame, [&] { return job_ended() && application.jobs().back().command == ssvep; }));
+        CHECK(application.jobs().back().state == JobState::Done);
+        CHECK(workspace()->get<std::string>("workspace.score").contains("16 Hz"));
+        shoot(application, frame, "mne_analyze_ssvep");
+    } else {
+        CHECK(false);
+    }
+
     // The dark theme
     CHECK(application.run("view.theme", JSONObject{{"theme", "dark"}}).has_value() && frame.theme().name == "Dark");
     CHECK(window.chrome_command("step.results"));

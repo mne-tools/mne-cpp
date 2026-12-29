@@ -258,6 +258,7 @@ AnalyzeCommands::AnalyzeCommands(viz::Application& application, AnalyzeSession& 
     register_history_commands();
     register_results_commands();
     register_dipole_commands();
+    register_decoding_commands();
     add(analyze_ubm_probe_command());
     add(analyze_ubm_decode_command());
     register_view_commands();

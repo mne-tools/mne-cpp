@@ -13,6 +13,7 @@ set(SOURCES
     analyze_commands.cpp
     analyze_connectivity.cpp
     analyze_coreg.cpp
+    analyze_decoding.cpp
     analyze_dipoles.cpp
     analyze_file_content.cpp
     analyze_file_kind.cpp

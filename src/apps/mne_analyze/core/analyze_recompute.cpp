@@ -127,7 +127,7 @@ struct PreparedBranch
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::expected<JSONObject, CommandError> AnalyzeCommands::source_script(const JSONArray& history)
+std::expected<JSONObject, CommandError> AnalyzeCommands::source_bindings(const JSONArray& history)
 {
     if (history.size() < 3) {
         return invalid_graph("Export the inverse returned by analyze.history.recompute, not an inverse without its source graph.");
@@ -192,7 +192,7 @@ void AnalyzeCommands::register_recompute_command()
     entry.id = "analyze.history.recompute";
     entry.label = "Recompute through dSPM";
     entry.group = "History";
-    entry.description = "Edit a recording step once, rebuild its average, noise covariance and inverse, and show dSPM (SNR 3). All IDs must match the inverse. A separate empty-room covariance is reused. Undo restores the previous view and keeps the files.";
+    entry.description = "Edit a recording step, average, noise covariance, inverse or dSPM SNR. Use the step number in the recomputed inverse history. Independent noise and unchanged upstream results are reused. Undo restores the previous view and keeps the files.";
     const auto field = [](const std::string& title, const std::string& help) {
         return analyze_file_property(title, help).without({"default"});
     };
@@ -202,12 +202,12 @@ void AnalyzeCommands::register_recompute_command()
                                                     {"covariance", field("Noise covariance", "Open covariance ID used for the inverse.")},
                                                     {"forward", field("Forward solution", "Open forward solution ID used for the inverse.")},
                                                     {"step", JSONObject{{"type", "integer"}, {"minimum", 1}}},
-                                                    {"changes", JSONObject{{"type", "object"}, {"description", "Recording parameters to replace at the 1-based step."}}},
+                                                    {"changes", JSONObject{{"type", "object"}, {"description", "Parameters to replace at the 1-based step. For an initial inverse use a recording or average step from the evoked history."}}},
                                                     {"enabled", JSONObject{{"type", "boolean"}, {"description", "Enable or bypass this recording operation without losing its settings."}}},
                                                     {"move_to", JSONObject{{"type", "integer"}, {"minimum", 1}, {"description", "Final position of this recording operation, before epoching (1-based)."}}},
                                                     {"directory", field("New branch", "New directory for the recomputed FIFF files.")}},
                                          {"result", "measurement", "evoked", "covariance", "forward", "step", "directory"});
-    entry.result = analyze_result_schema("{job, label}; the job returns evoked, covariance and inverse IDs, the processing graph and the dSPM peak.");
+    entry.result = analyze_result_schema("{job, label}; the job returns evoked, covariance and inverse IDs, reused roles, the processing graph and the dSPM peak.");
     entry.examples = {JSONObject{{"result", "f7"}, {"measurement", "f1"}, {"evoked", "f4"}, {"covariance", "f5"}, {"forward", "f6"}, {"step", 1}, {"changes", JSONObject{{"h_freq", 30}}}, {"directory", "comparison-30Hz"}}};
     entry.effects = EffectConfigure | EffectWriteFile;
     add_job(std::move(entry), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
@@ -220,8 +220,8 @@ void AnalyzeCommands::register_recompute_command()
         const auto* covariance = find("covariance", AnalyzeFileKind::Covariance);
         const auto* forward = find("forward", AnalyzeFileKind::Forward);
         const auto step = params["step"].to_integer();
-        if (!result || !evoked || !covariance || !forward || params["measurement"].to_string().empty() || step < 1 || step >= std::ssize(evoked->processing)) {
-            return invalid_graph("Specify the inverse, its three inputs and a filter or resampling step before the average.");
+        if (!result || !evoked || !covariance || !forward || params["measurement"].to_string().empty() || step < 1 || evoked->processing.empty()) {
+            return invalid_graph("Specify the inverse, its three inputs and a step of the processing history.");
         }
         if (m_session.morph_shown() || (!m_session.subject().empty() && ((!forward->subject.empty() && forward->subject != m_session.subject().name) || (!result->subject.empty() && result->subject != m_session.subject().name)))) {
             return invalid_graph("Show the original subject of the forward and inverse before recomputing.");
@@ -231,7 +231,15 @@ void AnalyzeCommands::register_recompute_command()
             return invalid_graph("This inverse has no recorded inputs. Make the operator from the average first.");
         }
         const auto last = history.size() - 1;
-        const auto& inverse = history[last && history[last]["op_type"].to_string() == "analyze.results.apply_inverse" ? last - 1 : last];
+        const bool graph = last && history[last]["op_type"].to_string() == "analyze.results.apply_inverse";
+        const auto averageStep = std::ssize(evoked->processing);
+        if (step > (graph ? std::ssize(history) : averageStep)) {
+            return invalid_graph("Choose an existing step. For a standalone inverse use the average's recording history first.");
+        }
+        if (step >= averageStep && (params.contains("move_to") || params.contains("enabled") || params["changes"].to_object().empty())) {
+            return invalid_graph("Only recording steps can be bypassed or moved. Supply changes for this downstream step.");
+        }
+        const auto& inverse = history[graph ? last - 1 : last];
         const auto& hashes = inverse["verification"]["provenance"]["input_hashes"];
         const auto& attributes = inverse["attributes"];
         const auto fraction = [](const JSONValue& value) {
@@ -243,7 +251,7 @@ void AnalyzeCommands::register_recompute_command()
         }
         const auto original = evoked->processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_std_string();
         std::vector<SourceInput> prior{{"average", evoked->content->path, hashes["measurement"].to_std_string()}, {"inverse", result->content->path, inverse["output_sha256"].to_std_string()}};
-        auto planned = recording_stages(*evoked, static_cast<std::size_t>(step), params);
+        auto planned = recording_stages(*evoked, step <= averageStep ? static_cast<std::size_t>(step) : 0, params);
         if (!planned) {
             return std::unexpected(planned.error());
         }
@@ -262,7 +270,7 @@ void AnalyzeCommands::register_recompute_command()
                         return invalid_graph("The average and covariance come from different branches.");
                     }
                 }
-                auto validated = recording_stages(*covariance, 0, {});
+                auto validated = recording_stages(*covariance, step == averageStep + 1 ? cov.size() : 0, params.without({"move_to", "enabled"}));
                 if (!validated) {
                     return std::unexpected(validated.error());
                 }
@@ -274,13 +282,65 @@ void AnalyzeCommands::register_recompute_command()
         if (noise) {
             prior.push_back({"noise covariance", covariance->content->path, hashes["covariance"].to_std_string()});
         }
-        return plan_source_branch(params, SourceBranch{std::move(*planned), std::move(noise), attributes.to_object(), original, hashes["forward"].to_std_string(), hashes["covariance"].to_std_string()}, std::move(prior));
+        SourceBranch branch{std::move(*planned), std::move(noise), attributes.to_object(), original, hashes["forward"].to_std_string(), hashes["covariance"].to_std_string()};
+        SourceCache cache;
+        if (graph) {
+            auto script = history_script(*result);
+            if (!script) {
+                return std::unexpected(script.error());
+            }
+            const auto makeStep = averageStep + (branch.noise ? 2 : 1);
+            if (makeStep != static_cast<std::int64_t>(last) || script->contains("covariance_sha256") == branch.noise.has_value()) {
+                return invalid_graph("The supplied histories do not match the dependencies of this source graph.");
+            }
+            for (std::size_t i = 0; i < evoked->processing.size(); ++i) {
+                if (history[i] != evoked->processing[i]) {
+                    return invalid_graph("The average history differs from the recorded branch.");
+                }
+            }
+            if (branch.noise && history[evoked->processing.size()].to_object().without({"id"}) != cov[cov.size() - 1].to_object().without({"id"})) {
+                return invalid_graph("The covariance history differs from the recorded branch.");
+            }
+            if (step >= makeStep) {
+                const auto index = static_cast<std::size_t>(step - 1);
+                auto steps = (*script)["steps"].to_array();
+                auto node = steps[index].to_object();
+                auto options = node["attributes"].to_object();
+                for (const auto& change : params["changes"].to_object()) {
+                    options.insert(change.key(), change.value());
+                }
+                node.insert("attributes", options);
+                steps[index] = node;
+                script->insert("steps", steps);
+            }
+            const auto checked = source_stages(*script);
+            if (!checked) {
+                return std::unexpected(checked.error());
+            }
+            branch.inverse = checked->inverse;
+            branch.snr = checked->snr;
+            if (step > makeStep) {
+                cache.inverse = result->content->path;
+                cache.inverse_node = inverse.to_object();
+            }
+        }
+        // An intermediate FIFF recording is temporary. Rewriting it creates new file IDs, so regenerate
+        // both epoch products from that one stream rather than joining two different provenance chains.
+        if (step > averageStep + (branch.noise ? 1 : 0)) {
+            cache.average = evoked->content->path;
+            cache.average_steps = evoked->processing;
+            if (branch.noise) {
+                cache.covariance = covariance->content->path;
+                cache.covariance_steps = cov;
+            }
+        }
+        return plan_source_branch(params, std::move(branch), std::move(prior), std::move(cache));
     });
 }
 
 //=============================================================================================================
 
-std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(const JSONObject& params, SourceBranch branch, std::vector<SourceInput> prior)
+std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(const JSONObject& params, SourceBranch branch, std::vector<SourceInput> prior, SourceCache cache)
 {
     const bool replay = prior.empty();
     const auto* forward = m_session.file(params["forward"].to_std_string());
@@ -317,7 +377,7 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(co
     const auto prepared = std::make_shared<PreparedBranch>();
     viz::JobPlan plan;
     plan.label = replay ? "Replay through dSPM" : "Recompute through dSPM";
-    plan.work = [prepared, inputs = std::move(prior), folder, stages = std::move(branch.average), noise = std::move(branch.noise), settings = std::move(branch.inverse), subject = m_session.subject(), original = *raw, originalHash = std::move(branch.measurement_hash), forwardPath = forward->content->path, externalNoise](const viz::JobContext& job) -> CommandOutcome {
+    plan.work = [prepared, inputs = std::move(prior), folder, stages = std::move(branch.average), noise = std::move(branch.noise), settings = std::move(branch.inverse), subject = m_session.subject(), original = *raw, originalHash = std::move(branch.measurement_hash), forwardPath = forward->content->path, externalNoise, snr = branch.snr, cache = std::move(cache)](const viz::JobContext& job) -> CommandOutcome {
         prepared->context.emplace(job);
         if (const auto error = validate_inputs(inputs)) {
             return std::unexpected(*error);
@@ -331,7 +391,8 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(co
         auto recording = original;
         auto digest = originalHash;
         JSONArray prefix;
-        for (std::size_t i = 0; i + 1 < stages.size(); ++i) {
+        const bool needsRecording = cache.average.empty() || (noise && cache.covariance.empty());
+        for (std::size_t i = 0; needsRecording && i + 1 < stages.size(); ++i) {
             const auto next = scratch.file_path(std::format("stage-{}_raw.fif", i + 1));
             const auto done = run_recording_stage(job, stages[i], recording, next, digest, prefix);
             if (!done) {
@@ -346,24 +407,58 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(co
             }
             digest = prefix[i]["output_sha256"].to_std_string();
         }
-        auto average = prefix;
+        JSONArray reused;
+        const auto reuse = [&](const char* role, const std::filesystem::path& source, const std::filesystem::path& target, const JSONValue& node) -> std::optional<CommandError> {
+            if (job.cancelled()) {
+                return CommandError{"cancelled", "cancelled", {}};
+            }
+            std::error_code error;
+            if (!std::filesystem::copy_file(source, target, error)) {
+                return CommandError{"io_error", error.message(), "Check the branch directory and available space."};
+            }
+            const auto hash = file_sha256(target);
+            if (!hash || *hash != node["output_sha256"].to_string()) {
+                return CommandError{"invalid_params", std::format("The cached {} changed.", role), "Reopen the unchanged result."};
+            }
+            reused.append(role);
+            return std::nullopt;
+        };
+        auto average = cache.average.empty() ? prefix : cache.average_steps;
         const auto avePath = prepared->directory->file_path(stem + "-ave.fif");
-        if (auto done = run_recording_stage(job, stages.back(), recording, avePath, digest, average); !done) {
+        if (!cache.average.empty()) {
+            if (auto error = reuse("evoked", cache.average, avePath, average[average.size() - 1])) {
+                return std::unexpected(*error);
+            }
+        } else if (auto done = run_recording_stage(job, stages.back(), recording, avePath, digest, average); !done) {
             return done;
         }
         JSONArray covarianceSteps;
         auto covPath = externalNoise;
         if (noise) {
-            covarianceSteps = prefix;
+            covarianceSteps = cache.covariance.empty() ? prefix : cache.covariance_steps;
             covPath = prepared->directory->file_path(stem + "-cov.fif");
-            if (auto done = run_recording_stage(job, *noise, recording, covPath, digest, covarianceSteps); !done) {
+            if (!cache.covariance.empty()) {
+                if (auto error = reuse("covariance", cache.covariance, covPath, covarianceSteps[covarianceSteps.size() - 1])) {
+                    return std::unexpected(*error);
+                }
+            } else if (auto done = run_recording_stage(job, *noise, recording, covPath, digest, covarianceSteps); !done) {
                 return done;
             }
+        } else {
+            reused.append("covariance");
         }
         const auto invPath = prepared->directory->file_path(stem + "-inv.fif");
-        const auto made = inverse_work(forwardPath, covPath, avePath, invPath, settings, true)(job);
-        if (!made) {
-            return made;
+        JSONValue inverseNode = cache.inverse_node;
+        if (!cache.inverse.empty()) {
+            if (auto error = reuse("inverse", cache.inverse, invPath, inverseNode)) {
+                return std::unexpected(*error);
+            }
+        } else {
+            const auto made = inverse_work(forwardPath, covPath, avePath, invPath, settings, true)(job);
+            if (!made) {
+                return made;
+            }
+            inverseNode = (*made)["processing"][0];
         }
         if (job.cancelled()) {
             return std::unexpected(CommandError{"cancelled", "cancelled", {}});
@@ -379,7 +474,7 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(co
                 return std::unexpected(analyze_error_of(opened.error()));
             }
         }
-        auto request = staged.plan_estimate("dSPM", 3.0, 0, true, false);
+        auto request = staged.plan_estimate("dSPM", snr, 0, true, false);
         if (!request) {
             return std::unexpected(analyze_error_of(request.error()));
         }
@@ -391,7 +486,7 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(co
         if (const auto error = validate_inputs(inputs)) {
             return std::unexpected(*error);
         }
-        const auto graph = source_graph(average, covarianceSteps, (*made)["processing"][0], computed->estimate);
+        const auto graph = source_graph(average, covarianceSteps, inverseNode, computed->estimate);
         prepared->files = staged.files();
         for (auto& file : prepared->files) {
             auto content = std::make_shared<AnalyzeFileContent>(*file.content);
@@ -411,7 +506,7 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(co
         }
         prepared->request = std::move(*request);
         prepared->computed = std::move(*computed);
-        return JSONObject{{"processing", graph}};
+        return JSONObject{{"processing", graph}, {"reused", reused}};
     };
     plan.finish = [this, prepared, folder, revision = m_session.revision(), covarianceId, replay](const JSONValue& outcome) -> CommandOutcome {
         if (prepared->context->cancelled()) {

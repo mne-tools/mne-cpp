@@ -65,20 +65,22 @@ bool recording_result(AnalyzeFileKind kind)
     return kind == AnalyzeFileKind::Raw || kind == AnalyzeFileKind::Evoked || kind == AnalyzeFileKind::Covariance;
 }
 
-std::expected<JSONDocument, CommandError> read_recording_script(const std::filesystem::path& path)
+} // namespace
+
+std::expected<JSONDocument, CommandError> mne::read_analyze_json(const std::filesystem::path& path, std::size_t maxBytes)
 {
     std::error_code error;
     if (!std::filesystem::is_regular_file(path, error)) {
-        return std::unexpected(CommandError{"not_found", "Recording script not found.", "Choose a local JSON file from analyze.history.export."});
+        return std::unexpected(CommandError{"not_found", "Input document not found.", "Choose an existing local JSON file."});
     }
     const auto size = std::filesystem::file_size(path, error);
-    if (error || size == 0 || size > kMaxBytes) {
-        return invalid_script("Expected a nonempty recording script of at most 1 MiB.");
+    if (error || size == 0 || size > maxBytes) {
+        return std::unexpected(CommandError{"invalid_params", "Invalid input document size.", std::format("Choose a nonempty JSON file of at most {} MiB.", maxBytes / (1024 * 1024))});
     }
     std::ifstream input(path, std::ios::binary);
     std::string bytes(static_cast<std::size_t>(size), '\0');
     if (!input.read(bytes.data(), static_cast<std::streamsize>(size)) || input.peek() != std::char_traits<char>::eof()) {
-        return std::unexpected(CommandError{"io_error", "Could not read the complete recording script.", "Check permissions and that the file is not being edited."});
+        return std::unexpected(CommandError{"io_error", "Could not read the complete JSON document.", "Check permissions and that the file is not being edited."});
     }
     // The general JSON reader keeps the last duplicate. A script must never have ambiguous bindings or settings.
     struct ScriptKeys final : JSONHandler
@@ -100,22 +102,35 @@ std::expected<JSONDocument, CommandError> read_recording_script(const std::files
             }
         }
     } keys;
-    JSONStreamParser parser;
+    JSONStreamParser::Options options;
+    options.singleDocument = true;
+    JSONStreamParser parser(options);
     parser.set_handler(&keys);
     if (bytes.starts_with("\xEF\xBB\xBF")) {
         bytes.erase(0, 3);
     }
     if (!parser.feed(bytes) || !parser.finish() || keys.duplicate) {
-        return invalid_script("Expected valid JSON with no duplicate keys.");
+        return std::unexpected(CommandError{"invalid_params", "Invalid JSON document.", "Provide one JSON object with no duplicate keys."});
     }
-    auto script = JSONDocument::from_json(bytes);
+    return JSONDocument::from_json(bytes);
+}
+
+namespace
+{
+std::expected<JSONDocument, CommandError> read_recording_script(const std::filesystem::path& path)
+{
+    auto document = read_analyze_json(path, kMaxBytes);
+    if (!document) {
+        return std::unexpected(document.error());
+    }
+    const auto& script = *document;
     const auto& steps = script["steps"].to_array();
     const bool recording = script["format"].to_string() == kFormat && script.object().size() == 5 && recording_result(analyze_file_kind_from_name(script["output_kind"].to_string()).value_or(AnalyzeFileKind::Unknown));
     if ((!recording && script["format"].to_string() != kSourceFormat) || script["mne_cpp_version"].to_string() != MNE_CPP_VERSION ||
         !valid_digest(script["measurement_sha256"].to_string()) || steps.empty() || steps.size() > kMaxSteps) {
         return invalid_script("Invalid recording script, unsupported version or invalid number of steps (1–256).");
     }
-    return script;
+    return document;
 }
 } // namespace
 
@@ -147,9 +162,10 @@ std::expected<AnalyzeCommands::SourceBranch, CommandError> AnalyzeCommands::sour
         const auto command = step["op_type"].to_std_string();
         const auto attributes = step["attributes"].to_object();
         if (i == steps.size() - 1) {
-            if (command != "analyze.results.apply_inverse" || attributes.size() != 5 || attributes["method"].to_string() != "dSPM" || attributes["snr"].to_double() != 3.0 ||
+            branch.snr = attributes["snr"].to_double();
+            if (command != "analyze.results.apply_inverse" || attributes.size() != 5 || attributes["method"].to_string() != "dSPM" || !(branch.snr >= 0.1 && branch.snr <= 100.0) ||
                 !attributes["condition"].is_number() || attributes["condition"].to_double() != 0 || !attributes["baseline"].to_bool() || attributes["pick_ori"].to_string() != "none") {
-                return invalid_script("Only baseline-corrected dSPM at SNR 3, condition 0 and orientation norm is supported.");
+                return invalid_script("Use baseline-corrected dSPM, SNR 0.1–100, condition 0 and orientation norm.");
             }
         } else if (i == steps.size() - 2) {
             const auto fraction = [](const JSONValue& value) {
@@ -177,6 +193,45 @@ std::expected<AnalyzeCommands::SourceBranch, CommandError> AnalyzeCommands::sour
 
 //=============================================================================================================
 
+std::expected<JSONObject, CommandError> AnalyzeCommands::history_script(const AnalyzeSession::File& result) const
+{
+    if (result.processing.empty() || result.processing.size() > kMaxSteps) {
+        return invalid_script("Choose a branch of 1–256 steps.");
+    }
+    const bool source = result.content->kind == AnalyzeFileKind::Inverse;
+    JSONObject script;
+    if (source) {
+        auto bindings = source_bindings(result.processing);
+        if (!bindings) {
+            return std::unexpected(bindings.error());
+        }
+        script = std::move(*bindings);
+    } else if (!recording_result(result.content->kind)) {
+        return invalid_script("Unsupported result kind.");
+    } else if (const auto stages = recording_stages(result, 0, {}); !stages) {
+        return std::unexpected(stages.error());
+    }
+    const auto digest = result.processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_std_string();
+    if (!valid_digest(digest)) {
+        return invalid_script("The original recording has no valid SHA-256 in this history.");
+    }
+    JSONArray steps;
+    for (const auto& node : result.processing) {
+        if (node["tool_version"].to_string() != MNE_CPP_VERSION || (node.to_object().contains("enabled") && !node["enabled"].is_bool())) {
+            return invalid_script("This history contains an incompatible step version or bypass state.");
+        }
+        steps.append(JSONObject{{"op_type", node["op_type"]}, {"attributes", node["attributes"]}, {"enabled", node["enabled"].to_bool(true)}});
+    }
+    script.insert("format", std::string(source ? kSourceFormat : kFormat));
+    script.insert("mne_cpp_version", MNE_CPP_VERSION);
+    script.insert("measurement_sha256", digest);
+    script.insert("output_kind", std::string(analyze_file_kind_name(result.content->kind)));
+    script.insert("steps", steps);
+    return script;
+}
+
+//=============================================================================================================
+
 void AnalyzeCommands::register_recording_scripts()
 {
     const auto file = [](const std::string& title, const std::string& help) {
@@ -194,45 +249,19 @@ void AnalyzeCommands::register_recording_scripts()
         .examples = {JSONObject{{"result", "f3"}, {"file", "auditory.json"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const auto* result = m_session.file(params["result"].to_std_string());
-            if (!result || result->processing.empty() || result->processing.size() > kMaxSteps) {
-                return invalid_script("Choose a branch of 1–256 steps.");
+            if (!result) {
+                return invalid_script("Choose an open processing result.");
             }
-            const bool source = result->content->kind == AnalyzeFileKind::Inverse;
-            JSONObject script;
-            if (source) {
-                auto bindings = source_script(result->processing);
-                if (!bindings) {
-                    return std::unexpected(bindings.error());
-                }
-                script = std::move(*bindings);
-            } else if (!recording_result(result->content->kind)) {
-                return invalid_script("Unsupported result kind.");
-            } else if (const auto stages = recording_stages(*result, 0, {}); !stages) {
-                return std::unexpected(stages.error());
+            const auto script = history_script(*result);
+            if (!script) {
+                return std::unexpected(script.error());
             }
-            const auto digest = result->processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_std_string();
-            if (!valid_digest(digest)) {
-                return invalid_script("The original recording has no valid SHA-256 in this history.");
-            }
-            JSONArray steps;
-            for (const auto& node : result->processing) {
-                if (node["tool_version"].to_string() != MNE_CPP_VERSION || (node.to_object().contains("enabled") && !node["enabled"].is_bool())) {
-                    return invalid_script("This history contains an incompatible step version or bypass state.");
-                }
-                steps.append(JSONObject{{"op_type", node["op_type"]}, {"attributes", node["attributes"]}, {"enabled", node["enabled"].to_bool(true)}});
-            }
-            const auto kind = std::string(analyze_file_kind_name(result->content->kind));
-            script.insert("format", std::string(source ? kSourceFormat : kFormat));
-            script.insert("mne_cpp_version", MNE_CPP_VERSION);
-            script.insert("measurement_sha256", digest);
-            script.insert("output_kind", kind);
-            script.insert("steps", steps);
-            if (source) {
-                if (const auto validated = source_stages(script); !validated) {
+            if (result->content->kind == AnalyzeFileKind::Inverse) {
+                if (const auto validated = source_stages(*script); !validated) {
                     return std::unexpected(validated.error());
                 }
             }
-            const auto bytes = JSONDocument(script).to_json();
+            const auto bytes = JSONDocument(*script).to_json();
             if (bytes.empty() || bytes.size() > kMaxBytes || to_lower(utf8_from_path(path_from_utf8(params["file"].to_string()).extension())) != ".json") {
                 return invalid_script("The script must fit in a new .json file of at most 1 MiB.");
             }
@@ -251,7 +280,7 @@ void AnalyzeCommands::register_recording_scripts()
                 std::filesystem::remove(*destination, ignored);
                 return std::unexpected(CommandError{"io_error", "Could not finish the recording script.", "Check available space."});
             }
-            return JSONObject{{"file", utf8_from_path(*destination)}, {"output_kind", kind}, {"steps", static_cast<std::int64_t>(steps.size())}, {"measurement_sha256", digest}};
+            return JSONObject{{"file", utf8_from_path(*destination)}, {"output_kind", (*script)["output_kind"]}, {"steps", static_cast<std::int64_t>(result->processing.size())}, {"measurement_sha256", (*script)["measurement_sha256"]}};
         },
     });
 
