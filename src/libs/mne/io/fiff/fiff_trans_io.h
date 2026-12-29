@@ -10,7 +10,8 @@
  * @brief    Reading and writing coordinate transforms: FIFF files, MNE-C text files and MNI .xfm files.
  *
  * The functions read and write the @ref mne::Transform and @ref mne::TransformSet of mne_core, as
- * @c mne.read_trans and @c mne.write_trans do in MNE-Python.
+ * @c mne.read_trans and @c mne.write_trans do in MNE-Python. Include @c mne/core/transform.h to use the
+ * labelled transforms; read_xfm() needs only this header.
  */
 
 #ifndef IO_FIFF_TRANS_IO_H
@@ -22,18 +23,12 @@
 
 #include <mne/io/io_global.h>
 #include <mne/base/error.h>
-#include <mne/core/transform.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <filesystem>
 #include <memory>
 
@@ -50,6 +45,7 @@ namespace mne
 
 class FIFFDirNode;
 class FIFFStream;
+class Transform;
 class TransformSet;
 
 //=============================================================================================================
@@ -132,12 +128,12 @@ class TransformSet;
  *
  * @param[in] path   Path to the @c .xfm file, e.g. @c mri/transforms/talairach.xfm (scanner RAS -> MNI Talairach).
  *
- * @return The 4 x 4 transform with its translation in mm, or why not: Io if the file cannot be read, Format if it
- *         holds no linear transform of 12 values.
+ * @return A column-major 4 x 4 @c Transform3D<double> with translation in mm at indices 12–14, or why not:
+ *         Io if the file cannot be read, Format if it holds no linear transform of 12 values.
  *
  * @since 3.0.0
  */
-[[nodiscard]] IOSHARED_EXPORT mne::Expected<Eigen::Matrix4d> read_xfm(const std::filesystem::path& path);
+[[nodiscard]] IOSHARED_EXPORT mne::Expected<std::array<double, 16>> read_xfm(const std::filesystem::path& path);
 
 //=============================================================================================================
 /**

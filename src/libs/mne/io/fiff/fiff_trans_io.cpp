@@ -23,7 +23,9 @@
 #include "fiff_tag.h"
 #include <mne/base/string_utils.h>
 #include <mne/core/constants.h>
+#include <mne/core/transform.h>
 #include <mne/core/transform_set.h>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -174,7 +176,7 @@ mne::Expected<void> mne::write_trans(const std::filesystem::path& path, const Tr
 
 //=============================================================================================================
 
-mne::Expected<Eigen::Matrix4d> mne::read_xfm(const std::filesystem::path& path)
+mne::Expected<Transform3D<double>> mne::read_xfm(const std::filesystem::path& path)
 {
     std::ifstream file(path);
     if (!file) {
@@ -189,10 +191,12 @@ mne::Expected<Eigen::Matrix4d> mne::read_xfm(const std::filesystem::path& path)
         return fail(ErrorCode::Format, "{} holds no linear transform", mne::utf8_from_path(path));
     }
     std::istringstream values(match[1].str());
-    Eigen::Matrix4d xfm = Eigen::Matrix4d::Identity();
-    for (int row = 0; row < 3; ++row) {
-        for (int col = 0; col < 4; ++col) {
-            if (!(values >> xfm(row, col))) {
+    Transform3D<double> xfm{};
+    const MatrixView<double> affine(xfm.data(), 4, 4);
+    affine[3, 3] = 1.0;
+    for (std::size_t row = 0; row < 3; ++row) {
+        for (std::size_t col = 0; col < 4; ++col) {
+            if (!(values >> affine[row, col])) {
                 return fail(ErrorCode::Format, "the linear transform of {} has fewer than 12 values", mne::utf8_from_path(path));
             }
         }
@@ -207,12 +211,19 @@ mne::Expected<Eigen::Matrix4d> mne::read_xfm(const std::filesystem::path& path)
 
 Transform mne::read_mni_transform(const std::filesystem::path& path)
 {
-    const mne::Expected<Eigen::Matrix4d> xfm = read_xfm(path);
+    const auto xfm = read_xfm(path);
     if (!xfm) {
         return Transform();
     }
-    const Matrix3f rot = xfm->block<3, 3>(0, 0).cast<float>();
-    const Vector3f move = (xfm->block<3, 1>(0, 3) / 1000.0).cast<float>();
+    const MatrixView<const double> affine(xfm->data(), 4, 4);
+    Matrix3f rot;
+    Vector3f move;
+    for (int row = 0; row < 3; ++row) {
+        for (int col = 0; col < 3; ++col) {
+            rot(row, col) = static_cast<float>(affine[row, col]);
+        }
+        move[row] = static_cast<float>(affine[row, 3] / 1000.0);
+    }
     return Transform(FIFFV_MNE_COORD_RAS, FIFFV_MNE_COORD_MNI_TAL, rot, move);
 }
 

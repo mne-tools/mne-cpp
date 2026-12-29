@@ -53,6 +53,7 @@
 #include <mne/core/compensation.h>
 #include <mne/core/transform.h>
 #include <mne/core/transform_set.h>
+#include <mne/math/linalg_kernels.h>
 #include <mne/math/matrix.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
@@ -1021,7 +1022,18 @@ void TestFiffCorePython::transSet_headToMniMatchesPython()
     mne::Matrix<float> head(3, 3);
     MNE_COMPARE(chain.headToMni(head).extent(0), std::size_t{0});
     MNE_COMPARE(read_trans_chain(mne::path_from_utf8(dataPath("all-trans.fif")), chain), 1);
-    MNE_VERIFY(chain.addTalairach(read_mni_transform(mne::path_from_utf8(std::string(FIFF_CORE_DATA_DIR "/sample-talairach.xfm")))));
+    const auto path = mne::path_from_utf8(FIFF_CORE_DATA_DIR "/sample-talairach.xfm");
+    const auto xfm = read_xfm(path);
+    MNE_VERIFY(xfm);
+    // mne.transforms._read_fs_xfm (1.13.2) applied to a scanner RAS point, before conversion to metres.
+    constexpr std::array<double, 4> scannerMm{30, -20, 120, 1};
+    constexpr std::array<double, 4> expectedMm{32.094917, 12.751476, 130.763337, 1};
+    std::array<double, 4> mniMm{};
+    MNE_VERIFY(mne::linalg::matrix_vector_product<double>(mne::MatrixView<const double>(xfm->data(), 4, 4), scannerMm, mniMm));
+    for (std::size_t axis = 0; axis < mniMm.size(); ++axis) {
+        MNE_VERIFY(std::abs(mniMm[axis] - expectedMm[axis]) < 1e-12);
+    }
+    MNE_VERIFY(chain.addTalairach(read_mni_transform(path)));
     MNE_VERIFY(!chain.addTalairach(read_mni_transform(mne::path_from_utf8(corFile))));
 
     head[1, 0] = 0.03f;

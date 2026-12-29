@@ -24,6 +24,8 @@
 #include <mne/io/fiff/fiff_dig_io.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/math/linalg_kernels.h>
+#include <mne/math/math_global.h>
 #include <mne/mri/mri_volume.h>
 
 //=============================================================================================================
@@ -733,11 +735,14 @@ Expected<Eigen::Matrix4d> mne::read_mri_to_mni(const std::filesystem::path& subj
     if (!std::filesystem::exists(xfm, error)) {
         return fail(ErrorCode::NotFound, "cannot find {}: recon-all writes the Talairach transform", utf8_from_path(xfm));
     }
-    Expected<Eigen::Matrix4d> rasToMni = read_xfm(xfm);
-    if (!rasToMni) {
-        return std::unexpected(rasToMni.error());
+    auto linear = read_xfm(xfm);
+    if (!linear) {
+        return std::unexpected(linear.error());
     }
-    rasToMni->block<3, 1>(0, 3) /= 1000.0;
+    const MatrixView<double> rasToMni(linear->data(), 4, 4);
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        rasToMni[axis, 3] /= 1000.0;
+    }
     std::filesystem::path volumeFile = mriDir / "orig.mgz";
     if (!std::filesystem::exists(volumeFile, error)) {
         volumeFile = mriDir / "T1.mgz";
@@ -771,7 +776,12 @@ Expected<Eigen::Matrix4d> mne::read_mri_to_mni(const std::filesystem::path& subj
     voxToRas.block<3, 1>(0, 3) = volume.c_ras.cast<double>() - mdc * delta.cwiseProduct(centre);
     Eigen::Matrix4d mriToRas = voxToRas * voxToMri.inverse();
     mriToRas.block<3, 1>(0, 3) *= 1e-3;
-    return Eigen::Matrix4d(*rasToMni * mriToRas);
+    static_assert(!Eigen::Matrix4d::IsRowMajor);
+    Eigen::Matrix4d mriToMni;
+    if (!linalg::matrix_product(rasToMni, MatrixView<const double>(mriToRas.data(), 4, 4), MatrixView<double>(mriToMni.data(), 4, 4))) {
+        return fail(ErrorCode::InvalidArgument, "cannot compose the MRI to scanner RAS and scanner RAS to MNI transforms");
+    }
+    return mriToMni;
 }
 
 //=============================================================================================================
