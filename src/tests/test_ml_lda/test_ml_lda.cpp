@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Independent two-dimensional batch oracle and streaming checks for shrinkage LDA.
+ * @brief    Independent oracles for shrinkage LDA and offline speech envelope decoding.
  */
 
 //=============================================================================================================
@@ -17,6 +17,7 @@
 #include "../common/allocation_counter.h"
 #include "../common/mne_test.h"
 #include <mne/ml/decoding/adaptive_lda_p.h>
+#include <mne/ml/decoding/speech_envelope_p.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -33,6 +34,7 @@
 namespace
 {
 using mne::detail::AdaptiveLDA;
+using mne::detail::SpeechEnvelopeDecoder;
 using Features = std::array<double, 2>;
 using Scores = std::array<double, 3>;
 
@@ -113,6 +115,103 @@ void check_prediction(const AdaptiveLDA& model, const std::vector<Point>& points
 class TestMLLDA
 {
 public:
+    void envelopeHeldOutBlock()
+    {
+        // Interleaved channels. NumPy oracle: sliding_window_view over each channel after the
+        // two-sample warmup; solve(X.T @ X + 2*I, X.T @ y[3:-1]), then Z @ w and corrcoef.
+        const double train[]{87, 31, 91, 52, 2, 1, -1, 2, 3, -1, 0, 3, 4, 0, 1, 2, -2, 1, 1, -2, 2, 1};
+        const double target[]{53, 97, 2, -1, 0, 1, -2, 4, 3, -1, 2};
+        const double test[]{100, 70, -2, 1, 1, 3, 3, -2, 0, -1, -2, 3, 4, 2, 1, 1};
+        const double expected[]{-0.24239198413859964, 3.380906441697384, -0.2340354752431788, -3.069187369429551};
+        SpeechEnvelopeDecoder decoder;
+        MNE_VERIFY(decoder.fit(mne::MatrixView<const double>(train, 2, 11), target, {64.0, -1, 1, 2, 2.0}));
+        const auto result = decoder.predict(mne::MatrixView<const double>(test, 2, 8), 64.0);
+        MNE_VERIFY(result);
+        MNE_COMPARE(result->firstSample, 3u);
+        MNE_COMPARE(result->envelope.size(), 4u);
+        for (std::size_t i = 0; i < result->envelope.size(); ++i) {
+            MNE_VERIFY(std::abs(result->envelope[i] - expected[i]) < 1e-11);
+        }
+        const double attended[]{91, 92, 93, -2, 1, 3, -1, 94};
+        const double ignored[]{91, 92, 93, 2, 0, 1, 1, 94};
+        const double shuffled[]{91, 92, 93, 1, -2, -1, 3, 94};
+        const auto a = result->correlation(attended);
+        const auto b = result->correlation(ignored);
+        const auto control = result->correlation(shuffled);
+        MNE_VERIFY(a && b && control);
+        MNE_VERIFY(std::abs(*a - 0.35684406280673847) < 1e-11);
+        MNE_VERIFY(std::abs(*b + 0.5596579108479022) < 1e-11);
+        MNE_VERIFY(std::abs(*control + 0.9064251747529185) < 1e-11);
+    }
+
+    void envelopeLagSignAndRidge()
+    {
+        // EEG follows the target by two samples (31.25 ms). Two identical channels give the
+        // closed-form total gain 2 * sum(y²) / (2 * sum(y²) + ridge) = 10/11.
+        const double train[]{99, 89, 98, 88, 1, 1, -2, -2, 2, 2, -1, -1};
+        const double target[]{1, -2, 2, -1, 500, 600};
+        const double test[]{77, 88, 55, 66, 0, 0, 3, 3, -2, -2, 4, 4, 1, 1};
+        const double truth[]{0, 3, -2, 4, 1, 999, 998};
+        SpeechEnvelopeDecoder decoder;
+        MNE_VERIFY(decoder.fit(mne::MatrixView<const double>(train, 2, 6), target, {64.0, 2, 2, 0, 2.0}));
+        const auto result = decoder.predict(mne::MatrixView<const double>(test, 2, 7), 64.0);
+        MNE_VERIFY(result);
+        MNE_COMPARE(result->firstSample, 0u);
+        MNE_COMPARE(result->envelope.size(), 5u);
+        for (std::size_t i = 0; i < result->envelope.size(); ++i) {
+            MNE_VERIFY(std::abs(result->envelope[i] - truth[i] * 10.0 / 11.0) < 1e-12);
+        }
+        const auto score = result->correlation(truth);
+        MNE_VERIFY(score && std::abs(*score - 1.0) < 1e-12);
+
+        // Negative lags drop the beginning, not the end. Never borrow context from another block.
+        const double leading[]{1, -2, 2, -1, 31, 32};
+        const double delayed[]{42, 41, 1, -2, 2, -1};
+        MNE_VERIFY(decoder.fit(mne::MatrixView<const double>(leading, 1, 6), delayed, {64.0, -2, -2, 0, 2.0}));
+        const auto shorter = decoder.predict(mne::MatrixView<const double>(leading, 1, 4), 64.0);
+        MNE_VERIFY(shorter);
+        MNE_COMPARE(shorter->firstSample, 2u);
+        MNE_COMPARE(shorter->envelope.size(), 2u);
+        MNE_VERIFY(std::abs(shorter->envelope[0] - 5.0 / 6.0) < 1e-12);
+        MNE_VERIFY(std::abs(shorter->envelope[1] + 5.0 / 3.0) < 1e-12);
+    }
+
+    void envelopeInvalidInputs()
+    {
+        SpeechEnvelopeDecoder decoder;
+        const double samples[]{1, 2, 3, 4};
+        const mne::MatrixView<const double> sensors(samples, 1, 4);
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        const double bad[]{1, nan, 3, 4};
+        const double constant[]{0.1, 0.1, 0.1, 0.1};
+        const SpeechEnvelopeDecoder::Settings settings{64.0, 0, 1, 0, 1.0};
+        MNE_VERIFY(!decoder.predict(sensors, 64.0));
+        MNE_VERIFY(decoder.fit(sensors, samples, settings));
+        for (double invalid : {-1.0, 0.0, nan, std::numeric_limits<double>::infinity()}) {
+            MNE_VERIFY(!decoder.fit(sensors, samples, {invalid, 0, 1, 0, 1.0}));
+            MNE_VERIFY(!decoder.fit(sensors, samples, {64.0, 0, 1, 0, invalid}));
+        }
+        MNE_VERIFY(!decoder.fit(sensors, samples, {64.0, 1, 0, 0, 1.0}));
+        MNE_VERIFY(!decoder.fit(sensors, samples, {64.0, std::numeric_limits<int>::min(), 1, 0, 1.0}));
+        MNE_VERIFY(!decoder.fit(sensors, samples, {64.0, 0, 1, 3, 1.0}));
+        MNE_VERIFY(!decoder.fit(sensors, {}, settings));
+        MNE_VERIFY(!decoder.fit(sensors, bad, settings));
+        const mne::MatrixView<const double> nonfinite(bad, 1, 4);
+        MNE_VERIFY(!decoder.fit(nonfinite, samples, settings));
+        MNE_VERIFY(!decoder.predict(sensors, 128.0));
+        MNE_VERIFY(!decoder.predict(mne::MatrixView<const double>(samples, 2, 2), 64.0));
+        MNE_VERIFY(!decoder.predict(mne::MatrixView<const double>(samples, 1, 1), 64.0));
+        MNE_VERIFY(!decoder.predict(nonfinite, 64.0));
+        const auto result = decoder.predict(sensors, 64.0);
+        MNE_VERIFY(result);
+        MNE_VERIFY(!result->correlation({}));
+        MNE_VERIFY(!result->correlation(constant));
+        MNE_VERIFY(!result->correlation(bad));
+        const auto single = decoder.predict(mne::MatrixView<const double>(samples, 1, 2), 64.0);
+        MNE_VERIFY(single && single->envelope.size() == 1);
+        MNE_VERIFY(!single->correlation({samples, 2}));
+    }
+
     void imbalancedBatch()
     {
         AdaptiveLDA model;
@@ -333,4 +432,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction))
+MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeInvalidInputs))
