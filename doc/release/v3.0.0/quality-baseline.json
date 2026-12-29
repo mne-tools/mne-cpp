@@ -174,13 +174,13 @@
         "with_non_ui_qt": []
       },
       "examples": {
-        "count": 95,
+        "count": 96,
         "with_qt": [],
         "tokens": 0
       }
     },
     "G11_example_gallery": {
-      "examples": 95,
+      "examples": 96,
       "without_figure": 0,
       "ratchet_ceiling": 0
     },

@@ -27,14 +27,14 @@ Coverage from `c321ea77a` (https://github.com/chdinh/mne-cpp/actions/runs/522420
 | G6 | Equivalent/exceeds claims are cross-validated | equivalent 169, exceeds 0, implemented 189, partial 95; 0 without embedded MNE-Python values | met |
 | G6 | Every claim has evidence, none compares live | cross-validated-static 282, cross-validated-live 0, tested 171, unverified 0 | met |
 | G6 | Parity matrix: share at parity does not fall (T24.1) | 28.9% of 940 in-scope APIs at parity (ratchet floor 28.8%, may only rise); parity 272, partial 264, missing 404, out-of-scope 250 | met |
-| G11 | Every example publishes a figure | 0 of 95 examples without a figure (ratchet ceiling 0, may only fall) | met |
+| G11 | Every example publishes a figure | 0 of 96 examples without a figure (ratchet ceiling 0, may only fall) | met |
 | G8 | Documented setup works on linux | passed in 31 min, checkout 0.8 GiB; setup minutes over pinned runs: 22 -> 20 -> 18 -> 16 -> 31 | met |
 | G8 | Documented setup works on macos | passed in 26 min, checkout 1.0 GiB; setup minutes over pinned runs: 27 -> 31 -> 23 -> 29 -> 26 | met |
 | G8 | Documented setup works on windows | passed in 64 min, checkout 1.5 GiB; setup minutes over pinned runs: 1 -> 1 -> 2 -> 1 -> 64 | met |
 | G13 | Libraries Qt-free except `viz_qt` | 22 of 23 libraries Qt-free; 537 Qt tokens in `viz/backends/qt` | met |
 | G13 | Command-line tools Qt-free except window code | 1 of 89 tools use Qt (acquisition/mne_acq); 0 Qt tokens in 0 non-window files, 0 std-replaceable tokens in window files | met |
 | G13 | Applications: no Qt in non-UI files | 0 non-UI files with 0 Qt tokens in 0 of 7 applications and MNE Scan plugins; 0 UI files, 0 Qt tokens in all | met |
-| G13 | Examples Qt-free | 0 of 95 examples use Qt; 0 Qt tokens | met |
+| G13 | Examples Qt-free | 0 of 96 examples use Qt; 0 Qt tokens | met |
 | G20 | MNE Analyze: offline decoding and probe export | Pretrained UBM evidence pending | **open** |
 | G20 | MNE Scan: replay accuracy, event timing and latency | Pretrained UBM evidence pending | **open** |
 | G20 | MNE Browse: embedding search and annotation parity | Pretrained UBM evidence pending | **open** |

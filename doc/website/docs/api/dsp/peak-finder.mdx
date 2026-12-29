@@ -48,7 +48,7 @@ const auto prominence = peak_prominences(wave, std::array{2, 9, 15});
 ### peak_finder(data, params)
 
 ```cpp
-std::vector< std::pair< int, double > > peak_finder(VectorView< const double > data, const [PeakFinderParams](/docs/api/dsp/peak-finder-params) & params);
+std::vector< std::pair< int, double > > peak_finder(std::span< const double > data, const [PeakFinderParams](/docs/api/dsp/peak-finder-params) & params);
 ```
 
 Find peaks in a 1D signal.
@@ -57,7 +57,7 @@ A peak is a sample that is strictly greater than both its neighbours. Additional
 
 **Parameters:**
 
-- **data** : *VectorView&lt; const double &gt;*
+- **data** : *std::span&lt; const double &gt;*
   Contiguous samples in time order.
 
 - **params** : *const [PeakFinderParams](/docs/api/dsp/peak-finder-params) &*
@@ -72,7 +72,7 @@ A peak is a sample that is strictly greater than both its neighbours. Additional
 ### peak_prominences(data, peakIndices)
 
 ```cpp
-[Vector](/docs/api/math/vector)< double > peak_prominences(VectorView< const double > data, VectorView< const int > peakIndices);
+std::vector< double > peak_prominences(std::span< const double > data, std::span< const int > peakIndices);
 ```
 
 Compute prominence of each peak.
@@ -81,22 +81,22 @@ Prominence is the vertical distance from a peak to the highest valley on either 
 
 **Parameters:**
 
-- **data** : *VectorView&lt; const double &gt;*
+- **data** : *std::span&lt; const double &gt;*
   Contiguous samples in time order.
 
-- **peakIndices** : *VectorView&lt; const int &gt;*
+- **peakIndices** : *std::span&lt; const int &gt;*
   Zero-based sample indices within `data`.
 
 **Returns:**
 
-- *[Vector](/docs/api/math/vector)&lt; double &gt;* — Prominences in the input signal's units, in the order of `peakIndices`.
+- *std::vector&lt; double &gt;* — Prominences in the input signal's units, in the order of `peakIndices`.
 
 ---
 
 ### peak_finder_mne(data, thresh, extrema)
 
 ```cpp
-std::vector< std::pair< int, double > > peak_finder_mne(VectorView< const double > data, double thresh, int extrema);
+std::vector< std::pair< int, double > > peak_finder_mne(std::span< const double > data, double thresh, int extrema);
 ```
 
 Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
@@ -105,7 +105,7 @@ A peak must rise at least `thresh` above the minimum to its left and fall at lea
 
 **Parameters:**
 
-- **data** : *VectorView&lt; const double &gt;*
+- **data** : *std::span&lt; const double &gt;*
   Contiguous samples in time order.
 
 - **thresh** : *double*
