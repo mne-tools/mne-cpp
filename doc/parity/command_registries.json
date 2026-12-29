@@ -24,6 +24,8 @@
    "analyze.coreg.status": "Coregistration status",
    "analyze.coreg.trans": "Start from a transform",
    "analyze.covariance.compute": "Compute the noise covariance",
+   "analyze.decode.speech_envelope": "Reconstruct speech envelope",
+   "analyze.decode.ssvep": "Score SSVEP frequencies",
    "analyze.dipoles.fit": "Fit dipoles",
    "analyze.dipoles.forget": "Forget kept dipoles",
    "analyze.dipoles.inspect": "Inspect a dipole",

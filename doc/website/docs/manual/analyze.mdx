@@ -546,8 +546,26 @@ Send these parameters to `analyze.history.recompute` with a **new** directory. A
 against the recorded hashes, processes the recording once, then cuts epochs separately for the average
 and covariance. A separate empty-room or imported noise covariance is reused, not re-estimated from
 the task recording. The new inverse keeps the original orientation and depth settings. Results shows
-the dSPM orientation norm at SNR 3, with a pre-stimulus baseline. This command does not replay other
-source methods or change their files.
+the dSPM orientation norm with a pre-stimulus baseline. The initial SNR is 3. This command does not
+replay other source methods or change their files.
+
+After the first recomputation, select its inverse in **Files**. In **History** you can also change the
+average epoch limits, noise window, inverse depth weighting, loose orientation and dSPM signal-to-noise
+ratio. Use the numbers on **this inverse's** graph, not the file IDs, to identify steps. For example,
+with two recording steps and a shared noise calculation:
+
+| Step | Example `changes` | What gets recomputed |
+|---|---|---|
+| 3 · Average | `{"events":[2]}` | Recording and both epoch products, inverse and dSPM |
+| 4 · Covariance | `{"tmax":-0.05}` | Same graph, ending the noise window 50 ms before the stimulus |
+| 5 · Inverse | `{"depth":0.5}` | Inverse and dSPM, retaining the verified average and covariance |
+| 6 · dSPM | `{"snr":2}` | Estimate only, retaining all three verified FIFF products |
+
+Use `changes` with `analyze.history.recompute` and keep the same explicit input roles as above. The job
+reports which roles it `reused`. The temporary raw stages are not stored: editing either epoch operation
+regenerates both products from the same stream so their input hashes agree. An independent noise file
+has no covariance step. Only recording operations can move or be bypassed. SNR must be between 0.1 and
+100; the script preserves it across export, replay and subsequent edits.
 
 Keep the same document and selection while the job runs. Cancelling or changing the selection discards
 the staged results. Undo restores the earlier estimate and keeps the new files on disk. For another edit,
@@ -823,6 +841,83 @@ seen by the right temporal channels on the right one (81.3 % at 69.9 ms), by the
 own dipoles within 0.03 %) (`test_analyze_dipoles`, the scenario `mne-analyze/dipole-fitting`).
 
 The command-line tool [`mne_dipole_fit`](tools-dipole-fit.mdx) fits the same dipoles in scripts.
+
+## Decode aligned EEG or MEG blocks
+
+Choose **Workspace › Decoding**. These two offline jobs read a local JSON document, not the selected
+recording. The panel shows a summary; use `app.job` with the returned job ID to get the numbers. Neither
+operation sends stimuli, changes the recording or needs model weights.
+
+### Identify a steady-state visual response
+
+Choose **Score SSVEP frequencies**. Use this synthetic EEG window (save it as `ssvep.json`):
+
+```json
+{
+  "schema": "mne-analyze/ssvep-1", "unit": "V", "sfreq": 64,
+  "window": {
+    "begin": 25800, "channels": ["Oz", "O1"],
+    "data": [
+      [1e-6, 0, -1e-6, 0, 1e-6, 0, -1e-6, 0, 1e-6, 0, -1e-6, 0, 1e-6, 0, -1e-6, 0],
+      [0, 2e-6, 0, -2e-6, 0, 2e-6, 0, -2e-6, 0, 2e-6, 0, -2e-6, 0, 2e-6, 0, -2e-6]
+    ]
+  }
+}
+```
+
+Enter frequencies `12, 16, 8` Hz, one harmonic and a threshold of `0.8`. The two rows are sine and cosine
+waves at 16 Hz. The result is **16 Hz**. With only `8, 12` Hz, the result is **no decision**.
+
+For `analyze.decode.ssvep`, pass `file`, `frequencies`, `threshold` and optionally `harmonics` (default 1).
+The `mne-analyze/ssvep-1` document has `sfreq` in Hz, `unit` equal to `V`, and one `window` with `begin`,
+`channels` and `data`. Choose a contiguous window after the response latency. Canonical correlation
+analysis compares centred EEG with sine/cosine pairs at each candidate and its harmonics, all strictly
+below Nyquist. The returned `correlations` follow input order; they are not probabilities. A tie or a
+score below the independently chosen threshold gives `frequency_hz: null`.
+
+### Reconstruct an envelope and compare two candidate streams
+
+Choose **Reconstruct speech envelope**. Save these aligned synthetic blocks as `speech-envelope.json`:
+
+```json
+{
+  "schema": "mne-analyze/speech-envelope-1", "unit": "V", "sfreq": 64,
+  "training": {
+    "begin": 25800, "channels": ["Cz", "Pz"],
+    "data": [[87e-6, 91e-6, 2e-6, -1e-6, 3e-6, 0, 4e-6, 1e-6, -2e-6, 1e-6, 2e-6],
+             [31e-6, 52e-6, 1e-6, 2e-6, -1e-6, 3e-6, 0, 2e-6, 1e-6, -2e-6, 1e-6]],
+    "envelope": [53, 97, 2, -1, 0, 1, -2, 4, 3, -1, 2]
+  },
+  "held_out": {
+    "begin": 26000, "channels": ["Cz", "Pz"],
+    "data": [[100e-6, -2e-6, 1e-6, 3e-6, 0, -2e-6, 4e-6, 1e-6],
+             [70e-6, 1e-6, 3e-6, -2e-6, -1e-6, 3e-6, 2e-6, 1e-6]],
+    "candidates": [[91, 92, 93, -2, 1, 3, -1, 94], [91, 92, 93, 2, 0, 1, 1, 94]]
+  }
+}
+```
+
+Use first lag `-1`, last lag `1`, warmup `2` (all in samples) and ridge penalty `2e-12` (in V²).
+The recovered envelope correlates more strongly with **A** than **B**: 0.357 versus −0.560. This tiny
+example checks arithmetic and timing, not the ability to understand speech.
+
+For `analyze.decode.speech_envelope`, pass `file`, `first_lag`, `last_lag`, `ridge` and optional `warmup`
+(default 0). The `mne-analyze/speech-envelope-1` document has one `sfreq` in Hz, one sensor `unit` (`V`,
+`T` or `T/m`), and two blocks:
+
+- `training`: `begin`, `channels`, `data` and a baseline-relative `envelope` aligned sample by sample.
+- `held_out`: the same channel order, a later non-overlapping `begin`, `data` and `candidates`, two
+  aligned envelope arrays in A, B order. The model predicts before either candidate is scored.
+
+The model fits ridge regression without an intercept. Apply any baseline corrections before export,
+without using test statistics for calibration. A positive lag uses **future** sensor samples. At 64 Hz,
+one sample adds 15.625 ms of lookahead before computation. The valid output excludes warmup and incomplete
+lag windows. The example returns four values at original samples 26003–26006. Constant envelopes cannot
+be scored. A tie returns `candidate: null`; a larger correlation alone is not evidence of attention.
+
+Both formats use one row of finite samples per uniquely named channel, in `channels` order. `begin` is
+an absolute nonnegative sample number; returned intervals are half-open. Do not concatenate across a gap.
+Limits: 16 MiB per document, 128 channels, 16,384 samples per block and 256 channel-lag pairs for speech.
 
 ## Decode events from a recording
 

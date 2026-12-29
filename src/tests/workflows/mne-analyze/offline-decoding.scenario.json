@@ -1,0 +1,57 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-analyze/offline-decoding",
+  "title": "Score a recorded window and reconstruct a held-out envelope without presenting stimuli",
+  "description": "Synthetic EEG in volts. The two occipital rows are in quadrature at 16 Hz, orthogonal to the 8 and 12 Hz candidates. The speech example uses a separate calibration interval. Its scores come from a NumPy ridge solve on channel-major sliding windows. Neither demonstration qualifies decoding on people.",
+  "application": {"name": "mne_analyze"},
+  "data": {"files": {
+    "window": "src/tests/workflows/mne-analyze/ssvep.json",
+    "speech": "src/tests/workflows/mne-analyze/speech-envelope.json"
+  }},
+  "steps": [
+    {
+      "id": "identify-frequency",
+      "goal": "Find the matching frequency and verify that its support uses the original sample numbers",
+      "command": "analyze.decode.ssvep",
+      "params": {"file": "${data:window}", "frequencies": [12, 16, 8], "harmonics": 1, "threshold": 0.8},
+      "wait": true,
+      "expect": [
+        {"kind": "value", "pointer": "/begin", "equals": 25800},
+        {"kind": "value", "pointer": "/end", "equals": 25816},
+        {"kind": "value", "pointer": "/rank", "equals": 2},
+        {"kind": "value", "pointer": "/frequency_hz", "equals": 16},
+        {"kind": "value", "pointer": "/correlations/0", "equals": 0, "abs_tol": 1e-12},
+        {"kind": "value", "pointer": "/correlations/1", "equals": 1, "abs_tol": 1e-12},
+        {"kind": "value", "pointer": "/correlations/2", "equals": 0, "abs_tol": 1e-12}
+      ]
+    },
+    {
+      "id": "no-control",
+      "goal": "Exclude the matching frequency and verify that the decoder abstains instead of choosing a target",
+      "command": "analyze.decode.ssvep",
+      "params": {"file": "${data:window}", "frequencies": [8, 12], "threshold": 0.8},
+      "wait": true,
+      "expect": [{"kind": "value", "pointer": "/frequency_hz", "equals": null}]
+    },
+    {
+      "id": "reconstruct-envelope",
+      "goal": "Fit on the earlier EEG block only and compare the valid reconstructed samples against two candidates",
+      "command": "analyze.decode.speech_envelope",
+      "params": {"file": "${data:speech}", "first_lag": -1, "last_lag": 1, "warmup": 2, "ridge": 2e-12},
+      "wait": true,
+      "expect": [
+        {"kind": "value", "pointer": "/training_end", "equals": 25811},
+        {"kind": "value", "pointer": "/begin", "equals": 26003},
+        {"kind": "value", "pointer": "/end", "equals": 26007},
+        {"kind": "value", "pointer": "/lookahead_s", "equals": 0.015625},
+        {"kind": "value", "pointer": "/envelope", "length": 4},
+        {"kind": "value", "pointer": "/envelope/0", "equals": -0.24239198413859964, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/envelope/3", "equals": -3.069187369429551, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/correlations/0", "equals": 0.35684406280673847, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/correlations/1", "equals": -0.5596579108479022, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/candidate", "equals": "A"}
+      ]
+    }
+  ]
+}

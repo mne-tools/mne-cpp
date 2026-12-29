@@ -4,6 +4,13 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Analyze History can edit averaging and noise windows, inverse weighting and dSPM SNR. Inverse-only
+  edits reuse verified epoch products; an SNR edit also reuses the inverse. Scripts preserve the SNR.
+- Analyze Workspace now scores offline SSVEP windows and fits a speech-envelope decoder on aligned
+  sensor blocks. The new workflow checks numeric scores, original timing and abstention without hardware.
+- Stimulus artifact repair now borrows native sample and event matrices, validates all selected windows
+  before modifying data and avoids allocating temporary channel lists and tapers.
+
 - Explore speech envelope reconstruction with simulated EEG in `ex_speech_envelope` and decode visual
   stimulation side on MNE sample MEG in `ex_visual_field`. The latter includes a stimulus-order control
   that nearly matches the neural classifier. G21 tracks ten distinct speech and vision qualifications.
