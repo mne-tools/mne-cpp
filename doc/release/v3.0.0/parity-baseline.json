@@ -236,31 +236,31 @@
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 184,
+      "line": 195,
       "text": "MNE-Python within 0.1 %",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 610,
+      "line": 621,
       "text": "0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 713,
+      "line": 724,
       "text": "95 % confidence ellipsoid. The defaults are MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 798,
+      "line": 809,
       "text": "48.3 % of the whitened data, as the same model in MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 798,
+      "line": 809,
       "text": "0.3 % of their peak; with MNE-Python",
       "status": "unsupported"
     },

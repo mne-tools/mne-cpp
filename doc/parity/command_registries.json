@@ -124,6 +124,7 @@
    "dock.show.files": "Files",
    "dock.show.inspector": "Inspector",
    "dock.show.step": "Step Panel",
+   "dock.show.workspace": "Workspace",
    "edit.redo": "Redo",
    "edit.undo": "Undo",
    "tool.fiducial": "Fiducial",
