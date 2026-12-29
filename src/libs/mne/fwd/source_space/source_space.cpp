@@ -984,10 +984,9 @@ std::shared_ptr<SourceSpace> SourceSpace::clone() const
 
 void SourceSpace::enable_all_sources()
 {
-    int k;
-    for (k = 0; k < np; k++)
-        inuse[k] = 1;
+    inuse.setOnes(np);
     nuse = np;
+    vertno = index_range<VertexIndex>(np);
     return;
 }
 
@@ -1074,98 +1073,85 @@ int SourceSpace::transform_source_space(const mne::Transform& t)
 
 int SourceSpace::add_patch_stats()
 {
-    NearestSource* nearest_data = nearest.data();
-    NearestSource* this_patch;
-    std::vector<std::optional<SourcePatch>> pinfo(nuse);
-    int nave, p, q, k;
-
-    mne::Log::info("Computing patch statistics...\n");
-    if (neighbor_tri.empty())
-        if (add_geometry_info(false) != OK)
-            return FAIL;
-
-    if (nearest.empty()) {
-        mne::Log::critical("The patch information is not available.");
+    for (auto& entry : nearest)
+        entry.patch = nullptr;
+    patches.clear();
+    if (type != MNE_SOURCE_SPACE_SURFACE || nearest.empty() || std::ssize(nearest) != np || std::ssize(vertno) != nuse) {
+        mne::Log::critical("The patch information is missing or inconsistent with the source space.");
         return FAIL;
     }
-    if (nuse == 0) {
-        patches.clear();
+    if (nuse == 0)
         return OK;
-    }
-    /*
-       * Calculate the average normals and the patch areas
-       */
-    mne::Log::info("\tareas, average normals, and mean deviations...");
-    std::sort(nearest.begin(), nearest.end(),
-              [](const NearestSource& a, const NearestSource& b) { return a.nearest < b.nearest; });
-    nearest_data = nearest.data(); // refresh after sort
-    nave = 1;
-    for (p = 1, q = 0; p < np; p++) {
-        if (nearest_data[p].nearest != nearest_data[p - 1].nearest) {
-            if (nave == 0) {
-                mne::Log::critical("{} No vertices belong to the patch of vertex {}", mne::placement_issue_tag(mne::PlacementIssue::EmptyCluster), nearest_data[p - 1].nearest);
-                return FAIL;
-            }
-            if (q < nuse && vertno[q] == VertexIndex(nearest_data[p - 1].nearest)) { /* Some source space points may have been omitted since
-                               * the patch information was computed */
-                pinfo[q] = SourcePatch();
-                pinfo[q]->vert = nearest_data[p - 1].nearest;
-                this_patch = nearest_data + p - nave;
-                pinfo[q]->memb_vert.resize(nave);
-                for (k = 0; k < nave; k++) {
-                    pinfo[q]->memb_vert[k] = this_patch[k].vert;
-                    this_patch[k].patch = &(*pinfo[q]);
-                }
-                pinfo[q]->calculate_area(this);
-                pinfo[q]->calculate_normal_stats(this);
-                q++;
-            }
-            nave = 0;
-        }
-        nave++;
-    }
-    if (nave == 0) {
-        mne::Log::critical("{} No vertices belong to the patch of vertex {}", mne::placement_issue_tag(mne::PlacementIssue::EmptyCluster), nearest_data[p - 1].nearest);
+    if ((neighbor_tri.empty() || nneighbor_tri.size() != np) && add_geometry_info(false) != OK)
         return FAIL;
+
+    // The nearest array is indexed by dense vertex, not by patch. A filtered-out source no longer owns a patch.
+    std::vector<int> patchIndex(np, -1);
+    for (int i = 0; i < nuse; ++i) {
+        const int vertex = vertno[i].value();
+        if (check_vertex(vertex, np) != OK)
+            return FAIL;
+        patchIndex[vertex] = i;
     }
-    if (q < nuse && vertno[q] == VertexIndex(nearest_data[p - 1].nearest)) {
-        pinfo[q] = SourcePatch();
-        pinfo[q]->vert = nearest_data[p - 1].nearest;
-        this_patch = nearest_data + p - nave;
-        pinfo[q]->memb_vert.resize(nave);
-        for (k = 0; k < nave; k++) {
-            pinfo[q]->memb_vert[k] = this_patch[k].vert;
-            this_patch[k].patch = &(*pinfo[q]);
+    std::vector<int> counts(nuse, 0);
+    for (const auto& entry : nearest) {
+        if (entry.nearest == -1) // No source in this connected component.
+            continue;
+        if (check_vertex(entry.nearest, np) != OK)
+            return FAIL;
+        const int index = patchIndex[entry.nearest];
+        if (index >= 0)
+            ++counts[index];
+    }
+    for (int i = 0; i < nuse; ++i) {
+        if (counts[i] == 0) {
+            mne::Log::critical("{} No vertices belong to the patch of vertex {}", mne::placement_issue_tag(mne::PlacementIssue::EmptyCluster), vertno[i]);
+            return FAIL;
         }
-        pinfo[q]->calculate_area(this);
-        pinfo[q]->calculate_normal_stats(this);
-        q++;
     }
-    mne::Log::info(" {}/{} [done]\n", q, nuse);
 
-    patches = std::move(pinfo);
-
+    patches.resize(nuse);
+    for (int i = 0; i < nuse; ++i) {
+        auto& patch = patches[i].emplace();
+        patch.vert = vertno[i].value();
+        patch.memb_vert.resize(counts[i]);
+        counts[i] = 0;
+    }
+    for (int vertex = 0; vertex < np; ++vertex) {
+        auto& entry = nearest[vertex];
+        if (entry.nearest == -1)
+            continue;
+        const int index = patchIndex[entry.nearest];
+        if (index >= 0) {
+            entry.patch = &*patches[index];
+            entry.patch->memb_vert[counts[index]++] = vertex;
+        }
+    }
+    for (auto& patch : patches) {
+        patch->calculate_area(this);
+        patch->calculate_normal_stats(this);
+    }
     return OK;
+}
+
+//=============================================================================================================
+
+static int refresh_source_selection(SourceSpace& space)
+{
+    space.vertno.clear();
+    for (int vertex = 0; vertex < space.np; ++vertex) {
+        if (space.inuse[vertex])
+            space.vertno.emplace_back(vertex);
+    }
+    space.nuse = static_cast<int>(space.vertno.size());
+    return space.nearest.empty() ? OK : space.add_patch_stats();
 }
 
 //=============================================================================================================
 
 void SourceSpace::rearrange_source_space()
 {
-    int k;
-
-    for (k = 0, nuse = 0; k < np; k++)
-        if (inuse[k])
-            nuse++;
-
-    vertno.clear();
-    vertno.reserve(static_cast<std::size_t>(nuse));
-    for (k = 0; k < np; k++)
-        if (inuse[k])
-            vertno.emplace_back(k);
-    if (!nearest.empty())
-        add_patch_stats();
-    return;
+    refresh_source_selection(*this);
 }
 
 //=============================================================================================================
@@ -1488,15 +1474,6 @@ std::unique_ptr<SourceSpace> SourceSpace::make_volume_source_space(const MeshSur
         sp = std::move(sp_vec[0]);
     }
     mne::Log::info("{} sources remaining after excluding the sources outside the surface and less than {:6.1f} mm inside.\n", sp->nuse, 1000 * mindist);
-    // vertno must list only the used points (MNE-C leaves it covering the full grid).
-    {
-        std::vector<VertexIndex> used;
-        used.reserve(static_cast<std::size_t>(sp->nuse));
-        for (k = 0; k < sp->np; k++)
-            if (sp->inuse[k])
-                used.emplace_back(k);
-        sp->vertno = std::move(used);
-    }
     /*
        * Omit unused vertices from the neighborhoods
        */
@@ -1506,7 +1483,8 @@ std::unique_ptr<SourceSpace> SourceSpace::make_volume_source_space(const MeshSur
         nneigh = sp->nneighbor_vert[k];
         if (sp->inuse[k]) {
             for (c = 0; c < nneigh; c++)
-                if (!sp->inuse[neigh[c]])
+                // An off-centre volume can retain sources on a grid boundary, where missing neighbours are -1.
+                if (neigh[c] >= 0 && !sp->inuse[neigh[c]])
                     neigh[c] = -1;
         } else {
             for (c = 0; c < nneigh; c++)
@@ -1563,20 +1541,21 @@ int SourceSpace::filter_source_spaces(const MeshSurface& bounding, float limit, 
     double tot_angle;
     int nspace = static_cast<int>(spaces.size());
 
-    if (spaces[0]->coord_frame == FIFFV_COORD_HEAD && mri_head_t.empty()) {
-        mne::Log::critical("{} Source spaces are in head coordinates and no coordinate transform was provided!", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
-        return FAIL;
+    // Check every frame before modifying any selection or writing omitted points.
+    for (const auto& space : spaces) {
+        if (!space)
+            return FAIL;
+        if (space->coord_frame == FIFFV_COORD_MRI)
+            continue;
+        if (space->coord_frame == FIFFV_COORD_HEAD && mri_head_t.empty()) {
+            mne::Log::critical("{} Head-coordinate sources require an MRI-to-head transform.", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
+            return FAIL;
+        }
+        if (space->coord_frame != FIFFV_COORD_HEAD || mri_head_t.from != FIFFV_COORD_MRI || mri_head_t.to != FIFFV_COORD_HEAD) {
+            mne::Log::critical("{} Cannot place source frame {} in MRI coordinates with transform {} -> {}.", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), space->coord_frame, mri_head_t.from, mri_head_t.to);
+            return FAIL;
+        }
     }
-    /*
-        * How close are the source points to the surface?
-        */
-    mne::Log::info("Source spaces are in ");
-    if (spaces[0]->coord_frame == FIFFV_COORD_HEAD)
-        mne::Log::info("head coordinates.\n");
-    else if (spaces[0]->coord_frame == FIFFV_COORD_MRI)
-        mne::Log::info("MRI coordinates.\n");
-    else
-        mne::Log::warning("{} unknown ({}) coordinates.\n", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), spaces[0]->coord_frame);
     mne::Log::info("Checking that the sources are inside the bounding surface ");
     if (limit > 0.0)
         mne::Log::info("and at least {:6.1f} mm away", 1000 * limit);
@@ -1619,6 +1598,8 @@ int SourceSpace::filter_source_spaces(const MeshSurface& bounding, float limit, 
                     }
                 }
             }
+        if (refresh_source_selection(*s) != OK)
+            return FAIL;
     }
     if (omit_outside > 0)
         mne::Log::info("{} source space points omitted because they are outside the inner skull surface.\n", omit_outside);
@@ -2301,9 +2282,6 @@ int SourceSpace::writeToStream(FIFFStream& stream, bool selected_only) const
             Eigen::VectorXi nearest_v(np);
             Eigen::VectorXf nearest_dist_v(np);
 
-            std::sort(const_cast<std::vector<NearestSource>&>(nearest).begin(),
-                      const_cast<std::vector<NearestSource>&>(nearest).end(),
-                      [](const NearestSource& a, const NearestSource& b) { return a.vert < b.vert; });
             for (p = 0; p < np; p++) {
                 nearest_v[p] = nearest[p].nearest;
                 nearest_dist_v[p] = nearest[p].dist;

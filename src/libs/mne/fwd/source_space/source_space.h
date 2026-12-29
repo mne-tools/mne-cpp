@@ -116,7 +116,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Enable all source points (set inuse to TRUE, nuse = np).
+     * Enable all source points and restore the full vertex list in mesh order.
      */
     void enable_all_sources();
 
@@ -157,7 +157,8 @@ public:
 
     //=========================================================================================================
     /**
-     * Compute patch statistics (areas, normals, deviations).
+     * Compute patch areas (m²), average normals and angular deviations (radians) in active source order.
+     * The nearest-source map stays in dense vertex order. Vertices whose source was filtered out have no patch.
      *
      * @return OK on success, FAIL on error.
      */
@@ -229,6 +230,13 @@ public:
     // Source-space filtering, I/O, and label helpers (moved from SurfaceOrVolume)
     //=========================================================================================================
 
+    /**
+     * Filter active vertices against an MRI surface, updating the selection and patch membership in place.
+     * Positions stay in their original frame. Head-coordinate spaces require an MRI-to-head transform.
+     * The distance limit is in metres; the optional stream receives omitted MRI positions in millimetres.
+     *
+     * @return OK on success, FAIL for incompatible frames, missing transforms or invalid patch information.
+     */
     static int filter_source_spaces(const MeshSurface& bounding,
                                     float limit,
                                     const mne::Transform& mri_head_t,

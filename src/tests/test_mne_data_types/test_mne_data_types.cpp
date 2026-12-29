@@ -3,6 +3,7 @@
 //   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 #include "../common/mne_test.h"
+#include "../common/scoped_log_capture.h"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -27,6 +28,7 @@
 #include <mne/fwd/forward_cluster_info.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/source_space/source_patch.h>
+#include <mne/fwd/surface/mesh_surface.h>
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/dipole_fit/detail/evoked_values.h>
@@ -70,6 +72,163 @@ public:
     void initTestCase()
     {
         dataPath = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data";
+    }
+
+    static void makeOctahedron(MeshSurface& skull, float radius, const Vector3f& center)
+    {
+        skull.type = FIFFV_MNE_SPACE_SURFACE;
+        skull.coord_frame = FIFFV_COORD_MRI;
+        skull.np = 6;
+        skull.rr.resize(6, 3);
+        skull.rr << 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1;
+        skull.rr *= radius;
+        skull.rr.rowwise() += center.transpose();
+        skull.ntri = 8;
+        skull.nuse_tri = 0;
+        skull.itris.resize(8, 3);
+        skull.itris << 0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5;
+        skull.add_triangle_data();
+    }
+
+    void sourceSpace_filterInMriAndHead()
+    {
+        // In MRI coordinates: |x| + |y| + |z| < 80 mm.
+        MeshSurface skull;
+        makeOctahedron(skull, 0.08f, Vector3f::Zero());
+        Matrix3f rotation;
+        rotation << 0, -1, 0, 1, 0, 0, 0, 0, 1;
+        const mne::Transform mriHead(FIFFV_COORD_MRI, FIFFV_COORD_HEAD, rotation, Vector3f(0.012f, -0.021f, 0.033f));
+        std::vector<std::unique_ptr<SourceSpace>> spaces;
+        for (int frame : {FIFFV_COORD_MRI, FIFFV_COORD_HEAD}) {
+            auto space = SourceSpace::create_source_space(5);
+            space->coord_frame = frame;
+            if (frame == FIFFV_COORD_MRI)
+                space->rr << 12, 20, 10, 90, -10, 2, 0, 0, 0, 0, -78, 0, -20, 10, 15;
+            else
+                space->rr << -8, -9, 43, 22, 69, 35, 12, -21, 33, 90, -21, 33, 2, -41, 48;
+            space->rr /= 1000.0f;
+            space->update_inuse((VectorXi(5) << 0, 1, 1, 1, 1).finished());
+            spaces.push_back(std::move(space));
+        }
+
+        // A missing or reversed transform for the second space must not partially filter the first.
+        std::ostringstream log;
+        {
+            ScopedLogCapture capture;
+            MNE_COMPARE(SourceSpace::filter_source_spaces(skull, 0.005f, {}, spaces, &log), -1);
+            MNE_VERIFY(capture.contains(Log::Level::Critical, "[placement/missing-transform]"));
+            MNE_COMPARE(SourceSpace::filter_source_spaces(skull, 0.005f, mriHead.inverted(), spaces, &log), -1);
+            MNE_VERIFY(capture.contains(Log::Level::Critical, "[placement/frame-mismatch]"));
+            MNE_VERIFY(log.str().empty());
+            MNE_COMPARE(spaces.front()->nuse, 4);
+        }
+
+        // MNE-Python 1.13.2 _filter_source_spaces(limit=5.) separately in each frame:
+        // vertex 1 is outside, vertex 3 is 2 mm from the -Y tip. Vertex 0 was already inactive.
+        const auto headPositions = spaces.back()->rr;
+        MNE_COMPARE(SourceSpace::filter_source_spaces(skull, 0.005f, mriHead, spaces, &log), 0);
+        for (const auto& space : spaces) {
+            MNE_COMPARE(space->nuse, 2);
+            MNE_VERIFY(space->inuse == (VectorXi(5) << 0, 0, 1, 0, 1).finished());
+            MNE_VERIFY(space->vertno == std::vector<VertexIndex>({VertexIndex(2), VertexIndex(4)}));
+        }
+        MNE_COMPARE(spaces.back()->coord_frame, FIFFV_COORD_HEAD);
+        MNE_VERIFY(spaces.back()->rr == headPositions);
+        std::istringstream omitted(log.str());
+        for (int i = 0; i < 2; ++i) {
+            float x = 0, y = 0, z = 0;
+            MNE_VERIFY(omitted >> x >> y >> z);
+            MNE_VERIFY(x == 90 && y == -10 && z == 2);
+            MNE_VERIFY(omitted >> x >> y >> z);
+            MNE_VERIFY(x == 0 && y == -78 && z == 0);
+        }
+        MNE_VERIFY((omitted >> std::ws).eof());
+    }
+
+    void sourceSpace_offCenterVolume()
+    {
+        MeshSurface skull;
+        const Vector3f center(0.06f, -0.06f, 0.0f);
+        makeOctahedron(skull, 0.026f, center);
+        const auto volume = SourceSpace::make_volume_source_space(skull, 0.020f, 0.001f, 0.005f);
+        MNE_VERIFY(volume);
+        // MNE-Python 1.13.2 _make_volume_source_space: 4 x 4 x 5, X fastest. The -X and +Y tips
+        // of the retained shell lie on grid boundaries. The excluded centre is vertex 41.
+        const std::array<int, 6> vertices{25, 37, 40, 42, 45, 57};
+        const std::array<Vector3f, 6> offsets{-Vector3f::UnitZ(), -Vector3f::UnitY(), -Vector3f::UnitX(), Vector3f::UnitX(), Vector3f::UnitY(), Vector3f::UnitZ()};
+        MNE_COMPARE(volume->np, 80);
+        MNE_COMPARE(volume->nuse, 6);
+        MNE_COMPARE(volume->vertno.size(), vertices.size());
+        MNE_VERIFY(volume->voxel_surf_RAS_t);
+        MNE_VERIFY(volume->voxel_surf_RAS_t->trans.col(3).head<3>().isApprox(Vector3f(0.04f, -0.10f, -0.04f)));
+        for (std::size_t i = 0; i < vertices.size(); ++i) {
+            const int vertex = vertices[i];
+            MNE_COMPARE(volume->vertno[i].value(), vertex);
+            MNE_VERIFY(volume->point(vertex).isApprox(center + 0.02f * offsets[i]));
+            // Each tip is adjacent to all but the opposite tip and itself.
+            const auto& neighbors = volume->neighbor_vert[vertex];
+            MNE_COMPARE((neighbors.array() != -1).count(), 4);
+            for (std::size_t j = 0; j < vertices.size(); ++j)
+                MNE_COMPARE((neighbors.array() == vertices[j]).count(), offsets[i].dot(offsets[j]) == 0 ? 1 : 0);
+        }
+    }
+
+    void sourceSpace_patchMembershipAfterFiltering()
+    {
+        // Regular tetrahedron: each vertex owns one face area, 2 sqrt(3) * (10 mm)^2.
+        std::vector<std::unique_ptr<SourceSpace>> spaces;
+        spaces.push_back(SourceSpace::create_source_space(4));
+        auto& space = *spaces.front();
+        space.rr << 1, 1, 1, 1, -1, -1, -1, 1, -1, -1, -1, 1;
+        space.nn = space.rr / std::sqrt(3.0f);
+        space.rr *= 0.01f;
+        space.ntri = 4;
+        space.itris.resize(4, 3);
+        space.itris << 0, 1, 2, 0, 3, 1, 0, 2, 3, 1, 3, 2;
+        space.update_inuse((VectorXi(4) << 0, 1, 1, 0).finished());
+        const VectorXi nearest = (VectorXi(4) << 2, 1, 2, 1).finished();
+        const double edge = std::sqrt(8.0) * 0.01;
+        const VectorXd distances = (VectorXd(4) << edge, 0, 0, edge).finished();
+        space.setNearestData(nearest, distances);
+        MNE_COMPARE(space.add_patch_stats(), 0);
+
+        // MNE-Python 1.13.2 _add_patch_info: dense vertices [1, 3] and [0, 2], not source rows.
+        MNE_VERIFY(space.nearestVertIdx() == nearest);
+        MNE_VERIFY(space.nearestDistVec().isApprox(distances, 1e-6));
+        MNE_COMPARE(space.patches.size(), 2);
+        MNE_VERIFY(space.patches[0] && space.patches[1]);
+        MNE_VERIFY(space.patches[0]->memb_vert == Vector2i(1, 3));
+        MNE_VERIFY(space.patches[1]->memb_vert == Vector2i(0, 2));
+        for (const auto& patch : space.patches) {
+            MNE_VERIFY(std::abs(patch->area - 4e-4 * std::sqrt(3.0)) < 1e-9);
+            MNE_VERIFY(std::abs(patch->dev_nn - std::acos(1.0 / std::sqrt(3.0))) < 1e-6);
+        }
+
+        // Vertex 1 is 40 mm in L1 distance from vertex 2, outside this 30 mm octahedron.
+        MeshSurface skull;
+        makeOctahedron(skull, 0.03f, space.point(2));
+        MNE_COMPARE(SourceSpace::filter_source_spaces(skull, 0.0f, {}, spaces, nullptr), 0);
+        MNE_COMPARE(space.patches.size(), 1);
+        MNE_VERIFY(space.patches[0]);
+        MNE_COMPARE(space.patches[0]->vert, 2);
+        MNE_VERIFY(Map<const Vector3f>(space.patches[0]->ave_nn).isApprox(Vector3f::UnitY()));
+        MNE_VERIFY(space.nearest[0].patch == &*space.patches[0] && space.nearest[2].patch == &*space.patches[0]);
+        MNE_VERIFY(!space.nearest[1].patch && !space.nearest[3].patch);
+        MNE_COMPARE(SourceSpace::filter_source_spaces(skull, 0.031f, {}, spaces, nullptr), 0);
+        MNE_VERIFY(space.vertno.empty());
+        MNE_VERIFY(space.patches.empty());
+        for (const auto& entry : space.nearest)
+            MNE_VERIFY(!entry.patch);
+
+        // A mismatched map must not produce a partial set of patches or attach one to the wrong source.
+        ScopedLogCapture capture;
+        space.update_inuse((VectorXi(4) << 1, 0, 1, 0).finished());
+        MNE_COMPARE(space.add_patch_stats(), -1);
+        MNE_VERIFY(capture.contains(Log::Level::Critical, "[placement/empty-cluster]"));
+        MNE_VERIFY(space.patches.empty());
+        space.nearest[0].nearest = space.np;
+        MNE_COMPARE(SourceSpace::filter_source_spaces(skull, 0.0f, {}, spaces, nullptr), -1);
+        MNE_VERIFY(capture.contains(Log::Level::Critical, "[placement/vertex-not-in-source-space]"));
     }
 
     void sourceSpace_filterLogsOmittedPoints()
@@ -710,8 +869,11 @@ public:
         sp->enable_all_sources();
         MNE_COMPARE(sp->nuse, 50);
         MNE_COMPARE(sp->inuse.size(), 50);
-        for (int i = 0; i < 50; ++i)
+        MNE_COMPARE(sp->vertno.size(), 50);
+        for (int i = 0; i < 50; ++i) {
             MNE_COMPARE(sp->inuse(i), 1);
+            MNE_COMPARE(sp->vertno[i].value(), i);
+        }
     }
 
     void sourceSpace_isLeftHemi()
@@ -1688,6 +1850,6 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMneDataTypes, MNE_TEST(sourceSpace_filterLogsOmittedPoints), MNE_TEST(sourceSpace_defaultCtor), MNE_TEST(sourceSpace_copyCtor), MNE_TEST(sourceSpace_clear), MNE_TEST(sourceSpace_equality), MNE_TEST(sourceSpace_getVertno), MNE_TEST(sourceSpace_readFromFile), MNE_TEST(bem_defaultCtor), MNE_TEST(bem_copyCtor), MNE_TEST(bem_addSurface), MNE_TEST(bem_clear), MNE_TEST(bem_readFromFile), MNE_TEST(bem_transformInvTransform), MNE_TEST(bem_writeToBuffer), MNE_TEST(fwd_readFromFile), MNE_TEST(fwd_restrictGainMatrix), MNE_TEST(invOp_defaultCtor), MNE_TEST(invOp_copyCtor), MNE_TEST(invOp_kernel), MNE_TEST(sourceEstimate_defaultCtor), MNE_TEST(sourceEstimate_paramCtor), MNE_TEST(epochData_fromEvoked), MNE_TEST(clusterInfo_basic), MNE_TEST(sourceEstimate_copyCtor), MNE_TEST(sourceEstimate_reduce), MNE_TEST(sourceEstimate_clear), MNE_TEST(sourceSpace_readAndTransform), MNE_TEST(fwd_clusterForward), MNE_TEST(fwd_prepareForward), MNE_TEST(invOp_readFromFile), MNE_TEST(epochDataList_basic), MNE_TEST(fsLabel_defaultCtor), MNE_TEST(fsLabel_readFromFile), MNE_TEST(fsSurface_defaultCtor), MNE_TEST(fsAnnotation_defaultCtor), MNE_TEST(fsAnnotation_readFromFile), MNE_TEST(fsAnnotationSet_defaultCtor), MNE_TEST(namedMatrix_construction), MNE_TEST(namedMatrix_transpose), MNE_TEST(sourceSpace_createFactory), MNE_TEST(sourceSpace_enableAllSources), MNE_TEST(sourceSpace_isLeftHemi), MNE_TEST(sourceSpace_updateInuseAndRearrange), MNE_TEST(sourceSpaces_appendAndAccess), MNE_TEST(fwd_writeReadRoundtrip), MNE_TEST(fwd_toFixedOri), MNE_TEST(fwd_computeOrientPrior), MNE_TEST(invOp_prepareAndKernel), MNE_TEST(invOp_writeReadRoundtrip), MNE_TEST(mneGlobal_buildInfo), MNE_TEST(mne_setupCompensators), MNE_TEST(mne_combineXyz), MNE_TEST(mne_makeBlockDiag), MNE_TEST(sourceSpaces_writeReadRoundtrip), MNE_TEST(sourceSpaces_getVertno), MNE_TEST(sourceSpaces_findHemi), MNE_TEST(evokedSet_readAndPickChannels), MNE_TEST(evokedSet_save), MNE_TEST(evokedSet_clear), MNE_TEST(fiffProj_constructorWithData), MNE_TEST(fiffProj_copyCtor), MNE_TEST(fiffProj_activateProjs), MNE_TEST(fiffProj_makeProjector), MNE_TEST(measDataSet_construction), MNE_TEST(measDataSet_getValuesAtTime), MNE_TEST(measDataSet_getValuesAtTimeAbsInteg), MNE_TEST(measDataSet_getValuesFromChannelData), MNE_TEST(fiffEvents_emptyConstruction), MNE_TEST(fiffEvents_asciiRoundtrip), MNE_TEST(fiffEvents_fifRoundtrip), MNE_TEST(measDataSet_getValuesAtTimeInterp), MNE_TEST(measDataSet_getValuesAtTimeInterpUseAbs), MNE_TEST(measDataSet_getValuesAtTimeLastSample), MNE_TEST(measDataSet_getValuesAtTimeOutOfRange), MNE_TEST(measDataSet_getValuesAtTimeIntegWithinSample), MNE_TEST(measDataSet_getValuesAtTimeIntegMultiSample), MNE_TEST(measDataSet_getValuesAtTimeIntegMultiSampleUseAbs), MNE_TEST(measDataSet_channelDataInterp), MNE_TEST(measDataSet_channelDataInterpUseAbs), MNE_TEST(measDataSet_channelDataIntegWithinSample), MNE_TEST(measDataSet_channelDataIntegWithinSampleUseAbs), MNE_TEST(measDataSet_channelDataIntegMultiSample), MNE_TEST(measDataSet_channelDataIntegMultiSampleUseAbs), MNE_TEST(fiffEvents_matchEventBasicMatch), MNE_TEST(fiffEvents_matchEventOutOfRange), MNE_TEST(fiffEvents_matchEventWithPrevEvent), MNE_TEST(fiffEvents_matchEventWithNextEvent), MNE_TEST(fiffEvents_matchEventNextNotFound))
+MNE_TEST_MAIN(TestMneDataTypes, MNE_TEST(sourceSpace_filterInMriAndHead), MNE_TEST(sourceSpace_offCenterVolume), MNE_TEST(sourceSpace_patchMembershipAfterFiltering), MNE_TEST(sourceSpace_filterLogsOmittedPoints), MNE_TEST(sourceSpace_defaultCtor), MNE_TEST(sourceSpace_copyCtor), MNE_TEST(sourceSpace_clear), MNE_TEST(sourceSpace_equality), MNE_TEST(sourceSpace_getVertno), MNE_TEST(sourceSpace_readFromFile), MNE_TEST(bem_defaultCtor), MNE_TEST(bem_copyCtor), MNE_TEST(bem_addSurface), MNE_TEST(bem_clear), MNE_TEST(bem_readFromFile), MNE_TEST(bem_transformInvTransform), MNE_TEST(bem_writeToBuffer), MNE_TEST(fwd_readFromFile), MNE_TEST(fwd_restrictGainMatrix), MNE_TEST(invOp_defaultCtor), MNE_TEST(invOp_copyCtor), MNE_TEST(invOp_kernel), MNE_TEST(sourceEstimate_defaultCtor), MNE_TEST(sourceEstimate_paramCtor), MNE_TEST(epochData_fromEvoked), MNE_TEST(clusterInfo_basic), MNE_TEST(sourceEstimate_copyCtor), MNE_TEST(sourceEstimate_reduce), MNE_TEST(sourceEstimate_clear), MNE_TEST(sourceSpace_readAndTransform), MNE_TEST(fwd_clusterForward), MNE_TEST(fwd_prepareForward), MNE_TEST(invOp_readFromFile), MNE_TEST(epochDataList_basic), MNE_TEST(fsLabel_defaultCtor), MNE_TEST(fsLabel_readFromFile), MNE_TEST(fsSurface_defaultCtor), MNE_TEST(fsAnnotation_defaultCtor), MNE_TEST(fsAnnotation_readFromFile), MNE_TEST(fsAnnotationSet_defaultCtor), MNE_TEST(namedMatrix_construction), MNE_TEST(namedMatrix_transpose), MNE_TEST(sourceSpace_createFactory), MNE_TEST(sourceSpace_enableAllSources), MNE_TEST(sourceSpace_isLeftHemi), MNE_TEST(sourceSpace_updateInuseAndRearrange), MNE_TEST(sourceSpaces_appendAndAccess), MNE_TEST(fwd_writeReadRoundtrip), MNE_TEST(fwd_toFixedOri), MNE_TEST(fwd_computeOrientPrior), MNE_TEST(invOp_prepareAndKernel), MNE_TEST(invOp_writeReadRoundtrip), MNE_TEST(mneGlobal_buildInfo), MNE_TEST(mne_setupCompensators), MNE_TEST(mne_combineXyz), MNE_TEST(mne_makeBlockDiag), MNE_TEST(sourceSpaces_writeReadRoundtrip), MNE_TEST(sourceSpaces_getVertno), MNE_TEST(sourceSpaces_findHemi), MNE_TEST(evokedSet_readAndPickChannels), MNE_TEST(evokedSet_save), MNE_TEST(evokedSet_clear), MNE_TEST(fiffProj_constructorWithData), MNE_TEST(fiffProj_copyCtor), MNE_TEST(fiffProj_activateProjs), MNE_TEST(fiffProj_makeProjector), MNE_TEST(measDataSet_construction), MNE_TEST(measDataSet_getValuesAtTime), MNE_TEST(measDataSet_getValuesAtTimeAbsInteg), MNE_TEST(measDataSet_getValuesFromChannelData), MNE_TEST(fiffEvents_emptyConstruction), MNE_TEST(fiffEvents_asciiRoundtrip), MNE_TEST(fiffEvents_fifRoundtrip), MNE_TEST(measDataSet_getValuesAtTimeInterp), MNE_TEST(measDataSet_getValuesAtTimeInterpUseAbs), MNE_TEST(measDataSet_getValuesAtTimeLastSample), MNE_TEST(measDataSet_getValuesAtTimeOutOfRange), MNE_TEST(measDataSet_getValuesAtTimeIntegWithinSample), MNE_TEST(measDataSet_getValuesAtTimeIntegMultiSample), MNE_TEST(measDataSet_getValuesAtTimeIntegMultiSampleUseAbs), MNE_TEST(measDataSet_channelDataInterp), MNE_TEST(measDataSet_channelDataInterpUseAbs), MNE_TEST(measDataSet_channelDataIntegWithinSample), MNE_TEST(measDataSet_channelDataIntegWithinSampleUseAbs), MNE_TEST(measDataSet_channelDataIntegMultiSample), MNE_TEST(measDataSet_channelDataIntegMultiSampleUseAbs), MNE_TEST(fiffEvents_matchEventBasicMatch), MNE_TEST(fiffEvents_matchEventOutOfRange), MNE_TEST(fiffEvents_matchEventWithPrevEvent), MNE_TEST(fiffEvents_matchEventWithNextEvent), MNE_TEST(fiffEvents_matchEventNextNotFound))
 
 #include <vector>
