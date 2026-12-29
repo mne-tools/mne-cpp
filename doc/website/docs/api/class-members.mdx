@@ -5364,7 +5364,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **noise** `[var]` in [DipoleFitData](/docs/api/inv/dipole-fit-data) — Noise covariance over the fit channels: picked, projected, regularised and decomposed.
 - **noise_cov** `[var]` in [InverseOperator](/docs/api/inv/inverse-operator) — Noise covariance matrix.
 - **noise_covariance** `[fn]` in [SourceEstimateStream](/docs/api/engine/source-estimate-stream)
-- **noise_orig** `[var]` in [DipoleFitData](/docs/api/inv/dipole-fit-data) — Noise covariance (original, before a channel selection weights it).
+- **noise_orig** `[var]` in [DipoleFitData](/docs/api/inv/dipole-fit-data) — Single-trial covariance before channel selection and averaging.
 - **noise_variance** `[var]` in [FactorAnalysisCovariance](/docs/api/stats/factor-analysis-covariance) — The diagonal of Psi, p.
 - **noiseCov** `[fn]` in [MVARModel](/docs/api/connectivity/mvar-model) — Returns the noise covariance matrix (nChannels x nChannels).
 - **noisename** `[var]` in [DipoleFitSettings](/docs/api/inv/dipole-fit-settings) — Noise-covariance matrix.
