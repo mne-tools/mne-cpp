@@ -6,6 +6,10 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Universal Brain Model
 
+- Scan's native 200 Hz acquisition reader can feed a bounded UBM worker. It reports dropped windows,
+  discontinuities and processing latency separately from six seconds of lookahead. This internal path
+  requires a matching native-rate probe, not the existing offline Analyze probe.
+
 - Browse can rank locally extracted windows directly. Pass `query_sample` to `browse.ubm.extract`
   to return matches, sample times and model provenance without transferring embedding arrays.
 
@@ -18,6 +22,8 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Scientific results and command-line tools
 
+- DSP peak detection accepts native sample views. Prominences use native vector storage, and EOG
+  detection no longer copies the signal after the requested start time.
 - Filtering source spaces now checks every coordinate frame before changing the selection, keeps
   active vertices and cortical patches aligned, and handles missing neighbours on volume boundaries.
 - For MEG coils in MRI coordinates, the BEM solver now transforms the primary field's dipole and
@@ -31,6 +37,7 @@ All notable changes to MNE-CPP will be documented in this file.
   returns a native integer matrix and rounds half-sample ties to even on the recording's sample grid.
 - FIFF streams respect the selected byte order for both complete and split tag reads. Raw data writes
   preserve SI calibration when retaining channel ranges, and sample times use double precision.
+- Analyze's **History** tab lets you edit, bypass and reorder filter and resampling steps on a new branch.
 - Analyze can export a recording branch or a recomputed dSPM graph to JSON and replay it in a new
   session without intermediate files. Replay checks the original inputs and software version, preserves
   bypassed steps and reuses independent noise covariances.
