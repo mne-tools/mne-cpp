@@ -51,6 +51,7 @@
 #include <mne/dsp/raw_editing.h>
 #include <mne/dsp/sss/movement_compensation.h>
 #include <mne/io/raw_reader.h>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -62,6 +63,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -643,10 +645,10 @@ public:
         // fix_stim_artifact(raw.pick(PICKS), events, event_id=1, tmin=-0.005, tmax=0.02, mode=...)
         const JSONValue& expected = m_oracle["fix_stim_artifact"];
         const JSONArray& rowsOfEvents = expected["events"].to_array();
-        MatrixXi events(static_cast<Index>(rowsOfEvents.size()), 3);
+        Matrix<int> events(rowsOfEvents.size(), 3);
         for (std::size_t e = 0; e < rowsOfEvents.size(); ++e) {
             for (std::size_t j = 0; j < 3; ++j) {
-                events(static_cast<Index>(e), static_cast<Index>(j)) = static_cast<int>(rowsOfEvents[e][j].to_double());
+                events[e, j] = static_cast<int>(rowsOfEvents[e][j].to_double());
             }
         }
         const std::pair<double, double> baseline{expected["baseline"][0].to_double(), expected["baseline"][1].to_double()};
@@ -658,8 +660,9 @@ public:
         for (const auto& [key, mode] : modes) {
             // The data channels of PICKS, MNE-Python's default picks: EOG 061 is left as it is
             MatrixXd data = rows(m_data, m_picks);
-            const RowVectorXi dataRows = RowVectorXi::LinSpaced(4, 0, 3);
-            MNE_VERIFY(fix_stim_artifact(data, events, m_sfreq, static_cast<int>(expected["event_id"].to_integer()), expected["tmin"].to_double(),
+            const MatrixView<double> samples(data.data(), data.rows(), data.cols());
+            constexpr std::array dataRows{0, 1, 2, 3};
+            MNE_VERIFY(fix_stim_artifact(samples, events, m_sfreq, static_cast<int>(expected["event_id"].to_integer()), expected["tmin"].to_double(),
                                          expected["tmax"].to_double(), mode, baseline, m_first, dataRows)
                            .has_value());
             const double worst = deviation(data, expected[key], m_stride);

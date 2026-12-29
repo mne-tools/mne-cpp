@@ -26,16 +26,13 @@
 #include <mne/base/error.h>
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
+#include <mdspan>
 #include <optional>
+#include <span>
 #include <utility>
 
 //=============================================================================================================
@@ -61,11 +58,12 @@ enum class StimArtifactMode
  * @brief Repairs stimulus artifacts around events as mne.preprocessing.fix_stim_artifact.
  *
  * For each event the samples event + ceil(sfreq * tmin) up to, but not including, event + ceil(sfreq * tmax) of
- * the picked rows are replaced, one event after the other.
+ * the picked rows are replaced, one event after the other. Both matrices are column-major views (MatrixView).
+ * All selected windows are validated before writing.
  *
- * @param[in,out] data         Data matrix (n_channels x n_times), changed in place.
+ * @param[in,out] data         Data matrix (n_channels x n_times), changed in place without scratch allocation.
  * @param[in]     events       Events (n x 3: sample, before, after) in samples of the recording.
- * @param[in]     sfreq        Sampling frequency in Hz.
+ * @param[in]     sfreq        Positive, finite sampling frequency in Hz.
  * @param[in]     eventId      Only the events with this id (column 2); a negative id takes every event.
  * @param[in]     tmin         Start of the window in seconds relative to the event.
  * @param[in]     tmax         End of the window in seconds relative to the event.
@@ -74,13 +72,13 @@ enum class StimArtifactMode
  * @param[in]     first_samp   The sample of the recording at column 0 of @p data.
  * @param[in]     picks        The rows to repair; all rows if empty (MNE-Python takes the data channels).
  *
- * @return Nothing, or why nothing was changed: no events, a window of fewer than 4 samples in the window mode, no
- *         baseline in the constant mode, a pick outside the data, or a window or baseline outside the data.
+ * @return Nothing, or why nothing was changed: invalid frequency or events, a window of fewer than 4 samples in
+ *         window mode, no baseline in constant mode, or a pick, window or baseline outside the data.
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Expected<void> fix_stim_artifact(Eigen::MatrixXd& data,
-                                                  const Eigen::MatrixXi& events,
+DSPSHARED_EXPORT Expected<void> fix_stim_artifact(std::mdspan<double, std::dextents<std::size_t, 2>, std::layout_left> data,
+                                                  std::mdspan<const int, std::dextents<std::size_t, 2>, std::layout_left> events,
                                                   double sfreq,
                                                   int eventId = -1,
                                                   double tmin = 0.0,
@@ -88,7 +86,7 @@ DSPSHARED_EXPORT Expected<void> fix_stim_artifact(Eigen::MatrixXd& data,
                                                   StimArtifactMode mode = StimArtifactMode::Linear,
                                                   std::optional<std::pair<double, double>> baseline = std::nullopt,
                                                   int first_samp = 0,
-                                                  const Eigen::RowVectorXi& picks = Eigen::RowVectorXi());
+                                                  std::span<const int> picks = {});
 
 } // namespace mne
 

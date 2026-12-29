@@ -16,27 +16,28 @@
 
 #include "stim_artifact.h"
 
+#include <mne/math/math_global.h>
+
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <cmath>
-#include <format>
-#include <vector>
+#include <cstddef>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
-// DEFINE MEMBER METHODS
+// DEFINE FUNCTIONS
 //=============================================================================================================
 
-Expected<void> mne::fix_stim_artifact(MatrixXd& data,
-                                      const MatrixXi& events,
+Expected<void> mne::fix_stim_artifact(MatrixView<double> data,
+                                      MatrixView<const int> events,
                                       double sfreq,
                                       int eventId,
                                       double tmin,
@@ -44,84 +45,104 @@ Expected<void> mne::fix_stim_artifact(MatrixXd& data,
                                       StimArtifactMode mode,
                                       std::optional<std::pair<double, double>> baseline,
                                       int first_samp,
-                                      const RowVectorXi& picks)
+                                      std::span<const int> picks)
 {
     // Adapted from mne.preprocessing.fix_stim_artifact (MNE-Python, BSD-3-Clause).
-    const auto fail = [](const std::string& why) {
-        return std::unexpected(Error(ErrorCode::InvalidArgument, "fix_stim_artifact: " + why));
-    };
-    const auto offset = [sfreq](double t) {
-        return static_cast<Index>(std::ceil(sfreq * t));
-    };
-    const Index sStart = offset(tmin);
-    const Index sEnd = offset(tmax);
+    constexpr auto invalid = ErrorCode::InvalidArgument;
+    if (!std::isfinite(sfreq) || sfreq <= 0) {
+        return fail(invalid, "fix_stim_artifact: sampling frequency must be positive and finite");
+    }
     if (mode == StimArtifactMode::Constant && !baseline) {
-        return fail("the constant mode needs a baseline");
+        return fail(invalid, "fix_stim_artifact: the constant mode needs a baseline");
     }
-    if (mode == StimArtifactMode::Window && sEnd - sStart < 4) {
-        return fail("the window is shorter than 4 samples; use a larger interval or the linear mode");
+    const double start = std::ceil(sfreq * tmin);
+    const double end = std::ceil(sfreq * tmax);
+    if (mode == StimArtifactMode::Window && end - start < 4) {
+        return fail(invalid, "fix_stim_artifact: the window is shorter than 4 samples; use a larger interval or the linear mode");
     }
-    if (events.rows() == 0 || events.cols() < 3) {
-        return fail("no events");
+    if (events.extent(0) == 0 || events.extent(1) < 3) {
+        return fail(invalid, "fix_stim_artifact: expected events with sample, before and after columns");
     }
-    std::vector<Index> rows;
-    if (picks.size() == 0) {
-        for (Index r = 0; r < data.rows(); ++r) {
-            rows.push_back(r);
-        }
-    } else {
-        for (Index k = 0; k < picks.size(); ++k) {
-            if (picks(k) < 0 || picks(k) >= data.rows()) {
-                return fail(std::format("the pick {} is no row of the {} rows of data", picks(k), data.rows()));
-            }
-            rows.push_back(picks(k));
+    for (const int pick : picks) {
+        if (pick < 0 || std::cmp_greater_equal(pick, data.extent(0))) {
+            return fail(invalid, "fix_stim_artifact: the pick {} is no row of the {} rows of data", pick, data.extent(0));
         }
     }
-    const Index bStart = baseline ? offset(baseline->first) : 0;
-    const Index bEnd = baseline ? offset(baseline->second) : 0;
-    const Index nTimes = data.cols();
-    const Index length = sEnd - sStart;
+    const double bStart = baseline ? std::ceil(sfreq * baseline->first) : 0;
+    const double bEnd = baseline ? std::ceil(sfreq * baseline->second) : 0;
+    const double nTimes = static_cast<double>(data.extent(1));
+    const auto selected = [&](std::size_t e) {
+        return eventId < 0 || events[e, 2] == eventId;
+    };
+    const auto onset = [&](std::size_t e) {
+        return static_cast<double>(events[e, 0]) - first_samp;
+    };
 
-    // 1 - hann(4) tapers the two samples at each end of the window
-    RowVectorXd taper = RowVectorXd::Zero(std::max<Index>(length, 0));
-    if (mode == StimArtifactMode::Window) {
-        taper.head(2) << 1.0, 0.25;
-        taper.tail(2) << 0.25, 1.0;
-    }
-
-    for (Index e = 0; e < events.rows(); ++e) {
-        if (eventId >= 0 && events(e, 2) != eventId) {
+    // Validate before converting offsets to unsigned indices or changing any earlier event.
+    for (std::size_t e = 0; e < events.extent(0); ++e) {
+        if (!selected(e)) {
             continue;
         }
-        const Index first = events(e, 0) - first_samp + sStart;
-        const Index last = events(e, 0) - first_samp + sEnd;
-        // The linear mode reads the sample at last, the others change up to it
-        const Index needed = mode == StimArtifactMode::Linear ? last + 1 : last;
-        if (first < 0 || needed > nTimes || last <= first) {
-            return fail(std::format("the window {} ... {} of the event at sample {} is not inside the data", first, last, events(e, 0)));
+        const double first = onset(e) + start;
+        const double last = onset(e) + end;
+        // Only linear interpolation reads the sample at the exclusive end.
+        if (!(0 <= first && first < last && last <= nTimes) || (mode == StimArtifactMode::Linear && last == nTimes)) {
+            return fail(invalid, "fix_stim_artifact: the window {} ... {} of the event at sample {} is not inside the data", first, last, events[e, 0]);
         }
-        for (const Index r : rows) {
-            switch (mode) {
-                case StimArtifactMode::Linear: {
-                    const double from = data(r, first);
-                    const double step = (data(r, last) - from) / static_cast<double>(length);
-                    for (Index s = 0; s < length; ++s) {
-                        data(r, first + s) = from + step * static_cast<double>(s);
+        if (mode == StimArtifactMode::Constant && !(0 <= onset(e) + bStart && bStart < bEnd && onset(e) + bEnd <= nTimes)) {
+            return fail(invalid, "fix_stim_artifact: the baseline {} ... {} of the event at sample {} is not inside the data", onset(e) + bStart, onset(e) + bEnd, events[e, 0]);
+        }
+    }
+
+    const std::size_t rows = picks.empty() ? data.extent(0) : picks.size();
+    const auto row = [&](std::size_t i) {
+        return picks.empty() ? i : static_cast<std::size_t>(picks[i]);
+    };
+    for (std::size_t e = 0; e < events.extent(0); ++e) {
+        if (!selected(e)) {
+            continue;
+        }
+        const auto first = static_cast<std::size_t>(onset(e) + start);
+        const auto last = static_cast<std::size_t>(onset(e) + end);
+        switch (mode) {
+            case StimArtifactMode::Linear: {
+                const std::size_t length = last - first;
+                for (std::size_t i = 0; i < rows; ++i) {
+                    const auto r = row(i);
+                    const double from = data[r, first];
+                    const double step = (data[r, last] - from) / static_cast<double>(length);
+                    for (std::size_t s = 0; s < length; ++s) {
+                        data[r, first + s] = from + step * static_cast<double>(s);
                     }
-                    break;
                 }
-                case StimArtifactMode::Window:
-                    data.row(r).segment(first, length).array() *= taper.array();
-                    break;
-                case StimArtifactMode::Constant: {
-                    const Index b1 = events(e, 0) - first_samp + bStart;
-                    const Index b2 = events(e, 0) - first_samp + bEnd;
-                    if (b1 < 0 || b2 > nTimes || b2 <= b1) {
-                        return fail(std::format("the baseline {} ... {} of the event at sample {} is not inside the data", b1, b2, events(e, 0)));
+                break;
+            }
+            case StimArtifactMode::Window:
+                // 1 - hann(4): leave the endpoints intact and taper the adjacent samples.
+                for (std::size_t i = 0; i < rows; ++i) {
+                    const auto r = row(i);
+                    data[r, first + 1] *= 0.25;
+                    for (std::size_t s = first + 2; s < last - 2; ++s) {
+                        data[r, s] *= 0.0;
                     }
-                    data.row(r).segment(first, length).setConstant(data.row(r).segment(b1, b2 - b1).mean());
-                    break;
+                    data[r, last - 2] *= 0.25;
                 }
+                break;
+            case StimArtifactMode::Constant: {
+                const auto b1 = static_cast<std::size_t>(onset(e) + bStart);
+                const auto b2 = static_cast<std::size_t>(onset(e) + bEnd);
+                for (std::size_t i = 0; i < rows; ++i) {
+                    const auto r = row(i);
+                    double sum = 0.0;
+                    for (std::size_t s = b1; s < b2; ++s) {
+                        sum += data[r, s];
+                    }
+                    const double mean = sum / static_cast<double>(b2 - b1);
+                    for (std::size_t s = first; s < last; ++s) {
+                        data[r, s] = mean;
+                    }
+                }
+                break;
             }
         }
     }

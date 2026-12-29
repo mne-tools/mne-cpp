@@ -26,6 +26,7 @@
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
 #include <mne/io/io.h>
+#include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
@@ -33,6 +34,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <format>
@@ -279,14 +281,19 @@ int main()
     ok &= expect(averageRef.topRows(kEeg).colwise().sum().cwiseAbs().maxCoeff() < 1e-15 && averageRef.row(kEcg) == data.row(kEcg),
                  "average reference: EEG sums to zero, ECG unchanged");
 
-    //! [fix_stim_artifact_usage]
     MatrixXd stim = data;
-    MatrixXi events(2, 3);
-    events << 500, 0, 1, 1500, 0, 1;
-    for (int r = 0; r < events.rows(); ++r) {
-        stim.block(0, events(r, 0), kEeg, 2).array() += 1e-3; // 8 ms stimulus artefact
+    constexpr std::array onsets{500, 1500};
+    for (const int onset : onsets) {
+        stim.block(0, onset, kEeg, 2).array() += 1e-3; // 8 ms stimulus artefact
     }
-    const bool stimFixed = fix_stim_artifact(stim, events, kSFreq, 1, -0.004, 0.008).has_value(); // a line from -4 ms to +8 ms
+    //! [fix_stim_artifact_usage]
+    const MatrixView<double> samples(stim.data(), stim.rows(), stim.cols());
+    mne::Matrix<int> events(onsets.size(), 3); // sample, before and after
+    for (std::size_t e = 0; e < onsets.size(); ++e) {
+        events[e, 0] = onsets[e];
+        events[e, 2] = 1;
+    }
+    const bool stimFixed = fix_stim_artifact(samples, events, kSFreq, 1, -0.004, 0.008).has_value(); // a line from -4 ms to +8 ms
     //! [fix_stim_artifact_usage]
     // Inside the window the data must be the straight line between the clean samples at 499 and 502
     double stimErr = stimFixed ? 0.0 : 1.0;
