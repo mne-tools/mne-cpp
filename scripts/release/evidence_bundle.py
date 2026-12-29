@@ -7,7 +7,7 @@
 ``build`` collects the generated release reports (``doc/release/v<version>``), the
 onboarding reports of the documented setup path and, once a release exists, its
 signing evidence into one directory with a checksummed ``index.json`` that maps
-gates G1-G8 and, for 3.0.0, the UBM integration gate G20 to their evidence::
+gates G1-G8 and, for 3.0.0, UBM integration (G20) and speech and vision decoding (G21) to their evidence::
 
     python3 scripts/release/evidence_bundle.py build --out bundle \\
         [--onboarding DIR] [--signing release-evidence.json] [--ci-run URL]
@@ -49,7 +49,8 @@ REPORT_GATES = {
 
 def report_gates(version: str) -> dict[str, list[str]]:
     if version == "3.0.0":
-        return {**REPORT_GATES, "G20_ubm_integration": ["ubm-integration.json"]}
+        return {**REPORT_GATES, "G20_ubm_integration": ["ubm-integration.json"],
+                "G21_speech_vision": ["speech-vision.json"]}
     return REPORT_GATES
 
 

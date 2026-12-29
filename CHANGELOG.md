@@ -4,6 +4,10 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Explore speech envelope reconstruction with simulated EEG in `ex_speech_envelope` and decode visual
+  stimulation side on MNE sample MEG in `ex_visual_field`. The latter includes a stimulus-order control
+  that nearly matches the neural classifier. G21 tracks ten distinct speech and vision qualifications.
+
 - Analyze can overlay a single channel from two evoked branches at their original sampling rates.
   The History panel and `analyze.history.compare` use the same stimulus-relative clock and SI values.
 - Dipole fitting now recomputes the noise weighting from the single-trial covariance when changing

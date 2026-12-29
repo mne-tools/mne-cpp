@@ -130,6 +130,36 @@ UBM_WORKFLOWS = {
 }
 
 
+DECODING_WORKFLOWS = {
+    "speech_envelope": "Reconstruct the speech envelope",
+    "attended_speaker": "Identify the attended speaker",
+    "speech_retrieval": "Retrieve heard speech segments",
+    "phonemes": "Decode phonemes",
+    "words": "Decode words",
+    "speech_reconstruction": "Reconstruct intelligible speech",
+    "visual_field": "Decode left versus right visual stimulation",
+    "image_retrieval": "Retrieve held-out THINGS-EEG images",
+    "ssvep": "Decode SSVEP frequency",
+    "image_reconstruction": "Reconstruct viewed images",
+}
+
+
+def decoding_verified(workflow: str, record: Any) -> bool:
+    """Require an independent review of this task on held-out human recordings, not a demo."""
+    if not isinstance(record, dict) or record.get("workflow") != workflow or record.get("modality") not in ("EEG", "MEG"):
+        return False
+    if any(record.get(key) is not True for key in ("passed", "reviewed", "real_recordings", "held_out")):
+        return False
+    for key in ("dataset", "protocol", "split", "baseline", "metrics", "uncertainty", "timing", "limitations", "evidence"):
+        if not isinstance(record.get(key), str) or not record[key].strip():
+            return False
+    try:
+        url = urlsplit(record["evidence"])
+        return url.scheme == "https" and bool(url.hostname) and bool(url.path.strip("/"))
+    except ValueError:
+        return False
+
+
 def ubm_verified(record: Any) -> bool:
     """A reviewed application result, not an encoder-only run with deterministic random weights."""
     if not isinstance(record, dict) or record.get("passed") is not True or record.get("weights") != "pretrained":
@@ -257,6 +287,7 @@ def build_dashboard(sections: dict[str, dict[str, Any]]) -> dict[str, Any]:
     }
     if VERSION == "3.0.0":
         gates["G20_ubm_integration"] = _load("ubm-integration.json")
+        gates["G21_speech_vision"] = _load("speech-vision.json")
     onboarding = RELEASE_DIR / "onboarding-results.json"
     if onboarding.is_file():
         pinned = json.loads(onboarding.read_text(encoding="utf-8"))
@@ -365,6 +396,11 @@ def dashboard_rows(report: dict[str, Any]) -> list[tuple[str, str, str, str]]:
         for app, criterion in UBM_WORKFLOWS.items():
             verified = ubm_verified(evidence.get(app))
             rows.append(("G20", criterion, "Pretrained UBM verified" if verified else "Pretrained UBM evidence pending",
+                         status(verified)))
+        decoding = g.get("G21_speech_vision", {})
+        for workflow, criterion in DECODING_WORKFLOWS.items():
+            verified = isinstance(decoding, dict) and decoding_verified(workflow, decoding.get(workflow))
+            rows.append(("G21", criterion, "Reviewed held-out result" if verified else "Independent qualification pending",
                          status(verified)))
     return rows
 

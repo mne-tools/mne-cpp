@@ -51,6 +51,7 @@ class EvidenceBundleTest(unittest.TestCase):
         self.assertEqual(sorted(index["gates"]), sorted([*expected, "G7_signing"]))
         if index["version"] == "3.0.0":
             self.assertEqual(index["gates"]["G20_ubm_integration"]["files"], ["reports/ubm-integration.json"])
+            self.assertEqual(index["gates"]["G21_speech_vision"]["files"], ["reports/speech-vision.json"])
         self.assertEqual(index["gates"]["G7_signing"]["files"], ["signing/release-evidence.json"])
         self.assertEqual(index["gates"]["G8_onboarding"]["files"],
                          ["reports/onboarding-results.json", "onboarding/onboarding-linux.json",

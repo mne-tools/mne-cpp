@@ -102,6 +102,22 @@ class DashboardTests(unittest.TestCase):
             gates["G20_ubm_integration"]["mne_scan"] = {**result, **change}
             self.assertEqual(statuses(), ["met", "**open**", "met"], change)
 
+    def test_g21_does_not_promote_retrieval_to_reconstruction_or_accept_simulations(self) -> None:
+        dashboard = json.loads(self.files["quality-baseline.json"])
+        evidence = dashboard["gates"]["G21_speech_vision"] = {}
+        result = {"workflow": "image_retrieval", "modality": "EEG", "dataset": "THINGS-EEG2",
+                  "protocol": "held-out images", "split": "by identity", "baseline": "permuted labels",
+                  "metrics": "top-1 and top-5", "uncertainty": "participant bootstrap", "timing": "event locked",
+                  "limitations": "single session", "passed": True, "reviewed": True, "held_out": True,
+                  "real_recordings": True, "evidence": "https://example.org/reviews/1"}
+        evidence["image_retrieval"] = result
+        evidence["image_reconstruction"] = result
+        rows = [row for row in report.dashboard_rows(dashboard) if row[0] == "G21"]
+        self.assertEqual([row[1] for row in rows if row[3] == "met"], [report.DECODING_WORKFLOWS["image_retrieval"]])
+        for change in ({"real_recordings": False}, {"reviewed": "yes"}, {"held_out": False}, {"split": ""},
+                       {"timing": None}, {"evidence": "file:///private"}, {"uncertainty": ""}):
+            self.assertFalse(report.decoding_verified("image_retrieval", {**result, **change}), change)
+
     def test_dashboard_has_a_g13_row_per_scope(self) -> None:
         """AC-T10.1-2 / AC-T10.8-2 / T10.11: libraries, tools, applications and examples each have a G13 row with an honest status."""
         dashboard = json.loads(self.files["quality-baseline.json"])
