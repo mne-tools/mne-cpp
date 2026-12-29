@@ -5,7 +5,7 @@ Coverage from `c321ea77a` (https://github.com/chdinh/mne-cpp/actions/runs/522420
 
 | Gate | Criterion | Current | Status |
 |---|---|---|---|
-| G1 | Every registered test runs in CI | 403 registered; CI ran 522 on macos-26 (19 declared skips), 522 on ubuntu-24.04 (20 declared skips), 522 on windows-2025-vs2026 (20 declared skips) | met |
+| G1 | Every registered test runs in CI | 403 registered; CI ran 522 on macos-26 (19 declared skips), 522 on ubuntu-24.04 (20 declared skips), 522 on windows-2025-vs2026 (20 declared skips); not run on macos-26: test_scan_ubm_stream; not run on ubuntu-24.04: test_scan_ubm_stream; not run on windows-2025-vs2026: test_scan_ubm_stream | **open** |
 | G1 | Tests carry labels and timeouts | 0 unlabelled, 0 untimed | met |
 | G1 | No retry-to-pass path | 0 retry lines in local scripts | met |
 | G2 | Combined line coverage >= 82.0% | 93.0% (0 lines short) | met |

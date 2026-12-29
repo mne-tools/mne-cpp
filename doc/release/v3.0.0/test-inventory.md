@@ -18,9 +18,9 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/52242053008 (commit 
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 522 | 0 | 19 | - |
-| ubuntu-24.04 | 522 | 0 | 20 | - |
-| windows-2025-vs2026 | 522 | 0 | 20 | - |
+| macos-26 | 522 | 0 | 19 | `test_scan_ubm_stream` |
+| ubuntu-24.04 | 522 | 0 | 20 | `test_scan_ubm_stream` |
+| windows-2025-vs2026 | 522 | 0 | 20 | `test_scan_ubm_stream` |
 
 ## Run-time requirements (lexical signals)
 

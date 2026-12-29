@@ -82,7 +82,9 @@ Creates a deep copy of this source space, preserving the actual derived type.
 
 ### enable_all_sources()
 
-Enable all source points (set inuse to TRUE, nuse = np).
+Enable all source points and restore the full vertex list in mesh order.
+
+Expanding a decimated selection invalidates its nearest map and patch statistics.
 
 ---
 
@@ -134,7 +136,9 @@ Update the active vertex (inuse) vector and recompute vertno.
 
 ### add_patch_stats()
 
-Compute patch statistics (areas, normals, deviations).
+Compute patch areas (m²), average normals and angular deviations (radians) in active source order.
+
+The nearest-source map stays in dense vertex order. Vertices whose source was filtered out have no patch.
 
 **Returns:**
 
@@ -250,6 +254,31 @@ Create a volumetric source space by laying out a 3D grid of points within the bo
 ---
 
 ### filter_source_spaces(bounding, limit, mri_head_t, spaces, filtered)
+
+Filter active vertices against an MRI surface, updating the selection and patch membership in place.
+
+Positions stay in their original frame. Head-coordinate spaces require an MRI-to-head transform.
+
+**Parameters:**
+
+- **bounding** : *const [MeshSurface](/docs/api/fwd/mesh-surface) &*
+  Closed bounding surface in MRI coordinates.
+
+- **limit** : *float*
+  Minimum distance inside the surface, in metres.
+
+- **mri_head_t** : *const [Transform](/docs/api/core/transform) &*
+  MRI-to-head transform, unused for MRI-coordinate spaces.
+
+- **spaces** : *std::vector&lt; std::unique_ptr&lt; [SourceSpace](/docs/api/fwd/source-space) &gt; &gt; &*
+  Source spaces whose active vertices and patches are updated.
+
+- **filtered** : *std::ostream **
+  Optional stream for omitted MRI positions in millimetres.
+
+**Returns:**
+
+- *int* — OK on success, FAIL for incompatible frames, missing transforms or invalid patch information.
 
 ---
 

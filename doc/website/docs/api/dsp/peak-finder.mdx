@@ -38,7 +38,7 @@ PeakFinderParams params;
 params.dMinHeight = 0.5; // like scipy.signal.find_peaks(height=0.5, distance=30)
 params.iMinDistance = 30;
 const std::vector<std::pair<int, double>> peaks = peak_finder(wave, params); // (sample, value), sorted by sample
-const VectorXd prominence = peak_prominences(wave, {2, 9, 15});
+const auto prominence = peak_prominences(wave, std::array{2, 9, 15});
 ```
 
 ---
@@ -48,7 +48,7 @@ const VectorXd prominence = peak_prominences(wave, {2, 9, 15});
 ### peak_finder(data, params)
 
 ```cpp
-std::vector< std::pair< int, double > > peak_finder(const Eigen::VectorXd & data, const [PeakFinderParams](/docs/api/dsp/peak-finder-params) & params);
+std::vector< std::pair< int, double > > peak_finder(VectorView< const double > data, const [PeakFinderParams](/docs/api/dsp/peak-finder-params) & params);
 ```
 
 Find peaks in a 1D signal.
@@ -57,22 +57,22 @@ A peak is a sample that is strictly greater than both its neighbours. Additional
 
 **Parameters:**
 
-- **data** : *const Eigen::VectorXd &*
-  1D signal (row vector or VectorXd).
+- **data** : *VectorView&lt; const double &gt;*
+  Contiguous samples in time order.
 
 - **params** : *const [PeakFinderParams](/docs/api/dsp/peak-finder-params) &*
   Peak detection parameters.
 
 **Returns:**
 
-- *std::vector&lt; std::pair&lt; int, double &gt; &gt;* — List of (peak_index, peak_value) pairs, sorted by index.
+- *std::vector&lt; std::pair&lt; int, double &gt; &gt;* — (Sample, value) pairs in increasing order, indexed from zero within `data`.
 
 ---
 
 ### peak_prominences(data, peakIndices)
 
 ```cpp
-Eigen::VectorXd peak_prominences(const Eigen::VectorXd & data, const std::vector< int > & peakIndices);
+[Vector](/docs/api/math/vector)< double > peak_prominences(VectorView< const double > data, VectorView< const int > peakIndices);
 ```
 
 Compute prominence of each peak.
@@ -81,22 +81,22 @@ Prominence is the vertical distance from a peak to the highest valley on either 
 
 **Parameters:**
 
-- **data** : *const Eigen::VectorXd &*
-  1D signal.
+- **data** : *VectorView&lt; const double &gt;*
+  Contiguous samples in time order.
 
-- **peakIndices** : *const std::vector&lt; int &gt; &*
-  Indices of detected peaks.
+- **peakIndices** : *VectorView&lt; const int &gt;*
+  Zero-based sample indices within `data`.
 
 **Returns:**
 
-- *Eigen::VectorXd* — Prominence value for each peak.
+- *[Vector](/docs/api/math/vector)&lt; double &gt;* — Prominences in the input signal's units, in the order of `peakIndices`.
 
 ---
 
 ### peak_finder_mne(data, thresh, extrema)
 
 ```cpp
-std::vector< std::pair< int, double > > peak_finder_mne(const Eigen::VectorXd & data, double thresh, int extrema);
+std::vector< std::pair< int, double > > peak_finder_mne(VectorView< const double > data, double thresh, int extrema);
 ```
 
 Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
@@ -105,8 +105,8 @@ A peak must rise at least `thresh` above the minimum to its left and fall at lea
 
 **Parameters:**
 
-- **data** : *const Eigen::VectorXd &*
-  Non-empty 1D signal.
+- **data** : *VectorView&lt; const double &gt;*
+  Contiguous samples in time order.
 
 - **thresh** : *double*
   Required rise/fall; NaN = (max - min) / 4.
@@ -116,7 +116,7 @@ A peak must rise at least `thresh` above the minimum to its left and fall at lea
 
 **Returns:**
 
-- *std::vector&lt; std::pair&lt; int, double &gt; &gt;* — List of (peak_index, peak_value) pairs, sorted by index.
+- *std::vector&lt; std::pair&lt; int, double &gt; &gt;* — (Sample, value) pairs indexed from zero within `data`, or no peaks for an empty signal.
 
 ---
 

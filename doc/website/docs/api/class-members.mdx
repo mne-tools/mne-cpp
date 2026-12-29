@@ -155,7 +155,7 @@ Index of 10386 public class members (functions, variables, typedefs, enums) acro
 - **add_node** `[fn]` in [ConnectivityNetwork](/docs/api/connectivity/connectivity-network) — Adds a node.
 - **add_node** `[fn]` in [PipelineGraph](/docs/api/mna/pipeline-graph)
 - **add_option** `[fn]` in [CommandLineParser](/docs/api/base/command-line-parser) — Declares an option.
-- **add_patch_stats** `[fn]` in [SourceSpace](/docs/api/fwd/source-space) — Compute patch statistics (areas, normals, deviations).
+- **add_patch_stats** `[fn]` in [SourceSpace](/docs/api/fwd/source-space) — Compute patch areas (m²), average normals and angular deviations (radians) in active source order.
 - **add_path** `[fn]` in [SettingsForm](/docs/api/viz/settings-form) — Adds a Path field: a file chosen with a dialog or typed.
 - **add_peak** `[fn]` in [FigurePlacement](/docs/api/viz/figure-placement) — Adds the vertex with the largest magnitude of `values`, the values a figure draws on the surface of one hemisphere; nothing if all are zero or there are none.
 - **add_positional_argument** `[fn]` in [CommandLineParser](/docs/api/base/command-line-parser) — Names a positional argument in the help text.
@@ -2436,7 +2436,7 @@ Index of 10386 public class members (functions, variables, typedefs, enums) acro
 - **empty** `[fn]` in [Transform](/docs/api/core/transform) — Returns true if coordinate transform contains no data.
 - **empty_state** `[fn]` in [ChromePainter](/docs/api/viz/chrome-painter) — Draws the empty state of a view: an icon in a soft accent circle, a title and a hint wrapped to the width, centred in the view, so a view without content says what it shows and how to fill it.
 - **enable** `[fn]` in [LauncherAutostart](/docs/api/engine/launcher-autostart) — Registers `program` with `arguments` to start at login; an earlier registration is replaced.
-- **enable_all_sources** `[fn]` in [SourceSpace](/docs/api/fwd/source-space) — Enable all source points (set inuse to TRUE, nuse = np).
+- **enable_all_sources** `[fn]` in [SourceSpace](/docs/api/fwd/source-space) — Enable all source points and restore the full vertex list in mesh order.
 - **enabled** `[var]` in [CommandEntry](/docs/api/engine/command-entry) — Whether it applies now, e.g.
 - **enabled** `[var]` in [ControlDescription](/docs/api/viz/control-description) — Whether it takes input now.
 - **enabled** `[var]` in [ControlState](/docs/api/viz/control-state) — It reacts to input.
@@ -2851,7 +2851,7 @@ reject)` does for one data matrix.
 - **filter_delay** `[fn]` in [RawDisplayBuffer](/docs/api/engine/raw-display-buffer)
 - **filter_on** `[var]` in [DipoleFitFilterSettings](/docs/api/inv/dipole-fit-filter-settings) — Is it on?
 - **filter_order** `[fn]` in [FilterKernel](/docs/api/dsp/filter-kernel)
-- **filter_source_spaces** `[fn]` in [SourceSpace](/docs/api/fwd/source-space)
+- **filter_source_spaces** `[fn]` in [SourceSpace](/docs/api/fwd/source-space) — Filter active vertices against an MRI surface, updating the selection and patch membership in place.
 - **filter_source_spaces** `[fn]` in [SourceSpace](/docs/api/fwd/source-space)
 - **filter_spaces** `[var]` in [ForwardSolverSettings](/docs/api/fwd/forward-solver-settings) — Filter the source space points.
 - **filter_type** `[fn]` in [FilterKernel](/docs/api/dsp/filter-kernel)

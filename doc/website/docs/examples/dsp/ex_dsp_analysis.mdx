@@ -95,9 +95,12 @@ The documented classes this example uses most:
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <format>
+#include <iterator>
 #include <print>
 #include <string>
 #include <string_view>
@@ -211,9 +214,9 @@ int main()
                  std::format("FIRFilter::filterData = mne.filter.filter_data (y[500] = {:.12g})", mneLow(0, 500)));
 
     // sin(t/40) + 0.3 sin(t/7) + slow drift
-    VectorXd wave(200);
-    for (int t = 0; t < wave.size(); ++t) {
-        wave(t) = std::sin(2.0 * kPi * t / 40.0) + 0.3 * std::sin(2.0 * kPi * t / 7.0) + 0.002 * t;
+    std::array<double, 200> wave;
+    for (int t = 0; t < std::ssize(wave); ++t) {
+        wave[t] = std::sin(2.0 * kPi * t / 40.0) + 0.3 * std::sin(2.0 * kPi * t / 7.0) + 0.002 * t;
     }
 
     //! [peak_finder_usage]
@@ -221,13 +224,15 @@ int main()
     params.dMinHeight = 0.5; // like scipy.signal.find_peaks(height=0.5, distance=30)
     params.iMinDistance = 30;
     const std::vector<std::pair<int, double>> peaks = peak_finder(wave, params); // (sample, value), sorted by sample
-    const VectorXd prominence = peak_prominences(wave, {2, 9, 15});
+    const auto prominence = peak_prominences(wave, std::array{2, 9, 15});
     //! [peak_finder_usage]
     PeakFinderParams byProminence;
     byProminence.dProminence = 0.5;
     PeakFinderParams byDistance;
     byDistance.iMinDistance = 10;
-    ok &= expect(indices(peaks) == std::vector<int>({9, 51, 92, 128, 170}) && indices(peak_finder(wave, byProminence)) == std::vector<int>({9, 51, 92, 128, 170}) && indices(peak_finder(wave, byDistance)) == std::vector<int>({9, 22, 37, 51, 64, 79, 92, 114, 128, 141, 156, 170, 183, 198}) && (prominence - Vector3d(0.18086696, 1.298166714, 0.289199146)).cwiseAbs().maxCoeff() < 1e-8,
+    const bool prominenceMatches = std::ranges::equal(prominence.view(), std::array{0.18086696, 1.298166714, 0.289199146},
+                                                      [](double actual, double expected) { return std::abs(actual - expected) < 1e-8; });
+    ok &= expect(indices(peaks) == std::vector<int>({9, 51, 92, 128, 170}) && indices(peak_finder(wave, byProminence)) == std::vector<int>({9, 51, 92, 128, 170}) && indices(peak_finder(wave, byDistance)) == std::vector<int>({9, 22, 37, 51, 64, 79, 92, 114, 128, 141, 156, 170, 183, 198}) && prominenceMatches,
                  "peak_finder (height, distance, prominence) and peak_prominences match scipy");
 
     // a and b share a 1/128 envelope; c has its own 1/50 envelope
@@ -294,7 +299,7 @@ int main()
     spectra.add_series(values(freqs), values(psd), "original");
     spectra.add_series(values(freqs), values(lowPassed.matPsd.row(0).head(shown)), "20 Hz FIR low-pass", viz::Color{230, 120, 0});
     std::string peakLabel = "peak_finder";
-    for (const auto& [bin, power] : peak_finder(psd.transpose(), onSpectrum)) {
+    for (const auto& [bin, power] : peak_finder({psd.data(), shown}, onSpectrum)) {
         spectra.add_series({freqs(bin), freqs(bin)}, {0.0, power}, std::exchange(peakLabel, std::string()), viz::Color{200, 0, 0}, viz::LineStyle::Dash);
     }
     viz::FigureWriter::save(spectra.render(900, 480, metrics, font), "welch_peaks",

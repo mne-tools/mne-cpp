@@ -84,7 +84,7 @@ Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 151"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 153"
 const MatrixXd spectrogram = Spectrogram::make_spectrogram(signal.transpose(), 64); // frequency bins x samples
 ok &= expect(spectrogram.cols() == n && spectrogram.rows() > 0 && spectrogram.allFinite(),
              std::format("spectrogram is {} x {} and finite", spectrogram.rows(), spectrogram.cols()));

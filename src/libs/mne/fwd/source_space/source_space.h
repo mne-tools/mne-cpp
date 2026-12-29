@@ -234,8 +234,12 @@ public:
     /**
      * Filter active vertices against an MRI surface, updating the selection and patch membership in place.
      * Positions stay in their original frame. Head-coordinate spaces require an MRI-to-head transform.
-     * The distance limit is in metres; the optional stream receives omitted MRI positions in millimetres.
      *
+     * @param[in]     bounding    Closed bounding surface in MRI coordinates.
+     * @param[in]     limit       Minimum distance inside the surface, in metres.
+     * @param[in]     mri_head_t  MRI-to-head transform, unused for MRI-coordinate spaces.
+     * @param[in,out] spaces      Source spaces whose active vertices and patches are updated.
+     * @param[out]    filtered    Optional stream for omitted MRI positions in millimetres.
      * @return OK on success, FAIL for incompatible frames, missing transforms or invalid patch information.
      */
     static int filter_source_spaces(const MeshSurface& bounding,
