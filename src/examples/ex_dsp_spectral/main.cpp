@@ -212,7 +212,7 @@ int main()
     const std::vector<std::pair<int, double>> strongPeaks = peak_finder(trace, params);
     const auto prominences = peak_prominences(trace, std::array{1, 3, 5, 7});
     // scipy.signal.find_peaks / peak_prominences
-    ok &= expect(allPeaks.size() == 4 && allPeaks[3].first == 7 && strongPeaks.size() == 2 && strongPeaks[0].first == 3 && std::ranges::equal(prominences.view(), std::array{1.0, 3.0, 2.0, 5.0}),
+    ok &= expect(allPeaks.size() == 4 && allPeaks[3].first == 7 && strongPeaks.size() == 2 && strongPeaks[0].first == 3 && std::ranges::equal(prominences, std::array{1.0, 3.0, 2.0, 5.0}),
                  "peaks [1, 3, 5, 7], prominences [1, 3, 2, 5], prominence >= 2.5 keeps [3, 7] (scipy)");
 
     const auto toVector = [](const auto& v) {

@@ -36,7 +36,7 @@ using namespace mne;
 namespace
 {
 
-int sample_count(VectorView<const double> data)
+int sample_count(std::span<const double> data)
 {
     if (!std::in_range<int>(data.size())) {
         throw std::length_error("peak_finder: signal too long for int sample indices");
@@ -45,7 +45,7 @@ int sample_count(VectorView<const double> data)
 }
 
 // Search each side up to the first higher peak, then use the higher of the two valleys.
-double prominence(VectorView<const double> data, std::size_t index)
+double prominence(std::span<const double> data, std::size_t index)
 {
     const double height = data[index];
     double left = height;
@@ -69,9 +69,9 @@ double prominence(VectorView<const double> data, std::size_t index)
 // DEFINE FUNCTIONS
 //=============================================================================================================
 
-Vector<double> mne::peak_prominences(VectorView<const double> data, VectorView<const int> peakIndices)
+std::vector<double> mne::peak_prominences(std::span<const double> data, std::span<const int> peakIndices)
 {
-    Vector<double> proms(peakIndices.size());
+    std::vector<double> proms(peakIndices.size());
     for (std::size_t p = 0; p < peakIndices.size(); ++p) {
         const auto index = static_cast<std::size_t>(peakIndices[p]);
         if (index >= data.size()) {
@@ -84,7 +84,7 @@ Vector<double> mne::peak_prominences(VectorView<const double> data, VectorView<c
 
 //=============================================================================================================
 
-std::vector<std::pair<int, double>> mne::peak_finder(VectorView<const double> data,
+std::vector<std::pair<int, double>> mne::peak_finder(std::span<const double> data,
                                                      const PeakFinderParams& params)
 {
     const int n = sample_count(data);
@@ -139,7 +139,7 @@ std::vector<std::pair<int, double>> mne::peak_finder(VectorView<const double> da
 
 //=============================================================================================================
 
-std::vector<std::pair<int, double>> mne::peak_finder_mne(VectorView<const double> data, double thresh, int extrema)
+std::vector<std::pair<int, double>> mne::peak_finder_mne(std::span<const double> data, double thresh, int extrema)
 {
     // Adapted from mne.preprocessing.peak_finder (MNE-Python, BSD-3-Clause).
     std::vector<std::pair<int, double>> result;

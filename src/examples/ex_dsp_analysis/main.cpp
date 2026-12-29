@@ -164,7 +164,7 @@ int main()
     byProminence.dProminence = 0.5;
     PeakFinderParams byDistance;
     byDistance.iMinDistance = 10;
-    const bool prominenceMatches = std::ranges::equal(prominence.view(), std::array{0.18086696, 1.298166714, 0.289199146},
+    const bool prominenceMatches = std::ranges::equal(prominence, std::array{0.18086696, 1.298166714, 0.289199146},
                                                       [](double actual, double expected) { return std::abs(actual - expected) < 1e-8; });
     ok &= expect(indices(peaks) == std::vector<int>({9, 51, 92, 128, 170}) && indices(peak_finder(wave, byProminence)) == std::vector<int>({9, 51, 92, 128, 170}) && indices(peak_finder(wave, byDistance)) == std::vector<int>({9, 22, 37, 51, 64, 79, 92, 114, 128, 141, 156, 170, 183, 198}) && prominenceMatches,
                  "peak_finder (height, distance, prominence) and peak_prominences match scipy");

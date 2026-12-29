@@ -35,15 +35,15 @@
 //=============================================================================================================
 
 #include "dsp_global.h"
-#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <vector>
-#include <utility>
 #include <limits>
+#include <span>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -79,7 +79,7 @@ struct DSPSHARED_EXPORT PeakFinderParams
  * @throws std::length_error if the sample count exceeds the range of int.
  * @since 3.0.0
  */
-DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder(VectorView<const double> data,
+DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder(std::span<const double> data,
                                                                  const PeakFinderParams& params = PeakFinderParams());
 
 //=============================================================================================================
@@ -96,8 +96,8 @@ DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder(VectorView<cons
  * @throws std::out_of_range if any index is outside @p data.
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Vector<double> peak_prominences(VectorView<const double> data,
-                                                 VectorView<const int> peakIndices);
+DSPSHARED_EXPORT std::vector<double> peak_prominences(std::span<const double> data,
+                                                      std::span<const int> peakIndices);
 
 /**
  * @brief Noise-tolerant extrema search of @c mne.preprocessing.peak_finder.
@@ -113,7 +113,7 @@ DSPSHARED_EXPORT Vector<double> peak_prominences(VectorView<const double> data,
  * @throws std::length_error if the sample count exceeds the range of int.
  * @since 3.0.0
  */
-DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder_mne(VectorView<const double> data,
+DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder_mne(std::span<const double> data,
                                                                      double thresh = std::numeric_limits<double>::quiet_NaN(),
                                                                      int extrema = 1);
 
