@@ -340,7 +340,7 @@ void AnalyzeCommands::register_recompute_command()
 
 //=============================================================================================================
 
-std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(const JSONObject& params, SourceBranch branch, std::vector<SourceInput> prior, SourceCache cache)
+std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(const JSONObject& params, SourceBranch branch, std::vector<SourceInput> prior, SourceCache cachedInputs)
 {
     const bool replay = prior.empty();
     const auto* forward = m_session.file(params["forward"].to_std_string());
@@ -377,7 +377,7 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(co
     const auto prepared = std::make_shared<PreparedBranch>();
     viz::JobPlan plan;
     plan.label = replay ? "Replay through dSPM" : "Recompute through dSPM";
-    plan.work = [prepared, inputs = std::move(prior), folder, stages = std::move(branch.average), noise = std::move(branch.noise), settings = std::move(branch.inverse), subject = m_session.subject(), original = *raw, originalHash = std::move(branch.measurement_hash), forwardPath = forward->content->path, externalNoise, snr = branch.snr, cache = std::move(cache)](const viz::JobContext& job) -> CommandOutcome {
+    plan.work = [prepared, inputs = std::move(prior), folder, stages = std::move(branch.average), noise = std::move(branch.noise), settings = std::move(branch.inverse), subject = m_session.subject(), original = *raw, originalHash = std::move(branch.measurement_hash), forwardPath = forward->content->path, externalNoise, snr = branch.snr, cache = std::move(cachedInputs)](const viz::JobContext& job) -> CommandOutcome {
         prepared->context.emplace(job);
         if (const auto error = validate_inputs(inputs)) {
             return std::unexpected(*error);

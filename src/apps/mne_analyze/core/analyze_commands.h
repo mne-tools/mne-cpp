@@ -204,7 +204,7 @@ private:
     [[nodiscard]] static std::expected<JSONObject, CommandError> source_bindings(const JSONArray& history);
     [[nodiscard]] std::expected<JSONObject, CommandError> history_script(const AnalyzeSession::File& result) const;
     [[nodiscard]] std::expected<SourceBranch, CommandError> source_stages(const JSONObject& script) const;
-    [[nodiscard]] std::expected<viz::JobPlan, CommandError> plan_source_branch(const JSONObject& params, SourceBranch branch, std::vector<SourceInput> prior = {}, SourceCache cache = {});
+    [[nodiscard]] std::expected<viz::JobPlan, CommandError> plan_source_branch(const JSONObject& params, SourceBranch branch, std::vector<SourceInput> prior = {}, SourceCache cachedInputs = {});
     void register_recording_scripts();
     [[nodiscard]] static viz::JobPlan::Work inverse_work(const std::filesystem::path& forward, const std::filesystem::path& covariance,
                                                          const std::filesystem::path& measurement, const std::filesystem::path& output, const JSONObject& params, bool checkGeometry);
