@@ -19,6 +19,7 @@
 #include <analyze_command_line.h>
 #include <analyze_inverse.h>
 #include <analyze_results.h>
+#include <analyze_schema.h>
 
 #include <mne/base/base.h>
 #include <mne/engine/engine.h>
@@ -473,6 +474,7 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     m_jobListener = application.add_job_listener([this](const JobStatus& job) { on_job(job); });
     if (m_profile.cookbook) {
         register_movie_command();
+        register_comparison_command();
     }
     // Files dropped on the window open as those of the command line
     frame.set_drop_handler([this](const std::vector<std::filesystem::path>& files) { open_paths(files); });
@@ -2100,6 +2102,38 @@ void AnalyzeWindow::update_cookbook_form()
 
 //=============================================================================================================
 
+void AnalyzeWindow::register_comparison_command()
+{
+    CommandEntry entry;
+    entry.id = "analyze.history.compare";
+    entry.label = "Compare evoked branches";
+    entry.group = "History";
+    entry.description = "Overlay one good EEG or MEG channel from the selected average and another branch of the same recording and events. Each uses its own sample times and a through-zero baseline. Pass three empty strings to clear.";
+    entry.params = analyze_object_schema(JSONObject{{"result", analyze_file_property("Selected average", "Selected average ID.").without({"default"})},
+                                                    {"reference", analyze_file_property("Compare with", "Other open average ID.").without({"default"})},
+                                                    {"channel", JSONObject{{"type", "string"}, {"title", "Channel"}, {"description", "Exact good channel name shared by the two averages."}}}},
+                                         {"result", "reference", "channel"});
+    entry.result = analyze_result_schema("Branch IDs, channel, SI unit, sampling rates and nearest native samples at the cursor. Empty when cleared.");
+    entry.effects = EffectConfigure;
+    entry.examples = {JSONObject{{"result", "f4"}, {"reference", "f7"}, {"channel", "MEG 0113"}}};
+    entry.handler = [this](const JSONObject& params) -> CommandOutcome {
+        if (auto compared = m_evokedFigure->compare(params["result"].to_std_string(), params["reference"].to_std_string(), params["channel"].to_std_string()); !compared) {
+            return std::unexpected(analyze_error_of(compared.error(), "Select one average in Files and choose its reference and channel in History."));
+        }
+        const auto status = m_evokedFigure->comparison();
+        if (!status.empty()) {
+            m_frame.workspace().show_tile("evoked");
+            m_frame.workspace().focus_tile("evoked");
+        }
+        return status;
+    };
+    if (auto added = m_application.add_command(std::move(entry)); !added) {
+        m_frame.notify("analyze.history.compare", added.error().message, StatusSeverity::Negative);
+    }
+}
+
+//=============================================================================================================
+
 void AnalyzeWindow::register_movie_command()
 {
     // The estimate over time on the brain: every frame drawn by the window on its own thread, written by the job
@@ -2502,8 +2536,50 @@ void AnalyzeWindow::build_history_form()
     while (editable < steps.size() && (steps[editable]["op_type"].to_string() == "analyze.preprocess.filter" || steps[editable]["op_type"].to_string() == "analyze.preprocess.resample")) {
         ++editable;
     }
+    bool comparable = false;
+    if (selected && selected->content->evoked && !steps.empty() && steps[steps.size() - 1]["op_type"].to_string() == "analyze.evoked.average") {
+        std::vector<SettingChoice> references;
+        for (const auto& candidate : m_session.files()) {
+            const auto& history = candidate.processing;
+            if (candidate.id != selected->id && candidate.content->evoked && !history.empty() &&
+                history[history.size() - 1]["op_type"].to_string() == "analyze.evoked.average" &&
+                history[0]["verification"]["provenance"]["input_hashes"]["measurement"] == steps[0]["verification"]["provenance"]["input_hashes"]["measurement"] &&
+                history[history.size() - 1]["result"]["events"] == steps[steps.size() - 1]["result"]["events"]) {
+                references.push_back({candidate.id, std::format("{} · {}", candidate.id, utf8_from_path(candidate.content->path.filename()))});
+            }
+        }
+        std::vector<SettingChoice> channels;
+        const auto& info = selected->content->evoked->info;
+        for (const auto& ch : info.chs) {
+            const auto type = analyze_channel_type(ch.kind, ch.unit);
+            if ((type == "grad" || type == "mag" || type == "eeg") && std::ranges::find(info.bads, ch.ch_name) == info.bads.end()) {
+                channels.push_back({ch.ch_name, ch.ch_name});
+            }
+        }
+        if (!references.empty() && !channels.empty()) {
+            comparable = true;
+            const auto group = std::format("Compare · {}", selected->id);
+            form->add_choice("compare.reference", "Reference", std::move(references), "", group);
+            form->add_choice("compare.channel", "Channel", std::move(channels), "", group);
+            form->add_action("compare.show", "Overlay responses", group);
+            form->add_action("compare.clear", "Show all channels", group);
+            form->add_listener([this, result = selected->id](const std::string& key, const std::optional<SettingValue>&) {
+                if (key == "compare.show" || key == "compare.clear") {
+                    const bool show = key == "compare.show";
+                    const JSONObject params{{"result", show ? result : ""}, {"reference", show ? m_historyForm->get<std::string>("compare.reference") : ""}, {"channel", show ? m_historyForm->get<std::string>("compare.channel") : ""}};
+                    m_application.post([this, params, result]() {
+                        if (m_session.selected_file() == result) {
+                            run("analyze.history.compare", params);
+                        }
+                    });
+                }
+            });
+        }
+    }
     if (!selected || !editable) {
-        form->add_info("history.empty", "Select a branch", "In Files, choose a result with a filter or resampling step.");
+        if (!comparable) {
+            form->add_info("history.empty", "Select a branch", "In Files, choose a processed result or two averages of the same events.");
+        }
     } else {
         const auto kind = selected->content->kind;
         const bool source = kind == AnalyzeFileKind::Inverse;
@@ -3018,7 +3094,7 @@ JSONObject AnalyzeWindow::inspect() const
                       {"brain", m_brain->inspect()},
                       {"multimodal", m_multimodal->inspect()},
                       {"mri", mri},
-                      {"evoked", JSONObject{{"title", m_evokedFigure->title()}, {"channels", static_cast<std::int64_t>(m_evokedFigure->channels().size())}}},
+                      {"evoked", JSONObject{{"title", m_evokedFigure->title()}, {"channels", static_cast<std::int64_t>(m_evokedFigure->channels().size())}, {"comparison", m_evokedFigure->comparison()}}},
                       {"labels", JSONObject{{"lines", JSONArray::from_string_list(m_labelFigure->lines())}}},
                       {"dipoles", JSONObject{{"count", m_dipoleFigure->count()}, {"title", m_dipoleFigure->title()}}},
                       {"movie", m_lastMovie ? JSONValue(*m_lastMovie) : JSONValue(nullptr)},

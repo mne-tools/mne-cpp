@@ -1453,6 +1453,7 @@ Contract analyze_contract()
     // open (f1 to f8)
     c.last.insert(c.last.begin(), {"analyze.dipoles.forget", "analyze.evoked.average", "analyze.file.close", "analyze.sample.open"});
     c.failing.insert({{"analyze.history.branch", "the example needs an open preprocessing result; test_analyze_headless_preprocess runs a two-step branch"},
+                      {"analyze.history.compare", "the example needs two processed averages of one recording; test_analyze_window compares 100 and 200 Hz branches"},
                       {"analyze.history.recompute", "these IDs do not form a shared recording branch; test_analyze_headless_preprocess runs the complete graph through dSPM"},
                       {"analyze.history.export", "the example requires a processed recording, not the sample transform; test_analyze_headless_preprocess exports recording branches"},
                       {"analyze.history.replay", "no recording script is staged in this contract; test_analyze_headless_preprocess verifies replay after closing the original result"},

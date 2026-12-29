@@ -191,6 +191,12 @@ public:
      */
     [[nodiscard]] std::optional<double> value(const std::string& channel, double time) const;
 
+    /** Compare one good channel across two averages on their native clocks. Empty IDs clear the overlay. @since 3.0.0 */
+    [[nodiscard]] Expected<void> compare(const std::string& result, const std::string& reference, const std::string& channel);
+
+    /** @return The IDs, channel, timing and cursor readings of the overlay, or an empty object. @since 3.0.0 */
+    [[nodiscard]] JSONObject comparison() const;
+
     /** @return The x of the time cursor in a canvas of @p width x @p height; nothing without responses. */
     [[nodiscard]] std::optional<double> cursor_x(double width, double height) const;
 
@@ -206,6 +212,19 @@ private:
     double m_time = 0.0;
     std::optional<double> m_peak;
     std::string m_comment;
+    struct Overlay
+    {
+        std::string result;
+        std::string reference;
+        std::string channel;
+        std::string unit;
+        double rate = 0;
+        std::vector<double> times;
+        std::vector<double> values;
+        std::weak_ptr<const EvokedSet> source;
+        std::weak_ptr<const EvokedSet> other;
+    };
+    std::optional<Overlay> m_overlay;
 };
 
 //=============================================================================================================

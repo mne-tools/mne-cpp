@@ -480,6 +480,19 @@ Change the frequency in Hz, turn **Enabled** off to bypass a step, or change **P
 before epoching. Use the button in that step to apply **only that edit**. The result opens as a new
 branch. Select the earlier file to inspect it, or use Undo to return to the previous branch.
 
+### Compare two averages
+
+Select a processed average in **Files**. In **History**, choose another average of the same recording
+and event IDs as **Reference**, pick a good EEG or MEG channel and press **Overlay responses**. The
+solid line is the selected branch. The dashed line shows the reference at its own sample times on the
+same amplitude axis. Both traces subtract the mean through stimulus onset when a baseline is available.
+The overlay does not resample either file. **Show all channels** returns to the butterfly plot.
+
+For automation, use `analyze.history.compare` with the selected `result` ID, `reference` ID and exact
+`channel` name. The result and `ui.inspect` under `state.evoked.comparison` report the nearest sample
+on each branch, with zero-based indices within each average, times in seconds and values in SI units.
+A reading outside that branch's time range is null. Selecting another file clears the overlay.
+
 ### Reproduce a recording branch in another session
 
 Use `analyze.history.list` to find the ID of a processed raw recording, evoked average or noise covariance.

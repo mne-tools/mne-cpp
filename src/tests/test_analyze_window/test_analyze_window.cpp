@@ -895,6 +895,35 @@ int main()
     check_average(fastId, 0.005, 9.985837293e-14);
     shoot(application, frame, "mne_analyze_evoked_branch");
     if (auto* history = window.history_form()) {
+        auto cursor = session.view();
+        cursor.time = 0.1;
+        session.set_view(cursor);
+        history->set_value("compare.reference", slowId);
+        history->set_value("compare.channel", std::string("MEG 0113"));
+        history->trigger("compare.show");
+        frame.update(now_ms());
+        const auto comparison = frame.inspect()["state"]["evoked"]["comparison"];
+        CHECK(comparison["reference"].to_string() == slowId && comparison["result"].to_string() == fastId && comparison["unit"].to_string() == "T/m");
+        CHECK(comparison["selected_sample"]["sample"].to_integer() == 60 && comparison["reference_sample"]["sample"].to_integer() == 30);
+        CHECK(std::abs(comparison["selected_sample"]["value"].to_double() - 9.985837293e-14) < 1e-17);
+        CHECK(std::abs(comparison["reference_sample"]["value"].to_double() - 3.589550606e-13) < 1e-17);
+        CHECK(window.evoked().drawn_channels() == std::vector<std::string>{"MEG 0113"});
+        shoot(application, frame, "mne_analyze_compare", "evoked", 900, 500);
+        for (const auto& invalid : {JSONObject{{"result", slowId}, {"reference", fastId}, {"channel", "MEG 0113"}},
+                                    JSONObject{{"result", fastId}, {"reference", originalId}, {"channel", "MEG 0113"}},
+                                    JSONObject{{"result", fastId}, {"reference", slowId}, {"channel", "MEG 2443"}}}) {
+            CHECK(!application.run("analyze.history.compare", invalid));
+            CHECK(window.evoked().comparison() == comparison.to_object());
+        }
+        CHECK(application.run("analyze.history.compare", JSONObject{{"result", fastId}, {"reference", slowId}, {"channel", "EEG 001"}}).has_value());
+        CHECK(window.evoked().drawn_channels() == std::vector<std::string>{"EEG 001"});
+        CHECK(window.evoked().comparison()["unit"].to_string() == "V");
+        history->trigger("compare.clear");
+        frame.update(now_ms());
+        CHECK(window.evoked().comparison().empty() && window.evoked().drawn_channels().size() == 203);
+        history->trigger("compare.show");
+        frame.update(now_ms());
+        CHECK(!window.evoked().comparison().empty());
         CHECK(history->get<double>("step.1.sfreq") == 200.0 && history->get<std::string>("file").empty());
         history->set_value("measurement", originalId);
         history->set_value("step.1.enabled", false);
@@ -905,7 +934,7 @@ int main()
     }
     CHECK(pump(frame, job_ended));
     const auto nativeId = session.selected_file();
-    CHECK(nativeId != fastId);
+    CHECK(nativeId != fastId && window.evoked().comparison().empty());
     check_average(nativeId, 1.0 / 300.3074951171875, -5.381006569e-14);
     shoot(application, frame, "mne_analyze_evoked_bypass");
     CHECK(application.run("edit.undo").has_value() && session.selected_file() == fastId);

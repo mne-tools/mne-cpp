@@ -714,6 +714,7 @@ void AnalyzeEvokedFigure::set_theme(const Theme& theme)
 
 void AnalyzeEvokedFigure::set_channel_type(int type)
 {
+    m_overlay.reset();
     m_type = std::clamp(type, 0, 2);
     refresh();
 }
@@ -724,6 +725,12 @@ void AnalyzeEvokedFigure::refresh()
 {
     const AnalyzeSession::File* file = m_session.displayed_evoked();
     m_evoked = file != nullptr ? file->content->evoked : nullptr;
+    if (m_overlay) {
+        const auto* other = m_session.file(m_overlay->reference);
+        if (!other || m_session.selected_file() != m_overlay->result || m_overlay->source.lock() != m_evoked || m_overlay->other.lock() != other->content->evoked) {
+            m_overlay.reset();
+        }
+    }
     m_time = m_session.view().time;
     m_peak.reset();
     const auto* estimate = m_session.estimate();
@@ -778,16 +785,26 @@ void AnalyzeEvokedFigure::refresh()
         }
         channels.push_back(std::move(channel));
     }
+    if (m_overlay) {
+        const auto row = info.channelIndex(m_overlay->channel);
+        rows = {row};
+        channels[static_cast<std::size_t>(row)].color = m_theme.accent;
+    }
     // The top edge a little above the largest value of the good channels of each type, as MNE-Python's evoked plots
     std::map<int, float> scales{{FIFF_UNIT_T_M, 2.0e-10f}, {FIFF_UNIT_T, 5.0e-12f}, {FIFFV_EEG_CH, 1.5e-5f}, {FIFFV_EOG_CH, 1.5e-4f}};
     std::map<int, double> largest;
     for (std::size_t row = 0; row < info.chs.size() && static_cast<Eigen::Index>(row) < m_data.rows(); ++row) {
         const ChannelInfo& ch = info.chs[row];
-        if (bads.contains(ch.ch_name) || (ch.kind != FIFFV_MEG_CH && ch.kind != FIFFV_EEG_CH)) {
+        if (bads.contains(ch.ch_name) || (ch.kind != FIFFV_MEG_CH && ch.kind != FIFFV_EEG_CH) || (m_overlay && ch.ch_name != m_overlay->channel)) {
             continue;
         }
         const int key = ch.kind == FIFFV_MEG_CH ? (ch.unit == FIFF_UNIT_T_M ? FIFF_UNIT_T_M : FIFF_UNIT_T) : FIFFV_EEG_CH;
         largest[key] = std::max(largest[key], m_data.row(static_cast<Eigen::Index>(row)).cwiseAbs().maxCoeff());
+        if (m_overlay) {
+            for (const double sample : m_overlay->values) {
+                largest[key] = std::max(largest[key], std::abs(sample));
+            }
+        }
     }
     for (const auto& [key, value] : largest) {
         if (value > 0.0) {
@@ -797,7 +814,8 @@ void AnalyzeEvokedFigure::refresh()
     set_scale_map(std::move(scales));
     set_channels(std::move(channels));
     set_selected_channels(std::move(rows));
-    set_modality_map({{"GRAD", m_type == 0}, {"MAG", m_type == 1}, {"EEG", m_type == 2}, {"EOG", false}, {"MISC", false}});
+    // The overlay selects just one row; leave the user's butterfly modality unchanged when it closes.
+    set_modality_map({{"GRAD", m_overlay || m_type == 0}, {"MAG", m_overlay || m_type == 1}, {"EEG", m_overlay || m_type == 2}, {"EOG", false}, {"MISC", false}});
     set_average_activation({{evoked.comment, true}});
     set_average_colors({{evoked.comment, m_theme.accent}});
     Timing timing;
@@ -808,6 +826,10 @@ void AnalyzeEvokedFigure::refresh()
     timing.baseline_to = 0.0f;
     timing.time_spacers = false;
     set_timing(timing);
+    if (m_overlay) {
+        set_title(std::format("{} · {} {:g} Hz vs {} {:g} Hz (dashed)", m_overlay->channel, m_overlay->result, info.sfreq, m_overlay->reference, m_overlay->rate));
+        return;
+    }
     const char* names[] = {"gradiometers", "magnetometers", "EEG channels"};
     set_title(left_out > 0 ? std::format("{}  \xC2\xB7  {} {} ({} bad left out)  \xC2\xB7  {} averages", evoked.comment, shown, names[m_type], left_out, evoked.nave)
                            : std::format("{}  \xC2\xB7  {} {}  \xC2\xB7  {} averages", evoked.comment, shown, names[m_type], evoked.nave));
@@ -844,6 +866,106 @@ std::optional<double> AnalyzeEvokedFigure::value(const std::string& channel, dou
 
 //=============================================================================================================
 
+Expected<void> AnalyzeEvokedFigure::compare(const std::string& result, const std::string& reference, const std::string& channel)
+{
+    if (result.empty() && reference.empty() && channel.empty()) {
+        m_overlay.reset();
+        refresh();
+        return {};
+    }
+    const auto* selected = m_session.file(result);
+    const auto* other = m_session.file(reference);
+    const auto average = [](const AnalyzeSession::File* file) {
+        return file && file->content->evoked && file->content->evoked->evoked.size() == 1 && !file->processing.empty() &&
+            file->processing[file->processing.size() - 1]["op_type"].to_string() == "analyze.evoked.average";
+    };
+    if (!average(selected) || !average(other) || selected == other || result != m_session.selected_file()) {
+        return fail(ErrorCode::InvalidArgument, "Select an average and choose a different processed average to compare.");
+    }
+    const auto original = [](const AnalyzeSession::File& file) {
+        return file.processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_string();
+    };
+    const auto& leftEvents = selected->processing[selected->processing.size() - 1]["result"]["events"].to_array();
+    const auto& rightEvents = other->processing[other->processing.size() - 1]["result"]["events"].to_array();
+    if (original(*selected).size() != 64 || original(*selected) != original(*other) || leftEvents.empty() || leftEvents != rightEvents) {
+        return fail(ErrorCode::InvalidArgument, "Both averages must come from the same recording and event IDs.");
+    }
+    const auto& a = selected->content->evoked->evoked.front();
+    const auto& b = other->content->evoked->evoked.front();
+    const auto valid = [&channel](const Evoked& averageData) {
+        const auto& info = averageData.info;
+        const auto row = info.channelIndex(channel);
+        if (row < 0 || row >= std::ssize(info.chs) || row >= averageData.data.rows() || std::ranges::count(info.ch_names, channel) != 1 ||
+            std::ranges::find(info.bads, channel) != info.bads.end() || !std::isfinite(info.sfreq) || info.sfreq <= 0 || averageData.times.size() < 2 ||
+            averageData.times.size() != averageData.data.cols() || !averageData.data.row(row).allFinite()) {
+            return false;
+        }
+        for (Eigen::Index i = 0; i < averageData.times.size(); ++i) {
+            if (!std::isfinite(averageData.times(i)) || (i && averageData.times(i) <= averageData.times(i - 1))) {
+                return false;
+            }
+        }
+        return averageData.times(0) <= 0 && averageData.times(averageData.times.size() - 1) >= 0;
+    };
+    if (!valid(a) || !valid(b)) {
+        return fail(ErrorCode::InvalidArgument, "Choose one good channel present in both averages with valid times spanning the stimulus.");
+    }
+    const auto& first = a.info.chs[static_cast<std::size_t>(a.info.channelIndex(channel))];
+    const int row = b.info.channelIndex(channel);
+    const auto& second = b.info.chs[static_cast<std::size_t>(row)];
+    const bool eeg = first.kind == FIFFV_EEG_CH && first.unit == FIFF_UNIT_V;
+    const bool grad = first.kind == FIFFV_MEG_CH && first.unit == FIFF_UNIT_T_M;
+    const bool mag = first.kind == FIFFV_MEG_CH && first.unit == FIFF_UNIT_T;
+    if (!(eeg || grad || mag) || first.kind != second.kind || first.unit != second.unit || first.unit_mul != second.unit_mul || !(first.chpos == second.chpos)) {
+        return fail(ErrorCode::InvalidArgument, "The EEG or MEG channel must have the same units and sensor geometry on both branches.");
+    }
+    Overlay overlay;
+    overlay.result = result;
+    overlay.reference = reference;
+    overlay.channel = channel;
+    overlay.unit = eeg ? "V" : (grad ? "T/m" : "T");
+    overlay.source = selected->content->evoked;
+    overlay.other = other->content->evoked;
+    overlay.rate = b.info.sfreq;
+    const auto count = static_cast<Eigen::Index>(std::count_if(b.times.begin(), b.times.end(), [](float t) { return t <= 0.0f; }));
+    const double baseline = b.times(0) < 0 ? b.data.row(row).head(count).mean() : 0.0;
+    for (Eigen::Index i = 0; i < b.times.size(); ++i) {
+        overlay.times.push_back(b.times(i));
+        overlay.values.push_back(b.data(row, i) - baseline);
+    }
+    m_overlay = std::move(overlay);
+    refresh();
+    return {};
+}
+
+//=============================================================================================================
+
+JSONObject AnalyzeEvokedFigure::comparison() const
+{
+    if (!m_overlay) {
+        return {};
+    }
+    const auto& overlay = *m_overlay;
+    JSONObject status{{"result", overlay.result}, {"reference", overlay.reference}, {"channel", overlay.channel}, {"unit", overlay.unit}, {"time_s", m_time}, {"result_sfreq", timing().sfreq}, {"reference_sfreq", overlay.rate}};
+    const auto readout = [&](const auto& times, const auto& samples) -> JSONValue {
+        if (m_time < times[0] - 1e-7 || m_time > times[times.size() - 1] + 1e-7) {
+            return JSONValue(nullptr);
+        }
+        auto found = std::lower_bound(times.begin(), times.end(), m_time);
+        if (found == times.end() || (found != times.begin() && m_time - *(found - 1) < *found - m_time)) {
+            --found;
+        }
+        const auto index = found - times.begin();
+        return JSONObject{{"sample", static_cast<std::int64_t>(index)}, {"time_s", static_cast<double>(*found)}, {"value", samples[index]}};
+    };
+    const auto& a = m_evoked->evoked.front();
+    status.insert("selected_sample", readout(a.times, m_data.row(a.info.channelIndex(overlay.channel))));
+    status.insert("reference_sample", readout(overlay.times, overlay.values));
+    return status;
+}
+
+//=============================================================================================================
+
 std::optional<double> AnalyzeEvokedFigure::cursor_x(double width, double height) const
 {
     if (!m_evoked || timing().samples <= 1) {
@@ -871,10 +993,29 @@ void AnalyzeEvokedFigure::draw(Canvas& canvas, const TextMetrics& metrics, const
         return;
     }
     ButterflyFigure::draw(canvas, metrics, font);
-    const Rect area = plot().plot_area(canvas.width(), canvas.height());
+    const auto drawn = plot();
+    const Rect area = drawn.plot_area(canvas.width(), canvas.height());
+    const double left = drawn.time_at(area.left(), canvas.width(), canvas.height());
+    const double right = drawn.time_at(area.right(), canvas.width(), canvas.height());
+    if (m_overlay && right > left) {
+        const double top = drawn.value_at(area.top(), canvas.width(), canvas.height());
+        const double bottom = drawn.value_at(area.bottom(), canvas.width(), canvas.height());
+        if (top > bottom) {
+            // Project each reference sample at its own time, never at the selected branch's sample index.
+            std::vector<Point> points;
+            points.reserve(m_overlay->values.size());
+            for (std::size_t i = 0; i < m_overlay->values.size(); ++i) {
+                points.push_back({area.left() + (m_overlay->times[i] - left) * area.width / (right - left),
+                                  area.top() + (top - m_overlay->values[i]) * area.height / (top - bottom)});
+            }
+            canvas.save();
+            canvas.clip_rect(area);
+            canvas.set_pen(Pen{m_theme.trace_color(Theme::TraceType::MEGGradiometer), 1.8, LineStyle::Dash});
+            canvas.draw_polyline(points);
+            canvas.restore();
+        }
+    }
     const auto x_of = [&](double time) -> std::optional<double> {
-        const double left = plot().time_at(area.left(), canvas.width(), canvas.height());
-        const double right = plot().time_at(area.right(), canvas.width(), canvas.height());
         if (right <= left || time < left || time > right) {
             return std::nullopt;
         }

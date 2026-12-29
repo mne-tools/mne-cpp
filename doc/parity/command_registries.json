@@ -46,6 +46,7 @@
    "analyze.forward.compute": "Compute the forward solution",
    "analyze.forward.status": "Forward status",
    "analyze.history.branch": "Recompute a processing branch",
+   "analyze.history.compare": "Compare evoked branches",
    "analyze.history.export": "Export analysis script",
    "analyze.history.list": "Processing history",
    "analyze.history.recompute": "Recompute through dSPM",
