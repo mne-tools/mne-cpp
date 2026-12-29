@@ -4,6 +4,14 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Analyze can overlay a single channel from two evoked branches at their original sampling rates.
+  The History panel and `analyze.history.compare` use the same stimulus-relative clock and SI values.
+- Dipole fitting now recomputes the noise weighting from the single-trial covariance when changing
+  the channel mask or average count. A failed selection preserves the previous whitener.
+- `read_xfm` returns 16 column-major doubles with the translation in millimetres, without an Eigen include.
+- Scan sessions can opt into a native 200 Hz UBM observer. Stopping or restarting clears the decision;
+  the observer skips the training interval even when it ends partway through an input block.
+
 ### BCI and automation
 
 - Try synthetic EEG alpha feedback with `scan_alpha.mna` or compare frozen and adaptive P300
