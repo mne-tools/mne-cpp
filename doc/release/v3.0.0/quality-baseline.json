@@ -174,13 +174,13 @@
         "with_non_ui_qt": []
       },
       "examples": {
-        "count": 96,
+        "count": 98,
         "with_qt": [],
         "tokens": 0
       }
     },
     "G11_example_gallery": {
-      "examples": 96,
+      "examples": 98,
       "without_figure": 0,
       "ratchet_ceiling": 0
     },
@@ -188,6 +188,18 @@
       "mne_analyze": null,
       "mne_scan": null,
       "mne_browse": null
+    },
+    "G21_speech_vision": {
+      "speech_envelope": null,
+      "attended_speaker": null,
+      "speech_retrieval": null,
+      "phonemes": null,
+      "words": null,
+      "speech_reconstruction": null,
+      "visual_field": null,
+      "image_retrieval": null,
+      "ssvep": null,
+      "image_reconstruction": null
     },
     "G8_onboarding": {
       "run": "https://github.com/mne-tools/mne-cpp/actions/runs/39457174548",

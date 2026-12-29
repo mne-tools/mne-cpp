@@ -205,6 +205,27 @@ FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volu
 }
 ````
 
+### [ex_visual_field](../../examples/acq/ex_visual_field.mdx)
+
+Decode left versus right visual stimuli in the MNE sample MEG recording.
+
+````cpp title="src/examples/ex_visual_field/main.cpp, line 216"
+    std::println("Actual rows, predicted columns (left, right): [{}, {}], [{}, {}].", visual[0], visual[1], visual[2], visual[3]);
+    std::println("Balanced accuracy: {:.2f}%. Previous-label control: {}/48. One run only.", 50.0 * (visual[0] / 24.0 + visual[3] / 24.0), alternating);
+    viz::BarChart chart;
+    chart.set_title("Visual field decoding · 48 held-out MEG trials");
+    chart.set_y_label("Correct trials");
+    const int preStimulus = before[0] + before[3];
+    const int correct = visual[0] + visual[3];
+    chart.set_bars({std::format("Pre-stimulus · {}", preStimulus), std::format("Opposite previous label · {}", alternating), std::format("80–180 ms response · {}", correct)}, {preStimulus, alternating, correct});
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    viz::FigureWriter::save(chart.render(900, 460, metrics, viz::Font{"", 0.0, 13.0}), "visual_field",
+                            "The stimulus order nearly alternates. Guessing the opposite of the previous true label is only one trial behind the neural decoder. Neither test demonstrates generalization to other runs.");
+    return EXIT_SUCCESS;
+} catch (const std::exception& error) {
+    std::println("{}", error.what());
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

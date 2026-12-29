@@ -1260,14 +1260,14 @@
     "scan_root": "src/examples",
     "kept": {},
     "summary": {
-      "units": 96,
+      "units": 98,
       "with_qt": [],
       "tokens": 0,
       "non_ui_tokens": 0,
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 105
+      "files": 107
     },
     "units": {
       "ex_acq_devices": {
@@ -2130,6 +2130,16 @@
         "non_ui_files": 0,
         "modules": []
       },
+      "ex_speech_envelope": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
       "ex_st_clustered_inverse_pwl_rap_music": {
         "tokens": 0,
         "by_category": {},
@@ -2171,6 +2181,16 @@
         "modules": []
       },
       "ex_ubm_preprocessing": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "ex_visual_field": {
         "tokens": 0,
         "by_category": {},
         "non_ui_tokens": 0,

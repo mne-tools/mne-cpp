@@ -59,16 +59,16 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 | `doc/website/docs/manual/analyze.mdx:822` | 48.3 % of the whitened data, as the same model in MNE-Python | unsupported |
 | `doc/website/docs/manual/analyze.mdx:822` | 0.3 % of their peak; with MNE-Python | unsupported |
 | `doc/dev-notes/gap-analysis.md:17` | parity: **53.8% | generated-with-denominator |
-| `doc/dev-notes/v3.0.0-requirements.md:347` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:348` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:349` | 98.4% in the local coverage build; oracle values from MNE-Python | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:726` | 2.4 % as MNE-Python | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:834` | parity, 308 partial, 447 missing, 242 out of scope; 17.3 % | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:834` | parity, 25.9 % | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:834` | parity, 28.8 % | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:834` | 28.1 %), gap analysis 60.3 % (from 59.4 %); MNE-Python | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:837` | parity (57.9 % | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:898` | Parity 243 -> 264 APIs (28.1 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:358` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:359` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:360` | 98.4% in the local coverage build; oracle values from MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:737` | 2.4 % as MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:845` | parity, 308 partial, 447 missing, 242 out of scope; 17.3 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:845` | parity, 25.9 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:845` | parity, 28.8 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:845` | 28.1 %), gap analysis 60.3 % (from 59.4 %); MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:848` | parity (57.9 % | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:909` | Parity 243 -> 264 APIs (28.1 % | unsupported |
 
 ## Equivalence claims
 
