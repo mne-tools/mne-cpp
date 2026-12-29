@@ -2423,7 +2423,12 @@ void AnalyzeWindow::update_rail()
         show_side_panel("files");
     }
     if (m_historyView) {
-        build_history_form();
+        if (std::ranges::any_of(m_session.files(), [](const auto& file) { return !file.processing.empty(); })) {
+            build_history_form();
+        } else {
+            m_historyView.reset();
+            m_historyForm.reset();
+        }
     }
 }
 

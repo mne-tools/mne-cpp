@@ -37,7 +37,9 @@ All notable changes to MNE-CPP will be documented in this file.
   returns a native integer matrix and rounds half-sample ties to even on the recording's sample grid.
 - FIFF streams respect the selected byte order for both complete and split tag reads. Raw data writes
   preserve SI calibration when retaining channel ranges, and sample times use double precision.
-- Analyze's **History** tab lets you edit, bypass and reorder filter and resampling steps on a new branch.
+- Analyze's **Workspace** tab offers operations from the command registry alongside **Cookbook**,
+  with the same open files and undo history. **History** lets you edit, bypass and reorder filter and
+  resampling steps on a new branch.
 - Analyze can export a recording branch or a recomputed dSPM graph to JSON and replay it in a new
   session without intermediate files. Replay checks the original inputs and software version, preserves
   bypassed steps and reuses independent noise covariances.
