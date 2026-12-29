@@ -37,7 +37,7 @@
         {"kind": "value", "pointer": "/summary/hop", "equals": 25},
         {"kind": "value", "pointer": "/summary/sample", "min": 274},
         {"kind": "value", "pointer": "/summary/power_v2", "min": 0, "max": 1e-8},
-        {"kind": "value", "pointer": "/summary/z_score", "min": -1e300, "max": 1e300}
+        {"kind": "value", "pointer": "/summary/z_score", "finite": true}
       ]
     },
     {

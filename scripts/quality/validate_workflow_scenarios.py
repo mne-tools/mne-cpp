@@ -60,7 +60,7 @@ SCHEMA_FILE = SCENARIO_DIR / "scenario.schema.json"
 SUFFIX = ".scenario.json"
 PLACEHOLDER = re.compile(r"\$\{([^}]*)\}")
 COMMAND_TOKEN = re.compile(r"\b[a-z0-9_]+(?:\.[a-z0-9_]+)+\b")
-VALUE_CHECKS = ("equals", "min", "max", "contains", "length")
+VALUE_CHECKS = ("equals", "min", "max", "finite", "contains", "length")
 
 
 class ScenarioError(Exception):

@@ -19,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _spec = importlib.util.spec_from_file_location("run_scenarios", _REPO_ROOT / "scripts" / "workflows" / "run_scenarios.py")
@@ -40,6 +41,17 @@ class TestChecks(unittest.TestCase):
         failures = runner.check_value({"pointer": "/peak/value", "equals": {"oracle": "o:/peak/value"}, "rel_tol": 1e-7}, RESULT, ORACLES)
         self.assertEqual(len(failures), 1)
         self.assertIn("/peak/value is 33.16812, expected 33.1681", failures[0])
+
+    def test_feedback_values_distinguish_scores_from_flags_and_missing_samples(self) -> None:
+        for got in (None, True, False, float("inf"), float("nan"), "0"):
+            self.assertTrue(runner.check_value({"pointer": "/z", "finite": True}, {"z": got}, {}))
+        for got in (0, -0.25, 1.75):
+            self.assertEqual(runner.check_value({"pointer": "/z", "finite": True}, {"z": got}, {}), [])
+        self.assertTrue(runner.check_value({"pointer": "/power", "min": 0}, {"power": False}, {}))
+        self.assertTrue(runner.check_value({"pointer": "/lost", "equals": 0}, {"lost": False}, {}))
+        self.assertTrue(runner.check_value({"pointer": "/sample", "equals": 2**53}, {"sample": 2**53 + 1}, {}))
+        self.assertTrue(runner.check_value({"pointer": "/z", "equals": None}, {}, {}))
+        self.assertEqual(runner.check_value({"pointer": "/z", "equals": None}, {"z": None}, {}), [])
 
     def test_value_length_range_and_missing_pointer(self) -> None:
         self.assertEqual(runner.check_value({"pointer": "/files", "length": 3}, RESULT, ORACLES), [])
@@ -104,6 +116,15 @@ class TestChecks(unittest.TestCase):
             self.assertTrue((out / "channels" / "policy.json").is_file())
             failing = runner.prepare_data({"data": {"prepare": [{"script": "scripts/release/make_manifest.py", "args": ["nothing"]}]}}, Path(folder), out)
             self.assertIn("scripts/release/make_manifest.py nothing failed (2)", failing.failures[0])
+
+    def test_unknown_selection_stops_before_any_workflow_starts(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, patch.object(runner, "find_mcp"), patch.object(runner, "run_scenario") as execute:
+            with patch("builtins.print") as output:
+                result = runner.main(["--bin", folder, "--out", folder, "--scenario", "mne-scan/alpha-feedback",
+                                      "--scenario", "mne-scan/ubm-typo"])
+            self.assertEqual(result, 2)
+            output.assert_called_once_with("ERROR: no scenario mne-scan/ubm-typo")
+            execute.assert_not_called()
 
     def test_substitute(self) -> None:
         out = Path("/tmp/out")

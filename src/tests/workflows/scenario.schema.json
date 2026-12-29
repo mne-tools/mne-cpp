@@ -234,6 +234,7 @@
         "kind": {"const": "value"},
         "pointer": {"$ref": "#/$defs/pointer"},
         "equals": {"$ref": "#/$defs/literal_or_oracle"},
+        "finite": {"const": true, "description": "Require a finite numeric observation, excluding null and booleans."},
         "abs_tol": {"type": "number", "minimum": 0},
         "rel_tol": {"type": "number", "minimum": 0},
         "min": {"type": "number"},

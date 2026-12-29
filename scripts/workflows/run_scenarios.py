@@ -15,6 +15,7 @@ Each application is started headless through ``mne_mcp`` (the path agents take),
 command exactly. The runner checks every expectation of the step:
 
 - ``value``: a JSON pointer into the result against a literal or an MNE-Python oracle, with tolerances;
+  ``finite: true`` requires a numeric score, ``equals: null`` requires an explicitly withheld observation;
 - ``placement``: hemisphere, vertex, label, position and coordinate frame; any ``[placement/...]`` warning the
   application logs during the step fails it;
 - ``ui``: what ``ui.inspect`` reports (step, panel, visible and hidden tiles, the tile with the focus);
@@ -355,8 +356,10 @@ def expected_value(value: Any, oracles: Dict[str, Any]) -> Any:
 
 def near(got: Any, want: Any, abs_tol: float, rel_tol: float) -> bool:
     if isinstance(want, bool) or isinstance(got, bool):
-        return got == want
+        return got is want
     if isinstance(want, (int, float)) and isinstance(got, (int, float)):
+        if not abs_tol and not rel_tol:
+            return got == want  # Keep integer sample clocks exact above 2**53.
         return math.isclose(float(got), float(want), rel_tol=rel_tol, abs_tol=abs_tol)
     return got == want
 
@@ -376,9 +379,12 @@ def check_value(expectation: Dict[str, Any], result: Any, oracles: Dict[str, Any
         want = expected_value(expectation["equals"], oracles)
         if not near(got, want, expectation.get("abs_tol", 0.0), expectation.get("rel_tol", 0.0)):
             failures.append(f"{pointer} is {describe(got)}, expected {describe(want)}")
-    if "min" in expectation and not (isinstance(got, (int, float)) and got >= expectation["min"]):
+    numeric = type(got) is int or (isinstance(got, float) and math.isfinite(got))
+    if expectation.get("finite") and not numeric:
+        failures.append(f"{pointer} is {describe(got)}, expected a finite number")
+    if "min" in expectation and not (numeric and got >= expectation["min"]):
         failures.append(f"{pointer} is {describe(got)}, expected at least {expectation['min']}")
-    if "max" in expectation and not (isinstance(got, (int, float)) and got <= expectation["max"]):
+    if "max" in expectation and not (numeric and got <= expectation["max"]):
         failures.append(f"{pointer} is {describe(got)}, expected at most {expectation['max']}")
     if "contains" in expectation:
         text = got if isinstance(got, str) else json.dumps(got)
@@ -656,7 +662,7 @@ class ScenarioRun:
                 reached = found and isinstance(value, (int, float)) and not isinstance(value, bool) and value >= until["min"]
                 wanted = f"at least {describe(until['min'])}"
             else:
-                reached = found and value == until["equals"]
+                reached = found and near(value, until["equals"], 0.0, 0.0)
                 wanted = describe(until["equals"])
             if reached:
                 return polled
@@ -1108,16 +1114,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--bin", type=Path, required=True, help="the folder of mne_mcp and the applications")
     parser.add_argument("--out", type=Path, required=True, help="where the report, screenshots and outputs go")
-    parser.add_argument("--scenario", action="append", default=[], help="only this scenario id; may be repeated")
+    parser.add_argument("--scenario", action="append", default=[], help="only this scenario id; may be repeated; unknown ids fail before replay")
     parser.add_argument("--timeout", type=float, default=120, help="seconds mne_mcp waits for a reply of an application")
     arguments = parser.parse_args(argv)
     try:
         mcp = find_mcp(arguments.bin)
         files = sorted(SCENARIO_DIR.rglob(f"*{SUFFIX}"))
         if arguments.scenario:
-            files = [path for path in files if f"{path.parent.name}/{path.name[: -len(SUFFIX)]}" in arguments.scenario]
-            if not files:
-                raise RunnerError(f"no scenario {', '.join(arguments.scenario)}")
+            available = {f"{path.parent.name}/{path.name[: -len(SUFFIX)]}": path for path in files}
+            requested = set(arguments.scenario)
+            unknown = requested.difference(available)
+            if unknown:
+                raise RunnerError(f"no scenario {', '.join(sorted(unknown))}")
+            files = [path for name, path in available.items() if name in requested]
         arguments.out.mkdir(parents=True, exist_ok=True)
         reports = []
         for path in files:
