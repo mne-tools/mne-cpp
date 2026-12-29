@@ -484,8 +484,8 @@ The new result opens with its own processing history. Undo closes it without del
 Replay accepts only this version's recording operations: filters, resampling, and an optional final
 average or covariance. It checks the recording's contents rather than its name, so a copy works but a
 different recording does not. A script cannot choose a file, overwrite a result, or run external code.
-The limit is 256 steps and 1 MiB. For a multi-input source analysis, keep the project and use the
-recomputation command below instead.
+The limit is 256 steps and 1 MiB. To include a forward solution and reproduce a source estimate,
+export the recomputed inverse as described below.
 
 ### Recompute a shared branch through dSPM
 
@@ -518,6 +518,33 @@ Keep the same document and selection while the job runs. Cancelling or changing 
 the staged results. Undo restores the earlier estimate and keeps the new files on disk. For another edit,
 use the returned `inverse`, `evoked` and `covariance` IDs and choose another directory. The input hashes
 and graph travel with the inverse in a saved project; opening it does not run the graph.
+
+### Reproduce a source estimate in a new session
+
+Pass the **inverse ID returned by recomputation** to `analyze.history.export`, for example
+`{"result":"f10","file":"auditory-source.json"}`. A standalone inverse file is not a processing graph.
+The `mne-analyze/source-1` script stores the shared recording steps once, followed by the average,
+optional covariance calculation, inverse settings and dSPM settings. It contains no session IDs or
+intermediate file locations.
+
+In a new session open the matching FreeSurfer subject for anatomical labels and visualization. Open the
+forward solution with `analyze.file.open`. Use its **new** ID in `analyze.history.replay`:
+
+```json
+{
+  "script": "auditory-source.json",
+  "measurement": "sample_audvis_raw.fif",
+  "forward": "f1",
+  "directory": "auditory-repeat"
+}
+```
+
+If the script lists `covariance_sha256`, open that independent noise covariance and include its new
+ID as `covariance`. Otherwise omit it: the script recomputes noise from the shared recording. Replay
+checks all input digests and the forward geometry. It never uses the current selection as an input.
+Wait for `app.job` before changing the document. The new directory holds the average, inverse and any
+recomputed covariance. Undo and redo switch the entire branch, including the estimate, in one step.
+These scripts reproduce the **same recording**, not a recipe for other subjects.
 
 The session and `.mna` or `.mnx` project retain the steps, parameters, software version and file digests.
 Opening a project never runs the steps. Only the operations described above form replayable chains.
@@ -832,7 +859,7 @@ headless.
 | `analyze.subject.open`, `analyze.sample.open` | Opens a FreeSurfer subject; the MNE sample data with the dSPM of the auditory response |
 | `analyze.project.write` | Writes an MNA project of the opened files (`.mna` references them, `.mnx` embeds them) |
 | `analyze.history.list`, `.branch`, `.recompute` | Inspect, edit or reorder processing steps and recompute dependent results |
-| `analyze.history.export`, `.replay` | Save a recording branch as JSON and reproduce it from the same input |
+| `analyze.history.export`, `.replay` | Reproduce a recording branch or shared dSPM graph from the same inputs |
 | `analyze.step` | Goes to a step of the cookbook |
 | `analyze.anatomy.source_space`, `.bem_model`, `.bem_solution`, `.head` | Sets up the source space, the BEM model and its solution, the head surface (jobs) |
 | `analyze.anatomy.watershed`, `.recon_all` | Runs FreeSurfer's `mri_watershed` and `recon-all` (jobs) |

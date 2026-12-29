@@ -26,6 +26,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <set>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -45,12 +46,13 @@ using namespace mne;
 namespace
 {
 constexpr std::string_view kFormat = "mne-analyze/recording-1";
+constexpr std::string_view kSourceFormat = "mne-analyze/source-1";
 constexpr std::size_t kMaxBytes = 1024 * 1024;
 constexpr std::size_t kMaxSteps = 256;
 
 std::unexpected<CommandError> invalid_script(std::string reason)
 {
-    return std::unexpected(CommandError{"invalid_params", std::move(reason), "Use analyze.history.export on a raw, average or covariance result from this version of Analyze."});
+    return std::unexpected(CommandError{"invalid_params", std::move(reason), "Export a recording branch or a recomputed dSPM inverse from this version of Analyze."});
 }
 
 bool valid_digest(std::string_view value)
@@ -78,10 +80,39 @@ std::expected<JSONDocument, CommandError> read_recording_script(const std::files
     if (!input.read(bytes.data(), static_cast<std::streamsize>(size)) || input.peek() != std::char_traits<char>::eof()) {
         return std::unexpected(CommandError{"io_error", "Could not read the complete recording script.", "Check permissions and that the file is not being edited."});
     }
+    // The general JSON reader keeps the last duplicate. A script must never have ambiguous bindings or settings.
+    struct ScriptKeys final : JSONHandler
+    {
+        std::vector<std::set<std::string>> objects;
+        bool duplicate = false;
+        void on_start_object() override
+        {
+            objects.emplace_back();
+        }
+        void on_end_object() override
+        {
+            objects.pop_back();
+        }
+        void on_key(std::string_view key) override
+        {
+            if (!objects.back().emplace(key).second) {
+                duplicate = true;
+            }
+        }
+    } keys;
+    JSONStreamParser parser;
+    parser.set_handler(&keys);
+    if (bytes.starts_with("\xEF\xBB\xBF")) {
+        bytes.erase(0, 3);
+    }
+    if (!parser.feed(bytes) || !parser.finish() || keys.duplicate) {
+        return invalid_script("Expected valid JSON with no duplicate keys.");
+    }
     auto script = JSONDocument::from_json(bytes);
     const auto& steps = script["steps"].to_array();
-    if (script.object().size() != 5 || script["format"].to_string() != kFormat || script["mne_cpp_version"].to_string() != MNE_CPP_VERSION ||
-        !valid_digest(script["measurement_sha256"].to_string()) || steps.empty() || steps.size() > kMaxSteps || !recording_result(analyze_file_kind_from_name(script["output_kind"].to_string()).value_or(AnalyzeFileKind::Unknown))) {
+    const bool recording = script["format"].to_string() == kFormat && script.object().size() == 5 && recording_result(analyze_file_kind_from_name(script["output_kind"].to_string()).value_or(AnalyzeFileKind::Unknown));
+    if ((!recording && script["format"].to_string() != kSourceFormat) || script["mne_cpp_version"].to_string() != MNE_CPP_VERSION ||
+        !valid_digest(script["measurement_sha256"].to_string()) || steps.empty() || steps.size() > kMaxSteps) {
         return invalid_script("Invalid recording script, unsupported version or invalid number of steps (1–256).");
     }
     return script;
@@ -92,6 +123,60 @@ std::expected<JSONDocument, CommandError> read_recording_script(const std::files
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
+std::expected<AnalyzeCommands::SourceBranch, CommandError> AnalyzeCommands::source_stages(const JSONObject& script) const
+{
+    // source-1 fixes the edges by role: one raw prefix feeds the average and (unless external) covariance.
+    // No session IDs, paths, arbitrary node references or executable commands cross the script boundary.
+    const bool external = script.contains("covariance_sha256");
+    const auto& steps = script["steps"].to_array();
+    const std::size_t tail = external ? 3 : 4;
+    if (script.size() != (external ? 7u : 6u) || script["output_kind"].to_string() != "inverse" || steps.size() < tail ||
+        !valid_digest(script["forward_sha256"].to_string()) || (external && !valid_digest(script["covariance_sha256"].to_string()))) {
+        return invalid_script("Expected one recording, forward solution and either a computed or an independent covariance.");
+    }
+    SourceBranch branch;
+    branch.measurement_hash = script["measurement_sha256"].to_std_string();
+    branch.forward_hash = script["forward_sha256"].to_std_string();
+    branch.covariance_hash = script["covariance_sha256"].to_std_string();
+    const auto average = steps.size() - tail;
+    for (std::size_t i = 0; i < steps.size(); ++i) {
+        const auto& step = steps[i];
+        if (step.to_object().size() != 3 || !step["op_type"].is_string() || !step["attributes"].is_object() || !step["enabled"].is_bool() || (i >= average && !step["enabled"].to_bool())) {
+            return invalid_script(std::format("Invalid source step {}. Only recording filters and resampling can be bypassed.", i + 1));
+        }
+        const auto command = step["op_type"].to_std_string();
+        const auto attributes = step["attributes"].to_object();
+        if (i == steps.size() - 1) {
+            if (command != "analyze.results.apply_inverse" || attributes.size() != 5 || attributes["method"].to_string() != "dSPM" || attributes["snr"].to_double() != 3.0 ||
+                !attributes["condition"].is_number() || attributes["condition"].to_double() != 0 || !attributes["baseline"].to_bool() || attributes["pick_ori"].to_string() != "none") {
+                return invalid_script("Only baseline-corrected dSPM at SNR 3, condition 0 and orientation norm is supported.");
+            }
+        } else if (i == steps.size() - 2) {
+            const auto fraction = [](const JSONValue& value) {
+                return value.is_number() && value.to_double() >= 0 && value.to_double() <= 1;
+            };
+            if (command != "analyze.inverse.make" || attributes.size() != 3 || !fraction(attributes["loose"]) || !fraction(attributes["depth"]) || !attributes["fixed"].is_bool() || (attributes["fixed"].to_bool() && attributes["loose"].to_double() != 0)) {
+                return invalid_script("Invalid inverse operation or orientation and depth settings.");
+            }
+            branch.inverse = attributes;
+        } else {
+            const auto kind = i < average ? AnalyzeFileKind::Raw : (i == average ? AnalyzeFileKind::Evoked : AnalyzeFileKind::Covariance);
+            auto stage = recording_stage(command, attributes, step["enabled"].to_bool(), kind, i + 1);
+            if (!stage) {
+                return std::unexpected(stage.error());
+            }
+            if (kind == AnalyzeFileKind::Covariance) {
+                branch.noise = std::move(*stage);
+            } else {
+                branch.average.push_back(std::move(*stage));
+            }
+        }
+    }
+    return branch;
+}
+
+//=============================================================================================================
+
 void AnalyzeCommands::register_recording_scripts()
 {
     const auto file = [](const std::string& title, const std::string& help) {
@@ -99,21 +184,30 @@ void AnalyzeCommands::register_recording_scripts()
     };
     add(CommandEntry{
         .id = "analyze.history.export",
-        .label = "Export recording script",
+        .label = "Export analysis script",
         .group = "History",
-        .description = "Save one recording branch as JSON, including its input SHA-256, software version, parameters, order and bypass states. No file paths, sample arrays or cached results are required for replay.",
+        .description = "Save a recording branch or a recomputed dSPM graph as JSON with input SHA-256 digests, version, settings, order and bypass states. No paths, sample arrays or cached results are required for replay.",
         .kind = CommandKind::Command,
-        .params = analyze_object_schema(JSONObject{{"result", file("Result", "An open raw, evoked or covariance ID from analyze.history.list.")}, {"file", file("Script", "A new .json file.")}}, {"result", "file"}),
+        .params = analyze_object_schema(JSONObject{{"result", file("Result", "An open raw, evoked, covariance or recomputed inverse ID from analyze.history.list.")}, {"file", file("Script", "A new .json file.")}}, {"result", "file"}),
         .result = analyze_result_schema("{file, output_kind, steps, measurement_sha256}"),
         .effects = EffectWriteFile,
         .examples = {JSONObject{{"result", "f3"}, {"file", "auditory.json"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const auto* result = m_session.file(params["result"].to_std_string());
-            if (!result || !recording_result(result->content->kind) || result->processing.empty() || result->processing.size() > kMaxSteps) {
-                return invalid_script("Choose a recording branch of 1–256 steps, ending in raw data, an average or a covariance.");
+            if (!result || result->processing.empty() || result->processing.size() > kMaxSteps) {
+                return invalid_script("Choose a branch of 1–256 steps.");
             }
-            const auto stages = recording_stages(*result, 0, {});
-            if (!stages) {
+            const bool source = result->content->kind == AnalyzeFileKind::Inverse;
+            JSONObject script;
+            if (source) {
+                auto bindings = source_script(result->processing);
+                if (!bindings) {
+                    return std::unexpected(bindings.error());
+                }
+                script = std::move(*bindings);
+            } else if (!recording_result(result->content->kind)) {
+                return invalid_script("Unsupported result kind.");
+            } else if (const auto stages = recording_stages(*result, 0, {}); !stages) {
                 return std::unexpected(stages.error());
             }
             const auto digest = result->processing[0]["verification"]["provenance"]["input_hashes"]["measurement"].to_std_string();
@@ -121,14 +215,24 @@ void AnalyzeCommands::register_recording_scripts()
                 return invalid_script("The original recording has no valid SHA-256 in this history.");
             }
             JSONArray steps;
-            for (const auto& stage : *stages) {
-                if (result->processing[steps.size()]["tool_version"].to_string() != MNE_CPP_VERSION) {
-                    return invalid_script("This history contains a step from another software version.");
+            for (const auto& node : result->processing) {
+                if (node["tool_version"].to_string() != MNE_CPP_VERSION || (node.to_object().contains("enabled") && !node["enabled"].is_bool())) {
+                    return invalid_script("This history contains an incompatible step version or bypass state.");
                 }
-                steps.append(JSONObject{{"op_type", stage.command}, {"attributes", stage.attributes}, {"enabled", stage.enabled}});
+                steps.append(JSONObject{{"op_type", node["op_type"]}, {"attributes", node["attributes"]}, {"enabled", node["enabled"].to_bool(true)}});
             }
             const auto kind = std::string(analyze_file_kind_name(result->content->kind));
-            const auto bytes = JSONDocument(JSONObject{{"format", std::string(kFormat)}, {"mne_cpp_version", MNE_CPP_VERSION}, {"measurement_sha256", digest}, {"output_kind", kind}, {"steps", steps}}).to_json();
+            script.insert("format", std::string(source ? kSourceFormat : kFormat));
+            script.insert("mne_cpp_version", MNE_CPP_VERSION);
+            script.insert("measurement_sha256", digest);
+            script.insert("output_kind", kind);
+            script.insert("steps", steps);
+            if (source) {
+                if (const auto validated = source_stages(script); !validated) {
+                    return std::unexpected(validated.error());
+                }
+            }
+            const auto bytes = JSONDocument(script).to_json();
             if (bytes.empty() || bytes.size() > kMaxBytes || to_lower(utf8_from_path(path_from_utf8(params["file"].to_string()).extension())) != ".json") {
                 return invalid_script("The script must fit in a new .json file of at most 1 MiB.");
             }
@@ -153,17 +257,27 @@ void AnalyzeCommands::register_recording_scripts()
 
     CommandEntry replay;
     replay.id = "analyze.history.replay";
-    replay.label = "Replay recording script";
+    replay.label = "Replay analysis script";
     replay.group = "History";
-    replay.description = "Run an exported JSON recording script against the original recording, even in a new session. Checks version and SHA-256. Only registered recording operations are permitted. Writes a new FIFF result and opens its history.";
-    replay.params = analyze_object_schema(JSONObject{{"script", file("Script", "A JSON file from analyze.history.export.")}, {"measurement", file("Original recording", "The matching raw file or open ID.")}, {"file", file("New result", "A new _raw.fif, -ave.fif or -cov.fif file matching the script output.")}}, {"script", "measurement", "file"});
-    replay.result = analyze_result_schema("{job, label}; the job returns the new file, id, operation result and processing nodes.");
+    replay.description = "Reproduce a recording branch or dSPM graph in a new session. Checks the version and each input SHA-256. For dSPM give a directory and open forward ID instead of a file; give a covariance ID only for independent noise.";
+    replay.params = analyze_object_schema(JSONObject{{"script", file("Script", "A JSON file from analyze.history.export.")}, {"measurement", file("Original recording", "The matching raw file or open ID.")}, {"file", file("New recording result", "A new _raw.fif, -ave.fif or -cov.fif file.")}, {"directory", file("New source branch", "A new output directory for dSPM.")}, {"forward", file("Forward solution", "Open forward ID for dSPM.")}, {"covariance", file("Independent noise", "Open covariance ID only for a separate noise input.")}}, {"script", "measurement"});
+    replay.result = analyze_result_schema("{job, label}; the job returns processing nodes and either the new file and id or evoked, covariance and inverse IDs and the dSPM peak.");
     replay.effects = EffectConfigure | EffectWriteFile;
     replay.examples = {JSONObject{{"script", "auditory.json"}, {"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"file", "replayed-ave.fif"}}};
     add_job(std::move(replay), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const auto script = read_recording_script(path_from_utf8(params["script"].to_string()));
         if (!script) {
             return std::unexpected(script.error());
+        }
+        if ((*script)["format"].to_string() == kSourceFormat) {
+            auto branch = source_stages(script->object());
+            if (!branch) {
+                return std::unexpected(branch.error());
+            }
+            return plan_source_branch(params, std::move(*branch));
+        }
+        if (params.contains("forward") || params.contains("covariance") || params.contains("directory")) {
+            return invalid_script("For a recording script provide only script, measurement and file.");
         }
         const auto kind = analyze_file_kind_from_name((*script)["output_kind"].to_string()).value_or(AnalyzeFileKind::Unknown);
         const auto suffix = kind == AnalyzeFileKind::Raw ? "_raw.fif" : (kind == AnalyzeFileKind::Evoked ? "-ave.fif" : "-cov.fif");

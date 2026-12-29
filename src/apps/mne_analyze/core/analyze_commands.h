@@ -175,6 +175,24 @@ private:
     [[nodiscard]] std::expected<std::vector<RecordingStage>, CommandError> recording_stages(const AnalyzeSession::File& result, std::size_t step, const JSONObject& edits) const;
     [[nodiscard]] std::expected<viz::JobPlan, CommandError> plan_recording_replay(const JSONObject& params, std::vector<RecordingStage> stages, const std::string& originalHash,
                                                                                   const std::string& command, const std::string& label);
+    struct SourceInput
+    {
+        std::string role;
+        std::filesystem::path path;
+        std::string digest;
+    };
+    struct SourceBranch
+    {
+        std::vector<RecordingStage> average;
+        std::optional<RecordingStage> noise;
+        JSONObject inverse;
+        std::string measurement_hash;
+        std::string forward_hash;
+        std::string covariance_hash;
+    };
+    [[nodiscard]] static std::expected<JSONObject, CommandError> source_script(const JSONArray& history);
+    [[nodiscard]] std::expected<SourceBranch, CommandError> source_stages(const JSONObject& script) const;
+    [[nodiscard]] std::expected<viz::JobPlan, CommandError> plan_source_branch(const JSONObject& params, SourceBranch branch, std::vector<SourceInput> prior = {});
     void register_recording_scripts();
     [[nodiscard]] static viz::JobPlan::Work inverse_work(const std::filesystem::path& forward, const std::filesystem::path& covariance,
                                                          const std::filesystem::path& measurement, const std::filesystem::path& output, const JSONObject& params, bool checkGeometry);

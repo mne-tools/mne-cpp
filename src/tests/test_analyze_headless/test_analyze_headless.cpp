@@ -1093,6 +1093,126 @@ void check_source_branch(ControlClient& client, const std::filesystem::path& sam
     params["directory"] = utf8_from_path(dir / "back");
     const auto restored = run_job(client, command, params);
     CHECK(restored["state"].to_string() == "done" && restored["result"]["peak"] == originalPeak);
+
+    const auto scriptPath = dir / "auditory-source.json";
+    const auto exported = call(client, "analyze.history.export", JSONObject{{"result", result["inverse"]}, {"file", utf8_from_path(scriptPath)}});
+    if (exported["steps"].to_integer() != 6) {
+        CHECK(false);
+        return;
+    }
+    const auto script = read_json(scriptPath);
+    CHECK(!script.to_json().contains(utf8_from_path(dir)) && !script.to_json().contains("output_sha256"));
+    CHECK(script["forward_sha256"] == graph[4]["verification"]["provenance"]["input_hashes"]["forward"]);
+    CHECK(script["steps"][0]["attributes"]["h_freq"].to_double() == 30 && script["steps"][3]["attributes"]["events"].to_array() == JSONArray({1, 2, 3, 4}));
+
+    // Reset the document and remove the entire old branch. Only the original inputs may participate.
+    const auto resetPeak = call(client, "analyze.sample.open")["peak"];
+    CHECK(call(client, "analyze.history.list")["results"].to_array().empty());
+    std::filesystem::remove_all(destination);
+    const auto newForward = call(client, "analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "sample_audvis-meg-oct-6-fwd.fif")}})["ids"][0];
+    const auto folder = dir / "repeat";
+    const std::string replay = "analyze.history.replay";
+    JSONObject request{{"script", utf8_from_path(scriptPath)}, {"measurement", utf8_from_path(original)}, {"forward", newForward}, {"directory", utf8_from_path(folder)}};
+    CHECK(!client.call(replay, request.without({"forward"}), 60s));
+    auto invalid = request;
+    invalid["covariance"] = newForward;
+    CHECK(!client.call(replay, invalid, 60s));
+    invalid = request;
+    invalid["measurement"] = newForward;
+    CHECK(!client.call(replay, invalid, 60s));
+    invalid = request;
+    invalid["script"] = utf8_from_path(dir / "bad-source.json");
+    const auto reject = [&](const JSONObject& changed) {
+        std::ofstream(dir / "bad-source.json") << JSONDocument(changed).to_json();
+        const auto response = client.call(replay, invalid, 60s);
+        CHECK(!response && response.error().code == "invalid_params" && !std::filesystem::exists(folder));
+    };
+    reject(script.object().without({"forward_sha256"}));
+    auto ambiguous = script.to_json();
+    ambiguous.insert(ambiguous.find('{') + 1, "\"forward_sha256\":\"ignored\",");
+    std::ofstream(dir / "bad-source.json") << ambiguous;
+    CHECK(!client.call(replay, invalid, 60s));
+    auto changed = script.object();
+    auto operations = script["steps"].to_array();
+    auto apply = operations[5].to_object();
+    auto options = apply["attributes"].to_object();
+    options["method"] = "sLORETA";
+    apply["attributes"] = options;
+    operations[5] = apply;
+    changed["steps"] = operations;
+    reject(changed);
+    operations = script["steps"].to_array();
+    auto build = operations[4].to_object();
+    build["inputs"] = JSONArray{JSONObject{{"source_node", "estimate"}}};
+    operations[4] = build;
+    changed["steps"] = operations;
+    reject(changed);
+    changed = script.object();
+    changed["forward_sha256"] = script["measurement_sha256"];
+    std::ofstream(dir / "bad-source.json") << JSONDocument(changed).to_json();
+    CHECK(run_job(client, replay, invalid)["state"].to_string() == "failed" && !std::filesystem::exists(folder));
+    const auto pending = call(client, replay, request);
+    call(client, "app.cancel", JSONObject{{"job", pending["job"]}});
+    CHECK(call(client, "app.job", JSONObject{{"job", pending["job"]}, {"wait_s", 600}}, 620s)["state"].to_string() == "cancelled");
+    CHECK(!std::filesystem::exists(folder) && call(client, "analyze.results.peak") == resetPeak);
+    const auto repeated = run_job(client, replay, request);
+    if (repeated["state"].to_string() != "done") {
+        CHECK(false);
+        return;
+    }
+    const auto& rebuilt = repeated["result"];
+    check_peak("replayed shared MEG branch", rebuilt["peak"], JSONObject{{"peak_sample", 31}, {"peak_time", 0.11}, {"peak", peak}});
+    CHECK(rebuilt["peak"] == result["peak"] && rebuilt["processing"][2]["result"] == graph[2]["result"] && rebuilt["processing"][3]["result"] == graph[3]["result"]);
+    const auto repeatedAve = read_evoked(folder / "repeat-ave.fif", 0);
+    const auto repeatedCov = read_cov(folder / "repeat-cov.fif");
+    CHECK(ave && repeatedAve && repeatedAve->info.ch_names == ave->info.ch_names && repeatedAve->data == ave->data);
+    CHECK(cov && repeatedCov && repeatedCov->names == cov->names && repeatedCov->nfree == 2876 && repeatedCov->data == cov->data);
+    CHECK(call(client, "ui.screenshot", JSONObject{{"width", 1600}, {"height", 1000}, {"file", utf8_from_path(shots / "mne_analyze_replayed.png")}})["width"].to_integer() == 1600);
+    CHECK(!call(client, "edit.undo").is_null() && call(client, "analyze.results.peak") == resetPeak && call(client, "analyze.history.list")["results"].to_array().empty());
+    CHECK(!call(client, "edit.redo").is_null() && call(client, "analyze.results.peak") == result["peak"]);
+
+    const auto project = utf8_from_path(dir / "repeat.mna");
+    CHECK(!call(client, "analyze.project.write", JSONObject{{"file", project}}).is_null());
+    call(client, "analyze.sample.open");
+    call(client, "analyze.file.open", JSONObject{{"file", project}});
+    const auto reopened = call(client, "analyze.history.list");
+    std::string reopenedId;
+    for (const auto& entry : reopened["results"].to_array()) {
+        if (entry["file"].to_string().ends_with("repeat-inv.fif")) {
+            reopenedId = entry["id"].to_std_string();
+        }
+    }
+    CHECK(!reopenedId.empty());
+    call(client, "analyze.history.export", JSONObject{{"result", reopenedId}, {"file", utf8_from_path(dir / "roundtrip.json")}});
+    CHECK(read_json(dir / "roundtrip.json").object() == script.object());
+
+    // An empty-room recording has a different clock: preserve its covariance as an external input.
+    const auto room = make("analyze.covariance.compute", JSONObject{{"measurement", utf8_from_path(meg / "ernoise_raw.fif")}, {"source", "raw"}, {"regularize", false}, {"reject", JSONObject{{"grad", 4000e-13}, {"mag", 4e-12}}}}, "room-cov.fif");
+    check_covariance("independent noise", dir / "room-cov.fif", read_json(COOKBOOK_ORACLE_FILE)["covariance_empty_room"]);
+    const auto forwardId = call(client, "analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "sample_audvis-meg-oct-6-fwd.fif")}})["ids"][0];
+    changed = script.object();
+    operations = script["steps"].to_array();
+    operations.remove_at(3);
+    changed["steps"] = operations;
+    const auto histories = call(client, "analyze.history.list");
+    for (const auto& entry : histories["results"].to_array()) {
+        if (entry["id"].to_string() == room) {
+            changed["covariance_sha256"] = entry["processing"][0]["output_sha256"];
+        }
+    }
+    CHECK(changed.contains("covariance_sha256"));
+    std::ofstream(dir / "room.json") << JSONDocument(changed).to_json();
+    request["script"] = utf8_from_path(dir / "room.json");
+    request["directory"] = utf8_from_path(dir / "independent");
+    request["forward"] = forwardId;
+    CHECK(!client.call(replay, request, 60s));
+    request["covariance"] = room;
+    const auto independent = run_job(client, replay, request);
+    CHECK(independent["state"].to_string() == "done" && independent["result"]["covariance"].to_string() == room);
+    CHECK(!std::filesystem::exists(dir / "independent/independent-cov.fif"));
+    call(client, "analyze.history.export", JSONObject{{"result", independent["result"]["inverse"]}, {"file", utf8_from_path(dir / "external.json")}});
+    CHECK(read_json(dir / "external.json").object() == changed);
+    CHECK(!call(client, "edit.undo").is_null() && is_open(client, room));
 }
 
 /** The analyze.preprocess.* jobs on the truncated sample recording: their files equal the library's results, undo. */

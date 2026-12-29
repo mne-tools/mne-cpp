@@ -18,6 +18,8 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ### Scientific results and command-line tools
 
+- Filtering source spaces now checks every coordinate frame before changing the selection, keeps
+  active vertices and cortical patches aligned, and handles missing neighbours on volume boundaries.
 - For MEG coils in MRI coordinates, the BEM solver now transforms the primary field's dipole and
   derivative directions into the coil frame. With a head-to-MRI transform, gradients refer to head axes.
 - FIFF, EEGLAB and BIDS epoch readers now return native `Matrix<int>` event triples and
@@ -29,8 +31,9 @@ All notable changes to MNE-CPP will be documented in this file.
   returns a native integer matrix and rounds half-sample ties to even on the recording's sample grid.
 - FIFF streams respect the selected byte order for both complete and split tag reads. Raw data writes
   preserve SI calibration when retaining channel ranges, and sample times use double precision.
-- Analyze can export recording branches to JSON and replay them without the original session.
-  Replay verifies the input recording and software version and preserves bypassed steps.
+- Analyze can export a recording branch or a recomputed dSPM graph to JSON and replay it in a new
+  session without intermediate files. Replay checks the original inputs and software version, preserves
+  bypassed steps and reuses independent noise covariances.
 
 - Minimum-norm estimates and SNR predictions now use inverse-operator channel order even when a recording
   is reordered. Failed setup no longer leaves the previous kernel active.
