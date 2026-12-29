@@ -96,6 +96,7 @@
 #include "scan_event_log.h"
 #include "scan_preset.h"
 #include "scan_simulated_export.h"
+#include "scan_ubm_stream.h"
 #include <mne/base/base.h>
 #include <mne/engine/engine.h>
 #include <mne/mna/mna.h>
@@ -294,6 +295,23 @@ public:
 
     /** @return Starts the devices and the graph; the status, or NotReady (no setup) or Busy (running). */
     EngineExpected<JSONObject> start();
+
+    /**
+     * Start one observation-only run with a non-gating reader on a named setup stream_source. The frozen
+     * native 200 Hz probe, ordered calibration and preloaded encoder are never saved or reused by start().
+     * Call poll() regularly: one nonblocking read of up to 200 samples per call. The encoder must not call
+     * back into the session; stop joins the worker. No scores reach the graph, files or control channel.
+     * @since 3.0.0
+     */
+    EngineExpected<JSONObject> start_with_ubm(std::string_view source, std::vector<ScanUBMStream::Channel> channels, int stride,
+                                              std::string_view probeJson, ScanUBMStream::Encoder encoder);
+
+    /**
+     * Snapshot for the active UBM run only. No latest decision until a full held-out window is processed.
+     * The six seconds of future input are separate from worker compute and push-to-result durations.
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::optional<ScanUBMStream::Report> ubm_report() const;
 
     /** @return Stops a recording, the graph and the devices; the status, or InvalidParameter (not running). */
     EngineExpected<JSONObject> stop();
@@ -601,6 +619,7 @@ private:
     std::optional<CompiledSetup> m_compiled;
     std::shared_ptr<BlockExecutor> m_executor;
     std::thread m_runThread;
+    std::unique_ptr<ScanUBMStream> m_ubm;   /**< Per-run reader and inference worker, fed only by poll(). */
     std::vector<std::string> m_resultFiles; /**< Published FIFF files of the last run, in UTF-8. */
     std::chrono::steady_clock::time_point m_startedAt{};
     std::uint64_t m_reportedLost = 0;

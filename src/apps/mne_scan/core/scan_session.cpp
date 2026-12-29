@@ -283,6 +283,18 @@ std::string_view device_state_text(DeviceState state)
     return "closed";
 }
 
+/** Keep the exact ring the graph reads: another device with the same URI can open after compilation. */
+struct SessionStreamSource final : StreamSource
+{
+    SessionStreamSource(const SampleStream& stream, Settings settings)
+    : StreamSource(stream, nullptr, settings)
+    , m_stream(stream)
+    {
+    }
+
+    const SampleStream m_stream;
+};
+
 } // namespace
 
 /** The event reader of a source stream without a stimulus channel. */
@@ -429,7 +441,7 @@ void ScanSession::register_node_types()
                 return std::unexpected(stream.error());
             }
             if (*stream) {
-                return std::shared_ptr<Node>(std::make_shared<StreamSource>(**stream, nullptr, settings));
+                return std::shared_ptr<Node>(std::make_shared<SessionStreamSource>(**stream, settings));
             }
             if (uri.empty()) {
                 return engine_error(EngineErrorCode::InvalidParameter, "stream_source needs a uri or a device");
@@ -1576,6 +1588,45 @@ EngineExpected<JSONObject> ScanSession::start()
 
 //=============================================================================================================
 
+EngineExpected<JSONObject> ScanSession::start_with_ubm(std::string_view source, std::vector<ScanUBMStream::Channel> channels, int stride,
+                                                       std::string_view probeJson, ScanUBMStream::Encoder encoder)
+{
+    const std::lock_guard lock(m_mutex);
+    if (auto prepared = prepare_start_locked(); !prepared) {
+        return std::unexpected(prepared.error());
+    }
+    if (!m_compiled->graph->person_outputs().empty()) {
+        return engine_error(EngineErrorCode::InvalidParameter, "UBM observation requires a setup without participant outputs");
+    }
+    const auto input = m_compiled->graph->node_as<SessionStreamSource>(source);
+    if (!input) {
+        return engine_error(EngineErrorCode::UnknownData, std::format("no session-owned stream_source named '{}'", source));
+    }
+    // Attach after prepare_start_locked() reopens devices, but before run_locked() starts the writers.
+    auto observer = ScanUBMStream::attach(input->m_stream, std::move(channels), stride, probeJson, std::move(encoder));
+    if (!observer) {
+        return engine_error(EngineErrorCode::InvalidParameter, observer.error().what());
+    }
+    auto running = run_locked();
+    if (running) {
+        m_ubm = std::move(*observer);
+    }
+    return running;
+}
+
+//=============================================================================================================
+
+std::optional<ScanUBMStream::Report> ScanSession::ubm_report() const
+{
+    const std::lock_guard lock(m_mutex);
+    if (!m_ubm || m_runEnded.load()) {
+        return std::nullopt;
+    }
+    return m_ubm->report();
+}
+
+//=============================================================================================================
+
 EngineExpected<void> ScanSession::prepare_start_locked()
 {
     const int state = m_state.load();
@@ -1701,6 +1752,7 @@ void ScanSession::finish_run_locked(const std::string& why)
             slot.started = false;
         }
     }
+    m_ubm.reset();
     if (!m_options.output_dir.empty()) {
         if (auto written = write_results_locked(); !written) {
             const std::lock_guard runLock(m_runMutex);
@@ -2708,6 +2760,13 @@ void ScanSession::poll()
         }
         if (m_state.load() == kRunning) {
             read_source_events_locked();
+            if (m_ubm && !m_runEnded.load()) {
+                // One bounded read per control tick. Other read errors already invalidate the context.
+                const auto read = m_ubm->poll();
+                if (!read && read.error().code() == StreamErrorCode::EndOfStream) {
+                    m_ubm.reset();
+                }
+            }
         }
         const RunStats stats = m_executor->stats();
         if (stats.lost > m_reportedLost) {

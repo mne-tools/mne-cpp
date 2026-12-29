@@ -319,7 +319,19 @@ StreamExpected<std::size_t> ScanUBMStream::poll() noexcept
         reset();
         return released.ok() ? decoded.code() : released.code();
     }
-    if (!push(block, std::span(s.scratch).first(out.rows * out.cols))) {
+    // A live reader starts at sample zero. Exclude the frozen training prefix even when the boundary
+    // falls inside a device block, so the first held-out window is independent of polling cadence.
+    const auto firstHeldOut = static_cast<std::uint64_t>(std::max<std::int64_t>(0, s.trainingEnd - s.offset));
+    auto heldOut = block;
+    if (block.firstSample < firstHeldOut) {
+        const auto skip = firstHeldOut - block.firstSample;
+        if (skip >= block.samples) {
+            return block.samples;
+        }
+        heldOut.firstSample = firstHeldOut;
+        heldOut.samples -= static_cast<std::size_t>(skip);
+    }
+    if (!push(heldOut, std::span(s.scratch).first(out.rows * out.cols).last(out.rows * heldOut.samples))) {
         return StreamErrorCode::InvalidParameter;
     }
     return block.samples;

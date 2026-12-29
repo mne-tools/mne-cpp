@@ -112,7 +112,7 @@ public:
     static Expected<std::unique_ptr<ScanUBMStream>> attach(const SampleStream& source, std::vector<Channel> channels, int stride,
                                                            std::string_view probeJson, Encoder encoder);
 
-    /** Consume up to 200 samples without waiting. Returns zero if idle; never publishes an overrun view. @since 3.0.0 */
+    /** Consume up to 200 samples without waiting, skipping any training prefix. Return the number consumed (zero if idle). @since 3.0.0 */
     [[nodiscard]] StreamExpected<std::size_t> poll() noexcept;
 
     /**
