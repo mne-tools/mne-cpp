@@ -453,7 +453,7 @@ def generate(root: Path, out: Path, data: Path | None = None, redirects: Path | 
         related = _related(src.name, know, root) if know and know.examples else []
         group, brief, text = render(src.name, src, refs.get(src.name, []), know, related, root)
         (out / group).mkdir(parents=True, exist_ok=True)
-        (out / group / f"{src.name}.mdx").write_text(text + "\n", encoding="utf-8")
+        (out / group / f"{src.name}.mdx").write_text(text.rstrip("\n") + "\n", encoding="utf-8")
         groups.setdefault(group, []).append((src.name, brief))
         briefs[src.name] = brief
         # An example on the standard library only has no include-derived directory to redirect from

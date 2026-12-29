@@ -24113,6 +24113,18 @@
         ],
         "level": "intermediate"
       },
+      "ex_bci_p300": {
+        "title": "Compare frozen and adaptive P300 decisions under drift",
+        "tasks": [
+          "signal-analysis",
+          "statistics-ml"
+        ],
+        "modalities": [
+          "eeg"
+        ],
+        "level": "start",
+        "library": "dsp"
+      },
       "ex_decoding": {
         "title": "K-means clustering, spatial decoding and ICA labelling",
         "tasks": [

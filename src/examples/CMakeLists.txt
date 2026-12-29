@@ -21,6 +21,7 @@ add_subdirectory(ex_brain_scene)
 
 ## Examples that build for WebAssembly too
 add_subdirectory(ex_averaging)
+add_subdirectory(ex_bci_p300)
 add_subdirectory(ex_bem_source_spaces)
 add_subdirectory(ex_cancel_noise)
 add_subdirectory(ex_compute_forward)

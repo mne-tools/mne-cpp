@@ -255,6 +255,26 @@
       "topics": []
     },
     {
+      "name": "ex_bci_p300",
+      "title": "Compare frozen and adaptive P300 decisions under drift",
+      "brief": "Compare frozen and adaptive thresholds on synthetic single-trial P300 peaks",
+      "url": "/docs/examples/dsp/ex_bci_p300/",
+      "library": "dsp",
+      "libraries": [
+        "viz",
+        "dsp"
+      ],
+      "tasks": [
+        "signal-analysis",
+        "statistics-ml"
+      ],
+      "modalities": [
+        "eeg"
+      ],
+      "level": "start",
+      "topics": []
+    },
+    {
       "name": "ex_bem_source_spaces",
       "title": "BEM surfaces, source spaces and epochs",
       "brief": "BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core)",
