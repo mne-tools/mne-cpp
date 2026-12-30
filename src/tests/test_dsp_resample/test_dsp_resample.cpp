@@ -27,9 +27,13 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <cmath>
-#include <numbers>
 #include <format>
+#include <numbers>
+#include <numeric>
+#include <span>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -45,25 +49,30 @@ using namespace Eigen;
 namespace
 {
 
-RowVectorXd makeSine(double freqHz, double sFreq, int nSamples)
+std::vector<double> make_sine(double freqHz, double sFreq, std::size_t nSamples)
 {
-    RowVectorXd v(nSamples);
-    for (int i = 0; i < nSamples; ++i)
-        v(i) = std::sin(2.0 * std::numbers::pi * freqHz * i / sFreq);
+    std::vector<double> v(nSamples);
+    for (std::size_t i = 0; i < nSamples; ++i) {
+        v[i] = std::sin(2.0 * std::numbers::pi * freqHz * i / sFreq);
+    }
     return v;
 }
 
 /** DFT magnitude at a single frequency bin (Hz). */
-double dftMagnitude(const RowVectorXd& sig, double sFreq, double freqHz)
+double dft_magnitude(std::span<const double> sig, double sFreq, double freqHz)
 {
-    const int N = sig.size();
     double re = 0.0, im = 0.0;
-    for (int n = 0; n < N; ++n) {
-        double angle = 2.0 * std::numbers::pi * freqHz * n / sFreq;
-        re += sig(n) * std::cos(angle);
-        im -= sig(n) * std::sin(angle);
+    for (std::size_t n = 0; n < sig.size(); ++n) {
+        const double angle = 2.0 * std::numbers::pi * freqHz * n / sFreq;
+        re += sig[n] * std::cos(angle);
+        im -= sig[n] * std::sin(angle);
     }
-    return std::sqrt(re * re + im * im) / N;
+    return std::sqrt(re * re + im * im) / sig.size();
+}
+
+double rms(std::span<const double> samples)
+{
+    return std::sqrt(std::inner_product(samples.begin(), samples.end(), samples.begin(), 0.0) / samples.size());
 }
 
 } // anonymous namespace
@@ -81,7 +90,7 @@ public:
     /** Output length for upsampling. */
     void outputLength_interpolation();
 
-    /** Same-rate resampling returns the input unchanged. */
+    /** Equal rates or rates that round to zero return the input unchanged. */
     void sameRate_returnsIdentity();
 
     /** A 4:1 decimation of a DC signal preserves the DC value. */
@@ -99,6 +108,9 @@ public:
     /** Rational ratio (600→250 Hz, i.e. 5/12) produces correct length and preserves low-freq content. */
     void rationalRatio_correctLengthAndContent();
 
+    /** A subspan impulse stays aligned with the same instant in the output. */
+    void interpolation_impulseAlignment();
+
     /** Empty input returns empty output. */
     void emptyInput_returnsEmpty();
 
@@ -115,9 +127,9 @@ void TestDspResample::outputLength_decimation()
 {
     // 4:1 decimation: 1000 → 250 Hz, 4096 samples → ceil(4096 * 250/1000) = 1024
     const int nIn = 4096;
-    const int nExpected = 1024;
-    RowVectorXd sig = RowVectorXd::Random(nIn);
-    RowVectorXd out = Resample::resample(sig, 250.0, 1000.0);
+    const std::size_t nExpected = 1024;
+    const std::vector<double> sig(nIn);
+    const auto out = Resample::resample(sig, 250.0, 1000.0);
     MNE_COMPARE(out.size(), nExpected);
 }
 
@@ -127,9 +139,9 @@ void TestDspResample::outputLength_interpolation()
 {
     // 4:1 upsampling: 250 → 1000 Hz, 256 samples → ceil(256 * 4) = 1024
     const int nIn = 256;
-    const int nExpected = 1024;
-    RowVectorXd sig = RowVectorXd::Random(nIn);
-    RowVectorXd out = Resample::resample(sig, 1000.0, 250.0);
+    const std::size_t nExpected = 1024;
+    const std::vector<double> sig(nIn);
+    const auto out = Resample::resample(sig, 1000.0, 250.0);
     MNE_COMPARE(out.size(), nExpected);
 }
 
@@ -137,10 +149,9 @@ void TestDspResample::outputLength_interpolation()
 
 void TestDspResample::sameRate_returnsIdentity()
 {
-    RowVectorXd sig = RowVectorXd::Random(512);
-    RowVectorXd out = Resample::resample(sig, 1000.0, 1000.0);
-    MNE_COMPARE(out.size(), sig.size());
-    MNE_VERIFY((out - sig).norm() < 1e-10);
+    const auto sig = make_sine(25.0, 1000.0, 512);
+    MNE_COMPARE(Resample::resample(sig, 1000.0, 1000.0), sig);
+    MNE_COMPARE(Resample::resample(sig, 250.0, 0.0001), sig);
 }
 
 //=============================================================================================================
@@ -149,16 +160,14 @@ void TestDspResample::decimation_DCpreserved()
 {
     const int nIn = 4096;
     const double dcVal = 3.14;
-    RowVectorXd sig = RowVectorXd::Constant(nIn, dcVal);
-    RowVectorXd out = Resample::resample(sig, 250.0, 1000.0);
+    const std::vector<double> sig(nIn, dcVal);
+    const auto out = Resample::resample(sig, 250.0, 1000.0);
 
     // Interior samples should be very close to dcVal (edges may have transients)
-    const int nOut = out.size();
-    const int edge = 10;
-    if (nOut > 2 * edge) {
-        RowVectorXd interior = out.segment(edge, nOut - 2 * edge);
-        MNE_VERIFY2((interior.array() - dcVal).abs().maxCoeff() < 0.01,
-                    "DC value not preserved after decimation");
+    constexpr std::size_t edge = 10;
+    MNE_VERIFY(out.size() > 2 * edge);
+    for (std::size_t i = edge; i + edge < out.size(); ++i) {
+        MNE_VERIFY2(std::abs(out[i] - dcVal) < 0.01, "DC value not preserved after decimation");
     }
 }
 
@@ -173,11 +182,11 @@ void TestDspResample::decimation_passband_preserved()
     const int nIn = 8192;
     const double freqHz = 10.0;
 
-    RowVectorXd sig = makeSine(freqHz, sFreqOld, nIn);
-    RowVectorXd out = Resample::resample(sig, sFreqNew, sFreqOld);
+    const auto sig = make_sine(freqHz, sFreqOld, nIn);
+    const auto out = Resample::resample(sig, sFreqNew, sFreqOld);
 
     // Magnitude at 10 Hz in decimated signal should be close to 0.5 (peak of sine / N ≈ 0.5)
-    double mag = dftMagnitude(out, sFreqNew, freqHz);
+    double mag = dft_magnitude(out, sFreqNew, freqHz);
     MNE_VERIFY2(mag > 0.3, std::format("Passband 10 Hz attenuated too much: mag={}", mag));
 }
 
@@ -192,13 +201,13 @@ void TestDspResample::decimation_stopband_attenuated()
     const int nIn = 8192;
     const double freqHz = 200.0;
 
-    RowVectorXd sig = makeSine(freqHz, sFreqOld, nIn);
-    RowVectorXd out = Resample::resample(sig, sFreqNew, sFreqOld);
+    const auto sig = make_sine(freqHz, sFreqOld, nIn);
+    const auto out = Resample::resample(sig, sFreqNew, sFreqOld);
 
     // The 200 Hz component should alias somewhere, but the anti-aliasing filter should suppress it.
     // Check RMS of output is much less than input RMS (input RMS ≈ 0.707)
-    double rmsOut = std::sqrt(out.squaredNorm() / out.size());
-    double rmsIn = std::sqrt(sig.squaredNorm() / sig.size());
+    const double rmsOut = rms(out);
+    const double rmsIn = rms(sig);
     MNE_VERIFY2(rmsOut < rmsIn * 0.05,
                 std::format("Stopband not suppressed: rmsOut={}, rmsIn={}", rmsOut, rmsIn));
 }
@@ -213,10 +222,10 @@ void TestDspResample::interpolation_sinusoidPreserved()
     const int nIn = 1024;
     const double freqHz = 5.0;
 
-    RowVectorXd sig = makeSine(freqHz, sFreqOld, nIn);
-    RowVectorXd out = Resample::resample(sig, sFreqNew, sFreqOld);
+    const auto sig = make_sine(freqHz, sFreqOld, nIn);
+    const auto out = Resample::resample(sig, sFreqNew, sFreqOld);
 
-    double mag = dftMagnitude(out, sFreqNew, freqHz);
+    double mag = dft_magnitude(out, sFreqNew, freqHz);
     MNE_VERIFY2(mag > 0.3, std::format("5 Hz not preserved after upsampling: mag={}", mag));
 }
 
@@ -229,25 +238,38 @@ void TestDspResample::rationalRatio_correctLengthAndContent()
     const double sFreqNew = 250.0;
     const int nIn = 6000; // 10 s at 600 Hz
     // Expected: ceil(6000 * 250 / 600) = ceil(2500) = 2500
-    const int nExpected = 2500;
+    const std::size_t nExpected = 2500;
 
-    RowVectorXd sig = makeSine(20.0, sFreqOld, nIn);
-    RowVectorXd out = Resample::resample(sig, sFreqNew, sFreqOld);
+    const auto sig = make_sine(20.0, sFreqOld, nIn);
+    const auto out = Resample::resample(sig, sFreqNew, sFreqOld);
 
     MNE_COMPARE(out.size(), nExpected);
 
     // 20 Hz is below new Nyquist (125 Hz) → should survive
-    double mag = dftMagnitude(out, sFreqNew, 20.0);
+    double mag = dft_magnitude(out, sFreqNew, 20.0);
     MNE_VERIFY2(mag > 0.3, std::format("20 Hz attenuated at 250 Hz: mag={}", mag));
+}
+
+//=============================================================================================================
+
+void TestDspResample::interpolation_impulseAlignment()
+{
+    constexpr std::array samples{9.0, 0.0, 1.0, 0.0, -9.0};
+    const auto out = Resample::resample(std::span(samples).subspan(1, 3), 2.0, 1.0, 1);
+    // The five-tap Hamming window has weight 0.54 at offsets ±1, where the scaled sinc is 2/pi.
+    constexpr double side = 1.08 / std::numbers::pi;
+    constexpr std::array expected{0.0, side, 1.0, side, 0.0, 0.0};
+    MNE_COMPARE(out.size(), expected.size());
+    for (std::size_t i = 0; i < out.size(); ++i) {
+        MNE_VERIFY(std::abs(out[i] - expected[i]) < 1e-14);
+    }
 }
 
 //=============================================================================================================
 
 void TestDspResample::emptyInput_returnsEmpty()
 {
-    RowVectorXd empty;
-    RowVectorXd out = Resample::resample(empty, 250.0, 1000.0);
-    MNE_COMPARE(out.size(), 0);
+    MNE_VERIFY(Resample::resample({}, 250.0, 1000.0).empty());
 }
 
 //=============================================================================================================
@@ -267,19 +289,27 @@ void TestDspResample::resampleMatrix_dimensions()
 void TestDspResample::resampleMatrix_picks()
 {
     const int nCh = 4, nIn = 2048;
-    // All channels are a 5 Hz sine
+    const auto signal = make_sine(5.0, 1000.0, nIn);
     MatrixXd data(nCh, nIn);
-    for (int ch = 0; ch < nCh; ++ch)
-        data.row(ch) = makeSine(5.0, 1000.0, nIn);
+    for (int ch = 0; ch < nCh; ++ch) {
+        for (int i = 0; i < nIn; ++i) {
+            data(ch, i) = (ch + 1) * signal[i];
+        }
+    }
 
     RowVectorXi picks(2);
     picks << 0, 2; // Only rows 0 and 2
 
     MatrixXd out = Resample::resampleMatrix(data, 250.0, 1000.0, picks);
 
-    // Picked rows should have signal content
     MNE_VERIFY(out.row(0).norm() > 1.0);
     MNE_VERIFY(out.row(2).norm() > 1.0);
+    const auto expected = Resample::resample(signal, 250.0, 1000.0);
+    MNE_COMPARE(out.cols(), static_cast<Index>(expected.size()));
+    for (Index i = 0; i < out.cols(); ++i) {
+        MNE_VERIFY(std::abs(out(0, i) - expected[i]) < 1e-14);
+        MNE_VERIFY(std::abs(out(2, i) - 3.0 * expected[i]) < 1e-14);
+    }
     // Non-picked rows should be zero (as documented)
     MNE_VERIFY(out.row(1).norm() < 1e-10);
     MNE_VERIFY(out.row(3).norm() < 1e-10);
@@ -287,4 +317,4 @@ void TestDspResample::resampleMatrix_picks()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspResample, MNE_TEST(outputLength_decimation), MNE_TEST(outputLength_interpolation), MNE_TEST(sameRate_returnsIdentity), MNE_TEST(decimation_DCpreserved), MNE_TEST(decimation_passband_preserved), MNE_TEST(decimation_stopband_attenuated), MNE_TEST(interpolation_sinusoidPreserved), MNE_TEST(rationalRatio_correctLengthAndContent), MNE_TEST(emptyInput_returnsEmpty), MNE_TEST(resampleMatrix_dimensions), MNE_TEST(resampleMatrix_picks))
+MNE_TEST_MAIN(TestDspResample, MNE_TEST(outputLength_decimation), MNE_TEST(outputLength_interpolation), MNE_TEST(sameRate_returnsIdentity), MNE_TEST(decimation_DCpreserved), MNE_TEST(decimation_passband_preserved), MNE_TEST(decimation_stopband_attenuated), MNE_TEST(interpolation_sinusoidPreserved), MNE_TEST(rationalRatio_correctLengthAndContent), MNE_TEST(interpolation_impulseAlignment), MNE_TEST(emptyInput_returnsEmpty), MNE_TEST(resampleMatrix_dimensions), MNE_TEST(resampleMatrix_picks))

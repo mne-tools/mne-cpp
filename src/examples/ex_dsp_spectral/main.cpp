@@ -168,14 +168,14 @@ int main()
                  std::format("CSD phase between sine and cosine at 20 Hz: {:g} rad (pi/2)", std::arg(cross)));
 
     //! [resample_usage]
-    const RowVectorXd downsampled = Resample::resample(signal, 100.0, kSFreq); // 200 Hz -> 100 Hz
+    const auto downsampled = Resample::resample({signal.data(), n}, 100.0, kSFreq); // 200 Hz -> 100 Hz
     //! [resample_usage]
     // 55 Hz is above the new Nyquist (50 Hz) and must be removed; the 20 Hz sine stays
-    RowVectorXd expected20(downsampled.size());
-    for (int t = 0; t < downsampled.size(); ++t) {
-        expected20(t) = std::sin(2.0 * kPi * 20.0 * t / 100.0);
+    double resampleErr = 0.0;
+    for (std::size_t t = 20; t + 20 < downsampled.size(); ++t) {
+        const double expected20 = std::sin(2.0 * kPi * 20.0 * t / 100.0);
+        resampleErr = std::max(resampleErr, std::abs(downsampled[t] - expected20));
     }
-    const double resampleErr = (downsampled - expected20).segment(20, downsampled.size() - 40).cwiseAbs().maxCoeff();
     ok &= expect(downsampled.size() == n / 2 && resampleErr < 0.05,
                  std::format("resampled to 100 Hz: 20 Hz kept, 55 Hz removed (max error {:g})", resampleErr));
 

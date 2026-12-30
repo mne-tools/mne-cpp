@@ -12,7 +12,7 @@
  * Algorithm:
  *   Given input rate oldSFreq and target rate newSFreq, the rational ratio p/q is computed after
  *   GCD reduction.  An anti-aliasing low-pass FIR is built using a Hamming-windowed sinc with
- *   cutoff = min(p,q) / (2·max(p,q)) (as a fraction of the upsampled Nyquist).  The filter is
+ *   cutoff = min(p,q) / (2·max(p,q)) (as a fraction of the upsampled rate).  The filter is
  *   evaluated lazily via the polyphase identity:
  *
  *       y[m] = p · Σ_j  h[m·q − j·p] · x[j]
@@ -45,6 +45,13 @@
 #include <Eigen/Core>
 
 //=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <span>
+#include <vector>
+
+//=============================================================================================================
 // DEFINE NAMESPACE mne
 //=============================================================================================================
 
@@ -62,23 +69,25 @@ class DSPSHARED_EXPORT Resample
 public:
     //=========================================================================================================
     /**
-     * Resample a single-channel row vector from @p dOldSFreq to @p dNewSFreq.
+     * Resample one channel from @p dOldSFreq to @p dNewSFreq.
      *
-     * The ratio is reduced to its lowest terms p/q via GCD, then a polyphase Hamming-windowed sinc
-     * filter is applied.  The output length is ceil(nSamples · p / q).
+     * The rates are rounded to millihertz and reduced to their lowest terms p/q before applying a
+     * polyphase Hamming-windowed sinc filter. The first output sample aligns with the first input sample.
      *
-     * @param[in] vecData    Input row vector (calibrated, SI units).
+     * @param[in] samples    Contiguous samples in time order (calibrated, SI units).
      * @param[in] dNewSFreq  Target sampling frequency in Hz.
      * @param[in] dOldSFreq  Original sampling frequency in Hz.
      * @param[in] iNZeros    Number of sinc zero-crossings on each side of the kernel (default 10).
      *                        Higher values give better stopband attenuation at the cost of speed.
      *
-     * @return Resampled row vector.
+     * @return ceil(samples.size() · p / q) samples, or a copy of the input for equal rates or rates that
+     *         cannot be represented as positive integer millihertz.
+     * @since 3.0.0
      */
-    static Eigen::RowVectorXd resample(const Eigen::RowVectorXd& vecData,
-                                       double dNewSFreq,
-                                       double dOldSFreq,
-                                       int iNZeros = 10);
+    static std::vector<double> resample(std::span<const double> samples,
+                                        double dNewSFreq,
+                                        double dOldSFreq,
+                                        int iNZeros = 10);
 
     //=========================================================================================================
     /**
@@ -88,8 +97,7 @@ public:
      * @param[in] dNewSFreq  Target sampling frequency in Hz.
      * @param[in] dOldSFreq  Original sampling frequency in Hz.
      * @param[in] vecPicks   Optional channel indices to resample; if empty all rows are processed.
-     *                        Non-selected rows are returned at their original length — in practice
-     *                        always pass picks or leave empty for a uniform matrix result.
+     *                        Non-selected rows are zero when the sampling rate changes.
      * @param[in] iNZeros    Sinc zero-crossings per side (default 10).
      *
      * @return Resampled matrix (n_channels × n_new_samples).
@@ -151,48 +159,6 @@ public:
      * @since 3.0.0
      */
     static Eigen::MatrixXd resamplePolyphase(const Eigen::MatrixXd& matData, double up, double down);
-
-private:
-    //=========================================================================================================
-    /**
-     * Greatest common divisor via Euclidean algorithm.
-     */
-    static int gcd(int a, int b);
-
-    //=========================================================================================================
-    /**
-     * Build a Hamming-windowed sinc low-pass FIR kernel scaled by @p p for the polyphase resampler.
-     *
-     * Length = 2·iNZeros·max(p,q) + 1.  Cutoff = min(p,q) / (2·max(p,q)) as a fraction of the
-     * sampling frequency at the upsampled rate (i.e., half that as a fraction of Nyquist).
-     * The coefficients are multiplied by @p p so that the unity-gain convention holds after the
-     * implicit factor-of-p upsampling.
-     *
-     * @param[in] p       Upsampling factor (numerator of ratio).
-     * @param[in] q       Downsampling factor (denominator of ratio).
-     * @param[in] iNZeros Number of zero-crossings per side.
-     *
-     * @return FIR kernel row vector of length 2·iNZeros·max(p,q) + 1.
-     */
-    static Eigen::RowVectorXd buildKernel(int p, int q, int iNZeros);
-
-    //=========================================================================================================
-    /**
-     * Evaluate the polyphase convolution for a single channel.
-     *
-     * @param[in] vecX    Input samples.
-     * @param[in] vecH    FIR kernel from buildKernel() (length L = 2·halfLen+1).
-     * @param[in] p       Upsampling factor.
-     * @param[in] q       Downsampling factor.
-     * @param[in] halfLen L/2 = iNZeros·max(p,q).
-     *
-     * @return Resampled row vector of length ceil(nIn·p/q).
-     */
-    static Eigen::RowVectorXd polyphaseConv(const Eigen::RowVectorXd& vecX,
-                                            const Eigen::RowVectorXd& vecH,
-                                            int p,
-                                            int q,
-                                            int halfLen);
 };
 
 } // namespace mne

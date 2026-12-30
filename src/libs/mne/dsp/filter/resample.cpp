@@ -32,8 +32,12 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <limits>
 #include <numbers>
 #include <numeric>
+#include <span>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -122,136 +126,80 @@ private:
     FFT<double> m_fft;
 };
 
-} // namespace
-
-//=============================================================================================================
-// PRIVATE
-//=============================================================================================================
-
-int Resample::gcd(int a, int b)
+// Reduce the rates in millihertz to avoid floating-point drift.
+std::pair<int, int> rate_ratio(double newRate, double oldRate)
 {
-    while (b) {
-        int t = b;
-        b = a % b;
-        a = t;
+    const double newMilliHz = std::round(newRate * 1000);
+    const double oldMilliHz = std::round(oldRate * 1000);
+    constexpr double maxRate = std::numeric_limits<int>::max();
+    if (!(newMilliHz > 0 && newMilliHz <= maxRate && oldMilliHz > 0 && oldMilliHz <= maxRate)) {
+        Log::warning("Resample: sampling frequencies must be positive and representable in millihertz.");
+        return {1, 1};
     }
-    return a;
+    const int up = static_cast<int>(newMilliHz);
+    const int down = static_cast<int>(oldMilliHz);
+    const int divisor = std::gcd(up, down);
+    return {up / divisor, down / divisor};
 }
 
-//=============================================================================================================
-
-RowVectorXd Resample::buildKernel(int p, int q, int iNZeros)
+std::vector<double> build_kernel(int p, int q, int zeros)
 {
-    int M = std::max(p, q);
-    int halfLen = iNZeros * M;
-    int L = 2 * halfLen + 1;
-
-    // Cutoff as a fraction of the sampling frequency at the upsampled rate p*oldSFreq.
-    // We want to cut at the lower Nyquist: min(oldSFreq, newSFreq)/2.
-    // In normalised terms (fraction of upsampled fs):
-    //   cutoff_norm = min(p,q) / (2.0 * max(p,q))  ... but the conventional sinc parameterisation
-    //   uses cutoff as a fraction of fs (not Nyquist), i.e. in [0,0.5].
-    // So fc_fs = min(p,q) / (2.0 * max(p,q)).
-    const double fc = static_cast<double>(std::min(p, q)) / (2.0 * static_cast<double>(M));
-
-    RowVectorXd h(L);
-    for (int k = 0; k < L; ++k) {
-        double n = k - halfLen;
-        double win = 0.54 - 0.46 * std::cos(2.0 * std::numbers::pi * k / (L - 1)); // Hamming
-
-        if (std::abs(n) < 1e-10) {
-            h(k) = 2.0 * fc * win;
-        } else {
-            // sinc(2*fc*n) * 2*fc  =  sin(2π*fc*n) / (π*n)
-            h(k) = std::sin(2.0 * std::numbers::pi * fc * n) / (std::numbers::pi * n) * win;
-        }
+    const int halfLen = zeros * std::max(p, q);
+    const double fc = std::min(p, q) / (2.0 * std::max(p, q));
+    std::vector<double> kernel(2 * halfLen + 1);
+    for (int k = 0; k <= 2 * halfLen; ++k) {
+        const double n = k - halfLen;
+        const double window = 0.54 - 0.46 * std::cos(2.0 * std::numbers::pi * k / (2 * halfLen));
+        const double sinc = n == 0.0 ? 2.0 * fc : std::sin(2.0 * std::numbers::pi * fc * n) / (std::numbers::pi * n);
+        kernel[k] = sinc * window * p;
     }
-
-    // Scale by p to restore unity gain after the conceptual upsampling-by-p step.
-    h *= static_cast<double>(p);
-    return h;
+    return kernel;
 }
 
-//=============================================================================================================
-
-RowVectorXd Resample::polyphaseConv(const RowVectorXd& vecX,
-                                    const RowVectorXd& vecH,
-                                    int p,
-                                    int q,
-                                    int halfLen)
+// Write directly to contiguous samples or a strided matrix row, without upsampling or copying the row.
+void polyphase_conv(const auto& samples, std::span<const double> kernel, int p, int q, auto&& output)
 {
-    const long long nIn = static_cast<long long>(vecX.size());
-    const long long L = static_cast<long long>(vecH.size()); // = 2*halfLen + 1
-
-    // Output length: ceil(nIn * p / q)
-    const long long nOut = (nIn * p + q - 1) / q;
-
-    RowVectorXd y(nOut);
-
+    const auto nIn = static_cast<long long>(samples.size());
+    const auto nOut = static_cast<long long>(output.size());
+    const auto halfLen = static_cast<long long>(kernel.size() / 2);
     for (long long m = 0; m < nOut; ++m) {
-        // The filter delay (halfLen upsampled samples) is absorbed into the center index so that
-        // output sample 0 aligns with input sample 0.
-        long long center = m * static_cast<long long>(q) + halfLen;
-
-        // Iterate over all input indices j whose upsampled position j*p lies within
-        // the filter window [center - L + 1, center].
-        // That is: j*p in [center - L + 1, center]
-        //       => j in [ceil((center-L+1)/p), floor(center/p)]  ∩ [0, nIn-1]
-        long long j_min = (center - L + 1 + p - 1) / p; // ceil division
-        if (j_min < 0)
-            j_min = 0;
-        long long j_max = center / p;
-        if (j_max >= nIn)
-            j_max = nIn - 1;
-
-        double val = 0.0;
-        for (long long j = j_min; j <= j_max; ++j) {
-            long long tap = center - j * static_cast<long long>(p);
-            if (tap >= 0 && tap < L) {
-                val += vecH(static_cast<int>(tap)) * vecX(static_cast<int>(j));
-            }
+        // Compensate the filter delay and visit only input samples within the kernel support.
+        const long long center = m * q + halfLen;
+        const long long first = std::max(0LL, (center - 2 * halfLen + p - 1) / p);
+        const long long last = std::min(nIn - 1, center / p);
+        double value = 0.0;
+        for (long long j = first; j <= last; ++j) {
+            value += kernel[center - j * p] * samples[j];
         }
-        y(static_cast<int>(m)) = val;
+        output[m] = value;
     }
-
-    return y;
 }
+
+} // namespace
 
 //=============================================================================================================
 // PUBLIC
 //=============================================================================================================
 
-RowVectorXd Resample::resample(const RowVectorXd& vecData,
-                               double dNewSFreq,
-                               double dOldSFreq,
-                               int iNZeros)
+std::vector<double> Resample::resample(std::span<const double> samples,
+                                       double dNewSFreq,
+                                       double dOldSFreq,
+                                       int iNZeros)
 {
-    if (vecData.size() == 0) {
+    if (samples.empty()) {
         Log::warning("Resample::resample: empty input.");
-        return vecData;
-    }
-    if (dNewSFreq <= 0.0 || dOldSFreq <= 0.0) {
-        Log::warning("Resample::resample: sampling frequencies must be positive.");
-        return vecData;
+        return {};
     }
 
-    // Represent ratio as integers to avoid floating-point drift.
-    // Multiply both rates by 1000 and reduce by GCD (handles e.g. 600.0/1000.0 → 3/5).
-    const int scale = 1000;
-    int p_raw = static_cast<int>(std::round(dNewSFreq * scale));
-    int q_raw = static_cast<int>(std::round(dOldSFreq * scale));
-    int g = gcd(p_raw, q_raw);
-    int p = p_raw / g;
-    int q = q_raw / g;
-
+    const auto [p, q] = rate_ratio(dNewSFreq, dOldSFreq);
     if (p == q) {
-        return vecData; // Same rate after reduction
+        return {samples.begin(), samples.end()};
     }
 
-    const int halfLen = iNZeros * std::max(p, q);
-    RowVectorXd h = buildKernel(p, q, iNZeros);
-
-    return polyphaseConv(vecData, h, p, q, halfLen);
+    const auto kernel = build_kernel(p, q, iNZeros);
+    std::vector<double> output((static_cast<long long>(samples.size()) * p + q - 1) / q);
+    polyphase_conv(samples, kernel, p, q, output);
+    return output;
 }
 
 //=============================================================================================================
@@ -265,39 +213,23 @@ MatrixXd Resample::resampleMatrix(const MatrixXd& matData,
     if (matData.size() == 0)
         return matData;
 
-    // Pre-build kernel once for all channels
-    const int scale = 1000;
-    int p_raw = static_cast<int>(std::round(dNewSFreq * scale));
-    int q_raw = static_cast<int>(std::round(dOldSFreq * scale));
-    int g = gcd(p_raw, q_raw);
-    int p = p_raw / g;
-    int q = q_raw / g;
-
-    if (p == q)
+    const auto [p, q] = rate_ratio(dNewSFreq, dOldSFreq);
+    if (p == q) {
         return matData;
+    }
 
-    const int halfLen = iNZeros * std::max(p, q);
-    RowVectorXd h = buildKernel(p, q, iNZeros);
-
-    const int nIn = static_cast<int>(matData.cols());
-    const int nOut = static_cast<int>((static_cast<long long>(nIn) * p + q - 1) / q);
-    const int nCh = static_cast<int>(matData.rows());
-
-    MatrixXd result(nCh, nOut);
-
+    const auto kernel = build_kernel(p, q, iNZeros);
+    const Index nOut = (static_cast<long long>(matData.cols()) * p + q - 1) / q;
+    MatrixXd result(matData.rows(), nOut);
     if (vecPicks.size() == 0) {
-        for (int i = 0; i < nCh; ++i) {
-            result.row(i) = polyphaseConv(matData.row(i), h, p, q, halfLen);
+        for (Index i = 0; i < matData.rows(); ++i) {
+            polyphase_conv(matData.row(i), kernel, p, q, result.row(i));
         }
     } else {
-        // Initialise to zero then fill picked rows (non-picked rows remain zero —
-        // callers using picks should be aware rows are not copied; use full resampling
-        // if a copy of non-MEG channels is needed).
         result.setZero();
-        for (int k = 0; k < vecPicks.size(); ++k) {
-            int i = vecPicks(k);
-            if (i >= 0 && i < nCh) {
-                result.row(i) = polyphaseConv(matData.row(i), h, p, q, halfLen);
+        for (int i : vecPicks) {
+            if (i >= 0 && i < matData.rows()) {
+                polyphase_conv(matData.row(i), kernel, p, q, result.row(i));
             }
         }
     }
