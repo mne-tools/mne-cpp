@@ -67,6 +67,7 @@
 #include <iterator>
 #include <limits>
 #include <numbers>
+#include <numeric>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -448,11 +449,16 @@ public:
         }
         // The impulse response of the zero-phase FIR is centred on 0 and sums to the gain at 0 Hz
         const ImpulseResponse impulse = filter_impulse_response(*create_filter(sfreq, 0.0, 40.0, FilterDesign{}));
-        MNE_COMPARE(impulse.times(0), -impulse.times(impulse.times.size() - 1));
-        MNE_VERIFY(std::abs(impulse.values.sum() - 1.0) < 1e-9);
-        // The forward-backward IIR impulse response is symmetric
+        MNE_COMPARE(impulse.times[0], -impulse.times.view().back());
+        const auto values = impulse.values.view();
+        MNE_VERIFY(std::abs(std::accumulate(values.begin(), values.end(), 0.0) - 1.0) < 1e-9);
+        // The forward-backward IIR impulse response is symmetric about its peak at lag zero.
         const ImpulseResponse twoPass = filter_impulse_response(*create_filter(sfreq, 0.0, 40.0, butter));
-        MNE_VERIFY((twoPass.values - twoPass.values.reverse()).cwiseAbs().maxCoeff() < 1e-12 * twoPass.values.cwiseAbs().maxCoeff());
+        const auto response = twoPass.values.view();
+        const double peak = response[response.size() / 2];
+        for (std::size_t i = 0; i < response.size() / 2; ++i) {
+            MNE_VERIFY(std::abs(response[i] - response[response.size() - 1 - i]) < 1e-12 * peak);
+        }
     }
 
     void rawFilterJson_roundTrips()
@@ -532,10 +538,10 @@ public:
         smoother.sos = zpk_to_sos(ZeroPoleGain{.zeros = {}, .poles = {{0.5, 0.0}}, .gain = 0.5});
         MNE_VERIFY(sos_error(smoother.sos, {{0.5, 0.0, 0.0, 1.0, -0.5, 0.0}}) == 0.0);
         const ImpulseResponse impulse = filter_impulse_response(smoother, 12);
-        MNE_COMPARE(impulse.values.size(), Index{12});
-        for (Index i = 0; i < impulse.values.size(); ++i) {
-            MNE_COMPARE(impulse.times(i), i / 256.0);
-            MNE_COMPARE(impulse.values(i), std::ldexp(0.5, -static_cast<int>(i)));
+        MNE_COMPARE(impulse.values.size(), 12u);
+        for (std::size_t i = 0; i < impulse.values.size(); ++i) {
+            MNE_COMPARE(impulse.times[i], i / 256.0);
+            MNE_COMPARE(impulse.values[i], std::ldexp(0.5, -static_cast<int>(i)));
         }
 
         // What scipy refuses
@@ -834,14 +840,17 @@ public:
         Expected<DesignedFilter> f = create_filter(1000.0, 0.0, 100.0, design);
         MNE_VERIFY(f.has_value() && f->fir.size() == 151);
         const ImpulseResponse impulse = filter_impulse_response(*f);
-        MNE_COMPARE(impulse.values.size(), Index{301});
-        MNE_COMPARE(impulse.times(0), -0.15);
-        MNE_VERIFY((impulse.values - impulse.values.reverse()).cwiseAbs().maxCoeff() < 1e-15);
-        MNE_VERIFY(std::abs(impulse.values.sum() - f->fir.sum() * f->fir.sum()) < 1e-12);
+        MNE_COMPARE(impulse.values.size(), 301u);
+        MNE_COMPARE(impulse.times[0], -0.15);
+        const auto values = impulse.values.view();
+        for (std::size_t i = 0; i < values.size() / 2; ++i) {
+            MNE_VERIFY(std::abs(values[i] - values[values.size() - 1 - i]) < 1e-15);
+        }
+        MNE_VERIFY(std::abs(std::accumulate(values.begin(), values.end(), 0.0) - f->fir.sum() * f->fir.sum()) < 1e-12);
         // A grid of fewer frequencies than taps (FFT longer than the grid) gives the exact response at its points
         const FilterResponse coarse = filter_frequency_response(*f, 9);
-        for (Index i = 0; i < coarse.frequencies.size(); ++i) {
-            MNE_VERIFY(std::abs(coarse.magnitude(i) - std::abs(filter_response(*f, coarse.frequencies(i)))) < 1e-12);
+        for (std::size_t i = 0; i < coarse.frequencies.size(); ++i) {
+            MNE_VERIFY(std::abs(coarse.magnitude[i] - std::abs(filter_response(*f, coarse.frequencies[i]))) < 1e-12);
         }
     }
 

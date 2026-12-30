@@ -43,6 +43,7 @@
 
 #include <mne/base/error.h>
 #include <mne/dsp/dsp_global.h>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -55,6 +56,7 @@
 //=============================================================================================================
 
 #include <complex>
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -350,20 +352,20 @@ DSPSHARED_EXPORT double filter_group_delay(const DesignedFilter& filter, double 
  */
 struct FilterResponse
 {
-    Eigen::VectorXd frequencies; /**< Frequencies in Hz, evenly spaced from 0 to Nyquist, both included. */
-    Eigen::VectorXd magnitude;   /**< |H| as applied, linear. */
-    Eigen::VectorXd delay;       /**< Group delay in samples. */
+    Vector<double> frequencies; /**< Frequencies in Hz, evenly spaced from 0 to Nyquist, both included. */
+    Vector<double> magnitude;   /**< Linear gain at each frequency, squared for two passes. */
+    Vector<double> delay;       /**< Group delay in samples at each frequency. */
 };
 
 /**
  * @return The response of @p filter as applied on @p points frequencies from 0 to Nyquist.
  *
  * @param[in] filter   The filter.
- * @param[in] points   The number of frequencies, at least 2.
+ * @param[in] points   Number of frequency bins, clamped to at least two (DC and Nyquist).
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT FilterResponse filter_frequency_response(const DesignedFilter& filter, Eigen::Index points);
+DSPSHARED_EXPORT FilterResponse filter_frequency_response(const DesignedFilter& filter, std::ptrdiff_t points);
 
 //=============================================================================================================
 /**
@@ -375,8 +377,8 @@ DSPSHARED_EXPORT FilterResponse filter_frequency_response(const DesignedFilter& 
  */
 struct ImpulseResponse
 {
-    Eigen::VectorXd times;  /**< Time of each sample in s; negative before the impulse for the zero phases. */
-    Eigen::VectorXd values; /**< The response. */
+    Vector<double> times;  /**< Time of each sample in s; negative before the impulse for the zero phases. */
+    Vector<double> values; /**< Response to a unit impulse at time zero. */
 };
 
 /**
@@ -385,11 +387,12 @@ struct ImpulseResponse
  *         @p samples samples (padlen, at least 64, when 0), its autocorrelation for forward-backward.
  *
  * @param[in] filter    The filter.
- * @param[in] samples   The samples of the IIR response; 0 for its ringing estimate.
+ * @param[in] samples   Single-pass IIR length N; nonpositive for its ringing estimate. Forward-backward
+ *                      filtering returns 2N - 1 samples with time zero at index N - 1.
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT ImpulseResponse filter_impulse_response(const DesignedFilter& filter, Eigen::Index samples = 0);
+DSPSHARED_EXPORT ImpulseResponse filter_impulse_response(const DesignedFilter& filter, std::ptrdiff_t samples = 0);
 
 //=============================================================================================================
 /**

@@ -18,6 +18,7 @@
 #include "canvas.h"
 #include <mne/dsp/filter/filter_design.h>
 #include <mne/dsp/filter/filter_kernel.h>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -82,57 +83,64 @@ void FilterResponseFigure::set_filters(const std::vector<const mne::DesignedFilt
     plot.set_normalized(false);
     plot.set_floor_db(-120.0);
     plot.set_reference_levels({-3.0, -6.0});
-    constexpr Eigen::Index points = 16385;
-    Eigen::VectorXd magnitude = Eigen::VectorXd::Ones(points);
-    Eigen::VectorXd delay = Eigen::VectorXd::Zero(points);
-    Eigen::VectorXd impulse = Eigen::VectorXd::Ones(1);
+    constexpr std::size_t points = 16385;
+    std::vector<double> magnitude(points, 1.0);
+    std::vector<double> delay(points);
+    mne::Vector<double> impulse(1);
+    impulse[0] = 1.0;
     double firstTime = 0.0;
     double sfreq = 0.0;
     std::vector<double> cutoffs;
     std::vector<double> stops;
     for (const mne::DesignedFilter* filter : filters) {
-        if (filter == nullptr || filter->sfreq <= 0.0) {
+        if (filter == nullptr || filter->sfreq <= 0.0 || (filter->is_fir() && filter->fir.size() == 0)) {
             continue;
         }
         sfreq = filter->sfreq;
         const mne::FilterResponse response = mne::filter_frequency_response(*filter, points);
-        magnitude = magnitude.cwiseProduct(response.magnitude);
-        delay += response.delay;
+        for (std::size_t i = 0; i < points; ++i) {
+            magnitude[i] *= response.magnitude[i];
+            delay[i] += response.delay[i];
+        }
         // The impulse response of the cascade: the convolution of the responses
         const mne::ImpulseResponse one = mne::filter_impulse_response(*filter);
-        Eigen::VectorXd combined = Eigen::VectorXd::Zero(impulse.size() + one.values.size() - 1);
-        for (Eigen::Index i = 0; i < impulse.size(); ++i) {
-            combined.segment(i, one.values.size()) += impulse(i) * one.values;
+        mne::Vector<double> combined(impulse.size() + one.values.size() - 1);
+        for (std::size_t i = 0; i < impulse.size(); ++i) {
+            for (std::size_t j = 0; j < one.values.size(); ++j) {
+                combined[i + j] += impulse[i] * one.values[j];
+            }
         }
-        impulse = combined;
-        firstTime += one.times.size() > 0 ? one.times(0) : 0.0;
+        impulse = std::move(combined);
+        firstTime += one.times[0];
         cutoffs.insert(cutoffs.end(), filter->pass_edges.begin(), filter->pass_edges.end());
         cutoffs.insert(cutoffs.end(), filter->notch_freqs.begin(), filter->notch_freqs.end());
         stops.insert(stops.end(), filter->stop_edges.begin(), filter->stop_edges.end());
     }
     if (sfreq > 0.0) {
-        plot.set_response(std::vector<double>(magnitude.data(), magnitude.data() + magnitude.size()), sfreq / 2.0);
-        // The group delay where the gain is above -60 dB; below, it is undefined in the limit and not drawn
-        std::vector<double> milliseconds(static_cast<std::size_t>(points));
-        for (Eigen::Index i = 0; i < points; ++i) {
-            milliseconds[static_cast<std::size_t>(i)] = magnitude(i) >= 1e-3 ? delay(i) / sfreq * 1000.0 : std::numeric_limits<double>::quiet_NaN();
+        // Group delay in milliseconds where gain is above -60 dB; below, it is not drawn.
+        for (std::size_t i = 0; i < points; ++i) {
+            delay[i] = magnitude[i] >= 1e-3 ? delay[i] / sfreq * 1000.0 : std::numeric_limits<double>::quiet_NaN();
         }
-        plot.set_group_delay(std::move(milliseconds));
+        plot.set_response(std::move(magnitude), sfreq / 2.0);
+        plot.set_group_delay(std::move(delay));
         // Cut to where the response exceeds 1e-3 of its peak
-        const double peak = impulse.cwiseAbs().maxCoeff();
-        Eigen::Index from = 0;
-        Eigen::Index to = impulse.size() - 1;
-        while (from < to && std::abs(impulse(from)) < 1e-3 * peak) {
+        double peak = 0.0;
+        for (double value : impulse.view()) {
+            peak = std::max(peak, std::abs(value));
+        }
+        std::size_t from = 0;
+        std::size_t to = impulse.size() - 1;
+        while (from < to && std::abs(impulse[from]) < 1e-3 * peak) {
             ++from;
         }
-        while (to > from && std::abs(impulse(to)) < 1e-3 * peak) {
+        while (to > from && std::abs(impulse[to]) < 1e-3 * peak) {
             --to;
         }
         std::vector<double> times;
         std::vector<double> values;
-        for (Eigen::Index i = from; i <= to; ++i) {
+        for (std::size_t i = from; i <= to; ++i) {
             times.push_back(firstTime + static_cast<double>(i) / sfreq);
-            values.push_back(impulse(i));
+            values.push_back(impulse[i]);
         }
         plot.set_impulse_response(std::move(times), std::move(values));
         plot.set_cutoffs(std::move(cutoffs));

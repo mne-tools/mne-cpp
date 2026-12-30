@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include <mne/dsp/filter/filter_design.h>
 #include <mne/dsp/filter/fir_filter.h>
 #include <mne/dsp/filter/filter_kernel.h>
 #include <mne/dsp/filter/parks_mcclellan.h>
@@ -138,6 +139,8 @@ public:
     void parksMcClellan_passTypes_data();
     void parksMcClellan_passTypes();
 
+    void response_matchesBinomialFilter();
+
     /** firwin2 and filterDataZeroDouble equal scipy.signal.firwin2 and mne.filter.filter_data. */
     void firwin2_matchesScipy();
     void filterDataZeroDouble_matchesMnePython_data();
@@ -146,6 +149,53 @@ public:
 
 //=============================================================================================================
 // TEST IMPLEMENTATIONS
+//=============================================================================================================
+
+void TestDspFIRFilter::response_matchesBinomialFilter()
+{
+    // H(w) = exp(-iw) cos²(w/2), one sample of delay. Exercise the FFT and direct grids.
+    DesignedFilter filter;
+    filter.sfreq = 64.0;
+    filter.phase = FilterPhase::Linear;
+    filter.fir.resize(3);
+    filter.fir << 0.25, 0.5, 0.25;
+    for (int points : {5, 6}) {
+        const auto response = filter_frequency_response(filter, points);
+        MNE_COMPARE(response.frequencies.size(), static_cast<std::size_t>(points));
+        MNE_COMPARE(response.magnitude.size(), response.frequencies.size());
+        MNE_COMPARE(response.delay.size(), response.frequencies.size());
+        for (std::size_t k = 0; k < response.frequencies.size(); ++k) {
+            const double hz = 32.0 * k / (points - 1);
+            const double gain = std::pow(std::cos(std::numbers::pi * hz / 64.0), 2);
+            MNE_COMPARE(response.frequencies[k], hz);
+            MNE_VERIFY(std::abs(response.magnitude[k] - gain) < 1e-14);
+            MNE_COMPARE(response.delay[k], 1.0);
+        }
+    }
+    const auto causal = filter_impulse_response(filter);
+    MNE_COMPARE(causal.times.size(), 3u);
+    MNE_COMPARE(causal.values.size(), 3u);
+    MNE_COMPARE(causal.times[1], 1.0 / 64.0);
+    MNE_COMPARE(causal.values[1], 0.5);
+
+    filter.phase = FilterPhase::ZeroDouble;
+    const auto impulse = filter_impulse_response(filter);
+    const auto response = filter_frequency_response(filter, 5);
+    MNE_COMPARE(response.magnitude[2], 0.25);
+    MNE_COMPARE(response.delay[2], 0.0);
+    MatrixXd signal = MatrixXd::Zero(1, 17);
+    signal(0, 8) = 1.0;
+    const MatrixXd filtered = apply_filter(filter, signal);
+    constexpr double weights[] = {1, 4, 6, 4, 1};
+    MNE_COMPARE(impulse.values.size(), 5u);
+    MNE_COMPARE(impulse.times.size(), 5u);
+    for (int i = 0; i < 5; ++i) {
+        MNE_COMPARE(impulse.times[i], (i - 2) / 64.0);
+        MNE_COMPARE(impulse.values[i], weights[i] / 16.0);
+        MNE_VERIFY(std::abs(filtered(0, 6 + i) - weights[i] / 16.0) < 1e-14);
+    }
+}
+
 //=============================================================================================================
 
 void TestDspFIRFilter::firwin2_matchesScipy()
@@ -425,4 +475,4 @@ void TestDspFIRFilter::parksMcClellan_passTypes()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspFIRFilter, MNE_TEST(filterOrder_isPreserved), MNE_TEST(apply_preservesLength), MNE_TEST(applyZeroPhase_preservesLength), MNE_TEST(applyZeroPhaseMatrix_preservesDimensions), MNE_TEST(lowPass_frequencySelectivity), MNE_TEST(highPass_frequencySelectivity), MNE_TEST(bandPass_frequencySelectivity), MNE_TEST(applyZeroPhaseMatrix_picks_onlyFiltersSelectedRows), MNE_TEST(applyZeroPhaseMatrix_emptyPicks_filtersAllRows), MNE_TEST(design_parksMcClellan_producesValidKernel), MNE_TEST_DATA(parksMcClellan_passTypes), MNE_TEST(firwin2_matchesScipy), MNE_TEST_DATA(filterDataZeroDouble_matchesMnePython))
+MNE_TEST_MAIN(TestDspFIRFilter, MNE_TEST(filterOrder_isPreserved), MNE_TEST(apply_preservesLength), MNE_TEST(applyZeroPhase_preservesLength), MNE_TEST(applyZeroPhaseMatrix_preservesDimensions), MNE_TEST(lowPass_frequencySelectivity), MNE_TEST(highPass_frequencySelectivity), MNE_TEST(bandPass_frequencySelectivity), MNE_TEST(applyZeroPhaseMatrix_picks_onlyFiltersSelectedRows), MNE_TEST(applyZeroPhaseMatrix_emptyPicks_filtersAllRows), MNE_TEST(design_parksMcClellan_producesValidKernel), MNE_TEST_DATA(parksMcClellan_passTypes), MNE_TEST(firwin2_matchesScipy), MNE_TEST(response_matchesBinomialFilter), MNE_TEST_DATA(filterDataZeroDouble_matchesMnePython))

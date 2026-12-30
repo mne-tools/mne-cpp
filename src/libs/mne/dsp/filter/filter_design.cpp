@@ -28,11 +28,15 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <format>
+#include <iterator>
 #include <limits>
 #include <numbers>
+#include <numeric>
 #include <ranges>
+#include <span>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -42,7 +46,6 @@ using namespace mne;
 using Eigen::Index;
 using Eigen::MatrixXd;
 using Eigen::RowVectorXd;
-using Eigen::VectorXd;
 
 //=============================================================================================================
 // DEFINE LOCAL METHODS
@@ -53,7 +56,7 @@ namespace
 
 using Complex = std::complex<double>;
 constexpr double kPi = std::numbers::pi;
-constexpr Index kGrid = 16385;
+constexpr std::ptrdiff_t kGrid = 16385;
 
 /** MNE-Python's automatic transition bandwidth below an edge, min(max(0.25 f, 2), f). */
 double auto_lower_transition(double f)
@@ -94,14 +97,21 @@ double fir_group_delay(const RowVectorXd& h, double frequency, double sfreq)
     return std::abs(den) > 0.0 ? (num / den).real() : 0.0;
 }
 
-/** The linear convolution of two rows. */
-RowVectorXd convolve(const RowVectorXd& a, const RowVectorXd& b)
+/** Convolution with reversed taps: the autocorrelation is symmetric about lag zero. */
+Vector<double> zero_double_kernel(std::span<const double> taps)
 {
-    RowVectorXd out = RowVectorXd::Zero(a.size() + b.size() - 1);
-    for (Index i = 0; i < a.size(); ++i) {
-        out.segment(i, b.size()) += a(i) * b;
+    if (taps.empty()) {
+        return {};
     }
-    return out;
+    const std::size_t center = taps.size() - 1;
+    Vector<double> kernel(2 * center + 1);
+    for (std::size_t lag = 0; lag <= center; ++lag) {
+        const auto tail = taps.subspan(lag);
+        const double value = std::inner_product(tail.begin(), tail.end(), taps.begin(), 0.0);
+        kernel[center - lag] = value;
+        kernel[center + lag] = value;
+    }
+    return kernel;
 }
 
 bool is_zero_phase(FilterPhase phase)
@@ -236,10 +246,10 @@ Expected<RowVectorXd> construct_fir(DesignedFilter& f, const std::vector<double>
 }
 
 /** Odd-reflection padding and convolution of every row, as mne.filter._overlap_add_filter. */
-MatrixXd overlap_add(const MatrixXd& data, const RowVectorXd& h, Index nEdge, Index shift)
+MatrixXd overlap_add(const MatrixXd& data, std::span<const double> h, Index nEdge, Index shift)
 {
     const Index nTimes = data.cols();
-    const Index nH = h.size();
+    const Index nH = std::ssize(h);
     const Index nExt = nTimes + 2 * nEdge;
     Index nFft = 1;
     while (nFft < nExt + nH - 1) {
@@ -247,7 +257,7 @@ MatrixXd overlap_add(const MatrixXd& data, const RowVectorXd& h, Index nEdge, In
     }
     Eigen::FFT<double> fft;
     RowVectorXd hPadded = RowVectorXd::Zero(nFft);
-    hPadded.head(nH) = h;
+    std::ranges::copy(h, hPadded.data());
     Eigen::RowVectorXcd hSpec;
     fft.fwd(hSpec, hPadded);
     MatrixXd out(data.rows(), nTimes);
@@ -287,18 +297,18 @@ std::vector<double> crossings(const DesignedFilter& f, const FilterResponse& r, 
     const auto excess = [&](double hz) {
         return to_db(std::abs(filter_response(f, hz))) - level;
     };
-    for (Index i = 0; i + 1 < r.frequencies.size(); ++i) {
-        const double a = to_db(r.magnitude(i)) - level;
-        const double b = to_db(r.magnitude(i + 1)) - level;
+    for (std::size_t i = 0; i + 1 < r.frequencies.size(); ++i) {
+        const double a = to_db(r.magnitude[i]) - level;
+        const double b = to_db(r.magnitude[i + 1]) - level;
         if (a == 0.0) {
-            out.push_back(r.frequencies(i));
+            out.push_back(r.frequencies[i]);
             continue;
         }
         if (a * b >= 0.0) {
             continue;
         }
-        double lo = r.frequencies(i);
-        double hi = r.frequencies(i + 1);
+        double lo = r.frequencies[i];
+        double hi = r.frequencies[i + 1];
         double fLo = excess(lo);
         for (int it = 0; it < 80 && hi - lo > 1e-12; ++it) {
             const double mid = 0.5 * (lo + hi);
@@ -312,8 +322,8 @@ std::vector<double> crossings(const DesignedFilter& f, const FilterResponse& r, 
         }
         out.push_back(0.5 * (lo + hi));
     }
-    if (r.frequencies.size() > 0 && to_db(r.magnitude(r.frequencies.size() - 1)) == level) {
-        out.push_back(r.frequencies(r.frequencies.size() - 1));
+    if (r.frequencies.size() > 0 && to_db(r.magnitude.view().back()) == level) {
+        out.push_back(r.frequencies.view().back());
     }
     return out;
 }
@@ -922,9 +932,12 @@ MatrixXd mne::apply_filter(const DesignedFilter& filter, const MatrixXd& data)
         return data * (filter.phase == FilterPhase::ZeroDouble ? h(0) * h(0) : h(0));
     }
     const Index nEdge = std::max<Index>(std::min<Index>(h.size(), data.cols()) - 1, 0);
-    const RowVectorXd kernel = filter.phase == FilterPhase::ZeroDouble ? convolve(h, h.reverse()) : h;
-    const Index shift = is_zero_phase(filter.phase) ? (kernel.size() - 1) / 2 : 0;
-    return overlap_add(data, kernel, nEdge, shift);
+    const std::span<const double> taps(h.data(), static_cast<std::size_t>(h.size()));
+    if (filter.phase == FilterPhase::ZeroDouble) {
+        const auto kernel = zero_double_kernel(taps);
+        return overlap_add(data, kernel, nEdge, h.size() - 1);
+    }
+    return overlap_add(data, taps, nEdge, filter.phase == FilterPhase::Zero ? (h.size() - 1) / 2 : 0);
 }
 
 //=============================================================================================================
@@ -966,109 +979,99 @@ double mne::filter_group_delay(const DesignedFilter& filter, double frequency)
 
 //=============================================================================================================
 
-FilterResponse mne::filter_frequency_response(const DesignedFilter& filter, Index points)
+FilterResponse mne::filter_frequency_response(const DesignedFilter& filter, std::ptrdiff_t points)
 {
-    points = std::max<Index>(points, 2);
+    const auto bins = static_cast<std::size_t>(std::max<std::ptrdiff_t>(points, 2));
     const double nyquist = filter.sfreq / 2.0;
-    FilterResponse r;
-    r.frequencies.resize(points);
-    r.magnitude.resize(points);
-    r.delay.resize(points);
-    for (Index i = 0; i < points; ++i) {
-        r.frequencies(i) = i == points - 1 ? nyquist : static_cast<double>(i) * (nyquist / static_cast<double>(points - 1));
+    FilterResponse r{Vector<double>(bins), Vector<double>(bins), Vector<double>(bins)};
+    const std::size_t intervals = bins - 1;
+    for (std::size_t i = 0; i < bins; ++i) {
+        r.frequencies[i] = i == intervals ? nyquist : static_cast<double>(i) * (nyquist / static_cast<double>(intervals));
     }
-    const Index span = points - 1;
-    const bool powerOfTwo = (span & (span - 1)) == 0;
-    if (filter.is_fir() && powerOfTwo) {
-        // H on the grid from one transform: 2 (points - 1) bins, or a multiple of it as long as the taps
-        Index nFft = 2 * span;
-        while (nFft < filter.fir.size()) {
-            nFft *= 2;
-        }
-        const Index stride = nFft / (2 * span);
+    if (filter.is_fir() && std::has_single_bit(intervals)) {
+        // Pad to a multiple of the grid length so every requested bin is an exact FFT bin.
+        const std::span<const double> taps(filter.fir.data(), static_cast<std::size_t>(filter.fir.size()));
+        const std::size_t nFft = std::bit_ceil(std::max(2 * intervals, taps.size()));
+        const std::size_t stride = nFft / (2 * intervals);
         Eigen::FFT<double> fft;
-        RowVectorXd padded = RowVectorXd::Zero(nFft);
-        padded.head(filter.fir.size()) = filter.fir;
-        Eigen::RowVectorXcd spectrum;
+        fft.SetFlag(Eigen::FFT<double>::HalfSpectrum);
+        std::vector<double> padded(nFft);
+        std::ranges::copy(taps, padded.begin());
+        std::vector<Complex> spectrum;
         fft.fwd(spectrum, padded);
-        Eigen::RowVectorXcd ramp;
+        std::vector<Complex> ramp;
         const bool numeric = filter.phase == FilterPhase::Minimum || filter.phase == FilterPhase::MinimumHalf;
         if (numeric) {
-            RowVectorXd weighted = RowVectorXd::Zero(nFft);
-            for (Index n = 0; n < filter.fir.size(); ++n) {
-                weighted(n) = static_cast<double>(n) * filter.fir(n);
+            for (std::size_t n = 0; n < taps.size(); ++n) {
+                padded[n] *= static_cast<double>(n);
             }
-            fft.fwd(ramp, weighted);
+            fft.fwd(ramp, padded);
         }
-        for (Index i = 0; i < points; ++i) {
-            const Complex h = spectrum(i * stride);
-            r.magnitude(i) = filter.phase == FilterPhase::ZeroDouble ? std::norm(h) : std::abs(h);
+        for (std::size_t i = 0; i < bins; ++i) {
+            const Complex h = spectrum[i * stride];
+            r.magnitude[i] = filter.phase == FilterPhase::ZeroDouble ? std::norm(h) : std::abs(h);
             if (numeric) {
-                r.delay(i) = std::abs(h) > 0.0 ? (ramp(i * stride) / h).real() : 0.0;
+                r.delay[i] = std::abs(h) > 0.0 ? (ramp[i * stride] / h).real() : 0.0;
             } else {
-                r.delay(i) = filter_group_delay(filter, r.frequencies(i));
+                r.delay[i] = filter_group_delay(filter, r.frequencies[i]);
             }
         }
         return r;
     }
-    for (Index i = 0; i < points; ++i) {
-        r.magnitude(i) = std::abs(filter_response(filter, r.frequencies(i)));
-        r.delay(i) = filter_group_delay(filter, r.frequencies(i));
+    for (std::size_t i = 0; i < bins; ++i) {
+        r.magnitude[i] = std::abs(filter_response(filter, r.frequencies[i]));
+        r.delay[i] = filter_group_delay(filter, r.frequencies[i]);
     }
     return r;
 }
 
 //=============================================================================================================
 
-ImpulseResponse mne::filter_impulse_response(const DesignedFilter& filter, Index samples)
+ImpulseResponse mne::filter_impulse_response(const DesignedFilter& filter, std::ptrdiff_t samples)
 {
-    ImpulseResponse out;
-    const auto times = [&](Index count, double first) {
-        VectorXd t(count);
-        for (Index i = 0; i < count; ++i) {
-            t(i) = (static_cast<double>(i) + first) / filter.sfreq;
-        }
-        return t;
-    };
+    Vector<double> values;
     if (filter.is_fir()) {
-        const RowVectorXd& h = filter.fir;
+        const std::span<const double> taps(filter.fir.data(), static_cast<std::size_t>(filter.fir.size()));
         if (filter.phase == FilterPhase::ZeroDouble) {
-            const RowVectorXd hh = convolve(h, h.reverse());
-            out.values = hh.transpose();
-            out.times = times(hh.size(), -static_cast<double>(h.size() - 1));
+            values = zero_double_kernel(taps);
         } else {
-            out.values = h.transpose();
-            out.times = times(h.size(), filter.phase == FilterPhase::Zero ? -static_cast<double>(h.size() - 1) / 2.0 : 0.0);
+            values = Vector<double>(taps.size());
+            std::ranges::copy(taps, values.data_handle());
         }
-        return out;
+    } else {
+        const auto length = static_cast<std::size_t>(samples > 0 ? samples : std::max(filter.padlen, 64));
+        values = Vector<double>(length);
+        values[0] = 1.0;
+        for (const auto& section : filter.sos) {
+            double s1 = 0.0;
+            double s2 = 0.0;
+            IIRFilter::runSection(section, values.data_handle(), std::ssize(values), 1, s1, s2);
+        }
+        if (is_zero_phase(filter.phase)) {
+            // IFFT of |H|²: negative lags wrap to the end of the padded autocorrelation.
+            const std::size_t nFft = std::bit_ceil(2 * length);
+            std::vector<double> padded(nFft);
+            std::ranges::copy(values.view(), padded.begin());
+            Eigen::FFT<double> fft;
+            fft.SetFlag(Eigen::FFT<double>::HalfSpectrum);
+            std::vector<Complex> spectrum;
+            fft.fwd(spectrum, padded);
+            for (auto& bin : spectrum) {
+                bin = std::norm(bin);
+            }
+            fft.inv(padded, spectrum);
+            values = Vector<double>(2 * length - 1);
+            const std::span<const double> lags(padded);
+            auto center = std::ranges::copy(lags.last(length - 1), values.data_handle()).out;
+            std::ranges::copy(lags.first(length), center);
+        }
     }
-    const Index length = samples > 0 ? samples : std::max<Index>(filter.padlen, 64);
-    RowVectorXd impulse = RowVectorXd::Zero(length);
-    impulse(0) = 1.0;
-    const RowVectorXd h = IIRFilter::applySos(impulse, filter.sos);
-    if (!is_zero_phase(filter.phase)) {
-        out.values = h.transpose();
-        out.times = times(length, 0.0);
-        return out;
+    const double center = is_zero_phase(filter.phase) ? (static_cast<double>(values.size()) - 1.0) / 2.0 : 0.0;
+    Vector<double> times(values.size());
+    for (std::size_t i = 0; i < times.size(); ++i) {
+        times[i] = (static_cast<double>(i) - center) / filter.sfreq;
     }
-    // Forward and backward: h convolved with its reverse, the autocorrelation of h
-    Index nFft = 1;
-    while (nFft < 2 * length) {
-        nFft <<= 1;
-    }
-    Eigen::FFT<double> fft;
-    RowVectorXd padded = RowVectorXd::Zero(nFft);
-    padded.head(length) = h;
-    Eigen::RowVectorXcd spectrum;
-    fft.fwd(spectrum, padded);
-    spectrum = spectrum.cwiseAbs2().cast<Complex>();
-    RowVectorXd autocorrelation;
-    fft.inv(autocorrelation, spectrum);
-    out.values.resize(2 * length - 1);
-    out.values.head(length - 1) = autocorrelation.tail(length - 1).transpose();
-    out.values.tail(length) = autocorrelation.head(length).transpose();
-    out.times = times(2 * length - 1, -static_cast<double>(length - 1));
-    return out;
+    return {std::move(times), std::move(values)};
 }
 
 //=============================================================================================================
@@ -1091,13 +1094,13 @@ FilterCharacteristics mne::filter_characteristics(const DesignedFilter& filter)
         delayMax = std::max(delayMax, delay);
     };
     double stopLargest = -std::numeric_limits<double>::infinity();
-    for (Index i = 0; i < r.frequencies.size(); ++i) {
-        const double hz = r.frequencies(i);
+    for (std::size_t i = 0; i < r.frequencies.size(); ++i) {
+        const double hz = r.frequencies[i];
         if (within(filter.passbands, hz, tolerance)) {
-            pass(to_db(r.magnitude(i)), r.delay(i));
+            pass(to_db(r.magnitude[i]), r.delay[i]);
         }
         if (within(filter.stopbands, hz, tolerance)) {
-            stopLargest = std::max(stopLargest, to_db(r.magnitude(i)));
+            stopLargest = std::max(stopLargest, to_db(r.magnitude[i]));
         }
     }
     for (const auto& [a, b] : filter.passbands) {

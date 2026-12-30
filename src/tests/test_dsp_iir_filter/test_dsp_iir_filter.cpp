@@ -17,6 +17,7 @@
 
 #include "../common/mne_test.h"
 
+#include <mne/dsp/filter/filter_design.h>
 #include <mne/dsp/filter/iir_design.h>
 #include <mne/dsp/filter/iir_filter.h>
 
@@ -102,6 +103,35 @@ public:
         // Order 3 LP → 1 biquad + 1 first-order (stored as biquad with b2=a2=0) = 2 sections
         auto sos = IIRFilter::designButterworth(3, IIRFilter::LowPass, 40.0, 0.0, 1000.0);
         MNE_COMPARE(sos.size(), 2);
+    }
+
+    void twoPassResponse_hasCenteredLags()
+    {
+        // H(z) = 0.5 / (1 - 0.5 z^-1). The forward-backward gain is |H|².
+        DesignedFilter filter;
+        filter.sfreq = 128.0;
+        filter.sos = {{0.5, 0.0, 0.0, -0.5, 0.0}};
+        filter.phase = FilterPhase::Zero;
+        const auto response = filter_frequency_response(filter, 5);
+        MNE_COMPARE(response.frequencies.size(), 5u);
+        MNE_COMPARE(response.magnitude.size(), 5u);
+        MNE_COMPARE(response.delay.size(), 5u);
+        for (std::size_t k = 0; k < 5; ++k) {
+            const double omega = std::numbers::pi * k / 4.0;
+            MNE_COMPARE(response.frequencies[k], 16.0 * k);
+            MNE_COMPARE(response.magnitude[k], 0.25 / (1.25 - std::cos(omega)));
+            MNE_COMPARE(response.delay[k], 0.0);
+        }
+
+        // The autocorrelation of the first three samples {1/2, 1/4, 1/8}, from lag -2 to +2.
+        const auto impulse = filter_impulse_response(filter, 3);
+        constexpr std::array expected{4.0, 10.0, 21.0, 10.0, 4.0};
+        MNE_COMPARE(impulse.values.size(), expected.size());
+        MNE_COMPARE(impulse.times.size(), expected.size());
+        for (std::size_t i = 0; i < expected.size(); ++i) {
+            MNE_COMPARE(impulse.times[i], (static_cast<double>(i) - 2.0) / 128.0);
+            MNE_COMPARE(impulse.values[i], expected[i] / 64.0);
+        }
     }
 
     void minimumOrder_chebyshevIILowPass()
@@ -363,6 +393,7 @@ MNE_TEST_MAIN(TestDspIIRFilter,
               MNE_TEST(bpDesign_sectionCount),
               MNE_TEST(bsDesign_sectionCount),
               MNE_TEST(oddOrderDesign_sectionCount),
+              MNE_TEST(twoPassResponse_hasCenteredLags),
               MNE_TEST(minimumOrder_chebyshevIILowPass),
               MNE_TEST(minimumOrder_deepEllipticBandStop),
               MNE_TEST(minimumOrder_rejectsInvalidSpecifications),
