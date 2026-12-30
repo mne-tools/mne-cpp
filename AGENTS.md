@@ -5,7 +5,7 @@ Guidance for coding agents working in this repository. The coding conventions ar
 
 ## Continuing MNE-CPP 3.0
 
-Start with the [30 December migration handoff](doc/dev-notes/v3.0.0-handoff-2026-12-30.md) for setup, scientific oracles and interrupted qualification. The [3.0 requirements and decisions](doc/dev-notes/v3.0.0-requirements.md) remain authoritative. Recheck the current SHA and evidence before claiming a gate has passed.
+The [3.0 requirements and decisions](doc/dev-notes/v3.0.0-requirements.md) remain authoritative. Recheck the current SHA and evidence before claiming a gate has passed.
 
 ## Formatting
 
