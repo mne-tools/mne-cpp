@@ -206,6 +206,24 @@ void TestNetwork::tcpReportsAHalfAnswerAndAClosedPeer()
     MNE_VERIFY(socket->read(answer, 50ms) == std::errc::io_error);
     ::close(peer);
     MNE_VERIFY(socket->read(answer, 1s) == std::errc::connection_reset);
+
+    // Abortive close delivers a reset instead of EOF. Exercise both read contracts on fresh connections.
+    for (const bool partial : {false, true}) {
+        auto client = TCPSocket::connect("127.0.0.1", listener.port(), 1s);
+        MNE_VERIFY(client);
+        const int sender = listener.accept();
+        MNE_VERIFY(sender >= 0);
+        const linger reset{1, 0};
+        const int configured = ::setsockopt(sender, SOL_SOCKET, SO_LINGER, &reset, sizeof(reset));
+        ::close(sender);
+        MNE_VERIFY(configured == 0);
+        if (partial) {
+            const auto received = client->read_some(answer, 1s);
+            MNE_VERIFY(!received && received.error() == std::errc::connection_reset);
+        } else {
+            MNE_VERIFY(client->read(answer, 1s) == std::errc::connection_reset);
+        }
+    }
 #endif
 }
 
