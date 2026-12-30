@@ -4,6 +4,17 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Analyze can export complete raw MEG batch selections with `--derivatives`. It preserves source
+  references, recipe settings and digests, and updates event sample indices on the new clock.
+- BIDS export identifies Neuromag FIFF coordinates from MEG coils, not the EEG digitizer frame.
+- Fixed aliasing when both terms of a reduced resampling ratio exceed one. Single-channel resampling
+  now accepts a sample span. Filter frequency and impulse responses use native vectors.
+- ERP window boundaries now round half-sample ties to even, matching MNE-Python.
+- Scan withdraws a UBM decision as soon as a new channel layout reaches committed samples, even if
+  the reader is still processing older blocks.
+- Analyze scores held-out image retrieval rankings and rejects training images in the candidate set.
+  The operation evaluates supplied scores; it does not train a decoder.
+
 - Analyze now rejects a cached BIDS result when the saved processing steps disagree with the recipe
   or no longer connect the recording to the output, even if both FIFF files are unchanged.
 
