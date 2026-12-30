@@ -4,6 +4,12 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Reuse a dSPM recipe with a new recording, matching forward solution and optional independent
+  covariance. The new history records the actual inputs; fixed replay still checks the original files.
+- EEG scalp projection no longer applies the head-to-MRI transform twice to MRI-frame electrodes.
+- Scan can fit a frozen UBM calibration on a native 200 Hz training prefix without reading held-out values.
+- Streaming rank updates use native matrix and vector views with caller-owned scratch space.
+
 - Analyze can export complete raw MEG batch selections with `--derivatives`. It preserves source
   references, recipe settings and digests, and updates event sample indices on the new clock.
 - BIDS export identifies Neuromag FIFF coordinates from MEG coils, not the EEG digitizer frame.
