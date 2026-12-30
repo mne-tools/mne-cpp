@@ -97,6 +97,26 @@ One run at a time.
 
 ---
 
+### run(options, token)
+
+Run with cancellation scoped to this invocation.
+
+A stop requested before the worker enters `run()` prevents acquisition of the first block. A later request acts like `stop()` at a block boundary.
+
+**Parameters:**
+
+- **options** : *const [RunOptions](/docs/api/engine/run-options) &*
+  Wait per block, number of blocks.
+
+- **token** : *std::stop_token*
+  Cancellation token of the worker starting this run.
+
+**Returns:**
+
+- *EngineExpected&lt; [RunStats](/docs/api/engine/run-stats) &gt;* — The counters or the same error as run(options).
+
+---
+
 ### swap(next)
 
 Swaps in a new graph at the next block boundary; thread-safe, from the control path.
