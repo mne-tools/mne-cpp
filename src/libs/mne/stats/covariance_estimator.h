@@ -363,10 +363,13 @@ public:
      *
      * Runs all available estimators (empirical, shrunk/LW, OAS, diagonal_fixed,
      * PCA, factor_analysis) and selects the one with the highest average
-     * Gaussian log-likelihood on held-out folds.
+     * Gaussian log-likelihood on held-out folds. Scores use the assumed zero
+     * mean, not the sample mean of the held-out fold.
      *
      * @param[in] matData   Zero-mean data, n_channels x n_samples.
-     * @param[in] iNFolds   Number of cross-validation folds (default 3).
+     * @param[in] iNFolds   Number of folds, clamped to [2, n_samples] (default 3).
+     *
+     * @throws std::invalid_argument If there are no channels or fewer than two samples.
      *
      * @return std::pair containing the best covariance matrix and the index
      *         of the winning method (0=empirical, 1=shrunk, 2=oas,
@@ -380,9 +383,9 @@ public:
      * @brief Gaussian log-likelihood of held-out data given a covariance model.
      *
      * Computes: -0.5 * (p * log(2π) + log|Σ| + trace(Σ^{-1} * S_test))
-     * where S_test is the sample covariance of the test data.
+     * where S_test is the second moment of the test data about zero.
      *
-     * @param[in] matTestData   Zero-mean test data, n_channels x n_test_samples.
+     * @param[in] matTestData   Observations under a zero-mean model, n_channels x n_test_samples.
      * @param[in] matCov        Covariance model, n_channels x n_channels.
      *
      * @return Average log-likelihood per sample.

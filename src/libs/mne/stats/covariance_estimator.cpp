@@ -51,6 +51,7 @@
 #include <numbers>
 #include <numeric>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 //=============================================================================================================
@@ -184,6 +185,9 @@ std::pair<MatrixXd, double> CovarianceEstimator::autoSelect(const MatrixXd& matD
                                                             int iNFolds)
 {
     const int n = static_cast<int>(matData.cols());
+    if (matData.rows() == 0 || n < 2) {
+        throw std::invalid_argument("CovarianceEstimator::autoSelect requires at least one channel and two samples");
+    }
 
     if (iNFolds < 2)
         iNFolds = 2;
@@ -225,11 +229,8 @@ std::pair<MatrixXd, double> CovarianceEstimator::autoSelect(const MatrixXd& matD
             }
         }
 
-        // Zero-mean train and test independently
-        trainData.colwise() -= trainData.rowwise().mean();
-        testData.colwise() -= testData.rowwise().mean();
-
-        // Fit each method on train, evaluate on test
+        // Use the same zero-mean model as the full-data fit. Subtracting the test fold's
+        // own mean would erase every held-out observation in leave-one-out validation.
         // 0: empirical
         {
             MatrixXd cov = (trainData * trainData.transpose()) / static_cast<double>(nTrain);

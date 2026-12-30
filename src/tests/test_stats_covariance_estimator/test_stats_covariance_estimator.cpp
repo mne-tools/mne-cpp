@@ -37,6 +37,7 @@
 #include <format>
 #include <map>
 #include <random>
+#include <stdexcept>
 #include <string>
 
 //=============================================================================================================
@@ -110,6 +111,8 @@ public:
     // Auto-select tests
     void testAutoSelectReturnsValid();
     void testAutoSelectMethodIndex();
+    void testAutoSelectLeaveOneOut();
+    void testAutoSelectInsufficientData();
 
     // Log-likelihood tests
     void testGaussianLogLikelihoodFinite();
@@ -478,6 +481,51 @@ void TestStatsCovarianceEstimator::testAutoSelectMethodIndex()
     int method = static_cast<int>(bestMethod);
     MNE_VERIFY2(method >= 0 && method <= 5,
                 std::format("Auto-select method={}, expected [0,5]", method));
+}
+
+//=============================================================================================================
+
+void TestStatsCovarianceEstimator::testAutoSelectLeaveOneOut()
+{
+    // One pair of ±1 µV on the first channel, then pairs of ±b µV on the second.
+    // Every training second moment is diagonal: (1, (n-2)b²)/(n-1) or (2, (n-3)b²)/(n-1).
+    // For fitted variances v, minimise mean(log(v1*v2) + x1²/v1 + x2²/v2) over the held-out samples.
+    struct Case
+    {
+        int n;
+        double b;
+        int method;
+        double variance1;
+        double variance2;
+    };
+    const Case cases[] = {
+        {6, 1, 2, 0.5, 0.5},                     // OAS: 0.613706 vs 0.980014 for Ledoit-Wolf
+        {6, 2, 3, 29.0 / 60, 169.0 / 60},        // Diagonal fixed: 2.234975 vs 2.577023 for Ledoit-Wolf
+        {10, 4, 1, 829.0 / 1575, 19646.0 / 1575} // Ledoit-Wolf: 3.616682 vs 3.655290 for diagonal fixed
+    };
+    for (const auto& [n, b, method, variance1, variance2] : cases) {
+        MatrixXd samples = MatrixXd::Zero(2, n);
+        samples(0, 0) = 1;
+        samples(0, 1) = -1;
+        for (int i = 2; i < n; i += 2) {
+            samples(1, i) = b;
+            samples(1, i + 1) = -b;
+        }
+        const auto [cov, selected] = CovarianceEstimator::autoSelect(samples * 1e-6, n);
+        MNE_COMPARE(selected, static_cast<double>(method));
+        MatrixXd expected(2, 2);
+        expected << variance1, 0, 0, variance2;
+        MNE_VERIFY((cov * 1e12).isApprox(expected, 1e-12));
+    }
+}
+
+//=============================================================================================================
+
+void TestStatsCovarianceEstimator::testAutoSelectInsufficientData()
+{
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, CovarianceEstimator::autoSelect(MatrixXd::Zero(2, 0)));
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, CovarianceEstimator::autoSelect(MatrixXd::Zero(2, 1)));
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, CovarianceEstimator::autoSelect(MatrixXd::Zero(0, 4)));
 }
 
 //=============================================================================================================
@@ -855,6 +903,8 @@ MNE_TEST_MAIN(TestStatsCovarianceEstimator,
               MNE_TEST(testFactorAnalysisPositiveDefinite),
               MNE_TEST(testAutoSelectReturnsValid),
               MNE_TEST(testAutoSelectMethodIndex),
+              MNE_TEST(testAutoSelectLeaveOneOut),
+              MNE_TEST(testAutoSelectInsufficientData),
               MNE_TEST(testGaussianLogLikelihoodFinite),
               MNE_TEST(testShrinkageInSensorUnits),
               MNE_TEST(testShrinkageWithoutContrast),
