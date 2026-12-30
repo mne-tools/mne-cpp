@@ -11,7 +11,7 @@
  *
  * Removes continuous head-position indicator (cHPI) excitation signals from MEG data by
  * applying zero-phase Butterworth band-stop (notch) filters at each cHPI frequency.
- * This mirrors MNE-Python's mne.chpi.filter_chpi().
+ * This notch filter is distinct from MNE-Python's sinusoidal regression.
  *
  * @snippet ex_dsp_maxwell/main.cpp filter_chpi_usage
  */
@@ -24,12 +24,7 @@
 //=============================================================================================================
 
 #include <mne/dsp/dsp_global.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -71,7 +66,8 @@ struct DSPSHARED_EXPORT FilterCHPIParams
  * @brief Remove cHPI excitation signals from MEG data by notch filtering.
  *
  * Applies a zero-phase Butterworth band-stop (notch) filter at each specified
- * cHPI frequency. Only MEG channels are filtered by default.
+ * cHPI frequency. By default only MEG channels are filtered, and a mismatch between
+ * the number of channel descriptors and rows leaves all samples unchanged.
  *
  * @param[in,out] data         Data matrix (n_channels x n_times). Modified in-place.
  * @param[in]     info         Measurement info (used to identify MEG channels if bMegOnly is true).
@@ -79,8 +75,9 @@ struct DSPSHARED_EXPORT FilterCHPIParams
  * @param[in]     hpiFreqs     List of cHPI excitation frequencies in Hz.
  *                             Typical Elekta/MEGIN system: {83, 143, 203, 263, 293}.
  * @param[in]     params       Filtering parameters.
+ * @since 3.0.0
  */
-DSPSHARED_EXPORT void filter_chpi(Eigen::MatrixXd& data,
+DSPSHARED_EXPORT void filter_chpi(MatrixView<double> data,
                                   const mne::Info& info,
                                   double sfreq,
                                   const std::vector<double>& hpiFreqs,
@@ -96,8 +93,9 @@ DSPSHARED_EXPORT void filter_chpi(Eigen::MatrixXd& data,
  * @param[in]     info    Measurement info with the HPI coil frequencies.
  * @param[in]     sfreq   Sampling frequency in Hz.
  * @param[in]     params  Filtering parameters.
+ * @since 3.0.0
  */
-DSPSHARED_EXPORT void filter_chpi(Eigen::MatrixXd& data,
+DSPSHARED_EXPORT void filter_chpi(MatrixView<double> data,
                                   const mne::Info& info,
                                   double sfreq,
                                   const FilterCHPIParams& params = FilterCHPIParams());

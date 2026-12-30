@@ -785,6 +785,7 @@
         "dsp",
         "io",
         "core",
+        "math",
         "base"
       ],
       "tasks": [
@@ -827,7 +828,8 @@
       "library": "dsp",
       "libraries": [
         "viz",
-        "dsp"
+        "dsp",
+        "math"
       ],
       "tasks": [
         "signal-analysis"

@@ -38,19 +38,14 @@
 
 #include <mne/base/realtime.h>
 #include <mne/dsp/dsp_global.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <cstddef>
-#include <mdspan>
+#include <span>
 #include <vector>
 
 //=============================================================================================================
@@ -131,26 +126,39 @@ public:
     /**
      * Apply a biquad cascade to one data row (causal, single-pass).
      *
-     * @param[in] vecData   Input row vector.
+     * @param[in] samples   Contiguous samples of one channel in time order.
      * @param[in] sos       Second-order sections from designButterworth().
      *
-     * @return Filtered row vector (same length as vecData).
+     * @return Filtered samples in the input units, one per input sample.
+     * @since 3.0.0
      */
-    static Eigen::RowVectorXd applySos(const Eigen::RowVectorXd& vecData,
-                                       const std::vector<IIRBiquad>& sos);
+    static std::vector<double> applySos(std::span<const double> samples,
+                                        const std::vector<IIRBiquad>& sos);
 
     //=========================================================================================================
     /**
      * Apply a biquad cascade with zero-phase (forward + backward pass) to one row.
      * The effective order is doubled and there is no phase distortion.
      *
-     * @param[in] vecData   Input row vector.
+     * @param[in] samples   Contiguous samples of one channel in time order.
      * @param[in] sos       Second-order sections from designButterworth().
      *
-     * @return Zero-phase filtered row vector (same length as vecData).
+     * @return Zero-phase filtered samples in the input units, one per input sample.
+     * @since 3.0.0
      */
-    static Eigen::RowVectorXd applyZeroPhase(const Eigen::RowVectorXd& vecData,
-                                             const std::vector<IIRBiquad>& sos);
+    static std::vector<double> applyZeroPhase(std::span<const double> samples,
+                                              const std::vector<IIRBiquad>& sos);
+
+    //=========================================================================================================
+    /**
+     * Apply the zero-state forward and backward passes of applyZeroPhase() in place.
+     * Each pass starts at rest, with no reflection padding or steady-state initialization.
+     *
+     * @param[in,out] samples Contiguous samples of one channel in time order.
+     * @param[in] sos Second-order sections in cascade order.
+     * @since 3.0.0
+     */
+    static void applyZeroPhaseInPlace(std::span<double> samples, const std::vector<IIRBiquad>& sos);
 
     //=========================================================================================================
     /**
@@ -159,10 +167,11 @@ public:
      * @param[in] matData   Input matrix (n_channels x n_samples).
      * @param[in] sos       Second-order sections from designButterworth().
      *
-     * @return Filtered matrix (n_channels x n_samples).
+     * @return Filtered matrix (n_channels x n_samples). The input is unchanged.
+     * @since 3.0.0
      */
-    static Eigen::MatrixXd applyZeroPhaseMatrix(const Eigen::MatrixXd& matData,
-                                                const std::vector<IIRBiquad>& sos);
+    static Matrix<double> applyZeroPhaseMatrix(MatrixView<const double> matData,
+                                               const std::vector<IIRBiquad>& sos);
 
     //=========================================================================================================
     /**
@@ -175,8 +184,9 @@ public:
      * @param[in] stride        Distance between consecutive values, in doubles.
      * @param[in, out] s1       First state variable.
      * @param[in, out] s2       Second state variable.
+     * @since 3.0.0
      */
-    static void runSection(const IIRBiquad& bq, double* data, Eigen::Index samples, Eigen::Index stride, double& s1,
+    static void runSection(const IIRBiquad& bq, double* data, std::ptrdiff_t samples, std::ptrdiff_t stride, double& s1,
                            double& s2) noexcept MNE_NONBLOCKING;
 };
 
@@ -207,9 +217,10 @@ public:
      *
      * @param[in, out] block   The next samples of every channel.
      *
-     * @return false, with block and state unchanged, if block.rows() != channels().
+     * @return false, with block and state unchanged, if block.extent(0) != channels().
+     * @since 3.0.0
      */
-    bool process(Eigen::Ref<Eigen::MatrixXd> block) noexcept MNE_NONBLOCKING;
+    bool process(MatrixView<double> block) noexcept MNE_NONBLOCKING;
 
     /** Returns every channel to rest (zero state), as before the first block; allocates nothing. */
     void reset() noexcept MNE_NONBLOCKING;
@@ -219,7 +230,7 @@ public:
 
 private:
     std::vector<IIRBiquad> m_sos;
-    Eigen::MatrixXd m_state; /**< channels x (2 * sections): s1, s2 of each section. */
+    Matrix<double> m_state; /**< channels x (2 * sections): s1, s2 of each section. */
 };
 
 //=============================================================================================================
@@ -250,7 +261,7 @@ DSPSHARED_EXPORT int estimate_ringing_samples(const std::vector<IIRBiquad>& sos,
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT void iir_filter_data(std::mdspan<double, std::dextents<std::size_t, 2>, std::layout_left> data, const std::vector<IIRBiquad>& sos, int padlen = -1);
+DSPSHARED_EXPORT void iir_filter_data(MatrixView<double> data, const std::vector<IIRBiquad>& sos, int padlen = -1);
 
 } // namespace mne
 

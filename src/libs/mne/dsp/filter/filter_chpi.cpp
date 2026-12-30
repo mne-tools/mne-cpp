@@ -32,37 +32,18 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
-
-//=============================================================================================================
-// STATIC HELPERS
-//=============================================================================================================
-
-/**
- * @brief Collect indices of MEG channels from info.
- */
-static std::vector<int> megChannelIndices(const Info& info)
-{
-    std::vector<int> indices;
-    for (int i = 0; i < std::ssize(info.chs); ++i) {
-        if (info.chs[i].kind == FIFFV_MEG_CH) {
-            indices.push_back(i);
-        }
-    }
-    return indices;
-}
 
 //=============================================================================================================
 // DEFINITIONS
 //=============================================================================================================
 
-void mne::filter_chpi(MatrixXd& data,
+void mne::filter_chpi(MatrixView<double> data,
                       const Info& info,
                       double sfreq,
                       const std::vector<double>& hpiFreqs,
                       const FilterCHPIParams& params)
 {
-    if (hpiFreqs.empty()) {
+    if (hpiFreqs.empty() || data.empty()) {
         return;
     }
 
@@ -73,8 +54,12 @@ void mne::filter_chpi(MatrixXd& data,
 
     const double dNyquist = sfreq / 2.0;
 
-    // Collect valid frequencies
-    std::vector<double> validFreqs;
+    if (params.bMegOnly && info.chs.size() != data.extent(0)) {
+        Log::warning("filter_chpi: Expected one channel descriptor per row, got {} for {} rows. Skipping.", info.chs.size(), data.extent(0));
+        return;
+    }
+
+    std::vector<std::vector<IIRBiquad>> notches;
     for (const double freq : hpiFreqs) {
         const double fLow = freq - params.dNotchWidth;
         const double fHigh = freq + params.dNotchWidth;
@@ -86,59 +71,38 @@ void mne::filter_chpi(MatrixXd& data,
             Log::warning("filter_chpi: Skipping cHPI frequency {} Hz (notch lower edge <= 0 Hz).", freq);
             continue;
         }
-        validFreqs.push_back(freq);
+        notches.push_back(IIRFilter::designButterworth(params.iFilterOrder, IIRFilter::BandStop, fLow, fHigh, sfreq));
     }
-
-    if (validFreqs.empty()) {
+    if (notches.empty()) {
         return;
     }
 
-    if (params.bMegOnly) {
-        // Filter only MEG channels
-        const std::vector<int> megIdx = megChannelIndices(info);
-        if (megIdx.empty()) {
-            Log::warning("filter_chpi: No MEG channels found in Info. Nothing to filter.");
-            return;
+    // Gather a channel once, keeping the original forward-backward order for each successive notch.
+    std::vector<double> samples(data.extent(1));
+    bool filtered = false;
+    for (std::size_t channel = 0; channel < data.extent(0); ++channel) {
+        if (params.bMegOnly && info.chs[channel].kind != FIFFV_MEG_CH) {
+            continue;
         }
-
-        // Extract MEG submatrix
-        MatrixXd megData(megIdx.size(), data.cols());
-        for (int i = 0; i < std::ssize(megIdx); ++i) {
-            megData.row(i) = data.row(megIdx[i]);
+        for (std::size_t t = 0; t < samples.size(); ++t) {
+            samples[t] = data[channel, t];
         }
-
-        // Apply notch filters sequentially
-        for (const double freq : validFreqs) {
-            const double fLow = freq - params.dNotchWidth;
-            const double fHigh = freq + params.dNotchWidth;
-
-            std::vector<IIRBiquad> sos = IIRFilter::designButterworth(
-                params.iFilterOrder, IIRFilter::BandStop, fLow, fHigh, sfreq);
-
-            megData = IIRFilter::applyZeroPhaseMatrix(megData, sos);
+        for (const auto& sos : notches) {
+            IIRFilter::applyZeroPhaseInPlace(samples, sos);
         }
-
-        // Write back
-        for (int i = 0; i < std::ssize(megIdx); ++i) {
-            data.row(megIdx[i]) = megData.row(i);
+        for (std::size_t t = 0; t < samples.size(); ++t) {
+            data[channel, t] = samples[t];
         }
-    } else {
-        // Filter all channels
-        for (const double freq : validFreqs) {
-            const double fLow = freq - params.dNotchWidth;
-            const double fHigh = freq + params.dNotchWidth;
-
-            std::vector<IIRBiquad> sos = IIRFilter::designButterworth(
-                params.iFilterOrder, IIRFilter::BandStop, fLow, fHigh, sfreq);
-
-            data = IIRFilter::applyZeroPhaseMatrix(data, sos);
-        }
+        filtered = true;
+    }
+    if (!filtered) {
+        Log::warning("filter_chpi: No MEG channels found in Info. Nothing to filter.");
     }
 }
 
 //=============================================================================================================
 
-void mne::filter_chpi(MatrixXd& data,
+void mne::filter_chpi(MatrixView<double> data,
                       const Info& info,
                       double sfreq,
                       const FilterCHPIParams& params)

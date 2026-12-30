@@ -17,7 +17,6 @@
 #include "iir_filter.h"
 
 #include <mne/base/log.h>
-#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -28,6 +27,7 @@
 #include <complex>
 #include <algorithm>
 #include <numbers>
+#include <array>
 #include <iterator>
 #include <span>
 
@@ -36,7 +36,6 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // CONSTANTS
@@ -230,29 +229,35 @@ std::vector<IIRBiquad> IIRFilter::designButterworth(int iOrder,
 
 //=============================================================================================================
 
-RowVectorXd IIRFilter::applySos(const RowVectorXd& vecData, const std::vector<IIRBiquad>& sos)
+namespace
 {
-    if (sos.empty() || vecData.size() == 0) {
-        return vecData;
-    }
 
-    RowVectorXd y = vecData;
+void filter_from_rest(std::span<double> samples, const std::vector<IIRBiquad>& sos)
+{
     for (const IIRBiquad& bq : sos) {
         double s1 = 0.0;
         double s2 = 0.0;
-        runSection(bq, y.data(), y.size(), 1, s1, s2);
+        IIRFilter::runSection(bq, samples.data(), std::ssize(samples), 1, s1, s2);
     }
-    return y;
+}
+
+} // namespace
+
+std::vector<double> IIRFilter::applySos(std::span<const double> samples, const std::vector<IIRBiquad>& sos)
+{
+    std::vector<double> result(samples.begin(), samples.end());
+    filter_from_rest(result, sos);
+    return result;
 }
 
 //=============================================================================================================
 
-void IIRFilter::runSection(const IIRBiquad& bq, double* data, Index samples, Index stride, double& s1, double& s2) noexcept MNE_NONBLOCKING
+void IIRFilter::runSection(const IIRBiquad& bq, double* data, std::ptrdiff_t samples, std::ptrdiff_t stride, double& s1, double& s2) noexcept MNE_NONBLOCKING
 {
     // Direct-form II transposed: y = b0 x + s1; s1 = b1 x - a1 y + s2; s2 = b2 x - a2 y.
     double z1 = s1;
     double z2 = s2;
-    for (Index i = 0; i < samples; ++i) {
+    for (std::ptrdiff_t i = 0; i < samples; ++i) {
         double& v = data[i * stride];
         const double xi = v;
         const double yi = bq.b0 * xi + z1;
@@ -270,22 +275,23 @@ void IIRFilter::runSection(const IIRBiquad& bq, double* data, Index samples, Ind
 
 IIRStreamFilter::IIRStreamFilter(const std::vector<IIRBiquad>& sos, int channels)
 : m_sos(sos)
-, m_state(MatrixXd::Zero(std::max(channels, 0), 2 * sos.size()))
+, m_state(static_cast<std::size_t>(std::max(channels, 0)), 2 * sos.size())
 {
 }
 
-bool IIRStreamFilter::process(Ref<MatrixXd> block) noexcept MNE_NONBLOCKING
+bool IIRStreamFilter::process(MatrixView<double> block) noexcept MNE_NONBLOCKING
 {
-    if (block.rows() != m_state.rows()) {
+    if (block.extent(0) != m_state.extent(0)) {
         return false;
     }
-    if (block.cols() == 0) {
+    if (block.empty()) {
         return true;
     }
-    for (Index c = 0; c < block.rows(); ++c) {
-        for (Index k = 0; k < std::ssize(m_sos); ++k) {
-            IIRFilter::runSection(m_sos[static_cast<int>(k)], &block(c, 0), block.cols(), block.outerStride(),
-                                  m_state(c, 2 * k), m_state(c, 2 * k + 1));
+    const auto samples = static_cast<std::ptrdiff_t>(block.extent(1));
+    const auto stride = static_cast<std::ptrdiff_t>(block.stride(1));
+    for (std::size_t c = 0; c < block.extent(0); ++c) {
+        for (std::size_t k = 0; k < m_sos.size(); ++k) {
+            IIRFilter::runSection(m_sos[k], &block[c, 0], samples, stride, m_state[c, 2 * k], m_state[c, 2 * k + 1]);
         }
     }
     return true;
@@ -293,48 +299,57 @@ bool IIRStreamFilter::process(Ref<MatrixXd> block) noexcept MNE_NONBLOCKING
 
 void IIRStreamFilter::reset() noexcept MNE_NONBLOCKING
 {
-    m_state.setZero();
+    std::fill_n(m_state.data_handle(), m_state.size(), 0.0);
 }
 
 int IIRStreamFilter::channels() const noexcept
 {
-    return static_cast<int>(m_state.rows());
+    return static_cast<int>(m_state.extent(0));
 }
 
 //=============================================================================================================
 
-RowVectorXd IIRFilter::applyZeroPhase(const RowVectorXd& vecData, const std::vector<IIRBiquad>& sos)
+std::vector<double> IIRFilter::applyZeroPhase(std::span<const double> samples, const std::vector<IIRBiquad>& sos)
 {
-    if (sos.empty() || vecData.size() == 0) {
-        return vecData;
-    }
-
-    // Forward pass
-    RowVectorXd y = applySos(vecData, sos);
-
-    // Reverse
-    RowVectorXd yRev = y.reverse();
-
-    // Backward pass
-    RowVectorXd yRevFilt = applySos(yRev, sos);
-
-    // Reverse again
-    return yRevFilt.reverse();
+    std::vector<double> result(samples.begin(), samples.end());
+    applyZeroPhaseInPlace(result, sos);
+    return result;
 }
 
 //=============================================================================================================
 
-MatrixXd IIRFilter::applyZeroPhaseMatrix(const MatrixXd& matData, const std::vector<IIRBiquad>& sos)
+void IIRFilter::applyZeroPhaseInPlace(std::span<double> samples, const std::vector<IIRBiquad>& sos)
 {
-    if (sos.empty() || matData.size() == 0) {
-        return matData;
+    if (sos.empty() || samples.empty()) {
+        return;
+    }
+    filter_from_rest(samples, sos);
+    std::ranges::reverse(samples);
+    filter_from_rest(samples, sos);
+    std::ranges::reverse(samples);
+}
+
+//=============================================================================================================
+
+Matrix<double> IIRFilter::applyZeroPhaseMatrix(MatrixView<const double> matData, const std::vector<IIRBiquad>& sos)
+{
+    Matrix<double> result(matData.extent(0), matData.extent(1));
+    if (matData.empty() || sos.empty()) {
+        std::copy_n(matData.data_handle(), matData.size(), result.data_handle());
+        return result;
     }
 
-    MatrixXd matOut(matData.rows(), matData.cols());
-    for (int i = 0; i < static_cast<int>(matData.rows()); ++i) {
-        matOut.row(i) = applyZeroPhase(matData.row(i), sos);
+    std::vector<double> row(matData.extent(1));
+    for (std::size_t c = 0; c < matData.extent(0); ++c) {
+        for (std::size_t t = 0; t < row.size(); ++t) {
+            row[t] = matData[c, t];
+        }
+        applyZeroPhaseInPlace(row, sos);
+        for (std::size_t t = 0; t < row.size(); ++t) {
+            result[c, t] = row[t];
+        }
     }
-    return matOut;
+    return result;
 }
 
 //=============================================================================================================
@@ -381,21 +396,24 @@ int mne::estimate_ringing_samples(const std::vector<IIRBiquad>& sos, int max_try
     constexpr int per_chunk = 1000;
     const int chunks = static_cast<int>(std::ceil(static_cast<double>(max_try) / per_chunk));
     std::vector<std::pair<double, double>> state(sos.size(), {0.0, 0.0});
-    RowVectorXd chunk = RowVectorXd::Zero(per_chunk);
+    std::array<double, per_chunk> h;
     int lastGood = per_chunk;
     double threshold = 0.0;
     for (int ii = 0; ii < chunks; ++ii) {
-        RowVectorXd h = RowVectorXd::Zero(per_chunk);
-        h(0) = ii == 0 ? 1.0 : 0.0;
+        h.fill(0.0);
+        h[0] = ii == 0 ? 1.0 : 0.0;
         for (std::size_t k = 0; k < sos.size(); ++k) {
             IIRFilter::runSection(sos[k], h.data(), h.size(), 1, state[k].first, state[k].second);
         }
-        h = h.cwiseAbs();
-        threshold = std::max(0.001 * h.maxCoeff(), threshold);
+        double peak = 0.0;
+        for (double value : h) {
+            peak = std::max(peak, std::abs(value));
+        }
+        threshold = std::max(0.001 * peak, threshold);
         int last = -1;
-        for (Index i = per_chunk - 1; i >= 0; --i) {
-            if (h(i) > threshold) {
-                last = static_cast<int>(i);
+        for (int i = per_chunk - 1; i >= 0; --i) {
+            if (std::abs(h[static_cast<std::size_t>(i)]) > threshold) {
+                last = i;
                 break;
             }
         }

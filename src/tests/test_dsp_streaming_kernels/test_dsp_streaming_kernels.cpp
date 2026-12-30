@@ -127,10 +127,10 @@ double relative_error(const MatrixXd& result, const MatrixXd& reference)
 }
 
 /** Whether any entry of @p values is a denormal number. */
-bool has_denormal(const MatrixXd& values)
+bool has_denormal(std::span<const double> values)
 {
-    for (Index i = 0; i < values.size(); ++i) {
-        if (std::fpclassify(values.data()[i]) == FP_SUBNORMAL) {
+    for (double value : values) {
+        if (std::fpclassify(value) == FP_SUBNORMAL) {
             return true;
         }
     }
@@ -614,22 +614,27 @@ void TestDspStreamingKernels::denormalsFlushedInIirTail()
     // output pass through the denormal range on their way to zero
     const std::vector<IIRBiquad> sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 5.0, 0.0, 1000.0);
     bool modes = true;
-    const auto tail = [&sos, &modes](bool flush, double& seconds) {
+    std::uint64_t allocationCount = 0;
+    const auto tail = [&sos, &modes, &allocationCount](bool flush, double& seconds) {
         const DenormalFlushScope scope(flush);
         modes = modes && denormals_flushed() == flush;
         IIRStreamFilter filter(sos, 8);
-        MatrixXd block(8, 1000);
+        mne::Matrix<double> block(8, 1000);
+        const std::span<double> samples(block.data_handle(), block.size());
         bool denormal = false;
+        mne_test::AllocationScope allocations;
         const auto start = std::chrono::steady_clock::now();
         for (int k = 0; k < 400; ++k) {
-            block.setZero();
+            std::ranges::fill(samples, 0.0);
             if (k == 0) {
-                block.col(0).setOnes();
+                std::ranges::fill(samples.first(8), 1.0);
             }
             filter.process(block);
-            denormal = denormal || has_denormal(block);
+            denormal = denormal || has_denormal(samples);
         }
         seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        filter.reset();
+        allocationCount += allocations.stop();
         return denormal;
     };
     double kept = 0.0;
@@ -638,6 +643,7 @@ void TestDspStreamingKernels::denormalsFlushedInIirTail()
     const bool denormalsFlushed = tail(true, flushed);
     mne::Log::info("IIR tail of 400 s silence, 8 channels: {:.1f} ms with denormals, {:.1f} ms flushed", 1e3 * kept, 1e3 * flushed);
     MNE_VERIFY(modes);
+    MNE_COMPARE(allocationCount, 0u);
     MNE_VERIFY(denormalsKept);
     MNE_VERIFY(!denormalsFlushed);
     MNE_VERIFY(!denormals_flushed());

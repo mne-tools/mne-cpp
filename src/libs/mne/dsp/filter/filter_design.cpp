@@ -914,17 +914,21 @@ MatrixXd mne::apply_filter(const DesignedFilter& filter, const MatrixXd& data)
         return data;
     }
     if (!filter.is_fir()) {
+        MatrixXd filtered = data;
+        static_assert(!MatrixXd::IsRowMajor);
+        MatrixView<double> samples(filtered.data(), filtered.rows(), filtered.cols());
         if (is_zero_phase(filter.phase)) {
-            MatrixXd filtered = data;
-            static_assert(!MatrixXd::IsRowMajor);
-            iir_filter_data(MatrixView<double>(filtered.data(), filtered.rows(), filtered.cols()), filter.sos, filter.padlen);
-            return filtered;
+            iir_filter_data(samples, filter.sos, filter.padlen);
+        } else {
+            for (Index r = 0; r < filtered.rows(); ++r) {
+                for (const auto& section : filter.sos) {
+                    double s1 = 0.0;
+                    double s2 = 0.0;
+                    IIRFilter::runSection(section, &filtered(r, 0), filtered.cols(), filtered.outerStride(), s1, s2);
+                }
+            }
         }
-        MatrixXd out(data.rows(), data.cols());
-        for (Index r = 0; r < data.rows(); ++r) {
-            out.row(r) = IIRFilter::applySos(data.row(r), filter.sos);
-        }
-        return out;
+        return filtered;
     }
     // Adapted from mne.filter._overlap_add_filter (MNE-Python, BSD-3-Clause)
     const RowVectorXd& h = filter.fir;

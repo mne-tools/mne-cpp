@@ -27,6 +27,7 @@
 #include <mne/dsp/dsp.h>
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
+#include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
@@ -320,9 +321,9 @@ int main(int argc, char* argv[])
 
     //! [filter_chpi_usage]
     const double sFreq = 1000.0;
-    MatrixXd chpi = MatrixXd::Zero(info.nchan, 4000);
-    for (int t = 0; t < chpi.cols(); ++t) {
-        chpi(meg[0], t) = std::sin(2.0 * kPi * 10.0 * t / sFreq) + std::sin(2.0 * kPi * 83.0 * t / sFreq);
+    mne::Matrix<double> chpi(info.nchan, 4000);
+    for (int t = 0; t < 4000; ++t) {
+        chpi[meg[0], t] = std::sin(2.0 * kPi * 10.0 * t / sFreq) + std::sin(2.0 * kPi * 83.0 * t / sFreq);
     }
     const std::vector<double> coilFreqs{83.0};
     FilterCHPIParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
@@ -331,8 +332,8 @@ int main(int argc, char* argv[])
     double at10 = 0.0;
     double at83 = 0.0;
     for (int t = 1000; t < 3000; ++t) {
-        at10 += chpi(meg[0], t) * std::sin(2.0 * kPi * 10.0 * t / sFreq);
-        at83 += chpi(meg[0], t) * std::sin(2.0 * kPi * 83.0 * t / sFreq);
+        at10 += chpi[meg[0], t] * std::sin(2.0 * kPi * 10.0 * t / sFreq);
+        at83 += chpi[meg[0], t] * std::sin(2.0 * kPi * 83.0 * t / sFreq);
     }
     ok &= expect(std::fabs(at10 / 1000.0 - 1.0) < 0.05 && std::fabs(at83 / 1000.0) < 0.05,
                  std::format("filter_chpi keeps 10 Hz ({:.3f}) and removes the 83 Hz coil ({:.3f})", at10 / 1000.0, at83 / 1000.0));

@@ -20,12 +20,7 @@
 #include <mne/dsp/filter/filter_design.h>
 #include <mne/dsp/filter/iir_design.h>
 #include <mne/dsp/filter/iir_filter.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Dense>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -34,18 +29,21 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <format>
 #include <iterator>
 #include <limits>
 #include <numbers>
+#include <random>
+#include <span>
 #include <vector>
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // Helper: compute power of a signal in a frequency band via DFT
-static double bandPower(const RowVectorXd& sig, double freqLow, double freqHigh, double fs)
+static double band_power(std::span<const double> sig, double freqLow, double freqHigh, double fs)
 {
     int N = static_cast<int>(sig.size());
     double power = 0.0;
@@ -55,8 +53,8 @@ static double bandPower(const RowVectorXd& sig, double freqLow, double freqHigh,
             double re = 0.0, im = 0.0;
             for (int n = 0; n < N; ++n) {
                 double angle = 2.0 * std::numbers::pi * k * n / N;
-                re += sig(n) * std::cos(angle);
-                im -= sig(n) * std::sin(angle);
+                re += sig[n] * std::cos(angle);
+                im -= sig[n] * std::sin(angle);
             }
             power += (re * re + im * im) / (N * N);
         }
@@ -222,26 +220,67 @@ public:
     void applySos_lengthPreserved()
     {
         auto sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 40.0, 0.0, 1000.0);
-        RowVectorXd data = RowVectorXd::Random(512);
-        RowVectorXd out = IIRFilter::applySos(data, sos);
+        std::array<double, 512> data{};
+        const auto out = IIRFilter::applySos(data, sos);
         MNE_COMPARE(out.size(), data.size());
     }
 
     void applyZeroPhase_lengthPreserved()
     {
         auto sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 40.0, 0.0, 1000.0);
-        RowVectorXd data = RowVectorXd::Random(512);
-        RowVectorXd out = IIRFilter::applyZeroPhase(data, sos);
+        std::array<double, 512> data{};
+        const auto out = IIRFilter::applyZeroPhase(data, sos);
         MNE_COMPARE(out.size(), data.size());
     }
 
     void applyZeroPhaseMatrix_dimensionsPreserved()
     {
         auto sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 40.0, 0.0, 1000.0);
-        MatrixXd data = MatrixXd::Random(6, 512);
-        MatrixXd out = IIRFilter::applyZeroPhaseMatrix(data, sos);
-        MNE_COMPARE(out.rows(), data.rows());
-        MNE_COMPARE(out.cols(), data.cols());
+        Matrix<double> data(6, 512);
+        const auto out = IIRFilter::applyZeroPhaseMatrix(data, sos);
+        MNE_COMPARE(out.extent(0), data.extent(0));
+        MNE_COMPARE(out.extent(1), data.extent(1));
+        const Matrix<double> empty(6, 0);
+        const auto filtered = IIRFilter::applyZeroPhaseMatrix(empty, sos);
+        MNE_COMPARE(filtered.extent(0), 6u);
+        MNE_COMPARE(filtered.extent(1), 0u);
+    }
+
+    void finiteImpulseAndChannelOrder()
+    {
+        // y[t] = (x[t] + y[t-1]) / 2. At rest an impulse gives 1/2, 1/4, 1/8, 1/16.
+        // The backward pass starts at rest after the final sample (no padding).
+        const std::vector<IIRBiquad> sos{{0.5, 0.0, 0.0, -0.5, 0.0}};
+        constexpr std::array input{1.0, 0.0, 0.0, 0.0};
+        constexpr std::array forward{0.5, 0.25, 0.125, 0.0625};
+        constexpr std::array both{85.0 / 256, 21.0 / 128, 5.0 / 64, 1.0 / 32};
+        MNE_VERIFY(std::ranges::equal(IIRFilter::applySos(input, sos), forward));
+        MNE_VERIFY(std::ranges::equal(IIRFilter::applyZeroPhase(input, sos), both));
+        MNE_COMPARE(estimate_ringing_samples(sos), 9);
+
+        // A second channel ends with a negative impulse. Zero state must be independent per channel and pass.
+        constexpr std::array samples{1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -2.0};
+        constexpr std::array second{-0.0625, -0.125, -0.25, -0.5};
+        const MatrixView<const double> channels(samples.data(), 2, 4);
+        const auto filtered = IIRFilter::applyZeroPhaseMatrix(channels, sos);
+        const auto copied = IIRFilter::applyZeroPhaseMatrix(channels, {});
+        for (std::size_t t = 0; t < input.size(); ++t) {
+            MNE_COMPARE((filtered[0, t]), both[t]);
+            MNE_COMPARE((filtered[1, t]), second[t]);
+            MNE_COMPARE((copied[0, t]), input[t]);
+            MNE_COMPARE((copied[1, t]), samples[2 * t + 1]);
+        }
+        auto streamed = samples;
+        IIRStreamFilter filter(sos, 2);
+        MNE_VERIFY(filter.process(MatrixView<double>(streamed.data(), 2, 1)));
+        auto wrong = streamed;
+        MNE_VERIFY(!filter.process(MatrixView<double>(wrong.data(), 1, 8)));
+        MNE_VERIFY(wrong == streamed);
+        MNE_VERIFY(filter.process(MatrixView<double>(streamed.data() + 2, 2, 3)));
+        for (std::size_t t = 0; t < input.size(); ++t) {
+            MNE_COMPARE(streamed[2 * t], forward[t]);
+            MNE_COMPARE(streamed[2 * t + 1], t == 3 ? -1.0 : 0.0);
+        }
     }
 
     //=========================================================================
@@ -257,15 +296,15 @@ public:
 
         auto sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, fc, 0.0, fs);
 
-        RowVectorXd sig(N);
+        std::vector<double> sig(N);
         for (int i = 0; i < N; ++i) {
-            sig(i) = std::sin(2 * std::numbers::pi * fLow * i / fs) + std::sin(2 * std::numbers::pi * fHi * i / fs);
+            sig[i] = std::sin(2 * std::numbers::pi * fLow * i / fs) + std::sin(2 * std::numbers::pi * fHi * i / fs);
         }
 
-        RowVectorXd filtered = IIRFilter::applyZeroPhase(sig, sos);
+        const auto filtered = IIRFilter::applyZeroPhase(sig, sos);
 
-        double pLow = bandPower(filtered, fLow - 2.0, fLow + 2.0, fs);
-        double pHi = bandPower(filtered, fHi - 5.0, fHi + 5.0, fs);
+        double pLow = band_power(filtered, fLow - 2.0, fLow + 2.0, fs);
+        double pHi = band_power(filtered, fHi - 5.0, fHi + 5.0, fs);
 
         MNE_VERIFY2(pLow > pHi * 100.0,
                     std::format("LP: passband power {} should dominate stopband {}", pLow, pHi));
@@ -282,16 +321,16 @@ public:
 
         auto sos = IIRFilter::designButterworth(4, IIRFilter::HighPass, fc, 0.0, fs);
 
-        RowVectorXd sig(N);
+        std::vector<double> sig(N);
         for (int i = 0; i < N; ++i) {
-            sig(i) = std::sin(2 * std::numbers::pi * 5.0 * i / fs) // stopband (5 Hz)
+            sig[i] = std::sin(2 * std::numbers::pi * 5.0 * i / fs) // stopband (5 Hz)
                 + std::sin(2 * std::numbers::pi * 200.0 * i / fs); // passband (200 Hz)
         }
 
-        RowVectorXd filtered = IIRFilter::applyZeroPhase(sig, sos);
+        const auto filtered = IIRFilter::applyZeroPhase(sig, sos);
 
-        double pPass = bandPower(filtered, 195.0, 205.0, fs);
-        double pStop = bandPower(filtered, 3.0, 7.0, fs);
+        double pPass = band_power(filtered, 195.0, 205.0, fs);
+        double pStop = band_power(filtered, 3.0, 7.0, fs);
 
         MNE_VERIFY2(pPass > pStop * 100.0,
                     std::format("HP: passband {} should dominate stopband {}", pPass, pStop));
@@ -307,17 +346,17 @@ public:
 
         auto sos = IIRFilter::designButterworth(4, IIRFilter::BandPass, 1.0, 40.0, fs);
 
-        RowVectorXd sig(N);
+        std::vector<double> sig(N);
         for (int i = 0; i < N; ++i) {
-            sig(i) = std::sin(2 * std::numbers::pi * 0.05 * i / fs) // below passband (0.05 Hz)
+            sig[i] = std::sin(2 * std::numbers::pi * 0.05 * i / fs) // below passband (0.05 Hz)
                 + std::sin(2 * std::numbers::pi * 10.0 * i / fs)    // inside passband (10 Hz)
                 + std::sin(2 * std::numbers::pi * 200.0 * i / fs);  // above passband (200 Hz)
         }
 
-        RowVectorXd filtered = IIRFilter::applyZeroPhase(sig, sos);
+        const auto filtered = IIRFilter::applyZeroPhase(sig, sos);
 
-        double pIn = bandPower(filtered, 8.0, 12.0, fs);
-        double pHigh = bandPower(filtered, 195.0, 205.0, fs);
+        double pIn = band_power(filtered, 8.0, 12.0, fs);
+        double pHigh = band_power(filtered, 195.0, 205.0, fs);
 
         MNE_VERIFY2(pIn > pHigh * 10.0,
                     std::format("BP: in-band {} vs high {}", pIn, pHigh));
@@ -329,17 +368,17 @@ public:
     void emptyInput_returnsEmpty()
     {
         auto sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 40.0, 0.0, 1000.0);
-        RowVectorXd empty;
-        RowVectorXd out = IIRFilter::applyZeroPhase(empty, sos);
+        const std::vector<double> empty;
+        const auto out = IIRFilter::applyZeroPhase(empty, sos);
         MNE_COMPARE(out.size(), 0);
     }
 
     void emptySos_returnsInput()
     {
         std::vector<IIRBiquad> empty;
-        RowVectorXd data = RowVectorXd::Random(128);
-        RowVectorXd out = IIRFilter::applyZeroPhase(data, empty);
-        MNE_COMPARE((out - data).cwiseAbs().maxCoeff(), 0.0);
+        const std::vector<double> data{1e-12, 0.0, -2e-6, 0.5};
+        const auto out = IIRFilter::applyZeroPhase(data, empty);
+        MNE_VERIFY(out == data);
     }
 
     void invalidOrder_returnsEmptySos()
@@ -354,37 +393,40 @@ public:
     void streaming_bitIdenticalToOnePass()
     {
         const auto sos = IIRFilter::designButterworth(4, IIRFilter::BandPass, 1.0, 40.0, 1000.0);
-        const MatrixXd data = MatrixXd::Random(3, 5000);
-        MatrixXd whole(data.rows(), data.cols());
-        for (int c = 0; c < data.rows(); ++c) {
-            whole.row(c) = IIRFilter::applySos(data.row(c), sos);
+        constexpr std::size_t channels = 3;
+        constexpr std::size_t samples = 5000;
+        Matrix<double> data(channels, samples);
+        Matrix<double> whole(channels, samples);
+        std::mt19937 generator(7);
+        std::uniform_real_distribution<double> value(-1.0, 1.0);
+        std::vector<double> row(samples);
+        for (std::size_t c = 0; c < channels; ++c) {
+            std::ranges::generate(row, [&] { return value(generator); });
+            const auto filtered = IIRFilter::applySos(row, sos);
+            for (std::size_t t = 0; t < samples; ++t) {
+                data[c, t] = row[t];
+                whole[c, t] = filtered[t];
+            }
         }
         IIRStreamFilter filter(sos, 3);
         MNE_COMPARE(filter.channels(), 3);
-        MatrixXd streamed = data;
+        auto streamed = data;
         std::uint64_t rng = 1;
-        for (Index at = 0; at < data.cols();) {
+        for (std::size_t at = 0; at < samples;) {
             rng = rng * 6364136223846793005ULL + 1442695040888963407ULL;
-            const Index n = std::min<Index>(static_cast<Index>(rng >> 60U), data.cols() - at); // 0..15, empty blocks too
-            Eigen::Ref<MatrixXd> block = streamed.middleCols(at, n);
-            MNE_VERIFY(filter.process(block));
+            const auto n = std::min(static_cast<std::size_t>(rng >> 60U), samples - at); // 0..15, empty blocks too
+            MNE_VERIFY(filter.process(MatrixView<double>(&streamed[0, at], channels, n)));
             at += n;
         }
-        MNE_VERIFY(std::memcmp(streamed.data(), whole.data(), sizeof(double) * static_cast<std::size_t>(whole.size())) == 0);
+        MNE_VERIFY(std::memcmp(streamed.data_handle(), whole.data_handle(), sizeof(double) * whole.size()) == 0);
 
-        // reset() starts from rest again; a block of the wrong height is refused and leaves the state alone.
         filter.reset();
-        MatrixXd again = data;
-        MNE_VERIFY(filter.process(again));
-        MNE_VERIFY(std::memcmp(again.data(), whole.data(), sizeof(double) * static_cast<std::size_t>(whole.size())) == 0);
-        MatrixXd wrong = MatrixXd::Ones(2, 4);
-        MNE_VERIFY(!filter.process(wrong));
-        MNE_COMPARE(wrong, MatrixXd::Ones(2, 4));
+        MNE_VERIFY(filter.process(data));
+        MNE_VERIFY(std::memcmp(data.data_handle(), whole.data_handle(), sizeof(double) * whole.size()) == 0);
         IIRStreamFilter passThrough({}, 1);
-        MatrixXd row = MatrixXd::Random(1, 16);
-        const MatrixXd copy = row;
-        MNE_VERIFY(passThrough.process(row));
-        MNE_COMPARE(row, copy);
+        const auto copy = row;
+        MNE_VERIFY(passThrough.process(MatrixView<double>(row.data(), 1, samples)));
+        MNE_VERIFY(row == copy);
     }
 };
 
@@ -401,6 +443,7 @@ MNE_TEST_MAIN(TestDspIIRFilter,
               MNE_TEST(applySos_lengthPreserved),
               MNE_TEST(applyZeroPhase_lengthPreserved),
               MNE_TEST(applyZeroPhaseMatrix_dimensionsPreserved),
+              MNE_TEST(finiteImpulseAndChannelOrder),
               MNE_TEST(lpFilter_passbandAttenuatesStopband),
               MNE_TEST(hpFilter_passbandAttenuatesStopband),
               MNE_TEST(bpFilter_passbandAttenuatesOutside),

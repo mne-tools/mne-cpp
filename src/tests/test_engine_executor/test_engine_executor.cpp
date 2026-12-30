@@ -875,9 +875,13 @@ void TestEngineExecutor::filterEqualsWholeRecording()
         }
         MNE_COMPARE(done, samples);
         for (const Index row : {Index{0}, Index{2}}) {
-            const RowVectorXd whole = IIRFilter::applySos(data.row(row), filter->sections());
-            MNE_VERIFY2(same_bits(whole, filtered.row(row)),
-                        std::format("block {}, row {}", block, row));
+            const RowVectorXd input = data.row(row);
+            const auto whole = IIRFilter::applySos({input.data(), static_cast<std::size_t>(input.size())}, filter->sections());
+            MNE_COMPARE(whole.size(), static_cast<std::size_t>(samples));
+            for (Index t = 0; t < samples; ++t) {
+                MNE_VERIFY2(std::bit_cast<std::uint64_t>(whole[t]) == std::bit_cast<std::uint64_t>(filtered(row, t)),
+                            std::format("block {}, row {}, sample {}", block, row, t));
+            }
         }
         MNE_VERIFY(filtered.row(1) == data.row(1)); // the stimulus channel passes unfiltered
     }
