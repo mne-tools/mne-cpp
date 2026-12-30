@@ -344,7 +344,7 @@ void AnalyzeCommands::register_decoding_commands()
     for (const auto task : {Task::Ssvep, Task::Speech, Task::Retrieval}) {
         CommandEntry entry;
         entry.group = "Decoding";
-        const auto file = analyze_file_property("Aligned JSON", task == Task::Retrieval ? "Local image IDs and supplied scores, at most 16 MiB." : "Local aligned sensor data, at most 16 MiB.").without({"default"});
+        const auto file = analyze_file_property(task == Task::Retrieval ? "Scores JSON" : "Aligned JSON", task == Task::Retrieval ? "Local image IDs and supplied scores, at most 16 MiB." : "Local aligned sensor data, at most 16 MiB.").without({"default"});
         if (task == Task::Retrieval) {
             entry.id = "analyze.decode.image_retrieval";
             entry.label = "Evaluate image retrieval";

@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Analyze commands
 
-Every action of [MNE Analyze](analyze.mdx) is one of these 107 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Analyze](analyze.mdx) is one of these 108 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -36,7 +36,7 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
-| `analyze.batch.run` | - | job, configures, writes files | `bids_root` (string, required)<br/>`directory` (string, required)<br/>`jobs` (integer, default `1`)<br/>`recipe` (string, required)<br/>`run_label` (string)<br/>`session` (string)<br/>`subject` (string)<br/>`task` (string) | Apply a recording recipe to matching single-file FIFF runs. Uses embedded FIFF metadata and triggers. Resume only verified results; report failures per recording in BIDS path order, even with parallel jobs. |
+| `analyze.batch.run` | - | job, configures, writes files | `bids_root` (string, required)<br/>`derivatives` (string, default `""`)<br/>`directory` (string, required)<br/>`jobs` (integer, default `1`)<br/>`recipe` (string, required)<br/>`run_label` (string)<br/>`session` (string)<br/>`subject` (string)<br/>`task` (string) | Apply a recording recipe to matching single-file FIFF runs. Uses embedded FIFF metadata and triggers. Resume only verified results; report failures per recording in BIDS path order, even with parallel jobs. |
 
 ## `analyze.connectivity`
 
@@ -71,6 +71,7 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
+| `analyze.decode.image_retrieval` | - | job, configures | `file` (string, required)<br/>`k` (integer, required) | Rank supplied scores for held-out images. Higher scores win; ties favour the smaller image ID. No model fitting or neural decoding. |
 | `analyze.decode.speech_envelope` | - | job, configures | `file` (string, required)<br/>`first_lag` (integer, required)<br/>`last_lag` (integer, required)<br/>`ridge` (number, required)<br/>`warmup` (integer) | Offline backward ridge model on separate training and held-out sensor blocks. Compare against two aligned envelopes. Positive lags use future samples. |
 | `analyze.decode.ssvep` | - | job, configures | `file` (string, required)<br/>`filter_bank` (array)<br/>`frequencies` (array, required)<br/>`harmonics` (integer, default `1`)<br/>`threshold` (number, required) | Offline harmonic CCA on one EEG window. Optional filter_bank adds zero-phase subband scores and a weighted RMS decision. Abstains below threshold or on a tie. No presentation. |
 

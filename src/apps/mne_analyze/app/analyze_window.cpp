@@ -2541,7 +2541,15 @@ void AnalyzeWindow::build_workspace_form(const std::string& section, const std::
         } else if (group == "File") {
             group = "Data";
         }
-        catalogue[group].push_back({command.id, command.label});
+        auto label = command.label;
+        if (command.id == "analyze.decode.image_retrieval") {
+            label = "Image ranks";
+        } else if (command.id == "analyze.decode.speech_envelope") {
+            label = "Envelope";
+        } else if (command.id == "analyze.decode.ssvep") {
+            label = "SSVEP";
+        }
+        catalogue[group].push_back({command.id, label});
     }
     if (catalogue.empty()) {
         return;
@@ -2561,7 +2569,7 @@ void AnalyzeWindow::build_workspace_form(const std::string& section, const std::
     ++m_decodingRevision;
     m_decodingJob.clear();
     if (current.starts_with("analyze.decode.")) {
-        form->add_info("workspace.score", "Offline result", "Choose an aligned JSON file and run the analysis.");
+        form->add_info("workspace.score", "Offline result", current == "analyze.decode.image_retrieval" ? "Choose a score file and set Top k." : "Choose an aligned JSON file and run the analysis.");
     }
     add_command_controls(*form, current, "Parameters", {}, available ? "" : "This operation is not available in the current document.");
     form->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {

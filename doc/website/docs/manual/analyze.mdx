@@ -949,7 +949,7 @@ of the jobs sends stimuli, changes the recording or needs model weights.
 
 ### Identify a steady-state visual response
 
-Choose **Score SSVEP frequencies**. Use this synthetic EEG window (save it as `ssvep.json`):
+Choose **SSVEP**. Use this synthetic EEG window (save it as `ssvep.json`):
 
 ```json
 {
@@ -993,7 +993,7 @@ A null decision in either result means abstention. The two methods need not agre
 
 ### Reconstruct an envelope and compare two candidate streams
 
-Choose **Reconstruct speech envelope**. Save these aligned synthetic blocks as `speech-envelope.json`:
+Choose **Envelope**. Save these aligned synthetic blocks as `speech-envelope.json`:
 
 ```json
 {
@@ -1059,7 +1059,7 @@ decoding performance on people. Save this synthetic example as `image-retrieval.
 }
 ```
 
-Choose **Evaluate image retrieval**, select the file and set **Top k** to `5`. Equivalently, run
+Choose **Image ranks**, select the file and set **Top k** to `5`. Click **Evaluate image retrieval** or run
 `analyze.decode.image_retrieval` with `{"file": "image-retrieval.json", "k": 5}`.
 
 Use the original image IDs across all three lists, not trial numbers, concept labels or indices reset

@@ -1009,6 +1009,7 @@ int main()
         CHECK(pump(frame, [&] { return job_ended() && application.jobs().back().command == retrieval; }));
         CHECK(application.jobs().back().state == JobState::Done);
         CHECK(workspace()->get<std::string>("workspace.score").contains("Top-5 87.5%"));
+        shoot(application, frame, "mne_analyze_image_retrieval");
         std::ifstream imageInput(DECODING_DIR "/image-retrieval.json");
         auto overlap = JSONDocument::from_json(std::string(std::istreambuf_iterator<char>(imageInput), {})).object();
         overlap.insert("training_ids", JSONArray{0, 7, 4});
