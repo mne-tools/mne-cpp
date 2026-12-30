@@ -273,6 +273,10 @@ MatrixXd Resample::resampleFft(const MatrixXd& matData, double dNewSFreq, double
             origLen <<= 1;
         }
     }
+    // A one-point DFT has only DC. Avoid a length-one kissfft plan in either direction.
+    if (origLen == 1) {
+        return matData.replicate(1, finalLen);
+    }
     const Index npadFront = (origLen - nIn) / 2;
     const Index npadBack = origLen - nIn - npadFront;
     const Index newLen = std::max<Index>(static_cast<Index>(std::nearbyint(ratio * static_cast<double>(origLen))), 1);
@@ -306,6 +310,10 @@ MatrixXd Resample::resampleFft(const MatrixXd& matData, double dNewSFreq, double
         for (Index i = 0; i < npadBack; ++i) {
             const Index source = nIn - 2 - i;
             padded(npadFront + nIn + i) = source >= 0 ? 2.0 * x(nIn - 1) - x(source) : 0.0;
+        }
+        if (newLen == 1) {
+            result(r, 0) = padded.mean();
+            continue;
         }
         fft.fwd(spectrum, padded);
         if (nyquistBin >= 0 && nyquistBin < spectrum.size()) {

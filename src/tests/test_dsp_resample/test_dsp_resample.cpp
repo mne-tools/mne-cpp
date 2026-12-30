@@ -113,6 +113,9 @@ public:
     /** A subspan impulse stays aligned with the same instant in the output. */
     void interpolation_impulseAlignment();
 
+    /** A one-point forward or inverse transform contains only the DC component. */
+    void fft_singleSample();
+
     /** Empty input returns empty output. */
     void emptyInput_returnsEmpty();
 
@@ -283,6 +286,32 @@ void TestDspResample::interpolation_impulseAlignment()
 
 //=============================================================================================================
 
+void TestDspResample::fft_singleSample()
+{
+    // A single unpadded observation is constant at every interpolated instant.
+    MatrixXd point(2, 1);
+    point << 3.5, -2.0;
+    const auto up = Resample::resampleFft(point, 300.0, 100.0);
+    MNE_COMPARE(up.cols(), 3);
+    MNE_VERIFY(up.isApprox(point.replicate(1, 3)));
+
+    // A one-bin inverse transform returns the mean of the padded signal in each channel.
+    MatrixXd input(2, 3);
+    input << 2, 4, 8, -1, 0, 1;
+    const auto unpadded = Resample::resampleFft(input, 100.0, 400.0, 0);
+    MNE_COMPARE(unpadded.cols(), 1);
+    MNE_COMPARE(unpadded(0, 0), 14.0 / 3.0);
+    MNE_COMPARE(unpadded(1, 0), 0.0);
+
+    // Auto padding reflects the last interval, adding 12 and 2, respectively.
+    const auto padded = Resample::resampleFft(input, 100.0, 400.0);
+    MNE_COMPARE(padded.cols(), 1);
+    MNE_COMPARE(padded(0, 0), 6.5);
+    MNE_COMPARE(padded(1, 0), 0.5);
+}
+
+//=============================================================================================================
+
 void TestDspResample::emptyInput_returnsEmpty()
 {
     MNE_VERIFY(Resample::resample({}, 250.0, 1000.0).empty());
@@ -333,4 +362,4 @@ void TestDspResample::resampleMatrix_picks()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspResample, MNE_TEST(outputLength_decimation), MNE_TEST(outputLength_interpolation), MNE_TEST(sameRate_returnsIdentity), MNE_TEST(decimation_DCpreserved), MNE_TEST(decimation_passband_preserved), MNE_TEST(decimation_stopband_attenuated), MNE_TEST(interpolation_sinusoidPreserved), MNE_TEST(rationalRatio_correctLengthAndContent), MNE_TEST(interpolation_impulseAlignment), MNE_TEST(emptyInput_returnsEmpty), MNE_TEST(resampleMatrix_dimensions), MNE_TEST(resampleMatrix_picks))
+MNE_TEST_MAIN(TestDspResample, MNE_TEST(outputLength_decimation), MNE_TEST(outputLength_interpolation), MNE_TEST(sameRate_returnsIdentity), MNE_TEST(decimation_DCpreserved), MNE_TEST(decimation_passband_preserved), MNE_TEST(decimation_stopband_attenuated), MNE_TEST(interpolation_sinusoidPreserved), MNE_TEST(rationalRatio_correctLengthAndContent), MNE_TEST(interpolation_impulseAlignment), MNE_TEST(fft_singleSample), MNE_TEST(emptyInput_returnsEmpty), MNE_TEST(resampleMatrix_dimensions), MNE_TEST(resampleMatrix_picks))
