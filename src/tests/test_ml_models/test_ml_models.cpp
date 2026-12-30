@@ -136,12 +136,16 @@ void TestMlModels::testTensor()
     MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(owned.reshape({4})));
     MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, InferenceTensor(std::vector<float>(5), {2, 3}));
 
-    // A view borrows the buffer
-    std::vector<float> buffer{1.0f, 2.0f};
-    InferenceTensor view = InferenceTensor::view(buffer.data(), {1, 2});
-    MNE_VERIFY(view.isView());
-    view.matrix()[0, 0] = 7.0f;
-    MNE_COMPARE(buffer[0], 7.0f);
+    // A borrowed acquisition block tracks buffer reuse; its saved copy must keep the old channel order.
+    std::vector<float> buffer{1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
+    InferenceTensor view = InferenceTensor::view(buffer.data(), {2, 3});
+    const auto snapshot = InferenceTensor::fromBuffer(view.data(), view.rows(), view.cols());
+    MNE_VERIFY(view.isView() && !snapshot.isView());
+    view.matrix()[1, 0] = 7.0f;
+    MNE_COMPARE(buffer[3], 7.0f);
+    MNE_COMPARE((snapshot.matrix()[1, 0]), 4.0f);
+    const auto restored = snapshot.toDoubleMatrix();
+    MNE_VERIFY(std::equal(std::begin(columns), std::end(columns), restored.data_handle()));
 
     // A scalar (shape []) holds one element, as in ONNX and NumPy; only a default tensor is empty
     const InferenceTensor scalar(std::vector<float>{2.5f}, {});

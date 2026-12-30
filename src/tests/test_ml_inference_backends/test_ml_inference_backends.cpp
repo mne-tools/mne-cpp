@@ -410,7 +410,13 @@ void test_registry(const TemporaryDirectory& dir)
     // Extensions compare case-insensitively; a backend without metadata returns none
     const auto loaded = registry.load(utf8_from_path(good));
     CHECK(loaded && (*loaded)->modelType() == "linear" && (*loaded)->metadata("classes").empty() && (*loaded)->device() == InferenceDevice::Cpu);
-    CHECK(loaded && prediction_error(**loaded) < 1e-6);
+    if (loaded) {
+        // An offline-only backend must decline prebound streaming without losing the loaded model.
+        CHECK((*loaded)->input_ports().empty() && (*loaded)->output_ports().empty());
+        const auto binding = (*loaded)->bind({}, {}, InferencePlacement{});
+        CHECK(!binding && binding.error().code == ErrorCode::Unsupported);
+        CHECK(prediction_error(**loaded) < 1e-6);
+    }
 
     // A device that fails to start falls back to the CPU, and the reason says so
     const auto vulkan = registry.load(ModelVariant{.file = utf8_from_path(good), .device = InferenceDevice::Vulkan});
