@@ -991,6 +991,21 @@ int main()
         CHECK(application.jobs().back().state == JobState::Done);
         CHECK(workspace()->get<std::string>("workspace.score").contains("16 Hz"));
         shoot(application, frame, "mne_analyze_ssvep");
+        workspace()->set_value(ssvep + "|file", std::string(DECODING_DIR "/ssvep-mixture.json"));
+        workspace()->set_value(ssvep + "|filter_bank", std::string("6, 14, 25"));
+        workspace()->trigger(ssvep + "|run");
+        CHECK(pump(frame, job_ended));
+        CHECK(application.jobs().back().result["frequency_hz"].is_null());
+        CHECK(application.jobs().back().result["filter_bank"]["frequency_hz"].to_double() == 16.0);
+        CHECK(workspace()->get<std::string>("workspace.score").contains("FBCCA 0.824"));
+        shoot(application, frame, "mne_analyze_fbcca");
+        for (const char* edges : {"6, 25", "14, 6, 25", "6, 6, 25", "6, 14, 32"}) {
+            workspace()->set_value(ssvep + "|filter_bank", std::string(edges));
+            CHECK(!workspace()->get<std::string>("workspace.score").contains("FBCCA"));
+            workspace()->trigger(ssvep + "|run");
+            CHECK(pump(frame, job_ended));
+            CHECK(application.jobs().back().state == JobState::Failed && application.jobs().back().error == "invalid_params");
+        }
     } else {
         CHECK(false);
     }

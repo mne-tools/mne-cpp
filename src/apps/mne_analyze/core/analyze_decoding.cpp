@@ -17,6 +17,8 @@
 #include "analyze_commands.h"
 #include "analyze_schema.h"
 #include <mne/base/base.h>
+#include <mne/dsp/dsp.h>
+#include <mne/dsp/filter/filter_design.h>
 #include <mne/engine/engine.h>
 #include <mne/math/math.h>
 #include <mne/ml/decoding/speech_envelope_p.h>
@@ -96,7 +98,7 @@ std::vector<double> numbers(const JSONArray& samples)
     return values;
 }
 
-CommandOutcome decode_ssvep(const JSONObject& input, const JSONObject& params)
+CommandOutcome decode_ssvep(const JSONObject& input, const JSONObject& params, const viz::JobContext& job)
 {
     if (input.size() != 4 || input["schema"].to_string() != "mne-analyze/ssvep-1" || input["unit"].to_string() != "V" || input["window"].to_object().size() != 3) {
         return invalid_data("Expected one mne-analyze/ssvep-1 EEG window in volts.");
@@ -117,9 +119,69 @@ CommandOutcome decode_ssvep(const JSONObject& input, const JSONObject& params)
     for (double score : scored->scores) {
         scores.append(score);
     }
-    const auto predicted = scored->predicted;
-    const auto summary = predicted ? std::format("{:.3g} Hz · correlation {:.3f}", frequencies[*predicted], scored->scores[*predicted]) : "No decision · below threshold or tied";
-    return JSONObject{{"summary", summary}, {"begin", scored->begin}, {"end", scored->end}, {"sfreq", scored->sfreq}, {"channels", channels}, {"rank", static_cast<std::int64_t>(scored->rank)}, {"frequencies", params["frequencies"]}, {"harmonics", harmonics}, {"threshold", threshold}, {"correlations", scores}, {"frequency_hz", predicted ? JSONValue(frequencies[*predicted]) : JSONValue(nullptr)}};
+    const auto frequency = [&](std::optional<std::size_t> index) {
+        return index ? JSONValue(frequencies[*index]) : JSONValue(nullptr);
+    };
+    JSONObject result{{"begin", scored->begin}, {"end", scored->end}, {"sfreq", scored->sfreq}, {"channels", channels}, {"rank", static_cast<std::int64_t>(scored->rank)}, {"frequencies", params["frequencies"]}, {"harmonics", harmonics}, {"threshold", threshold}, {"correlations", scores}, {"frequency_hz", frequency(scored->predicted)}};
+    const auto edges = numbers(params["filter_bank"].to_array());
+    if (edges.empty()) {
+        result.insert("summary", scored->predicted ? std::format("{:.3g} Hz · correlation {:.3f}", frequencies[*scored->predicted], scored->scores[*scored->predicted]) : "No decision · below threshold or tied");
+        return result;
+    }
+    if (edges.size() < 3 || !(edges.front() > 0 && edges.back() < scored->sfreq / 2) || !std::ranges::is_sorted(edges) || std::ranges::adjacent_find(edges) != edges.end()) {
+        return invalid_data("Filter bank: provide 2–8 increasing low edges followed by one higher common cutoff below Nyquist, in Hz.");
+    }
+    // Remove the initial offset so a flat channel stays exactly zero through the filter. Each band
+    // starts from the same samples, never from the preceding band's output.
+    auto centered = window->data;
+    const auto samples = centered.extent(1);
+    for (std::size_t row = 0; row < centered.extent(0); ++row) {
+        const double offset = centered[row, 0];
+        for (std::size_t i = 0; i < samples; ++i) {
+            centered[row, i] -= offset;
+        }
+    }
+    std::vector<double> combined(frequencies.size(), 0.0);
+    double total = 0;
+    JSONArray bands;
+    FilterDesign design;
+    design.family = FilterFamily::Butterworth;
+    design.order = 4;
+    for (std::size_t band = 0; band + 1 < edges.size(); ++band) {
+        if (job.cancelled()) {
+            return std::unexpected(CommandError{"cancelled", "Cancelled", {}});
+        }
+        job.progress(static_cast<double>(band + 1) / static_cast<double>(edges.size()), "Scoring SSVEP subbands");
+        const auto filter = create_filter(scored->sfreq, edges[band], edges.back(), design);
+        if (!filter || filter->sos.empty()) {
+            return invalid_data("Cannot design the requested SSVEP band-pass filter.");
+        }
+        auto filtered = centered;
+        iir_filter_data(filtered.view(), filter->sos, filter->padlen);
+        const auto subband = detail::score_ssvep(filtered.view(), window->begin, scored->sfreq, frequencies, static_cast<std::size_t>(harmonics), threshold);
+        if (!subband) {
+            return invalid_data(subband.error().what());
+        }
+        const double weight = std::pow(static_cast<double>(band + 1), -1.25) + 0.25;
+        total += weight;
+        JSONArray correlations;
+        for (std::size_t i = 0; i < frequencies.size(); ++i) {
+            const double rho = subband->scores[i];
+            correlations.append(rho);
+            combined[i] += weight * rho * rho;
+        }
+        bands.append(JSONObject{{"low_hz", edges[band]}, {"high_hz", edges.back()}, {"weight", weight}, {"pad_samples", std::min(static_cast<int>(samples) - 1, filter->padlen)}, {"correlations", correlations}});
+    }
+    // A weighted RMS preserves the usual sum-of-squares ranking and a 0–1 scale for abstention.
+    JSONArray rms;
+    for (double& score : combined) {
+        score = std::sqrt(score / total);
+        rms.append(score);
+    }
+    const auto predicted = detail::ssvep_choice(combined, threshold, samples);
+    result.insert("filter_bank", JSONObject{{"bands", bands}, {"scores", rms}, {"frequency_hz", frequency(predicted)}, {"causal", false}});
+    result.insert("summary", predicted ? std::format("{:.3g} Hz · FBCCA {:.3f}", frequencies[*predicted], combined[*predicted]) : "FBCCA · no decision");
+    return result;
 }
 
 CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, const viz::JobContext& job)
@@ -205,7 +267,7 @@ void AnalyzeCommands::register_decoding_commands()
         entry.label = speech ? "Reconstruct speech envelope" : "Score SSVEP frequencies";
         entry.group = "Decoding";
         entry.description = speech ? "Offline backward ridge model on separate training and held-out sensor blocks. Compare against two aligned envelopes. Positive lags use future samples."
-                                   : "Offline harmonic CCA on one EEG window. Returns canonical correlations in candidate order and abstains below threshold or on a tie. No presentation.";
+                                   : "Offline harmonic CCA on one EEG window. Optional filter_bank adds zero-phase subband scores and a weighted RMS decision. Abstains below threshold or on a tie. No presentation.";
         const auto file = analyze_file_property("Aligned JSON", "Local aligned sensor data, at most 16 MiB.").without({"default"});
         const auto integer = [](const char* title, int minimum, int maximum) {
             return JSONObject{{"type", "integer"}, {"title", title}, {"minimum", minimum}, {"maximum", maximum}};
@@ -217,11 +279,12 @@ void AnalyzeCommands::register_decoding_commands()
         } else {
             auto harmonics = integer("Harmonics", 1, 8);
             harmonics.insert("default", 1);
-            entry.params = analyze_object_schema(JSONObject{{"file", file}, {"frequencies", JSONObject{{"type", "array"}, {"title", "Frequencies (Hz)"}, {"items", JSONObject{{"type", "number"}, {"exclusiveMinimum", 0}}}, {"minItems", 1}, {"maxItems", 64}}}, {"harmonics", harmonics}, {"threshold", JSONObject{{"type", "number"}, {"title", "Threshold"}, {"description", "Minimum correlation, chosen independently of the test window."}, {"exclusiveMinimum", 0}, {"maximum", 1}}}},
+            const JSONObject bank{{"type", "array"}, {"title", "Bank (Hz)"}, {"description", "Optional increasing low edges and one shared upper cutoff, e.g. 6, 14, 25. Adds offline filter-bank CCA alongside raw CCA."}, {"items", JSONObject{{"type", "number"}, {"exclusiveMinimum", 0}}}, {"maxItems", 9}};
+            entry.params = analyze_object_schema(JSONObject{{"file", file}, {"frequencies", JSONObject{{"type", "array"}, {"title", "Frequencies (Hz)"}, {"items", JSONObject{{"type", "number"}, {"exclusiveMinimum", 0}}}, {"minItems", 1}, {"maxItems", 64}}}, {"filter_bank", bank}, {"harmonics", harmonics}, {"threshold", JSONObject{{"type", "number"}, {"title", "Threshold"}, {"description", "Minimum correlation, chosen independently of the test window."}, {"exclusiveMinimum", 0}, {"maximum", 1}}}},
                                                  {"file", "frequencies", "threshold"});
             entry.examples = {JSONObject{{"file", "ssvep.json"}, {"frequencies", JSONArray{8, 12}}, {"harmonics", 1}, {"threshold", 0.8}}};
         }
-        entry.result = analyze_result_schema(speech ? "{job, label}; result: reconstructed envelope, original [begin, end), lookahead_s, correlations and candidate A, B or null." : "{job, label}; result: original [begin, end), rank, ordered correlations and frequency_hz or null.");
+        entry.result = analyze_result_schema(speech ? "{job, label}; result: reconstructed envelope, original [begin, end), lookahead_s, correlations and candidate A, B or null." : "{job, label}; result: original [begin, end), rank, raw correlations and frequency_hz or null. Optional filter_bank: bands, scores, frequency_hz or null and causal=false.");
         entry.effects = EffectConfigure;
         add_job(std::move(entry), [speech](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
             const auto path = path_from_utf8(params["file"].to_string());
@@ -251,7 +314,7 @@ void AnalyzeCommands::register_decoding_commands()
                 if (job.cancelled()) {
                     return std::unexpected(CommandError{"cancelled", "Cancelled", {}});
                 }
-                return speech ? decode_speech(input, params, job) : decode_ssvep(input, params);
+                return speech ? decode_speech(input, params, job) : decode_ssvep(input, params, job);
             };
             return plan;
         });

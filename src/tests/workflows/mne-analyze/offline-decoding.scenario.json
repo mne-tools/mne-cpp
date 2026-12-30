@@ -7,6 +7,7 @@
   "application": {"name": "mne_analyze"},
   "data": {"files": {
     "window": "src/tests/workflows/mne-analyze/ssvep.json",
+    "mixture": "src/tests/workflows/mne-analyze/ssvep-mixture.json",
     "speech": "src/tests/workflows/mne-analyze/speech-envelope.json"
   }},
   "steps": [
@@ -33,6 +34,28 @@
       "params": {"file": "${data:window}", "frequencies": [8, 12], "threshold": 0.8},
       "wait": true,
       "expect": [{"kind": "value", "pointer": "/frequency_hz", "equals": null}]
+    },
+    {
+      "id": "compare-filter-bank",
+      "goal": "Compare plain and filter-bank frequency scores on the same 128 samples, keeping their decisions separate",
+      "command": "analyze.decode.ssvep",
+      "params": {"file": "${data:mixture}", "frequencies": [8, 16, 12], "filter_bank": [6, 14, 25], "threshold": 0.8},
+      "wait": true,
+      "expect": [
+        {"kind": "value", "pointer": "/begin", "equals": 25800},
+        {"kind": "value", "pointer": "/end", "equals": 25928},
+        {"kind": "value", "pointer": "/correlations/1", "equals": 0.7142857142857143, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/frequency_hz", "equals": null},
+        {"kind": "value", "pointer": "/filter_bank/causal", "equals": false},
+        {"kind": "value", "pointer": "/filter_bank/bands/0/pad_samples", "equals": 37},
+        {"kind": "value", "pointer": "/filter_bank/bands/1/pad_samples", "equals": 49},
+        {"kind": "value", "pointer": "/filter_bank/bands/0/correlations/1", "equals": 0.7295492744482077, "abs_tol": 1e-9},
+        {"kind": "value", "pointer": "/filter_bank/bands/1/correlations/1", "equals": 0.977064526587219, "abs_tol": 1e-9},
+        {"kind": "value", "pointer": "/filter_bank/scores/0", "equals": 0.5345475087548264, "abs_tol": 1e-9},
+        {"kind": "value", "pointer": "/filter_bank/scores/1", "equals": 0.8244457802645484, "abs_tol": 1e-9},
+        {"kind": "value", "pointer": "/filter_bank/scores/2", "equals": 0.02284856334627352, "abs_tol": 1e-9},
+        {"kind": "value", "pointer": "/filter_bank/frequency_hz", "equals": 16}
+      ]
     },
     {
       "id": "reconstruct-envelope",

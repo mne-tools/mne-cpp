@@ -48,6 +48,17 @@ struct SSVEPDecision
     std::optional<std::size_t> predicted; /**< Candidate index, absent for no control or an ambiguous maximum. */
 };
 
+/** Require a unique maximum above the fixed decision threshold, including for combined bands. @since 3.0.0 */
+[[nodiscard]] inline std::optional<std::size_t> ssvep_choice(std::span<const double> scores, double threshold, std::size_t samples)
+{
+    const auto best = std::ranges::max_element(scores);
+    const double tolerance = std::numeric_limits<double>::epsilon() * static_cast<double>(samples);
+    if (best == scores.end() || *best < threshold || std::ranges::count_if(scores, [best, tolerance](double score) { return *best - score <= tolerance; }) != 1) {
+        return std::nullopt;
+    }
+    return static_cast<std::size_t>(best - scores.begin());
+}
+
 /** Orthonormal temporal basis of the centred rows, using the usual dimension-scaled SVD cutoff. @since 3.0.0 */
 [[nodiscard]] inline std::optional<Matrix<double>> ssvep_basis(MatrixView<const double> rows)
 {
@@ -163,10 +174,7 @@ struct SSVEPDecision
             result.scores[i] = s[0] >= 1.0 - tolerance ? 1.0 : s[0];
         }
     }
-    const auto best = std::ranges::max_element(result.scores);
-    if (*best >= threshold && std::ranges::count_if(result.scores, [best, tolerance](double score) { return *best - score <= tolerance; }) == 1) {
-        result.predicted = static_cast<std::size_t>(best - result.scores.begin());
-    }
+    result.predicted = ssvep_choice(result.scores, threshold, samples);
     return result;
 }
 } // namespace mne::detail

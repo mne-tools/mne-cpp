@@ -4,6 +4,13 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Analyze can compare raw and filter-bank SSVEP decisions on the same EEG samples. Subband
+  correlations, padding and weights are available alongside the combined score.
+- Analyze workflow steps can bind earlier file IDs, including completed job results. The new journey
+  replays a script and compares 100 and 200 Hz averages without assuming what else is open.
+- `iir_filter_data` now filters a native matrix view in place and reuses one padding buffer across
+  channels. Copy the samples first if you also need the unfiltered recording.
+
 - Analyze History can edit averaging and noise windows, inverse weighting and dSPM SNR. Inverse-only
   edits reuse verified epoch products; an SNR edit also reuses the inverse. Scripts preserve the SNR.
 - Analyze Workspace now scores offline SSVEP windows and fits a speech-envelope decoder on aligned

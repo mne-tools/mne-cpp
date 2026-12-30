@@ -875,6 +875,23 @@ analysis compares centred EEG with sine/cosine pairs at each candidate and its h
 below Nyquist. The returned `correlations` follow input order; they are not probabilities. A tie or a
 score below the independently chosen threshold gives `frequency_hz: null`.
 
+### Compare raw and filter-bank CCA
+
+To compare on the same samples, enter **Bank (Hz)** or supply `filter_bank` to the same command.
+For example, `[6, 14, 25]` gives two bands: 6–25 Hz and 14–25 Hz. Use two to eight increasing lower
+edges followed by one common upper cutoff below Nyquist. Leave it empty for unfiltered CCA alone.
+
+Each band uses a fourth-order Butterworth design, forward and backward with odd-reflection padding
+limited to the window. This is **offline**, not a causal decoder. Band number $k$ starts at one and has
+weight $w_k = k^{-1.25} + 0.25$. The combined score is the weighted root mean square of the band
+correlations. It lies between zero and one but is not a probability. Choose the threshold on separate
+calibration data, never on the window to be evaluated.
+
+The panel shows the filter-bank decision when requested. In `app.job`, `frequency_hz` and `correlations`
+always describe raw CCA; `filter_bank.frequency_hz`, `filter_bank.scores` and `filter_bank.bands` give the
+second decision, weighted scores, and individual cutoffs, padding lengths, weights and correlations.
+A null decision in either result means abstention. The two methods need not agree.
+
 ### Reconstruct an envelope and compare two candidate streams
 
 Choose **Reconstruct speech envelope**. Save these aligned synthetic blocks as `speech-envelope.json`:
