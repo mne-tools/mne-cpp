@@ -22,8 +22,8 @@ Bad-channel detection parameters (defined outside class to avoid Clang/GCC defau
 ```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
 BadChannelDetector::Params badParams;
 badParams.dFlatThreshold = 1e-9; // EEG in volts
-const std::vector<int> flat = BadChannelDetector::detectFlat(data.topRows(kEeg), badParams.dFlatThreshold);
-const std::vector<int> bad = BadChannelDetector::detect(data.topRows(kEeg), badParams);
+const std::vector<int> flat = BadChannelDetector::detectFlat(eeg, badParams.dFlatThreshold);
+const std::vector<int> bad = BadChannelDetector::detect(eeg, badParams);
 ```
 
 ---

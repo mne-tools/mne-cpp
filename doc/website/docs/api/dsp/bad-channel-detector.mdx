@@ -19,11 +19,13 @@ class mne::BadChannelDetector
 
 Automated detection of bad MEG/EEG channels using flat, variance, and correlation criteria.
 
+The detectors borrow contiguous columns, one sample per column, with channels in row order. With no samples they return no indices. They throw std::length_error if the channel count exceeds int.
+
 ```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
 BadChannelDetector::Params badParams;
 badParams.dFlatThreshold = 1e-9; // EEG in volts
-const std::vector<int> flat = BadChannelDetector::detectFlat(data.topRows(kEeg), badParams.dFlatThreshold);
-const std::vector<int> bad = BadChannelDetector::detect(data.topRows(kEeg), badParams);
+const std::vector<int> flat = BadChannelDetector::detectFlat(eeg, badParams.dFlatThreshold);
+const std::vector<int> bad = BadChannelDetector::detect(eeg, badParams);
 ```
 
 ---
@@ -38,7 +40,7 @@ The order of the returned indices is ascending and each index appears at most on
 
 **Parameters:**
 
-- **matData** : *const Eigen::MatrixXd &*
+- **matData** : *std::mdspan&lt; const double, std::dextents&lt; std::size_t, 2 &gt;, std::layout_left &gt;*
   Data matrix (n_channels × n_samples), calibrated (SI units).
 
 - **params** : *const Params &*
@@ -58,7 +60,7 @@ A channel is flat if its peak-to-peak amplitude over the whole segment is &lt; `
 
 **Parameters:**
 
-- **matData** : *const Eigen::MatrixXd &*
+- **matData** : *std::mdspan&lt; const double, std::dextents&lt; std::size_t, 2 &gt;, std::layout_left &gt;*
   Data matrix (n_channels × n_samples).
 
 - **dThreshold** : *double*
@@ -78,7 +80,7 @@ Computes the per-channel standard deviation, then flags any channel whose z-scor
 
 **Parameters:**
 
-- **matData** : *const Eigen::MatrixXd &*
+- **matData** : *std::mdspan&lt; const double, std::dextents&lt; std::size_t, 2 &gt;, std::layout_left &gt;*
   Data matrix (n_channels × n_samples).
 
 - **dZThresh** : *double*
@@ -100,7 +102,7 @@ This detector is most useful for sensor arrays where physically close channels s
 
 **Parameters:**
 
-- **matData** : *const Eigen::MatrixXd &*
+- **matData** : *std::mdspan&lt; const double, std::dextents&lt; std::size_t, 2 &gt;, std::layout_left &gt;*
   Data matrix (n_channels × n_samples).
 
 - **dCorrThresh** : *double*
@@ -111,7 +113,7 @@ This detector is most useful for sensor arrays where physically close channels s
 
 **Returns:**
 
-- *std::vector&lt; int &gt;* — Row indices of low-correlation channels.
+- *std::vector&lt; int &gt;* — Row indices of low-correlation channels, or none if `iNeighbours` is nonpositive.
 
 ---
 
@@ -127,11 +129,11 @@ This detector is most useful for sensor arrays where physically close channels s
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 231"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 238"
 BadChannelDetector::Params badParams;
 badParams.dFlatThreshold = 1e-9; // EEG in volts
-const std::vector<int> flat = BadChannelDetector::detectFlat(data.topRows(kEeg), badParams.dFlatThreshold);
-const std::vector<int> bad = BadChannelDetector::detect(data.topRows(kEeg), badParams);
+const std::vector<int> flat = BadChannelDetector::detectFlat(eeg, badParams.dFlatThreshold);
+const std::vector<int> bad = BadChannelDetector::detect(eeg, badParams);
 ok &= expect(flat == std::vector<int>({2}) && std::ranges::contains(bad, 2) && std::ranges::contains(bad, 5),
              std::format("BadChannelDetector: flat {}, bad {} (flat 2, noisy 5)", flat.size() == 1 ? flat[0] : -1, bad.size()));
 ````

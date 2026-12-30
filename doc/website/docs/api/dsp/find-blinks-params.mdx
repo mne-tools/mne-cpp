@@ -44,7 +44,7 @@ const Annotations eyeBlinks = find_blinks(eye, info, kSFreq, blinkSearch).value(
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 340"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 347"
 MatrixXd eye = data;
 eye.row(0).segment(static_cast<Index>(2.0 * kSFreq), static_cast<Index>(0.1 * kSFreq)).setZero();
 FindBlinksParams blinkSearch;
