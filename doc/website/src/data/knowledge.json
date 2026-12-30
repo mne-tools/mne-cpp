@@ -738,6 +738,7 @@
         "dsp",
         "io",
         "core",
+        "math",
         "base"
       ],
       "tasks": [

@@ -162,7 +162,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 38,
+      "files": 40,
       "modules": []
     },
     "ml/backends/onnx": {
@@ -1181,7 +1181,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 169
+      "files": 170
     },
     "units": {
       "mne_analyze": {
@@ -1189,7 +1189,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 42,
+        "files": 43,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []

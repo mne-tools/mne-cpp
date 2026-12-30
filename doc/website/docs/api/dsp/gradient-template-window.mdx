@@ -39,7 +39,7 @@ const MatrixXd unscanned = gradients.correct();
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 354"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 361"
 // Average artifact subtraction: each TR minus the mean of its neighbours (one before, one after)
 const GradientRemover gradients = GradientRemover::create(scanned, trOnsets, GradientTemplateWindow{1, 1}).value();
 const MatrixXd unscanned = gradients.correct();
