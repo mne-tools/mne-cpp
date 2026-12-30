@@ -74,6 +74,8 @@ enum class ErpAreaMode
 /**
  * @brief The window and channels an ERP measure is computed on (start, stop, picks and average of mne.stats.erp).
  *
+ * Both bounds are inclusive and rounded to the nearest sample, with half-sample ties going to the even sample number.
+ *
  * @snippet ex_stats/main.cpp erp_measures_usage
  *
  * @since 3.0.0

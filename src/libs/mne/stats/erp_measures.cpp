@@ -86,8 +86,9 @@ Expected<WindowedData> windowed(const Evoked& evoked, const ErpWindow& window, c
     if (!std::isfinite(tmax)) {
         tmax = times(nTimes - 1);
     }
-    tmin = static_cast<double>(std::llround(tmin * sfreq)) / sfreq - 0.5 / sfreq;
-    tmax = static_cast<double>(std::llround(tmax * sfreq)) / sfreq + 0.5 / sfreq;
+    // Like Python's round, break half-sample ties towards the even sample.
+    tmin = std::nearbyint(tmin * sfreq) / sfreq - 0.5 / sfreq;
+    tmax = std::nearbyint(tmax * sfreq) / sfreq + 0.5 / sfreq;
     if (tmin > tmax) {
         return std::unexpected(Error(ErrorCode::InvalidArgument, std::format("{}: the start of the window is after its stop", what)));
     }

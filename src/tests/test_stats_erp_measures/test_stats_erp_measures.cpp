@@ -44,6 +44,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -131,6 +132,8 @@ public:
     void testFractionalPeakLatency();
     void testFractionalAreaLatency();
     void testClosedForm();
+    void testWindowBounds();
+    void testEmptyResponse();
     void testRefused();
 
 private:
@@ -344,6 +347,64 @@ void TestStatsErpMeasures::testClosedForm()
 
 //=============================================================================================================
 
+void TestStatsErpMeasures::testWindowBounds()
+{
+    Evoked evoked;
+    evoked.info.sfreq = 100.0;
+    evoked.info.ch_names = {"A"};
+    evoked.first = -3;
+    evoked.last = 3;
+    evoked.data.resize(1, 7);
+    evoked.data << 8, -3, -2, -6, -2, -1, 10;
+
+    // MNE-Python 1.13.2 rounds +/-2.5 samples to +/-2, excluding both positive deflections.
+    ErpWindow window;
+    window.start = -0.025;
+    window.stop = 0.025;
+    const auto peaks = compute_erp_peak(evoked, window);
+    MNE_VERIFY(peaks && peaks->size() == 1);
+    MNE_COMPARE(peaks->front().channel, std::string("A"));
+    MNE_COMPARE(peaks->front().latency, 0.0);
+    MNE_COMPARE(peaks->front().amplitude, -6.0);
+    const auto positive = compute_erp_fractional_peak_latency(evoked, 0.5, window, ErpPeakMode::Positive);
+    MNE_VERIFY(!positive);
+    MNE_COMPARE(positive.error().code, ErrorCode::InvalidArgument);
+
+    // Rounding +/-1.5 out to the same endpoints gives trapezoids of -0.025, -0.04, -0.04 and -0.015.
+    window.start = -0.015;
+    window.stop = 0.015;
+    const auto areas = compute_erp_fractional_area_latency(evoked, 0.5, window, ErpAreaMode::Negative);
+    MNE_VERIFY(areas && areas->size() == 1);
+    MNE_VERIFY(std::abs(areas->front().area + 0.12) < 1e-12);
+    MNE_COMPARE(areas->front().latency, 0.0);
+
+    window.start = -std::numeric_limits<double>::infinity();
+    window.stop = std::numeric_limits<double>::infinity();
+    const auto full = compute_erp_area(evoked, window, ErpAreaMode::Integral);
+    MNE_VERIFY(full && full->size() == 1);
+    MNE_VERIFY(std::abs(full->front().area + 0.05) < 1e-12);
+}
+
+//=============================================================================================================
+
+void TestStatsErpMeasures::testEmptyResponse()
+{
+    Evoked evoked;
+    evoked.info.sfreq = 100.0;
+    const auto noSamples = compute_erp_area(evoked);
+    MNE_VERIFY(!noSamples);
+    MNE_COMPARE(noSamples.error().code, ErrorCode::InvalidArgument);
+
+    evoked.first = 0;
+    evoked.last = 2;
+    evoked.data.resize(0, 3);
+    const auto noChannels = compute_erp_peak(evoked);
+    MNE_VERIFY(!noChannels);
+    MNE_COMPARE(noChannels.error().code, ErrorCode::InvalidArgument);
+}
+
+//=============================================================================================================
+
 void TestStatsErpMeasures::testRefused()
 {
     ErpWindow unknown;
@@ -377,4 +438,6 @@ MNE_TEST_MAIN(TestStatsErpMeasures,
               MNE_TEST(testFractionalPeakLatency),
               MNE_TEST(testFractionalAreaLatency),
               MNE_TEST(testClosedForm),
+              MNE_TEST(testWindowBounds),
+              MNE_TEST(testEmptyResponse),
               MNE_TEST(testRefused))
