@@ -748,10 +748,10 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_recording_replay
 
 //=============================================================================================================
 
-viz::JobPlan::Work AnalyzeCommands::recording_work(std::vector<RecordingStage> stages, std::optional<std::string> originalHash,
-                                                   std::filesystem::path source, std::filesystem::path destination)
+viz::JobPlan::Work AnalyzeCommands::recording_work(std::vector<RecordingStage> stages, std::optional<std::string> expectedHash,
+                                                   std::filesystem::path inputPath, std::filesystem::path outputPath)
 {
-    return [operations = std::move(stages), originalHash = std::move(originalHash), source = std::move(source), destination = std::move(destination)](const viz::JobContext& job) -> Outcome {
+    return [operations = std::move(stages), originalHash = std::move(expectedHash), source = std::move(inputPath), destination = std::move(outputPath)](const viz::JobContext& job) -> Outcome {
         const auto digest = file_sha256(source);
         if (!digest) {
             return invalid_history("Could not read the recording to calculate its SHA-256.");

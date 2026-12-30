@@ -208,9 +208,9 @@ private:
     void register_recording_scripts();
     void register_batch_command();
     [[nodiscard]] std::expected<std::vector<RecordingStage>, CommandError> script_stages(const JSONDocument& script) const;
-    [[nodiscard]] static viz::JobPlan::Work recording_work(std::vector<RecordingStage> stages, std::optional<std::string> originalHash,
-                                                           std::filesystem::path source, std::filesystem::path destination);
-    [[nodiscard]] static viz::JobPlan batch_plan(const JSONObject& params, JSONObject recipe, std::vector<RecordingStage> stages);
+    [[nodiscard]] static viz::JobPlan::Work recording_work(std::vector<RecordingStage> stages, std::optional<std::string> expectedHash,
+                                                           std::filesystem::path inputPath, std::filesystem::path outputPath);
+    [[nodiscard]] static viz::JobPlan batch_plan(const JSONObject& params, JSONObject recipeDocument, std::vector<RecordingStage> validatedStages);
     [[nodiscard]] static viz::JobPlan::Work inverse_work(const std::filesystem::path& forward, const std::filesystem::path& covariance,
                                                          const std::filesystem::path& measurement, const std::filesystem::path& output, const JSONObject& params, bool checkGeometry);
     void register_history_commands();

@@ -178,11 +178,11 @@ CommandOutcome run_one(const BIDSRecording& recording, const fs::path& output, c
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-viz::JobPlan AnalyzeCommands::batch_plan(const JSONObject& params, JSONObject recipe, std::vector<RecordingStage> stages)
+viz::JobPlan AnalyzeCommands::batch_plan(const JSONObject& params, JSONObject recipeDocument, std::vector<RecordingStage> validatedStages)
 {
     viz::JobPlan plan;
     plan.label = "Run BIDS recipe";
-    plan.work = [params, recipe = std::move(recipe), stages = std::move(stages)](const viz::JobContext& job) -> CommandOutcome {
+    plan.work = [params, recipe = std::move(recipeDocument), stages = std::move(validatedStages)](const viz::JobContext& job) -> CommandOutcome {
         std::error_code error;
         const auto root = fs::canonical(path_from_utf8(params["bids_root"].to_string()), error);
         if (error || params["bids_root"].to_string().empty() || params["directory"].to_string().empty()) {
