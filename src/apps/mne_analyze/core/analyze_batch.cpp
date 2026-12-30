@@ -27,8 +27,11 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -279,8 +282,13 @@ viz::JobPlan AnalyzeCommands::batch_plan(const JSONObject& params, JSONObject re
         if (!dataset) {
             return std::unexpected(analyze_error_of(dataset.error()));
         }
-        const auto& recordings = dataset->recordings();
-        if (std::ranges::none_of(recordings, [&](const auto& item) { return matches(item.path, params); })) {
+        std::vector<const BIDSRecording*> selected;
+        for (const auto& recording : dataset->recordings()) {
+            if (matches(recording.path, params)) {
+                selected.push_back(&recording);
+            }
+        }
+        if (selected.empty()) {
             return batch_error("No BIDS recording matches the specified labels.");
         }
         const JSONObject manifest{{"format", "mne-analyze/batch-1"}, {"recipe", recipe}};
@@ -295,22 +303,45 @@ viz::JobPlan AnalyzeCommands::batch_plan(const JSONObject& params, JSONObject re
                 return output_error("Choose a new directory or resume with the original recipe and version.");
             }
         }
+        // Each worker writes only its assigned slots. Assemble the report in dataset order after joining,
+        // even when an earlier recording finishes later or fails.
+        std::vector<CommandOutcome> outcomes(selected.size());
+        std::vector<std::exception_ptr> exceptions(selected.size());
+        std::atomic<std::size_t> next{0};
+        const auto worker = [&](std::size_t) noexcept {
+            while (!job.cancelled()) {
+                const auto i = next.fetch_add(1, std::memory_order_relaxed);
+                if (i >= selected.size()) {
+                    return;
+                }
+                try {
+                    outcomes[i] = run_one(*selected[i], output, recipe, job, [&](const auto& source, const auto& target, const std::string& digest) {
+                        return recording_work(stages, digest, source, target)(job);
+                    });
+                } catch (...) {
+                    exceptions[i] = std::current_exception();
+                }
+            }
+        };
+        const auto requested = std::min(selected.size(), static_cast<std::size_t>(params["jobs"].to_integer(1)));
+        if (requested > 1) {
+            auto& pool = ThreadPool::global();
+            pool.parallel_for(0, std::min(requested, pool.thread_count()), worker);
+        } else {
+            worker(0);
+        }
+        if (job.cancelled()) {
+            return std::unexpected(CommandError{"cancelled", "Batch cancelled.", "Run again with the same folder to reuse completed runs."});
+        }
         JSONArray runs;
         std::int64_t processed = 0, reused = 0, failed = 0;
-        for (const auto& recording : recordings) {
-            if (!matches(recording.path, params)) {
-                continue;
+        for (std::size_t i = 0; i < selected.size(); ++i) {
+            const auto& recording = *selected[i];
+            auto& result = outcomes[i];
+            if (exceptions[i]) {
+                result = std::unexpected(CommandError{"failed", "The recording could not be processed.", "Check the recording and available memory, then retry with one job."});
             }
-            if (job.cancelled()) {
-                return std::unexpected(CommandError{"cancelled", "Batch cancelled.", "Run again with the same folder to reuse completed runs."});
-            }
-            const auto result = run_one(recording, output, recipe, job, [&](const auto& source, const auto& target, const std::string& digest) {
-                return recording_work(stages, digest, source, target)(job);
-            });
             if (!result) {
-                if (job.cancelled()) {
-                    return std::unexpected(result.error());
-                }
                 ++failed;
                 runs.append(JSONObject{{"subject", recording.path.subject()}, {"input", portable_path(recording.path.file_path().lexically_relative(root))}, {"state", "failed"}, {"error", result.error().to_json()}});
             } else {

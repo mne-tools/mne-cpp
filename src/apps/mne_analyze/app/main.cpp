@@ -50,7 +50,7 @@
 
 namespace
 {
-constexpr const char* kBatchUsage = "mne_analyze batch --recipe FILE --bids-root DIR [--output DIR] [--subject LABEL] [--session LABEL] [--task LABEL] [--run LABEL]";
+constexpr const char* kBatchUsage = "mne_analyze batch --recipe FILE --bids-root DIR [--output DIR] [--jobs N] [--subject LABEL] [--session LABEL] [--task LABEL] [--run LABEL]";
 
 int batch_result(const mne::JSONObject& document, int code)
 {
@@ -72,6 +72,7 @@ int run_batch(mne::viz::Application& application, std::span<char* const> argumen
     if (arguments.size() == 1 && std::string_view(arguments.front()) == "--help") {
         std::println("{}\n"
                      "Output defaults to <dataset>-analyze beside the dataset. Use the same folder to resume.\n"
+                     "--jobs limits simultaneous recordings (default 1). Each active recording needs its own memory.\n"
                      "Prints one JSON job status. Exit 0: all runs succeeded or were reused; 1: batch or run failure; 2: invalid arguments.",
                      kBatchUsage);
         return 0;
@@ -80,7 +81,7 @@ int run_batch(mne::viz::Application& application, std::span<char* const> argumen
     for (std::size_t i = 0; i < arguments.size(); i += 2) {
         const std::string_view option(arguments[i]);
         std::string key;
-        if (option == "--recipe" || option == "--subject" || option == "--session" || option == "--task") {
+        if (option == "--recipe" || option == "--subject" || option == "--session" || option == "--task" || option == "--jobs") {
             key = option.substr(2);
         } else if (option == "--bids-root") {
             key = "bids_root";
@@ -94,7 +95,15 @@ int run_batch(mne::viz::Application& application, std::span<char* const> argumen
         if (params.contains(key) || i + 1 == arguments.size() || !arguments[i + 1][0] || std::string_view(arguments[i + 1]).starts_with("--")) {
             return batch_failure({"invalid_params", std::format("Provide exactly one value for {}.", option), kBatchUsage}, 2);
         }
-        params.insert(key, std::string(arguments[i + 1]));
+        if (key == "jobs") {
+            const auto jobs = mne::to_int(arguments[i + 1]);
+            if (!jobs || *jobs < 1) {
+                return batch_failure({"invalid_params", "--jobs requires a positive integer.", kBatchUsage}, 2);
+            }
+            params.insert(key, *jobs);
+        } else {
+            params.insert(key, std::string(arguments[i + 1]));
+        }
     }
     if (!params.contains("recipe") || !params.contains("bids_root")) {
         return batch_failure({"invalid_params", "Both --recipe and --bids-root are required.", kBatchUsage}, 2);

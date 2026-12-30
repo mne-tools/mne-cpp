@@ -381,13 +381,14 @@ void AnalyzeCommands::register_batch_command()
     entry.id = "analyze.batch.run";
     entry.label = "BIDS recipe";
     entry.group = "Batch";
-    entry.description = "Apply a recording recipe to matching single-file FIFF runs in BIDS path order. Uses embedded FIFF metadata and triggers. Resume only verified results; report failures per recording without opening files in the session.";
+    entry.description = "Apply a recording recipe to matching single-file FIFF runs. Uses embedded FIFF metadata and triggers. Resume only verified results; report failures per recording in BIDS path order, even with parallel jobs.";
     JSONObject fields{{"recipe", analyze_file_property("Recipe", "A recording recipe from analyze.recipe.save.").without({"default"})},
                       {"bids_root", analyze_file_property("BIDS root", "The source dataset.").without({"default"})},
                       {"directory", analyze_file_property("Output folder", "A new folder outside the source tree or a matching previous batch.").without({"default"})}};
     for (const auto& [key, title] : {std::pair{"subject", "Subject"}, {"session", "Session"}, {"task", "Task"}, {"run_label", "Run"}}) {
         fields.insert(key, JSONObject{{"type", "string"}, {"title", title}, {"description", "Exact BIDS label without its prefix, keeping leading zeros. Empty selects all."}});
     }
+    fields.insert("jobs", JSONObject{{"type", "integer"}, {"minimum", 1}, {"default", 1}, {"title", "Parallel jobs"}, {"description", "Maximum recordings in memory at once, limited by the shared thread pool. Leave at 1 for large files."}});
     entry.params = analyze_object_schema(fields, {"recipe", "bids_root", "directory"});
     entry.result = analyze_result_schema("{job, label}; the job returns processed, reused, failed, ordered runs with digests or structured errors, and reports.group and reports.subjects with HTML paths relative to the batch folder.");
     entry.effects = EffectConfigure | EffectWriteFile;

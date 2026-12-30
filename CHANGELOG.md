@@ -4,6 +4,9 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Analyze batches support opt-in parallel recordings via **Parallel jobs** or `--jobs`. The default
+  remains one recording at a time. Report order and resume checks do not depend on the worker count.
+
 - `mne_analyze batch` runs the Workspace BIDS recipe from a terminal, prints one JSON status and
   exits nonzero on partial failures. Rerun with the same output folder to resume verified results.
 

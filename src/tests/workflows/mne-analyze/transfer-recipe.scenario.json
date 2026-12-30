@@ -38,7 +38,7 @@
     {
       "id": "batch-resume", "goal": "Include both subjects in the same batch, verifying and reusing subject 02",
       "command": "analyze.batch.run", "wait": true,
-      "params": {"recipe": "${out}/resample.json", "bids_root": "${out}/library", "directory": "${out}/batch", "session": "01", "task": "test", "run_label": "01"},
+      "params": {"recipe": "${out}/resample.json", "bids_root": "${out}/library", "directory": "${out}/batch", "session": "01", "task": "test", "run_label": "01", "jobs": 2},
       "expect": [{"kind": "value", "pointer": "/processed", "equals": 1}, {"kind": "value", "pointer": "/reused", "equals": 1}, {"kind": "value", "pointer": "/failed", "equals": 0}, {"kind": "value", "pointer": "/runs/0/state", "equals": "processed"}, {"kind": "value", "pointer": "/runs/1/state", "equals": "reused"}]
     },
     {

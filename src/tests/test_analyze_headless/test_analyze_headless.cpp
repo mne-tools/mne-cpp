@@ -993,7 +993,17 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     CHECK(selected["state"].to_string() == "done" && selected["result"]["processed"].to_integer() == 1);
     CHECK(selected["result"]["runs"][0]["measurement_sha256"] == boundScript["measurement_sha256"]);
     CHECK(std::filesystem::is_regular_file(dir / "recordings-analyze" / path_from_utf8(selected["result"]["reports"]["group"].to_string())));
-    const auto mixed = invoke_batch({"--output", utf8_from_path(batchFolder)}, 1);
+    const auto badJobs = invoke_batch({"--jobs", "0"}, 2);
+    CHECK(badJobs["error"]["code"].to_string() == "invalid_params");
+    const auto parallelFolder = dir / "parallel";
+    const auto parallel = invoke_batch({"--output", utf8_from_path(parallelFolder), "--jobs", "2"}, 0);
+    CHECK(parallel["result"]["processed"].to_integer() == 2);
+    CHECK(parallel["result"]["runs"][0]["subject"].to_string() == "01" && parallel["result"]["runs"][1]["subject"].to_string() == "02");
+    check_control("parallel/sub-01_task-test_meg/result_raw.fif", -8.03415303e-6, -8.14509330e-6);
+    check_control("parallel/sub-02_task-test_meg/result_raw.fif", -3.97162278e-6, 6.73003658e-6);
+    const auto serialResume = invoke_batch({"--output", utf8_from_path(parallelFolder)}, 0);
+    CHECK(serialResume["result"]["reused"].to_integer() == 2);
+    const auto mixed = invoke_batch({"--output", utf8_from_path(batchFolder), "--jobs", "2"}, 1);
     CHECK(mixed["state"].to_string() == "done" && mixed["result"]["failed"].to_integer() == 1 && mixed["result"]["reused"].to_integer() == 1);
     CHECK(mixed["result"]["runs"][1]["output_sha256"] == resumed["result"]["runs"][1]["output_sha256"]);
     CHECK(continued["result"]["runs"][1]["output_sha256"] == resumed["result"]["runs"][1]["output_sha256"]);

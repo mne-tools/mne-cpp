@@ -574,8 +574,11 @@ at least one run failed, and 2 means invalid command-line arguments. A completed
 failures still gives a report and per-run errors in `result.runs`.
 
 Remove `subject` and run again to cover the other subjects. Optional `subject`, `session`, `task`
-and `run_label` are exact labels without prefixes; keep leading zeros. Runs are processed one at a time in
-path order. They do not open files in the interactive session. When using automation, wait for
+and `run_label` are exact labels without prefixes; keep leading zeros. Runs are processed one at a time
+by default. If memory permits, set **Parallel jobs** to 2 (`--jobs 2` or `"jobs": 2` in JSON).
+The shared thread pool limits concurrency. Each active recording needs its own sample buffers.
+Results stay in BIDS path order and changing the worker count does not invalidate completed runs.
+The batch does not open files in the interactive session. When using automation, wait for
 `app.job` and check **`failed` as well as the job state**. A completed batch can contain failures.
 Each entry in `runs` reports `processed`, `reused` or `failed` with an error and recovery hint.
 
