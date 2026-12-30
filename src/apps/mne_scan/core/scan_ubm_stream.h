@@ -72,24 +72,43 @@ public:
         std::int64_t capacity;
     };
 
-    /** Half-open original support; scores in the frozen probe's condition order. @since 3.0.0 */
+    /**
+     * Original 200 Hz sample clock. The anchor is window.sample; the context [begin, end) needs data
+     * through end - 1. The completing push() can deliver more samples than inference uses.
+     * @since 3.0.0
+     */
     struct Decision
     {
         ScanUBMWindow window;
+        std::int64_t blockEnd; /**< Exclusive end of the completing input block, including any replay offset. */
         int predicted;
-        std::vector<double> scores;
+        std::vector<double> scores; /**< Frozen probe condition order. */
+
+        /** Extra samples delivered beyond the required lookahead, not elapsed time. @since 3.0.0 */
+        [[nodiscard]] std::int64_t blockDelaySamples() const noexcept
+        {
+            return blockEnd - window.end;
+        }
     };
 
-    /** Durations exclude lookahead. From-ready starts at push(), including scaling, copy and queue, not hardware latency. @since 3.0.0 */
+    /**
+     * Lookahead runs from the anchor to the exclusive context end on the sample clock. Separately,
+     * host durations cover all completed jobs (including failed or invalidated jobs, not drops).
+     * They exclude acquisition and any reader work before push(); they do not measure end-to-end latency.
+     * @since 3.0.0
+     */
     struct Report
     {
-        static constexpr std::chrono::seconds lookahead{(ScanUBMWindow::length - ScanUBMWindow::anchor) / ScanUBMWindow::modelRate};
+        static constexpr int lookaheadSamples = ScanUBMWindow::length - ScanUBMWindow::anchor;
+        static constexpr std::chrono::seconds lookahead{lookaheadSamples / ScanUBMWindow::modelRate};
         bool replay = false;
-        std::uint64_t discontinuities = 0;
-        std::uint64_t dropped = 0;
+        std::uint64_t discontinuities = 0;     /**< Context resets, including malformed input and unannounced gaps. */
+        std::uint64_t reportedLostSamples = 0; /**< Explicit reader loss on held-out blocks, not inferred index jumps. */
+        std::uint64_t dropped = 0;             /**< Complete windows rejected by the full worker queue. */
         std::uint64_t failed = 0;
-        DurationSummary compute;
-        DurationSummary fromReady;
+        DurationSummary queueWait; /**< After the context copy until the worker starts. */
+        DurationSummary compute;   /**< Worker inference and scoring. */
+        DurationSummary fromReady; /**< Completing push() entry to scoring finish, including scaling, copy and queue wait. */
         std::optional<Decision> latest;
     };
 

@@ -144,6 +144,7 @@ void TestScanUBMStream::readsIrregularBlocks()
         MNE_VERIFY(report.replay && report.lookahead == 6s);
         if (delivered < 1600) {
             MNE_VERIFY(!report.latest && windows.empty());
+            MNE_COMPARE(report.queueWait.count, 0u);
             continue;
         }
         MNE_VERIFY(report.latest);
@@ -153,6 +154,8 @@ void TestScanUBMStream::readsIrregularBlocks()
         MNE_COMPARE(result.window.sample, 26200 + offset);
         MNE_COMPARE(result.window.end, 27400 + offset);
         MNE_COMPARE(result.window.modelBegin, offset);
+        MNE_COMPARE(result.blockEnd, result.window.end);
+        MNE_COMPARE(result.blockDelaySamples(), 0);
         MNE_COMPARE(result.predicted, 2);
         MNE_COMPARE(result.scores[0], 0.0);
         MNE_COMPARE(result.scores[1], (900.0 + 2.0 * static_cast<double>(offset)) / 128 - 4);
@@ -161,8 +164,10 @@ void TestScanUBMStream::readsIrregularBlocks()
         MNE_COMPARE(windows.back().back(), 2.0f);
     }
     const auto report = (*stream)->report();
+    MNE_COMPARE(report.queueWait.count, 2u);
     MNE_COMPARE(report.compute.count, 2u);
     MNE_COMPARE(report.fromReady.count, 2u);
+    MNE_VERIFY(report.queueWait.max <= report.fromReady.max);
     MNE_VERIFY(report.compute.p50 <= report.compute.p99 && report.compute.p99 <= report.fromReady.p99);
 }
 
@@ -177,16 +182,16 @@ void TestScanUBMStream::excludesTrainingPrefix()
     MNE_VERIFY(writer);
     auto stream = Stream::attach(writer->stream(), calibration(), 800, probe(), encoder());
     MNE_VERIFY(stream);
-    // Training ends 37 samples into the second read. Only the following 1600 samples may enter the window.
-    std::vector<double> data(2 * 1837, unit);
+    // Training ends 37 samples into read 2. The window ends 37 samples into read 10.
+    std::vector<double> data(2 * 2000, unit);
     data[2 * (237 + 400)] = 9 * unit;
-    auto view = writer->beginWrite(1837);
+    auto view = writer->beginWrite(2000);
     MNE_VERIFY(view);
-    MNE_VERIFY(encode(StridedMatrixRef<const double>::columnMajor(data.data(), 2, 1837), *view));
-    writer->commit(1837);
+    MNE_VERIFY(encode(StridedMatrixRef<const double>::columnMajor(data.data(), 2, 2000), *view));
+    writer->commit(2000);
     for (int i = 0; i < 10; ++i) {
         const auto read = (*stream)->poll();
-        MNE_VERIFY(read && *read == (i == 9 ? 37u : 200u));
+        MNE_VERIFY(read && *read == 200u);
     }
     (*stream)->drain();
     const auto report = (*stream)->report();
@@ -194,6 +199,13 @@ void TestScanUBMStream::excludesTrainingPrefix()
     MNE_COMPARE(report.discontinuities, 0u);
     MNE_COMPARE(report.latest->window.begin, 25800);
     MNE_COMPARE(report.latest->window.modelBegin, 237);
+    MNE_COMPARE(report.latest->window.sample, 26200);
+    MNE_COMPARE(report.latest->window.end, 27400);
+    MNE_COMPARE(report.lookaheadSamples, 1200);
+    MNE_COMPARE(report.latest->blockEnd, 27563); // 25563 + 10 * 200, not the required context end.
+    MNE_COMPARE(report.latest->blockDelaySamples(), 163);
+    MNE_COMPARE(report.queueWait.count, 1u);
+    MNE_VERIFY(report.queueWait.max <= report.fromReady.max);
     MNE_COMPARE(report.latest->scores[1], 0.0); // 4 + 0 + 2 + 2 - 8
 }
 
@@ -331,7 +343,7 @@ void TestScanUBMStream::restartsAfterGaps()
     MNE_VERIFY(!sink.push({25800, 800, 0, 1}, data));
     MNE_VERIFY(sink.push({25800, 800}, data));
     MNE_VERIFY(sink.push({26603, 800}, data));
-    MNE_VERIFY(sink.push({27403, 800, 1}, data));
+    MNE_VERIFY(sink.push({27403, 800, 7}, data));
     sink.drain();
     MNE_COMPARE(sink.report().compute.count, 0u);
     MNE_VERIFY(sink.push({28203, 800}, data));
@@ -339,10 +351,27 @@ void TestScanUBMStream::restartsAfterGaps()
     const auto report = sink.report();
     MNE_VERIFY(!report.replay && report.latest);
     MNE_COMPARE(report.discontinuities, 5u);
+    MNE_COMPARE(report.reportedLostSamples, 7u); // The earlier three-sample jump had no reader loss count.
     MNE_COMPARE(report.latest->window.begin, 27403);
+    MNE_COMPARE(report.latest->blockEnd, 29003);
+    MNE_COMPARE(report.queueWait.count, 1u);
     MNE_COMPARE(report.latest->predicted, 7);
+    // A matching jump and loss report invalidate the decision once, without adding a latency observation.
+    MNE_VERIFY(sink.push({29008, 800, 5}, data));
+    sink.drain();
+    const auto interrupted = sink.report();
+    MNE_VERIFY(!interrupted.latest);
+    MNE_COMPARE(interrupted.discontinuities, 6u);
+    MNE_COMPARE(interrupted.reportedLostSamples, 12u);
+    MNE_COMPARE(interrupted.queueWait.count, 1u);
+    MNE_VERIFY(sink.push({29808, 800}, data));
+    sink.drain();
+    const auto resumed = sink.report();
+    MNE_VERIFY(resumed.latest);
+    MNE_COMPARE(resumed.latest->window.begin, 29008);
+    MNE_COMPARE(resumed.latest->blockEnd, 30608);
     data.back() = std::numeric_limits<double>::quiet_NaN();
-    MNE_VERIFY(!sink.push({29003, 800}, data));
+    MNE_VERIFY(!sink.push({30608, 800}, data));
     MNE_VERIFY(!sink.report().latest);
 }
 
@@ -368,13 +397,20 @@ void TestScanUBMStream::dropsWithoutWaiting()
     MNE_VERIFY(accepted && separateThread);
     const auto report = sink.report();
     MNE_COMPARE(report.dropped, 2u);
+    MNE_COMPARE(report.reportedLostSamples, 0u);
+    MNE_COMPARE(report.discontinuities, 0u);
+    MNE_COMPARE(report.queueWait.count, 2u);
     MNE_COMPARE(report.compute.count, 2u);
     MNE_VERIFY(!report.latest);
-    MNE_VERIFY(sink.push({4000, 800}, std::vector<double>(1600)));
+    MNE_VERIFY(sink.push({4000, 813}, std::vector<double>(1626)));
     sink.drain();
     const auto resumed = sink.report();
     MNE_VERIFY(resumed.latest);
     MNE_COMPARE(resumed.latest->window.begin, 29000);
+    MNE_COMPARE(resumed.latest->window.end, 30600);
+    MNE_COMPARE(resumed.latest->blockEnd, 30613);
+    MNE_COMPARE(resumed.latest->blockDelaySamples(), 13);
+    MNE_COMPARE(resumed.queueWait.count, 3u);
 }
 
 void TestScanUBMStream::recoversAfterFailure()
@@ -396,6 +432,7 @@ void TestScanUBMStream::recoversAfterFailure()
     sink.drain();
     MNE_VERIFY(!sink.report().latest);
     MNE_COMPARE(sink.report().failed, 2u);
+    MNE_COMPARE(sink.report().queueWait.count, 2u);
     MNE_VERIFY(sink.push({2400, 800}, std::vector<double>(1600)));
     sink.drain();
     MNE_VERIFY(sink.report().latest);

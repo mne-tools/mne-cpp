@@ -69,7 +69,9 @@ struct ScanUBMStream::State
     {
         std::vector<float> data;
         std::int64_t end = 0;
+        std::int64_t blockEnd = 0;
         std::uint64_t ready = 0;
+        std::uint64_t queued = 0;
         std::uint64_t generation = 0;
     };
 
@@ -94,8 +96,10 @@ struct ScanUBMStream::State
     std::atomic<std::uint64_t> posted{0};
     std::atomic<std::uint64_t> completed{0};
     std::atomic<std::uint64_t> gaps{0};
+    std::atomic<std::uint64_t> reportedLostSamples{0};
     std::atomic<std::uint64_t> drops{0};
     std::mutex control;
+    DurationHistogram queueWait;
     DurationHistogram compute;
     DurationHistogram fromReady;
     std::optional<Decision> latest;
@@ -127,7 +131,7 @@ struct ScanUBMStream::State
         static_cast<void>(CycleClock::ns_per_tick());
     }
 
-    void enqueue(std::int64_t end, std::uint64_t ready) noexcept MNE_NONBLOCKING
+    void enqueue(std::int64_t end, std::int64_t blockEnd, std::uint64_t ready) noexcept MNE_NONBLOCKING
     {
         const auto index = posted.load(std::memory_order_relaxed);
         if (index - completed.load(std::memory_order_acquire) == jobs.size()) {
@@ -137,12 +141,14 @@ struct ScanUBMStream::State
         auto& job = jobs[index % jobs.size()];
         job.ready = ready;
         job.end = end;
+        job.blockEnd = blockEnd;
         job.generation = gaps.load() + drops.load();
         for (std::size_t row = 0; row < ring.size(); row += Window::length) {
             const auto* source = ring.data() + row;
             auto* out = std::copy_n(source + cursor, Window::length - cursor, job.data.data() + row);
             std::copy_n(source, cursor, out);
         }
+        job.queued = CycleClock::now();
         posted.store(index + 1, std::memory_order_release);
         wake_worker(posted);
     }
@@ -160,7 +166,7 @@ struct ScanUBMStream::State
         std::vector<double> scores(probe.conditionIds().size());
         if (pooled) {
             if (const auto id = probe.predict(encoder.identity, {sample, *pooled}, scores)) {
-                return Decision{{begin, sample, job.end, std::nullopt, begin - offset}, *id, std::move(scores)};
+                return Decision{{begin, sample, job.end, std::nullopt, begin - offset}, job.blockEnd, *id, std::move(scores)};
             }
         }
         return {};
@@ -184,6 +190,7 @@ struct ScanUBMStream::State
             const auto finish = CycleClock::now();
             {
                 std::lock_guard lock(control);
+                queueWait.record(CycleClock::to_nanoseconds(start - job.queued));
                 compute.record(CycleClock::to_nanoseconds(finish - start));
                 fromReady.record(CycleClock::to_nanoseconds(finish - job.ready));
                 failed += !decision;
@@ -354,7 +361,9 @@ bool ScanUBMStream::push(const StreamReadResult& block, std::span<const double> 
     }
     if (block.lost || (s.next && *s.next != original)) {
         reset();
+        s.reportedLostSamples += block.lost;
     }
+    const auto blockEnd = original + static_cast<std::int64_t>(block.samples);
     for (std::size_t i = 0; i < block.samples; ++i) {
         for (std::size_t c = 0; c < s.channels.size(); ++c) {
             const auto& channel = s.channels[c];
@@ -368,7 +377,7 @@ bool ScanUBMStream::push(const StreamReadResult& block, std::span<const double> 
         ++original;
         s.cursor = (s.cursor + 1) % Window::length;
         if (--s.remaining == 0) {
-            s.enqueue(original, ready);
+            s.enqueue(original, blockEnd, ready);
             s.remaining = s.stride;
         }
     }
@@ -398,7 +407,17 @@ ScanUBMStream::Report ScanUBMStream::report() const
 {
     auto& s = *m_state;
     std::lock_guard lock(s.control);
-    const auto gaps = s.gaps.load();
-    const auto drops = s.drops.load();
-    return {s.replay, gaps, drops, s.failed, s.compute.summary(), s.fromReady.summary(), s.publishedGeneration == gaps + drops ? s.latest : std::nullopt};
+    Report result;
+    result.replay = s.replay;
+    result.reportedLostSamples = s.reportedLostSamples.load();
+    result.discontinuities = s.gaps.load();
+    result.dropped = s.drops.load();
+    result.failed = s.failed;
+    result.queueWait = s.queueWait.summary();
+    result.compute = s.compute.summary();
+    result.fromReady = s.fromReady.summary();
+    if (s.publishedGeneration == result.discontinuities + result.dropped) {
+        result.latest = s.latest;
+    }
+    return result;
 }
