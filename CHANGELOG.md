@@ -4,6 +4,8 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Analyze Workspace can save a recording recipe and apply it to another FIFF recording. The new
+  history records the actual input digest; fixed replay scripts still require the original data.
 - Analyze can compare raw and filter-bank SSVEP decisions on the same EEG samples. Subband
   correlations, padding and weights are available alongside the combined score.
 - Analyze workflow steps can bind earlier file IDs, including completed job results. The new journey

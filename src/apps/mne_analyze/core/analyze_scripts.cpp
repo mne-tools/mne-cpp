@@ -47,6 +47,7 @@ namespace
 {
 constexpr std::string_view kFormat = "mne-analyze/recording-1";
 constexpr std::string_view kSourceFormat = "mne-analyze/source-1";
+constexpr std::string_view kRecipeFormat = "mne-analyze/recording-recipe-1";
 constexpr std::size_t kMaxBytes = 1024 * 1024;
 constexpr std::size_t kMaxSteps = 256;
 
@@ -117,7 +118,7 @@ std::expected<JSONDocument, CommandError> mne::read_analyze_json(const std::file
 
 namespace
 {
-std::expected<JSONDocument, CommandError> read_recording_script(const std::filesystem::path& path)
+std::expected<JSONDocument, CommandError> read_recording_script(const std::filesystem::path& path, bool recipe)
 {
     auto document = read_analyze_json(path, kMaxBytes);
     if (!document) {
@@ -125,10 +126,16 @@ std::expected<JSONDocument, CommandError> read_recording_script(const std::files
     }
     const auto& script = *document;
     const auto& steps = script["steps"].to_array();
-    const bool recording = script["format"].to_string() == kFormat && script.object().size() == 5 && recording_result(analyze_file_kind_from_name(script["output_kind"].to_string()).value_or(AnalyzeFileKind::Unknown));
-    if ((!recording && script["format"].to_string() != kSourceFormat) || script["mne_cpp_version"].to_string() != MNE_CPP_VERSION ||
-        !valid_digest(script["measurement_sha256"].to_string()) || steps.empty() || steps.size() > kMaxSteps) {
-        return invalid_script("Invalid recording script, unsupported version or invalid number of steps (1–256).");
+    const bool recording = script.object().size() == 5 && recording_result(analyze_file_kind_from_name(script["output_kind"].to_string()).value_or(AnalyzeFileKind::Unknown));
+    if (script["mne_cpp_version"].to_string() != MNE_CPP_VERSION || steps.empty() || steps.size() > kMaxSteps) {
+        return invalid_script("Unsupported version or invalid number of steps (1–256).");
+    }
+    if (recipe) {
+        if (!recording || script["format"].to_string() != kRecipeFormat || script["inputs"].to_array() != JSONArray{"measurement"}) {
+            return invalid_script("Use a recording recipe from analyze.recipe.save with one variable measurement. Use analyze.history.replay for a fixed script.");
+        }
+    } else if (((!recording || script["format"].to_string() != kFormat) && script["format"].to_string() != kSourceFormat) || !valid_digest(script["measurement_sha256"].to_string())) {
+        return invalid_script("Replay requires a script with the original measurement SHA-256. Use analyze.recipe.apply for a recipe.");
     }
     return document;
 }
@@ -237,95 +244,118 @@ void AnalyzeCommands::register_recording_scripts()
     const auto file = [](const std::string& title, const std::string& help) {
         return analyze_file_property(title, help).without({"default"});
     };
-    add(CommandEntry{
-        .id = "analyze.history.export",
-        .label = "Export analysis script",
-        .group = "History",
-        .description = "Save a recording branch or a recomputed dSPM graph as JSON with input SHA-256 digests, version, settings, order and bypass states. No paths, sample arrays or cached results are required for replay.",
-        .kind = CommandKind::Command,
-        .params = analyze_object_schema(JSONObject{{"result", file("Result", "An open raw, evoked, covariance or recomputed inverse ID from analyze.history.list.")}, {"file", file("Script", "A new .json file.")}}, {"result", "file"}),
-        .result = analyze_result_schema("{file, output_kind, steps, measurement_sha256}"),
-        .effects = EffectWriteFile,
-        .examples = {JSONObject{{"result", "f3"}, {"file", "auditory.json"}}},
-        .handler = [this](const JSONObject& params) -> CommandOutcome {
-            const auto* result = m_session.file(params["result"].to_std_string());
-            if (!result) {
-                return invalid_script("Choose an open processing result.");
-            }
-            const auto script = history_script(*result);
+    for (const bool recipe : {false, true}) {
+        add(CommandEntry{
+            .id = recipe ? "analyze.recipe.save" : "analyze.history.export",
+            .label = recipe ? "Save recording recipe" : "Export analysis script",
+            .group = recipe ? "Recipes" : "History",
+            .description = recipe ? "Save processing settings, step order and bypass states for another recording. Unlike a replay script, a recipe has no fixed recording digest." : "Save a recording branch or a recomputed dSPM graph as JSON with input SHA-256 digests, version, settings, order and bypass states. No paths, sample arrays or cached results are required for replay.",
+            .kind = CommandKind::Command,
+            .params = analyze_object_schema(JSONObject{{"result", file("Result", recipe ? "A processed raw, evoked or covariance ID from analyze.history.list." : "An open raw, evoked, covariance or recomputed inverse ID from analyze.history.list.")}, {"file", file(recipe ? "Recipe" : "Script", "A new .json file.")}}, {"result", "file"}),
+            .result = analyze_result_schema(recipe ? "{file, output_kind, steps, inputs}" : "{file, output_kind, steps, measurement_sha256}"),
+            .effects = EffectWriteFile,
+            .examples = {JSONObject{{"result", "f3"}, {"file", recipe ? "average-recipe.json" : "auditory.json"}}},
+            .handler = [this, recipe](const JSONObject& params) -> CommandOutcome {
+                const auto* result = m_session.file(params["result"].to_std_string());
+                if (!result) {
+                    return invalid_script("Choose an open processing result.");
+                }
+                if (recipe && !recording_result(result->content->kind)) {
+                    return invalid_script("Save a recipe from a processed recording, average or covariance. For dSPM export a fixed script instead.");
+                }
+                auto script = history_script(*result);
+                if (!script) {
+                    return std::unexpected(script.error());
+                }
+                if (recipe) {
+                    script->remove("measurement_sha256");
+                    script->insert("format", std::string(kRecipeFormat));
+                    script->insert("inputs", JSONArray{"measurement"});
+                } else if (result->content->kind == AnalyzeFileKind::Inverse) {
+                    if (const auto validated = source_stages(*script); !validated) {
+                        return std::unexpected(validated.error());
+                    }
+                }
+                const auto bytes = JSONDocument(*script).to_json();
+                if (bytes.empty() || bytes.size() > kMaxBytes || to_lower(utf8_from_path(path_from_utf8(params["file"].to_string()).extension())) != ".json") {
+                    return invalid_script("The script must fit in a new .json file of at most 1 MiB.");
+                }
+                const auto destination = analyze_output_file(params, {});
+                if (!destination) {
+                    return std::unexpected(destination.error());
+                }
+                std::ofstream output(*destination, std::ios::binary | std::ios::noreplace);
+                if (!output) {
+                    return std::unexpected(CommandError{"io_error", "Cannot create the recording script.", "Choose a new writable .json file."});
+                }
+                output << bytes;
+                output.close();
+                if (!output) {
+                    std::error_code ignored;
+                    std::filesystem::remove(*destination, ignored);
+                    return std::unexpected(CommandError{"io_error", "Could not finish the recording script.", "Check available space."});
+                }
+                const auto binding = recipe ? "inputs" : "measurement_sha256";
+                return JSONObject{{"file", utf8_from_path(*destination)}, {"output_kind", (*script)["output_kind"]}, {"steps", static_cast<std::int64_t>(result->processing.size())}, {binding, (*script)[binding]}};
+            },
+        });
+
+        CommandEntry replay;
+        if (recipe) {
+            replay.id = "analyze.recipe.apply";
+            replay.label = "Apply recording recipe";
+            replay.group = "Recipes";
+            replay.description = "Process another raw FIFF recording with a saved recipe. Open a new result with the actual input digest and its own undoable history.";
+            replay.params = analyze_object_schema(JSONObject{{"recipe", file("Recipe", "A JSON file from analyze.recipe.save.")}, {"measurement", file("Recording", "A raw FIFF file or open raw ID.")}, {"file", file("New result", "A new _raw.fif, -ave.fif or -cov.fif file.")}}, {"recipe", "measurement", "file"});
+            replay.result = analyze_result_schema("{job, label}; the job returns file, id and processing nodes for the new recording.");
+            replay.examples = {JSONObject{{"recipe", "average-recipe.json"}, {"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"file", "second-ave.fif"}}};
+        } else {
+            replay.id = "analyze.history.replay";
+            replay.label = "Replay analysis script";
+            replay.group = "History";
+            replay.description = "Reproduce a recording branch or dSPM graph in a new session. Checks the version and each input SHA-256. For dSPM give a directory and open forward ID instead of a file; give a covariance ID only for independent noise.";
+            replay.params = analyze_object_schema(JSONObject{{"script", file("Script", "A JSON file from analyze.history.export.")}, {"measurement", file("Original recording", "The matching raw file or open ID.")}, {"file", file("New recording result", "A new _raw.fif, -ave.fif or -cov.fif file.")}, {"directory", file("New source branch", "A new output directory for dSPM.")}, {"forward", file("Forward solution", "Open forward ID for dSPM.")}, {"covariance", file("Independent noise", "Open covariance ID only for a separate noise input.")}}, {"script", "measurement"});
+            replay.result = analyze_result_schema("{job, label}; the job returns processing nodes and either the new file and id or evoked, covariance and inverse IDs and the dSPM peak.");
+            replay.examples = {JSONObject{{"script", "auditory.json"}, {"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"file", "replayed-ave.fif"}}};
+        }
+        replay.effects = EffectConfigure | EffectWriteFile;
+        add_job(std::move(replay), [this, recipe](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+            const auto script = read_recording_script(path_from_utf8(params[recipe ? "recipe" : "script"].to_string()), recipe);
             if (!script) {
                 return std::unexpected(script.error());
             }
-            if (result->content->kind == AnalyzeFileKind::Inverse) {
-                if (const auto validated = source_stages(*script); !validated) {
-                    return std::unexpected(validated.error());
+            if ((*script)["format"].to_string() == kSourceFormat) {
+                auto branch = source_stages(script->object());
+                if (!branch) {
+                    return std::unexpected(branch.error());
                 }
+                return plan_source_branch(params, std::move(*branch));
             }
-            const auto bytes = JSONDocument(*script).to_json();
-            if (bytes.empty() || bytes.size() > kMaxBytes || to_lower(utf8_from_path(path_from_utf8(params["file"].to_string()).extension())) != ".json") {
-                return invalid_script("The script must fit in a new .json file of at most 1 MiB.");
+            if (params.contains("forward") || params.contains("covariance") || params.contains("directory")) {
+                return invalid_script("For a recording script provide only script, measurement and file.");
             }
-            const auto destination = analyze_output_file(params, {});
-            if (!destination) {
-                return std::unexpected(destination.error());
+            const auto kind = analyze_file_kind_from_name((*script)["output_kind"].to_string()).value_or(AnalyzeFileKind::Unknown);
+            const auto suffix = kind == AnalyzeFileKind::Raw ? "_raw.fif" : (kind == AnalyzeFileKind::Evoked ? "-ave.fif" : "-cov.fif");
+            if (!to_lower(params["file"].to_std_string()).ends_with(suffix)) {
+                return invalid_script(std::format("The new file for this script must end with {}.", suffix));
             }
-            std::ofstream output(*destination, std::ios::binary | std::ios::noreplace);
-            if (!output) {
-                return std::unexpected(CommandError{"io_error", "Cannot create the recording script.", "Choose a new writable .json file."});
+            const auto& steps = (*script)["steps"].to_array();
+            std::vector<RecordingStage> stages;
+            for (std::size_t i = 0; i < steps.size(); ++i) {
+                const auto& step = steps[i];
+                if (step.to_object().size() != 3 || !step["op_type"].is_string() || !step["attributes"].is_object() || !step["enabled"].is_bool()) {
+                    return invalid_script(std::format("Step {} must contain only op_type, attributes and enabled.", i + 1));
+                }
+                auto stage = recording_stage(step["op_type"].to_std_string(), step["attributes"].to_object(), step["enabled"].to_bool(), i + 1 == steps.size() ? kind : AnalyzeFileKind::Raw, i + 1);
+                if (!stage) {
+                    return std::unexpected(stage.error());
+                }
+                stages.push_back(std::move(*stage));
             }
-            output << bytes;
-            output.close();
-            if (!output) {
-                std::error_code ignored;
-                std::filesystem::remove(*destination, ignored);
-                return std::unexpected(CommandError{"io_error", "Could not finish the recording script.", "Check available space."});
+            if (recipe) {
+                return plan_recording_replay(params, std::move(stages), std::nullopt, "analyze.recipe.apply", "Apply recording recipe");
             }
-            return JSONObject{{"file", utf8_from_path(*destination)}, {"output_kind", (*script)["output_kind"]}, {"steps", static_cast<std::int64_t>(result->processing.size())}, {"measurement_sha256", (*script)["measurement_sha256"]}};
-        },
-    });
-
-    CommandEntry replay;
-    replay.id = "analyze.history.replay";
-    replay.label = "Replay analysis script";
-    replay.group = "History";
-    replay.description = "Reproduce a recording branch or dSPM graph in a new session. Checks the version and each input SHA-256. For dSPM give a directory and open forward ID instead of a file; give a covariance ID only for independent noise.";
-    replay.params = analyze_object_schema(JSONObject{{"script", file("Script", "A JSON file from analyze.history.export.")}, {"measurement", file("Original recording", "The matching raw file or open ID.")}, {"file", file("New recording result", "A new _raw.fif, -ave.fif or -cov.fif file.")}, {"directory", file("New source branch", "A new output directory for dSPM.")}, {"forward", file("Forward solution", "Open forward ID for dSPM.")}, {"covariance", file("Independent noise", "Open covariance ID only for a separate noise input.")}}, {"script", "measurement"});
-    replay.result = analyze_result_schema("{job, label}; the job returns processing nodes and either the new file and id or evoked, covariance and inverse IDs and the dSPM peak.");
-    replay.effects = EffectConfigure | EffectWriteFile;
-    replay.examples = {JSONObject{{"script", "auditory.json"}, {"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"file", "replayed-ave.fif"}}};
-    add_job(std::move(replay), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        const auto script = read_recording_script(path_from_utf8(params["script"].to_string()));
-        if (!script) {
-            return std::unexpected(script.error());
-        }
-        if ((*script)["format"].to_string() == kSourceFormat) {
-            auto branch = source_stages(script->object());
-            if (!branch) {
-                return std::unexpected(branch.error());
-            }
-            return plan_source_branch(params, std::move(*branch));
-        }
-        if (params.contains("forward") || params.contains("covariance") || params.contains("directory")) {
-            return invalid_script("For a recording script provide only script, measurement and file.");
-        }
-        const auto kind = analyze_file_kind_from_name((*script)["output_kind"].to_string()).value_or(AnalyzeFileKind::Unknown);
-        const auto suffix = kind == AnalyzeFileKind::Raw ? "_raw.fif" : (kind == AnalyzeFileKind::Evoked ? "-ave.fif" : "-cov.fif");
-        if (!to_lower(params["file"].to_std_string()).ends_with(suffix)) {
-            return invalid_script(std::format("The new file for this script must end with {}.", suffix));
-        }
-        const auto& steps = (*script)["steps"].to_array();
-        std::vector<RecordingStage> stages;
-        for (std::size_t i = 0; i < steps.size(); ++i) {
-            const auto& step = steps[i];
-            if (step.to_object().size() != 3 || !step["op_type"].is_string() || !step["attributes"].is_object() || !step["enabled"].is_bool()) {
-                return invalid_script(std::format("Step {} must contain only op_type, attributes and enabled.", i + 1));
-            }
-            auto stage = recording_stage(step["op_type"].to_std_string(), step["attributes"].to_object(), step["enabled"].to_bool(), i + 1 == steps.size() ? kind : AnalyzeFileKind::Raw, i + 1);
-            if (!stage) {
-                return std::unexpected(stage.error());
-            }
-            stages.push_back(std::move(*stage));
-        }
-        return plan_recording_replay(params, std::move(stages), (*script)["measurement_sha256"].to_std_string(), "analyze.history.replay", "Replay recording script");
-    });
+            return plan_recording_replay(params, std::move(stages), (*script)["measurement_sha256"].to_std_string(), "analyze.history.replay", "Replay recording script");
+        });
+    }
 }

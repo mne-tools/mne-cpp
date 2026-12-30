@@ -725,7 +725,7 @@ void AnalyzeCommands::register_history_commands()
 
 //=============================================================================================================
 
-std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_recording_replay(const JSONObject& params, std::vector<RecordingStage> stages, const std::string& originalHash,
+std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_recording_replay(const JSONObject& params, std::vector<RecordingStage> stages, std::optional<std::string> originalHash,
                                                                                  const std::string& command, const std::string& label)
 {
     if (stages.empty() || params["measurement"].to_string().empty() || params["file"].to_string().empty()) {
@@ -744,8 +744,14 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_recording_replay
     plan.finish = open_recording_result(command, label, stages.back().output);
     plan.work = [operations = std::move(stages), originalHash, source = *input, destination = *output](const viz::JobContext& job) -> Outcome {
         const auto digest = file_sha256(source);
-        if (!digest || *digest != originalHash) {
+        if (!digest) {
+            return invalid_history("Could not read the recording to calculate its SHA-256.");
+        }
+        if (originalHash && *digest != *originalHash) {
             return invalid_history("The original measurement does not match the recorded SHA-256.");
+        }
+        if (!originalHash && std::ranges::none_of(operations, &RecordingStage::enabled) && !read_raw(source)) {
+            return invalid_history("A bypassed recipe still requires a raw FIFF recording.");
         }
         TemporaryDirectory scratch("mne-analyze-branch");
         if (!scratch.is_valid()) {
@@ -753,7 +759,7 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_recording_replay
         }
         JSONArray steps;
         auto current = source;
-        auto inputHash = originalHash;
+        auto inputHash = *digest;
         JSONObject last;
         for (const auto& node : operations) {
             const auto suffix = node.output == AnalyzeFileKind::Raw ? "_raw.fif" : (node.output == AnalyzeFileKind::Evoked ? "-ave.fif" : "-cov.fif");

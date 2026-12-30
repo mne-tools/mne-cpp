@@ -40,6 +40,17 @@
       "expect": [{"kind": "value", "pointer": "/steps", "equals": 2}, {"kind": "value", "pointer": "/measurement_sha256", "length": 64}]
     },
     {
+      "id": "recipe", "goal": "Save the 200 Hz branch as a reusable averaging recipe, not a fixed replay script",
+      "command": "analyze.recipe.save", "params": {"result": "${file_id:fast}", "file": "${out}/average-recipe.json"},
+      "expect": [{"kind": "value", "pointer": "/steps", "equals": 2}, {"kind": "value", "pointer": "/inputs/0", "equals": "measurement"}]
+    },
+    {
+      "id": "apply", "goal": "Apply the recipe to slow_raw.fif as a distinct input and save rebound-ave.fif",
+      "command": "analyze.recipe.apply", "wait": true,
+      "params": {"recipe": "${out}/average-recipe.json", "measurement": "${file_id:resampled}", "file": "${out}/rebound-ave.fif"},
+      "expect": [{"kind": "value", "pointer": "/sfreq", "equals": 200}, {"kind": "value", "pointer": "/samples", "equals": 141}, {"kind": "undo_redo", "state_command": "analyze.history.list"}]
+    },
+    {
       "id": "repeat", "goal": "Replay faster.json from the original raw recording into repeat-ave.fif",
       "command": "analyze.history.replay", "wait": true,
       "params": {"script": "${out}/faster.json", "measurement": "${file_id:open}", "file": "${out}/repeat-ave.fif"},

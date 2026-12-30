@@ -174,7 +174,7 @@ private:
     };
     [[nodiscard]] std::expected<RecordingStage, CommandError> recording_stage(const std::string& command, JSONObject attributes, bool enabled, AnalyzeFileKind expected, std::size_t index) const;
     [[nodiscard]] std::expected<std::vector<RecordingStage>, CommandError> recording_stages(const AnalyzeSession::File& result, std::size_t step, const JSONObject& edits) const;
-    [[nodiscard]] std::expected<viz::JobPlan, CommandError> plan_recording_replay(const JSONObject& params, std::vector<RecordingStage> stages, const std::string& originalHash,
+    [[nodiscard]] std::expected<viz::JobPlan, CommandError> plan_recording_replay(const JSONObject& params, std::vector<RecordingStage> stages, std::optional<std::string> originalHash,
                                                                                   const std::string& command, const std::string& label);
     struct SourceInput
     {

@@ -1457,6 +1457,8 @@ Contract analyze_contract()
                       {"analyze.history.recompute", "these IDs do not form a shared recording branch; test_analyze_headless_preprocess runs the complete graph through dSPM"},
                       {"analyze.history.export", "the example requires a processed recording, not the sample transform; test_analyze_headless_preprocess exports recording branches"},
                       {"analyze.history.replay", "no recording script is staged in this contract; test_analyze_headless_preprocess verifies replay after closing the original result"},
+                      {"analyze.recipe.save", "saving requires a processed result; test_analyze_headless_preprocess saves a resampling recipe"},
+                      {"analyze.recipe.apply", "no recipe is staged here; test_analyze_headless_preprocess verifies rebinding to another input"},
                       {"analyze.decode.ssvep", "the example requires an aligned EEG window; the offline-decoding workflow supplies one"},
                       {"analyze.decode.speech_envelope", "the example requires aligned training and test data; the offline-decoding workflow supplies both"},
                       {"analyze.ubm.decode", "the example requires a separately obtained ONNX encoder; no UBM weights ship in the test installation"},

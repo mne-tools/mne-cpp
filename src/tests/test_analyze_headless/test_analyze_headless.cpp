@@ -907,6 +907,30 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     const auto replayId = replayed["result"]["id"].to_std_string();
     CHECK(!call(client, "edit.undo").is_null() && !is_open(client, replayId));
     CHECK(!call(client, "edit.redo").is_null() && is_open(client, replayId));
+    // The same 40 Hz input rejected by strict replay is a valid new recipe binding.
+    const auto recipePath = dir / "resample-recipe.json";
+    const auto savedRecipe = call(client, "analyze.recipe.save", JSONObject{{"result", bypass["result"]["id"]}, {"file", utf8_from_path(recipePath)}});
+    CHECK(savedRecipe["inputs"].to_array() == JSONArray{"measurement"});
+    const auto portable = read_json(recipePath);
+    CHECK(portable["steps"] == script["steps"] && !portable.object().contains("measurement_sha256"));
+    JSONObject apply{{"recipe", utf8_from_path(scriptPath)}, {"measurement", filteredId}, {"file", utf8_from_path(dir / "rebound_raw.fif")}};
+    const auto fixedAsRecipe = client.call("analyze.recipe.apply", apply, 60s);
+    CHECK(!fixedAsRecipe && fixedAsRecipe.error().code == "invalid_params");
+    auto recipeAsScript = replay;
+    recipeAsScript["script"] = utf8_from_path(recipePath);
+    recipeAsScript["file"] = apply["file"];
+    const auto noDigest = client.call("analyze.history.replay", recipeAsScript, 60s);
+    CHECK(!noDigest && noDigest.error().code == "invalid_params" && !std::filesystem::exists(dir / "rebound_raw.fif"));
+    apply["recipe"] = utf8_from_path(recipePath);
+    const auto rebound = run_job(client, "analyze.recipe.apply", apply);
+    CHECK(rebound["state"].to_string() == "done");
+    const auto& boundSteps = rebound["result"]["processing"];
+    CHECK(boundSteps[0]["result"]["bypassed"].to_bool() && boundSteps[0]["verification"]["provenance"]["input_hashes"]["measurement"] == steps[0]["output_sha256"]);
+    CHECK(boundSteps[1]["verification"]["provenance"]["input_hashes"]["measurement"] == steps[0]["output_sha256"]);
+    // MNE-Python 1.13.2: filter(1, 40), save single-precision FIFF, reopen, resample(100).
+    check_control("rebound_raw.fif", -3.97162278e-6, 6.73003658e-6);
+    const auto boundScript = call(client, "analyze.history.export", JSONObject{{"result", rebound["result"]["id"]}, {"file", utf8_from_path(dir / "bound.json")}});
+    CHECK(boundScript["measurement_sha256"] == steps[0]["output_sha256"]);
     auto invalidScript = replay;
     invalidScript["script"] = utf8_from_path(dir / "invalid.json");
     invalidScript["file"] = utf8_from_path(dir / "invalid_raw.fif");
