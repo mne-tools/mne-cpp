@@ -30,6 +30,18 @@
       "expect": [{"kind": "value", "pointer": "/inputs/0", "equals": "measurement"}, {"kind": "value", "pointer": "/steps", "equals": 1}]
     },
     {
+      "id": "batch-one", "goal": "Process subject 02 only into the batch folder",
+      "command": "analyze.batch.run", "wait": true,
+      "params": {"recipe": "${out}/resample.json", "bids_root": "${out}/library", "directory": "${out}/batch", "subject": "02"},
+      "expect": [{"kind": "value", "pointer": "/processed", "equals": 1}, {"kind": "value", "pointer": "/failed", "equals": 0}, {"kind": "value", "pointer": "/runs/0/input", "equals": "sub-02/ses-01/meg/sub-02_ses-01_task-test_run-01_meg.fif"}]
+    },
+    {
+      "id": "batch-resume", "goal": "Include both subjects in the same batch, verifying and reusing subject 02",
+      "command": "analyze.batch.run", "wait": true,
+      "params": {"recipe": "${out}/resample.json", "bids_root": "${out}/library", "directory": "${out}/batch", "session": "01", "task": "test", "run_label": "01"},
+      "expect": [{"kind": "value", "pointer": "/processed", "equals": 1}, {"kind": "value", "pointer": "/reused", "equals": 1}, {"kind": "value", "pointer": "/failed", "equals": 0}, {"kind": "value", "pointer": "/runs/0/state", "equals": "processed"}, {"kind": "value", "pointer": "/runs/1/state", "equals": "reused"}]
+    },
+    {
       "id": "second", "goal": "Apply resample.json to the second subject's MEG and save second_raw.fif",
       "command": "analyze.recipe.apply", "wait": true,
       "params": {"recipe": "${out}/resample.json", "measurement": "${out}/library/sub-02/ses-01/meg/sub-02_ses-01_task-test_run-01_meg.fif", "file": "${out}/second_raw.fif"},

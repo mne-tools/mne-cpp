@@ -2351,7 +2351,18 @@ void AnalyzeWindow::add_command_controls(SettingsForm& form, const std::string& 
     runButton.description = command->description;
     runButton.enabled = unavailable.empty();
     runButton.reason = unavailable;
-    controls.push_back(runButton);
+    if (id == "analyze.batch.run") {
+        const auto filters = std::stable_partition(controls.begin(), controls.end(), [&](const auto& field) {
+            return field.id == id + "|recipe" || field.id == id + "|bids_root" || field.id == id + "|directory";
+        });
+        for (auto field = filters; field != controls.end(); ++field) {
+            field->group = "Selection · blank matches all";
+        }
+        runButton.label = "Run on matching recordings";
+        controls.insert(filters, runButton);
+    } else {
+        controls.push_back(runButton);
+    }
     add_controls(form, controls);
 }
 
@@ -2427,7 +2438,11 @@ void AnalyzeWindow::on_job(const JobStatus& job)
     if (ended) {
         // A command that computed in the background (no job command) reports its error to whoever started it
         const std::optional<CommandEntry> entry = m_application.registry().find(job.command);
-        if (job.state == JobState::Done) {
+        if (job.state == JobState::Done && job.command == "analyze.batch.run") {
+            const auto failed = job.result["failed"].to_integer();
+            const auto summary = std::format("{} processed · {} reused · {} failed", job.result["processed"].to_integer(), job.result["reused"].to_integer(), failed);
+            m_frame.notify(job.label, summary, failed ? StatusSeverity::Warning : StatusSeverity::Positive);
+        } else if (job.state == JobState::Done) {
             m_frame.notify(job.label, std::format("Done in {:.1f} s", job.seconds), StatusSeverity::Positive);
         } else if (job.error == "eeg_reference_missing") {
             report_failure(job.command, CommandError{job.error, job.error_message, job.error_hint});

@@ -742,7 +742,16 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_recording_replay
     viz::JobPlan plan;
     plan.label = std::format("Recomputing {} steps", stages.size());
     plan.finish = open_recording_result(command, label, stages.back().output);
-    plan.work = [operations = std::move(stages), originalHash, source = *input, destination = *output](const viz::JobContext& job) -> Outcome {
+    plan.work = recording_work(std::move(stages), std::move(originalHash), *input, *output);
+    return plan;
+}
+
+//=============================================================================================================
+
+viz::JobPlan::Work AnalyzeCommands::recording_work(std::vector<RecordingStage> stages, std::optional<std::string> originalHash,
+                                                   std::filesystem::path source, std::filesystem::path destination)
+{
+    return [operations = std::move(stages), originalHash = std::move(originalHash), source = std::move(source), destination = std::move(destination)](const viz::JobContext& job) -> Outcome {
         const auto digest = file_sha256(source);
         if (!digest) {
             return invalid_history("Could not read the recording to calculate its SHA-256.");
@@ -789,7 +798,6 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_recording_replay
         last.insert("processing", steps);
         return last;
     };
-    return plan;
 }
 
 //=============================================================================================================

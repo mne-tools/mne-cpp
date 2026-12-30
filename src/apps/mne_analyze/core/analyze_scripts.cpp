@@ -339,23 +339,68 @@ void AnalyzeCommands::register_recording_scripts()
             if (!to_lower(params["file"].to_std_string()).ends_with(suffix)) {
                 return invalid_script(std::format("The new file for this script must end with {}.", suffix));
             }
-            const auto& steps = (*script)["steps"].to_array();
-            std::vector<RecordingStage> stages;
-            for (std::size_t i = 0; i < steps.size(); ++i) {
-                const auto& step = steps[i];
-                if (step.to_object().size() != 3 || !step["op_type"].is_string() || !step["attributes"].is_object() || !step["enabled"].is_bool()) {
-                    return invalid_script(std::format("Step {} must contain only op_type, attributes and enabled.", i + 1));
-                }
-                auto stage = recording_stage(step["op_type"].to_std_string(), step["attributes"].to_object(), step["enabled"].to_bool(), i + 1 == steps.size() ? kind : AnalyzeFileKind::Raw, i + 1);
-                if (!stage) {
-                    return std::unexpected(stage.error());
-                }
-                stages.push_back(std::move(*stage));
+            auto stages = script_stages(*script);
+            if (!stages) {
+                return std::unexpected(stages.error());
             }
             if (recipe) {
-                return plan_recording_replay(params, std::move(stages), std::nullopt, "analyze.recipe.apply", "Apply recording recipe");
+                return plan_recording_replay(params, std::move(*stages), std::nullopt, "analyze.recipe.apply", "Apply recording recipe");
             }
-            return plan_recording_replay(params, std::move(stages), (*script)["measurement_sha256"].to_std_string(), "analyze.history.replay", "Replay recording script");
+            return plan_recording_replay(params, std::move(*stages), (*script)["measurement_sha256"].to_std_string(), "analyze.history.replay", "Replay recording script");
         });
     }
+    register_batch_command();
+}
+
+//=============================================================================================================
+
+std::expected<std::vector<AnalyzeCommands::RecordingStage>, CommandError> AnalyzeCommands::script_stages(const JSONDocument& script) const
+{
+    const auto kind = analyze_file_kind_from_name(script["output_kind"].to_string()).value_or(AnalyzeFileKind::Unknown);
+    const auto& steps = script["steps"].to_array();
+    std::vector<RecordingStage> stages;
+    for (std::size_t i = 0; i < steps.size(); ++i) {
+        const auto& step = steps[i];
+        if (step.to_object().size() != 3 || !step["op_type"].is_string() || !step["attributes"].is_object() || !step["enabled"].is_bool()) {
+            return invalid_script(std::format("Step {} must contain only op_type, attributes and enabled.", i + 1));
+        }
+        auto stage = recording_stage(step["op_type"].to_std_string(), step["attributes"].to_object(), step["enabled"].to_bool(), i + 1 == steps.size() ? kind : AnalyzeFileKind::Raw, i + 1);
+        if (!stage) {
+            return std::unexpected(stage.error());
+        }
+        stages.push_back(std::move(*stage));
+    }
+    return stages;
+}
+
+//=============================================================================================================
+
+void AnalyzeCommands::register_batch_command()
+{
+    CommandEntry entry;
+    entry.id = "analyze.batch.run";
+    entry.label = "BIDS recipe";
+    entry.group = "Batch";
+    entry.description = "Apply a recording recipe to matching single-file FIFF runs in BIDS path order. Uses embedded FIFF metadata and triggers. Resume only verified results; report failures per recording without opening files in the session.";
+    JSONObject fields{{"recipe", analyze_file_property("Recipe", "A recording recipe from analyze.recipe.save.").without({"default"})},
+                      {"bids_root", analyze_file_property("BIDS root", "The source dataset.").without({"default"})},
+                      {"directory", analyze_file_property("Output folder", "A new folder outside the source tree or a matching previous batch.").without({"default"})}};
+    for (const auto& [key, title] : {std::pair{"subject", "Subject"}, {"session", "Session"}, {"task", "Task"}, {"run_label", "Run"}}) {
+        fields.insert(key, JSONObject{{"type", "string"}, {"title", title}, {"description", "Exact BIDS label without its prefix, keeping leading zeros. Empty selects all."}});
+    }
+    entry.params = analyze_object_schema(fields, {"recipe", "bids_root", "directory"});
+    entry.result = analyze_result_schema("{job, label}; the job returns processed, reused, failed and ordered runs with relative paths, digests or structured errors.");
+    entry.effects = EffectConfigure | EffectWriteFile;
+    entry.examples = {JSONObject{{"recipe", "resample.json"}, {"bids_root", "study"}, {"directory", "derivatives"}}};
+    add_job(std::move(entry), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const auto script = read_recording_script(path_from_utf8(params["recipe"].to_string()), true);
+        if (!script) {
+            return std::unexpected(script.error());
+        }
+        auto stages = script_stages(*script);
+        if (!stages) {
+            return std::unexpected(stages.error());
+        }
+        return batch_plan(params, script->object(), std::move(*stages));
+    });
 }

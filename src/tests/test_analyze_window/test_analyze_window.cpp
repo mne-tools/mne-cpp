@@ -849,6 +849,27 @@ int main()
     CHECK(pump(frame, job_ended));
     const auto resampledId = session.selected_file();
     CHECK(resampledId != originalId);
+    if (workspace()) {
+        const auto recipe = dir.path() / "resample.json";
+        const auto root = dir.path() / "study";
+        const auto batch = dir.path() / "batch";
+        const auto recording = root / "sub-01/meg/sub-01_task-test_meg.fif";
+        std::filesystem::create_directories(recording.parent_path());
+        CHECK(std::filesystem::copy_file(session.file(originalId)->content->path, recording));
+        CHECK(application.run("analyze.recipe.save", JSONObject{{"result", resampledId}, {"file", utf8_from_path(recipe)}}).has_value());
+        workspace()->set_value("workspace.section", std::string("Batch"));
+        frame.update(now_ms());
+        CHECK(workspace()->field("analyze.batch.run|run"));
+        workspace()->set_value("analyze.batch.run|recipe", utf8_from_path(recipe));
+        workspace()->set_value("analyze.batch.run|bids_root", utf8_from_path(root));
+        workspace()->set_value("analyze.batch.run|directory", utf8_from_path(batch));
+        workspace()->set_value("analyze.batch.run|subject", std::string("01"));
+        workspace()->trigger("analyze.batch.run|run");
+        CHECK(pump(frame, job_ended));
+        CHECK(std::filesystem::is_regular_file(batch / "sub-01_task-test_meg/result_raw.fif"));
+        CHECK(session.selected_file() == resampledId);
+        shoot(application, frame, "mne_analyze_batch");
+    }
     const auto check_preview = [&](const std::string& id, int first, int count, bool history) {
         CHECK(session.select_file(id));
         frame.update(now_ms());
