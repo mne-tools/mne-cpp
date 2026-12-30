@@ -382,6 +382,15 @@ def describe(value: Any) -> str:
     return text if len(text) < 120 else text[:117] + "..."
 
 
+def contains_text(text: str, expected: str) -> bool:
+    """Match portable path fragments in native Windows paths, including paths in recovery hints."""
+    if expected in text:
+        return True
+    if os.name != "nt" or "/" not in expected or "://" in expected:
+        return False
+    return any(expected in path.replace("\\", "/") for path in re.findall(r"(?:[a-zA-Z]:[\\/]|\\\\)[^\r\n]*", text))
+
+
 def check_value(expectation: Dict[str, Any], result: Any, oracles: Dict[str, Any]) -> List[str]:
     pointer = expectation["pointer"]
     found, got = resolve_pointer(result, pointer)
@@ -401,10 +410,7 @@ def check_value(expectation: Dict[str, Any], result: Any, oracles: Dict[str, Any
         failures.append(f"{pointer} is {describe(got)}, expected at most {expectation['max']}")
     if "contains" in expectation:
         text = got if isinstance(got, str) else json.dumps(got)
-        # Scenario paths use forward slashes even when the application returns a Windows path.
-        if os.name == "nt" and isinstance(got, str) and Path(got).is_absolute() and "/" in expectation["contains"]:
-            text = got.replace("\\", "/")
-        if expectation["contains"] not in text:
+        if not contains_text(text, expectation["contains"]):
             failures.append(f"{pointer} does not contain '{expectation['contains']}'")
     if "length" in expectation and (not isinstance(got, (list, str, dict)) or len(got) != expectation["length"]):
         count = len(got) if isinstance(got, (list, str, dict)) else "no"
@@ -769,7 +775,7 @@ class ScenarioRun:
         else:
             if error.get("code") != expectation["code"]:
                 failures.append(f"{command} {shown} gave the error {error.get('code')}, expected {expectation['code']}")
-            if expectation["hint_contains"] not in (error.get("hint") or ""):
+            if not contains_text(error.get("hint") or "", expectation["hint_contains"]):
                 failures.append(f"the hint of {command} {shown} is '{error.get('hint')}', expected it to mention '{expectation['hint_contains']}'")
         ignore = tuple(expectation.get("ignore", []))
         differs = differences(comparable(state_before, ignore), comparable(self.state(self.state_command), ignore))

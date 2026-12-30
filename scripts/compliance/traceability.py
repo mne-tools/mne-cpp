@@ -53,7 +53,7 @@ def matrix(registry: dict[str, Any], root: Path = REPO_ROOT) -> dict[str, Any]:
                 module["missing_tests"].append(f"{item['name']} -> {item['test']}")
         else:
             module["untested"].append(item["name"])
-    return {"generated_by": "scripts/compliance/traceability.py", "source": str(REGISTRY),
+    return {"generated_by": "scripts/compliance/traceability.py", "source": REGISTRY.as_posix(),
             "modules": dict(sorted(modules.items()))}
 
 
