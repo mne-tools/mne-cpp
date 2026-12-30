@@ -10,6 +10,7 @@
    "analyze.anatomy.source_space": "Set up the source space",
    "analyze.anatomy.status": "Anatomy status",
    "analyze.anatomy.watershed": "Make the BEM surfaces (watershed)",
+   "analyze.batch.run": "BIDS recipe",
    "analyze.connectivity.compute": "Compute connectivity",
    "analyze.coreg.digitization": "Load digitized points",
    "analyze.coreg.fiducial": "Pick an MRI fiducial",

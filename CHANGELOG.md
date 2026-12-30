@@ -6,6 +6,10 @@ All notable changes to MNE-CPP will be documented in this file.
 
 - Analyze can apply a recording recipe to selected FIFF runs in a BIDS dataset. Resume checks each
   result against the original recipe, recording and output digests. A failed run does not stop the others.
+- Scan status now reports UBM availability, original sample indices and host timings separately.
+  A discontinuity or failed inference withdraws the previous decision.
+- `EvokedSet::checkArtifacts` borrows a native channel-by-sample view. Empty sample windows and
+  channel metadata mismatches now produce a rejection reason.
 
 - Zero-mean covariance model selection now scores the actual held-out observations instead of
   subtracting their own mean, which erased singleton validation folds.

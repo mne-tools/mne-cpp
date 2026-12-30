@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Analyze commands
 
-Every action of [MNE Analyze](analyze.mdx) is one of these 106 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Analyze](analyze.mdx) is one of these 107 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -31,6 +31,12 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 | `analyze.anatomy.source_space` | Anatomy › Set Up Source Space… | job, configures, writes files | `file` (string)<br/>`overwrite` (boolean, default `false`)<br/>`spacing` (string, one of `oct4`, `oct5`, `oct6`, `oct7`, `ico3`, `ico4`, `ico5`, `all`, default `"oct6"`)<br/>`surface` (string, one of `white`, `pial`, default `"white"`) | Sets up the cortical source space of the subject as mne.setup_source_space(add_dist='patch') does: the points of a subdivided octahedron or icosahedron mapped onto ?h.sphere pick the sources on ?h.white, with the nearest source of every vertex and the patches; writes it (bem/&lt;subject>-oct-6-src.fif) and shows the sources on the white matter surface. |
 | `analyze.anatomy.status` | - | query | - | What the Anatomy step has and can do: the subject's surfaces for the source space and the BEM (?h.white, ?h.sphere, bem/inner_skull.surf, ...), the source space, BEM model, solution and head surface opened, and FreeSurfer. |
 | `analyze.anatomy.watershed` | Anatomy › Make BEM Surfaces (Watershed)… | job, configures, writes files | `atlas` (boolean, default `false`)<br/>`overwrite` (boolean, default `false`)<br/>`preflood` (integer) | Makes the BEM surfaces of the subject with FreeSurfer's mri_watershed as mne watershed_bem does: brain, inner skull, outer skull and outer skin in bem/watershed, copied to bem/&lt;surface>.surf, and bem/&lt;subject>-head.fif. Needs FreeSurfer (FREESURFER_HOME). |
+
+## `analyze.batch`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `analyze.batch.run` | - | job, configures, writes files | `bids_root` (string, required)<br/>`directory` (string, required)<br/>`recipe` (string, required)<br/>`run_label` (string)<br/>`session` (string)<br/>`subject` (string)<br/>`task` (string) | Apply a recording recipe to matching single-file FIFF runs in BIDS path order. Uses embedded FIFF metadata and triggers. Resume only verified results; report failures per recording without opening files in the session. |
 
 ## `analyze.connectivity`
 
