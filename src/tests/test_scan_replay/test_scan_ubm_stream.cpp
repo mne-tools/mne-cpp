@@ -93,6 +93,7 @@ class TestScanUBMStream
 public:
     void readsIrregularBlocks();
     void excludesTrainingPrefix();
+    void rejectsInvalidTraining();
     void invalidatesBeforeReaderCatchesUp();
     void observesSyntheticSession();
     void rejectsIncompatibleCalibration();
@@ -181,11 +182,33 @@ void TestScanUBMStream::excludesTrainingPrefix()
     options.lockMemory = false;
     auto writer = StreamWriter::create(info, options);
     MNE_VERIFY(writer);
-    auto stream = Stream::attach(writer->stream(), calibration(), 800, probe(), encoder());
-    MNE_VERIFY(stream);
-    // Training ends 37 samples into read 2. The window ends 37 samples into read 10.
+    // Training ends 37 samples into read 2. Quartile ranks 59, 118, 177 give (0, 1, 2) and (-1.5, -1, -0.5) in units of 2^-20 V.
+    const std::vector<Stream::ChannelFeatures> features{{"A", {-0.04f, 0, 0.07f}}, {"B", {0.04f, 0, 0.07f}}};
     std::vector<double> data(2 * 2000, unit);
+    for (int i = 0; i < 237; ++i) {
+        data[2 * i] = (i - 59) * unit / 59;
+        data[2 * i + 1] = -i * unit / 118;
+    }
     data[2 * (237 + 400)] = 9 * unit;
+    const auto fitted = Stream::fitCalibration(info, features, data, 25800);
+    MNE_VERIFY(fitted && fitted->size() == 2);
+    MNE_COMPARE((*fitted)[0].median, unit);
+    MNE_COMPARE((*fitted)[0].iqr, 2 * unit);
+    MNE_COMPARE((*fitted)[1].median, -unit);
+    MNE_COMPARE((*fitted)[1].iqr, unit);
+    MNE_VERIFY(Stream::recipe(*fitted) == Stream::recipe(calibration()));
+
+    auto poisoned = data;
+    for (std::size_t i = 2 * 237; i < poisoned.size(); ++i) {
+        poisoned[i] = i % 2 == 0 ? 1e20 : -1e20;
+    }
+    poisoned[2 * 237] = std::numeric_limits<double>::quiet_NaN();
+    const auto refit = Stream::fitCalibration(info, features, poisoned, 25800);
+    MNE_VERIFY(refit && Stream::recipe(*refit) == Stream::recipe(*fitted));
+    MNE_VERIFY(!Stream::prepare(info, *fitted, 800, probe(Stream::recipe(*fitted), "eeg", 25799), encoder()));
+    auto stream = Stream::attach(writer->stream(), *fitted, 800, probe(), encoder());
+    MNE_VERIFY(stream);
+    // The first held-out window ends 37 samples into read 10.
     auto view = writer->beginWrite(2000);
     MNE_VERIFY(view);
     MNE_VERIFY(encode(StridedMatrixRef<const double>::columnMajor(data.data(), 2, 2000), *view));
@@ -220,6 +243,44 @@ void TestScanUBMStream::excludesTrainingPrefix()
     MNE_COMPARE(host["queue_wait"]["max_us"].to_double(-1), static_cast<double>(report.queueWait.max.count()) / 1000.0);
     MNE_COMPARE(host["compute"]["p99_us"].to_double(-1), static_cast<double>(report.compute.p99.count()) / 1000.0);
     MNE_COMPARE(host["from_ready"]["mean_us"].to_double(-1), static_cast<double>(report.fromReady.mean.count()) / 1000.0);
+}
+
+void TestScanUBMStream::rejectsInvalidTraining()
+{
+    auto info = input();
+    info.replayFirstSample.reset();
+    std::vector<Stream::ChannelFeatures> features{{"A", {-0.04f, 0, 0.07f}}, {"B", {0.04f, 0, 0.07f}}};
+    std::vector<double> samples{0, 0, unit, unit, 2 * unit, 2 * unit, 3 * unit, 3 * unit, 4 * unit, 4 * unit};
+    const auto fit = [&](std::int64_t end = 5) {
+        return Stream::fitCalibration(info, features, samples, end);
+    };
+    MNE_VERIFY(fit());
+    MNE_VERIFY(!fit(0) && !fit(1) && !fit(6));
+    samples.push_back(unit);
+    MNE_VERIFY(!fit());
+    samples.pop_back();
+    samples.back() = std::numeric_limits<double>::infinity();
+    MNE_VERIFY(!fit());
+    samples.back() = std::numeric_limits<double>::quiet_NaN();
+    MNE_VERIFY(!fit());
+    samples.back() = 4 * unit;
+    info.sfreq = 200.01;
+    MNE_VERIFY(!fit());
+    info.sfreq = 200;
+    info.channels[1].unitExponent = -6;
+    MNE_VERIFY(!fit());
+    info.channels[1].unitExponent = 0;
+    std::swap(features[0], features[1]);
+    MNE_VERIFY(!fit());
+    std::swap(features[0], features[1]);
+    info.channels[1].name = features[1].name = "A";
+    MNE_VERIFY(!fit());
+    info.channels[1].name = features[1].name = "B";
+    features[0].position[0] = std::numeric_limits<float>::quiet_NaN();
+    MNE_VERIFY(!fit());
+    features[0].position[0] = -0.04f;
+    samples[3] = samples[7] = 2 * unit; // B varies, but its middle three values coincide: zero IQR.
+    MNE_VERIFY(!fit());
 }
 
 void TestScanUBMStream::invalidatesBeforeReaderCatchesUp()
@@ -389,9 +450,18 @@ void TestScanUBMStream::checksMegUnitsAndPositions()
     info.channels[0].kind = info.channels[1].kind = StreamChannelKind::Meg;
     info.channels[0].unit = StreamUnit::Tesla;
     info.channels[1].unit = StreamUnit::TeslaPerMeter;
-    auto channels = calibration();
-    channels[0] = {"A", 0, 1e-12, {0, 0, 0.1f, 0, 0, 1, 1, 0}};
-    channels[1] = {"B", 0, 1e-10, {0, 0, 0.1f, 1, 0, 0, 0, 1}};
+    info.replayFirstSample = 25796;
+    const std::vector<Stream::ChannelFeatures> features{{"A", {0, 0, 0.1f, 0, 0, 1, 1, 0}}, {"B", {0, 0, 0.1f, 1, 0, 0, 0, 1}}};
+    // Linear quartiles interpolate at ranks 0.75 and 2.25. The magnetometer IQR is below double epsilon, not zero.
+    constexpr double mag = 0x1p-54;
+    constexpr double grad = 0x1p-34;
+    const std::vector<double> training{mag, -grad, -3 * mag, 5 * grad, 3 * mag, grad, -mag, 3 * grad};
+    const auto fitted = Stream::fitCalibration(info, features, training, 25800);
+    MNE_VERIFY(fitted && fitted->size() == 2);
+    const auto& channels = *fitted;
+    MNE_VERIFY(channels[0].median == 0 && channels[0].iqr == 3 * mag);
+    MNE_VERIFY(channels[1].median == 2 * grad && channels[1].iqr == 3 * grad);
+    MNE_VERIFY(channels[0].position == features[0].position && channels[1].position == features[1].position);
     const auto frozen = probe(Stream::recipe(channels), "meg");
     const auto meg = [] {
         return Stream::Encoder{{"synthetic-meg", "meg", "synthetic", "none (synthetic)", {}, {}, {}, 1},
@@ -405,14 +475,15 @@ void TestScanUBMStream::checksMegUnitsAndPositions()
     };
     auto stream = Stream::prepare(info, channels, 800, frozen, meg());
     MNE_VERIFY(stream);
-    std::vector<double> data(3200, 1e-12);
-    data[1] = 3e-10;
-    MNE_VERIFY((*stream)->push({0, 1600}, data));
+    std::vector<double> data(3200, 3 * mag);
+    data[1] = 11 * grad; // First held-out column scales to (1, 3).
+    MNE_VERIFY((*stream)->push({4, 1600}, data));
     (*stream)->drain();
     const auto report = (*stream)->report();
     MNE_VERIFY(report.latest);
     MNE_COMPARE(report.latest->scores[1], 8.0);
     std::swap(info.channels[0].unit, info.channels[1].unit);
+    MNE_VERIFY(!Stream::fitCalibration(info, features, training, 25800));
     MNE_VERIFY(!Stream::prepare(info, channels, 800, frozen, meg()));
 }
 
@@ -544,4 +615,4 @@ void TestScanUBMStream::recoversAfterFailure()
     MNE_VERIFY(scan_ubm_status_json(sink.report())["state"].to_string() == "stale");
 }
 
-MNE_TEST_MAIN(TestScanUBMStream, MNE_TEST(readsIrregularBlocks), MNE_TEST(excludesTrainingPrefix), MNE_TEST(invalidatesBeforeReaderCatchesUp), MNE_TEST(observesSyntheticSession), MNE_TEST(rejectsIncompatibleCalibration), MNE_TEST(checksMegUnitsAndPositions), MNE_TEST(restartsAfterGaps), MNE_TEST(dropsWithoutWaiting), MNE_TEST(recoversAfterFailure))
+MNE_TEST_MAIN(TestScanUBMStream, MNE_TEST(readsIrregularBlocks), MNE_TEST(excludesTrainingPrefix), MNE_TEST(rejectsInvalidTraining), MNE_TEST(invalidatesBeforeReaderCatchesUp), MNE_TEST(observesSyntheticSession), MNE_TEST(rejectsIncompatibleCalibration), MNE_TEST(checksMegUnitsAndPositions), MNE_TEST(restartsAfterGaps), MNE_TEST(dropsWithoutWaiting), MNE_TEST(recoversAfterFailure))

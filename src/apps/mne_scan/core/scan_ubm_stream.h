@@ -48,6 +48,13 @@ namespace mne
 class ScanUBMStream
 {
 public:
+    /** Verified MNI305 features in stream order, never inferred from head or device coordinates. @since 3.0.0 */
+    struct ChannelFeatures
+    {
+        std::string name;
+        std::vector<float> position;
+    };
+
     /** Frozen training statistics in SI and ordered MNI305 channel features (EEG 3, MEG 8). @since 3.0.0 */
     struct Channel
     {
@@ -55,7 +62,18 @@ public:
         double median;
         double iqr;
         std::vector<float> position;
+        std::int64_t trainingEnd = 0; /**< Exclusive original sample from fitCalibration; zero for externally supplied statistics. */
     };
+
+    /**
+     * Control-side fit on decoded, column-major SI samples (channels x time) starting at stream sample zero.
+     * Only [replayFirstSample or 0, trainingEnd) on the original 200 Hz clock is read, even if holdout follows.
+     * Requires at least two finite training samples per row and positive raw IQR (linear quartiles).
+     * Use recipe(result) and the same exclusive trainingEnd for the probe. No fitting occurs in push() or poll().
+     * @since 3.0.0
+     */
+    [[nodiscard]] static Expected<std::vector<Channel>> fitCalibration(const StreamInfo& info, std::span<const ChannelFeatures> features,
+                                                                       std::span<const double> samples, std::int64_t trainingEnd);
 
     /** Trusted, preloaded encoder or a deterministic test double; never called by push(). @since 3.0.0 */
     struct Encoder

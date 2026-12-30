@@ -16,6 +16,7 @@
 
 #include "scan_ubm_stream.h"
 #include "../../common/ubm_pool_p.h"
+#include <mne/ml/ml.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -47,11 +48,11 @@ void wake_worker(std::atomic<std::uint64_t>& posted) noexcept MNE_NONBLOCKING
 }
 MNE_NONBLOCKING_UNCHECKED_END
 
-bool matches_channel(const StreamChannelInfo& input, const ScanUBMStream::Channel& channel, bool eeg)
+bool matches_channel(const StreamChannelInfo& input, const auto& channel, bool eeg)
 {
     const auto& position = channel.position;
-    if (input.unitExponent != 0 || channel.name.empty() || input.name != channel.name || !std::isfinite(channel.median) ||
-        !std::isfinite(channel.iqr) || channel.iqr <= 0 || !std::ranges::all_of(position, [](float v) { return std::isfinite(v); })) {
+    if (input.unitExponent != 0 || channel.name.empty() || input.name != channel.name ||
+        !std::ranges::all_of(position, [](float v) { return std::isfinite(v); })) {
         return false;
     }
     if (eeg) {
@@ -60,6 +61,23 @@ bool matches_channel(const StreamChannelInfo& input, const ScanUBMStream::Channe
     return input.kind == StreamChannelKind::Meg && position.size() == 8 &&
         ((input.unit == StreamUnit::Tesla && position[6] == 1 && position[7] == 0) ||
          (input.unit == StreamUnit::TeslaPerMeter && position[6] == 0 && position[7] == 1));
+}
+
+Expected<void> validate_input(const StreamInfo& info, const auto& channels, bool eeg)
+{
+    if (info.direction != StreamDirection::Input || info.sfreq != Window::modelRate || info.segmentation.mode != StreamSegmentation::Mode::Continuous ||
+        info.replayFirstSample.value_or(0) < 0) {
+        return fail(ErrorCode::InvalidArgument, "Need continuous 200 Hz input with nonnegative original samples.");
+    }
+    if (channels.empty() || channels.size() != info.channels.size() || channels.size() > (eeg ? 129u : 306u)) {
+        return fail(ErrorCode::InvalidArgument, "Expected one set of MNI305 features per input channel (up to 129 EEG or 306 MEG).");
+    }
+    for (std::size_t i = 0; i < channels.size(); ++i) {
+        if (!matches_channel(info.channels[i], channels[i], eeg) || std::ranges::count(info.channels, channels[i].name, &StreamChannelInfo::name) != 1) {
+            return fail(ErrorCode::InvalidArgument, "Check unique channel names, order, SI units and MNI305 features at row {}.", i);
+        }
+    }
+    return {};
 }
 } // namespace
 
@@ -203,6 +221,42 @@ struct ScanUBMStream::State
     }
 };
 
+Expected<std::vector<ScanUBMStream::Channel>> ScanUBMStream::fitCalibration(const StreamInfo& info, std::span<const ChannelFeatures> features,
+                                                                            std::span<const double> samples, std::int64_t trainingEnd)
+{
+    const bool eeg = !info.channels.empty() && info.channels.front().kind == StreamChannelKind::Eeg;
+    if (auto valid = validate_input(info, features, eeg); !valid) {
+        return std::unexpected(valid.error());
+    }
+    const std::int64_t first = info.replayFirstSample.value_or(0);
+    const auto rows = features.size();
+    if (info.validFromSample != 0 || samples.size() % rows != 0 || trainingEnd < first + 2 || std::cmp_greater(trainingEnd - first, samples.size() / rows)) {
+        return fail(ErrorCode::InvalidArgument, "Need complete SI columns from stream zero through training_end - 1 and at least two training samples.");
+    }
+    const auto count = static_cast<std::size_t>(trainingEnd - first);
+    const auto training = samples.first(count * rows);
+    std::vector<double> row(count);
+    std::vector<Channel> channels;
+    channels.reserve(rows);
+    for (std::size_t i = 0; i < rows; ++i) {
+        for (std::size_t j = 0; j < count; ++j) {
+            row[j] = training[j * rows + i];
+            if (!std::isfinite(row[j])) {
+                return fail(ErrorCode::InvalidArgument, "Nonfinite training sample in channel {}.", features[i].name);
+            }
+        }
+        // RobustScaler::fit replaces tiny IQRs with 1, which would erase real MEG scales in tesla.
+        const double lower = RobustScaler::percentile(row, 25);
+        const double median = RobustScaler::percentile(row, 50);
+        const double iqr = RobustScaler::percentile(row, 75) - lower;
+        if (!std::isfinite(median) || !std::isfinite(iqr) || iqr <= 0) {
+            return fail(ErrorCode::InvalidArgument, "Need a finite median and finite positive training IQR for channel {}.", features[i].name);
+        }
+        channels.push_back({features[i].name, median, iqr, features[i].position, trainingEnd});
+    }
+    return channels;
+}
+
 std::string ScanUBMStream::recipe(std::span<const Channel> channels)
 {
     JSONArray calibration;
@@ -242,17 +296,15 @@ Expected<ScanUBMStream::Encoder> ScanUBMStream::bind(UniversalBrainEncoder encod
 Expected<std::unique_ptr<ScanUBMStream>> ScanUBMStream::prepare(const StreamInfo& info, std::vector<Channel> channels, int stride,
                                                                 std::string_view probeJson, Encoder encoder)
 {
-    if (info.direction != StreamDirection::Input || info.sfreq != Window::modelRate || info.segmentation.mode != StreamSegmentation::Mode::Continuous ||
-        info.replayFirstSample.value_or(0) < 0 || stride < 1 || stride >= Window::length || !encoder.encode) {
-        return fail(ErrorCode::InvalidArgument, "Need continuous 200 Hz input, nonnegative original samples, overlapping stride and a bound UBM encoder.");
+    if (auto valid = validate_input(info, channels, encoder.identity.modality == "eeg"); !valid) {
+        return std::unexpected(valid.error());
     }
-    const bool eeg = encoder.identity.modality == "eeg";
-    if (channels.empty() || channels.size() != info.channels.size() || channels.size() > (eeg ? 129u : 306u) || std::ssize(channels) > encoder.capacity) {
-        return fail(ErrorCode::InvalidArgument, "Expected only calibrated EEG or MEG channels within encoder capacity.");
+    if (stride < 1 || stride >= Window::length || !encoder.encode || std::ssize(channels) > encoder.capacity) {
+        return fail(ErrorCode::InvalidArgument, "Need overlapping stride and a bound UBM encoder with capacity for all channels.");
     }
-    for (std::size_t i = 0; i < channels.size(); ++i) {
-        if (!matches_channel(info.channels[i], channels[i], eeg) || std::ranges::count(channels, channels[i].name, &Channel::name) != 1) {
-            return fail(ErrorCode::InvalidArgument, "Check channel order, SI units, position, training median and positive IQR at row {}.", i);
+    for (const auto& channel : channels) {
+        if (!std::isfinite(channel.median) || !std::isfinite(channel.iqr) || channel.iqr <= 0) {
+            return fail(ErrorCode::InvalidArgument, "Check training median and positive IQR for channel {}.", channel.name);
         }
     }
     const auto featureId = recipe(channels);
@@ -265,6 +317,11 @@ Expected<std::unique_ptr<ScanUBMStream>> ScanUBMStream::prepare(const StreamInfo
         return std::unexpected(probe.error());
     }
     const auto boundary = JSONDocument::from_json(probeJson).object()["training_end"].to_integer();
+    for (const auto& channel : channels) {
+        if (channel.trainingEnd != 0 && channel.trainingEnd != boundary) {
+            return fail(ErrorCode::InvalidArgument, "The fitted calibration and probe must use the same training_end.");
+        }
+    }
     auto state = std::make_unique<State>(info, std::move(channels), stride, boundary, std::move(*probe), std::move(encoder));
     return std::unique_ptr<ScanUBMStream>(new ScanUBMStream(std::move(state)));
 }
