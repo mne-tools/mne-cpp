@@ -1000,6 +1000,26 @@ int main()
             CHECK(application.jobs().back().state == JobState::Failed && application.jobs().back().error == "invalid_params");
             CHECK(!workspace()->get<std::string>("workspace.score").contains("r(A)"));
         }
+        const std::string retrieval = "analyze.decode.image_retrieval";
+        workspace()->set_value("workspace.operation", retrieval);
+        frame.update(now_ms());
+        workspace()->set_value(retrieval + "|file", std::string(DECODING_DIR "/image-retrieval.json"));
+        workspace()->set_value(retrieval + "|k", 5);
+        workspace()->trigger(retrieval + "|run");
+        CHECK(pump(frame, [&] { return job_ended() && application.jobs().back().command == retrieval; }));
+        CHECK(application.jobs().back().state == JobState::Done);
+        CHECK(workspace()->get<std::string>("workspace.score").contains("Top-5 87.5%"));
+        std::ifstream imageInput(DECODING_DIR "/image-retrieval.json");
+        auto overlap = JSONDocument::from_json(std::string(std::istreambuf_iterator<char>(imageInput), {})).object();
+        overlap.insert("training_ids", JSONArray{0, 7, 4});
+        const auto overlapFile = dir.path() / "overlap.json";
+        std::ofstream(overlapFile) << JSONDocument(overlap).to_json();
+        workspace()->set_value(retrieval + "|file", utf8_from_path(overlapFile));
+        CHECK(!workspace()->get<std::string>("workspace.score").contains("Top-5"));
+        workspace()->trigger(retrieval + "|run");
+        CHECK(pump(frame, job_ended));
+        CHECK(application.jobs().back().state == JobState::Failed && application.jobs().back().error == "invalid_params");
+        CHECK(application.jobs().back().error_message.contains("image 4 also occurs in training"));
         const std::string ssvep = "analyze.decode.ssvep";
         workspace()->set_value("workspace.operation", ssvep);
         frame.update(now_ms());

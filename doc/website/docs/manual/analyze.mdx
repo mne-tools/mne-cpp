@@ -943,9 +943,9 @@ The command-line tool [`mne_dipole_fit`](tools-dipole-fit.mdx) fits the same dip
 
 ## Decode aligned EEG or MEG blocks
 
-Choose **Workspace › Decoding**. These two offline jobs read a local JSON document, not the selected
-recording. The panel shows a summary; use `app.job` with the returned job ID to get the numbers. Neither
-operation sends stimuli, changes the recording or needs model weights.
+Choose **Workspace › Decoding**. These offline jobs read a local JSON document, not the selected
+recording. The panel shows a summary; use `app.job` with the returned job ID to get the numbers. None
+of the jobs sends stimuli, changes the recording or needs model weights.
 
 ### Identify a steady-state visual response
 
@@ -1034,6 +1034,46 @@ be scored. A tie returns `candidate: null`; a larger correlation alone is not ev
 Both formats use one row of finite samples per uniquely named channel, in `channels` order. `begin` is
 an absolute nonnegative sample number; returned intervals are half-open. Do not concatenate across a gap.
 Limits: 16 MiB per document, 128 channels, 16,384 samples per block and 256 channel-lag pairs for speech.
+
+### Evaluate held-out image retrieval
+
+The job evaluates **supplied scores only**. It does not train a model, read neural signals or establish
+decoding performance on people. Save this synthetic example as `image-retrieval.json`:
+
+```json
+{
+  "schema": "mne-analyze/image-retrieval-1",
+  "training_ids": [0, 7, 0],
+  "test_ids": [4, 2, 6, 1, 5, 3, 4, 1],
+  "candidate_ids": [4, 1, 6, 3, 5, 2],
+  "scores": [
+    [9, 1, 6, 3, 5, 2],
+    [0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0],
+    [-4, -1, -6, -3, -5, -2],
+    [-4, -1, -6, -3, -5, -2],
+    [-4, -1, -6, -3, -5, -2],
+    [0, 2, 3, 1, 0, 1]
+  ]
+}
+```
+
+Choose **Evaluate image retrieval**, select the file and set **Top k** to `5`. Equivalently, run
+`analyze.decode.image_retrieval` with `{"file": "image-retrieval.json", "k": 5}`.
+
+Use the original image IDs across all three lists, not trial numbers, concept labels or indices reset
+at the split. Each list takes 1–100,000 integers from 0 to 4,294,967,295. The file limit is 16 MiB.
+Include every test image in `candidate_ids` exactly once, with at least two distinct candidates and no
+training images. This checks image separation, not concept separation. Set `k` from 1 to `candidate_count`.
+
+Each `scores` row corresponds to one trial in `test_ids` order, with one finite number per image in
+`candidate_ids` order. Higher scores rank first. Exact ties favour the smaller image ID: on the second
+trial all scores tie, so image 2 ranks second even though its column is last. Repetitions count separately.
+
+The result preserves all three ID lists and `k`. Here the one-based `ranks` are `[1, 2, 6, 1, 5, 3, 4, 2]`,
+with `median_rank` **2.5**. The fractions `top1` and `topK` are **0.25** and **0.875**. Uniform random
+ranking gives `chance_top1` of 1/6 and `chance_topK` of 5/6, based on six candidates, not eight trials.
 
 ## Decode events from a recording
 

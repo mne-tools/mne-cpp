@@ -1462,6 +1462,7 @@ Contract analyze_contract()
                       {"analyze.recipe.apply", "no recipe is staged here; test_analyze_headless_preprocess verifies rebinding to another input"},
                       {"analyze.decode.ssvep", "the example requires an aligned EEG window; the offline-decoding workflow supplies one"},
                       {"analyze.decode.speech_envelope", "the example requires aligned training and test data; the offline-decoding workflow supplies both"},
+                      {"analyze.decode.image_retrieval", "the example needs image IDs and aligned scores; the offline-decoding workflow supplies both"},
                       {"analyze.ubm.decode", "the example requires a separately obtained ONNX encoder; no UBM weights ship in the test installation"},
                       {"analyze.anatomy.recon_all", "needs FreeSurfer, which the test machines have not (FREESURFER_HOME); test_analyze_headless runs it with a stand-in"},
                       {"analyze.anatomy.watershed", "needs FreeSurfer's mri_watershed, which the test machines have not; test_analyze_headless runs it with a stand-in"},

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Offline SSVEP and held-out speech envelope jobs on aligned, named sensor blocks.
+ * @brief    Offline SSVEP, speech envelope and image retrieval jobs on aligned JSON inputs.
  */
 
 //=============================================================================================================
@@ -21,6 +21,7 @@
 #include <mne/dsp/filter/filter_design.h>
 #include <mne/engine/engine.h>
 #include <mne/math/math.h>
+#include <mne/ml/decoding/image_retrieval_p.h>
 #include <mne/ml/decoding/speech_envelope_p.h>
 #include <mne/ml/decoding/ssvep_p.h>
 
@@ -96,6 +97,76 @@ std::vector<double> numbers(const JSONArray& samples)
         values.push_back(sample.to_double());
     }
     return values;
+}
+
+constexpr int maxImageIds = 100000;
+
+CommandOutcome evaluate_retrieval(const JSONObject& input, const JSONObject& params, const viz::JobContext& job)
+{
+    const auto invalid = [](std::string message) {
+        return std::unexpected(CommandError{"invalid_params", std::move(message), "Check the original image IDs, held-out split and trial-by-candidate scores in the Analyze decoding guide."});
+    };
+    if (input.size() != 5 || input["schema"].to_string() != "mne-analyze/image-retrieval-1") {
+        return invalid("Expected mne-analyze/image-retrieval-1 with training_ids, test_ids, candidate_ids and scores.");
+    }
+    const auto readIds = [](const JSONArray& values, std::vector<std::uint32_t>& ids) {
+        if (values.empty() || values.size() > maxImageIds) {
+            return false;
+        }
+        ids.reserve(values.size());
+        for (const auto& value : values) {
+            if (!value.is_integer() || !std::in_range<std::uint32_t>(value.to_integer())) {
+                return false;
+            }
+            ids.push_back(static_cast<std::uint32_t>(value.to_integer()));
+        }
+        return true;
+    };
+    std::vector<std::uint32_t> training, test, candidates;
+    if (!readIds(input["training_ids"].to_array(), training) || !readIds(input["test_ids"].to_array(), test) || !readIds(input["candidate_ids"].to_array(), candidates)) {
+        return invalid(std::format("Each ID list must contain 1–{} integers from 0 through 4294967295.", maxImageIds));
+    }
+    const auto& rows = input["scores"].to_array();
+    if (rows.size() != test.size() || !std::ranges::all_of(rows, [&](const JSONValue& row) { return valid_samples(row.to_array(), candidates.size()); })) {
+        return invalid("Provide one score row per test trial with one finite number per candidate in candidate_ids order.");
+    }
+    // Validate the entire shape before allocating: two long ID lists alone must not determine the allocation.
+    Matrix<double> scores(candidates.size(), test.size());
+    for (std::size_t t = 0; t < test.size(); ++t) {
+        const auto& row = rows[t].to_array();
+        for (std::size_t i = 0; i < candidates.size(); ++i) {
+            scores[i, t] = row[i].to_double();
+        }
+    }
+    if (job.cancelled()) {
+        return std::unexpected(CommandError{"cancelled", "Cancelled", {}});
+    }
+    job.progress(0.7, "Ranking supplied image scores");
+    const auto result = detail::evaluate_image_retrieval(training, test, candidates, scores.view(), static_cast<std::size_t>(params["k"].to_int()));
+    if (!result) {
+        return invalid(result.error().what());
+    }
+    JSONArray ranks;
+    ranks.reserve(result->ranks.size());
+    for (const auto rank : result->ranks) {
+        ranks.append(static_cast<std::int64_t>(rank));
+    }
+    auto summary = std::format("Top-1 {:.1f}%", 100 * result->top1);
+    if (result->k > 1) {
+        summary += std::format(" · Top-{} {:.1f}%", result->k, 100 * result->topK);
+    }
+    return JSONObject{{"summary", summary},
+                      {"training_ids", input["training_ids"]},
+                      {"test_ids", input["test_ids"]},
+                      {"candidate_ids", input["candidate_ids"]},
+                      {"candidate_count", static_cast<std::int64_t>(result->candidateCount)},
+                      {"k", static_cast<std::int64_t>(result->k)},
+                      {"ranks", std::move(ranks)},
+                      {"median_rank", result->medianRank},
+                      {"top1", result->top1},
+                      {"topK", result->topK},
+                      {"chance_top1", result->chanceTop1},
+                      {"chance_topK", result->chanceTopK}};
 }
 
 CommandOutcome decode_ssvep(const JSONObject& input, const JSONObject& params, const viz::JobContext& job)
@@ -261,22 +332,39 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
 
 void AnalyzeCommands::register_decoding_commands()
 {
-    for (bool speech : {false, true}) {
+    enum class Task
+    {
+        Ssvep,
+        Speech,
+        Retrieval
+    };
+    const auto integer = [](const char* title, int minimum, int maximum) {
+        return JSONObject{{"type", "integer"}, {"title", title}, {"minimum", minimum}, {"maximum", maximum}};
+    };
+    for (const auto task : {Task::Ssvep, Task::Speech, Task::Retrieval}) {
         CommandEntry entry;
-        entry.id = speech ? "analyze.decode.speech_envelope" : "analyze.decode.ssvep";
-        entry.label = speech ? "Reconstruct speech envelope" : "Score SSVEP frequencies";
         entry.group = "Decoding";
-        entry.description = speech ? "Offline backward ridge model on separate training and held-out sensor blocks. Compare against two aligned envelopes. Positive lags use future samples."
-                                   : "Offline harmonic CCA on one EEG window. Optional filter_bank adds zero-phase subband scores and a weighted RMS decision. Abstains below threshold or on a tie. No presentation.";
-        const auto file = analyze_file_property("Aligned JSON", "Local aligned sensor data, at most 16 MiB.").without({"default"});
-        const auto integer = [](const char* title, int minimum, int maximum) {
-            return JSONObject{{"type", "integer"}, {"title", title}, {"minimum", minimum}, {"maximum", maximum}};
-        };
-        if (speech) {
+        const auto file = analyze_file_property("Aligned JSON", task == Task::Retrieval ? "Local image IDs and supplied scores, at most 16 MiB." : "Local aligned sensor data, at most 16 MiB.").without({"default"});
+        if (task == Task::Retrieval) {
+            entry.id = "analyze.decode.image_retrieval";
+            entry.label = "Evaluate image retrieval";
+            entry.description = "Rank supplied scores for held-out images. Higher scores win; ties favour the smaller image ID. No model fitting or neural decoding.";
+            entry.params = analyze_object_schema(JSONObject{{"file", file}, {"k", integer("Top k", 1, maxImageIds)}}, {"file", "k"});
+            entry.examples = {JSONObject{{"file", "image-retrieval.json"}, {"k", 5}}};
+            entry.result = analyze_result_schema("{job, label}; result: training_ids, test_ids, candidate_ids, candidate_count, k, one-based ranks, median_rank, top1, topK, chance_top1 and chance_topK as fractions.");
+        } else if (task == Task::Speech) {
+            entry.id = "analyze.decode.speech_envelope";
+            entry.label = "Reconstruct speech envelope";
+            entry.description = "Offline backward ridge model on separate training and held-out sensor blocks. Compare against two aligned envelopes. Positive lags use future samples.";
+            entry.result = analyze_result_schema("{job, label}; result: reconstructed envelope, original [begin, end), lookahead_s, correlations and candidate A, B or null.");
             entry.params = analyze_object_schema(JSONObject{{"file", file}, {"first_lag", integer("First lag", -16383, 16383)}, {"last_lag", integer("Last lag", -16383, 16383)}, {"warmup", integer("Warmup", 0, 16383)}, {"ridge", JSONObject{{"type", "number"}, {"title", "Ridge penalty"}, {"description", "Positive penalty in squared sensor units."}, {"exclusiveMinimum", 0}}}},
                                                  {"file", "first_lag", "last_lag", "ridge"});
             entry.examples = {JSONObject{{"file", "speech.json"}, {"first_lag", -1}, {"last_lag", 1}, {"warmup", 2}, {"ridge", 2.0}}};
         } else {
+            entry.id = "analyze.decode.ssvep";
+            entry.label = "Score SSVEP frequencies";
+            entry.description = "Offline harmonic CCA on one EEG window. Optional filter_bank adds zero-phase subband scores and a weighted RMS decision. Abstains below threshold or on a tie. No presentation.";
+            entry.result = analyze_result_schema("{job, label}; result: original [begin, end), rank, raw correlations and frequency_hz or null. Optional filter_bank: bands, scores, frequency_hz or null and causal=false.");
             auto harmonics = integer("Harmonics", 1, 8);
             harmonics.insert("default", 1);
             const JSONObject bank{{"type", "array"}, {"title", "Bank (Hz)"}, {"description", "Optional increasing low edges and one shared upper cutoff, e.g. 6, 14, 25. Adds offline filter-bank CCA alongside raw CCA."}, {"items", JSONObject{{"type", "number"}, {"exclusiveMinimum", 0}}}, {"maxItems", 9}};
@@ -284,22 +372,32 @@ void AnalyzeCommands::register_decoding_commands()
                                                  {"file", "frequencies", "threshold"});
             entry.examples = {JSONObject{{"file", "ssvep.json"}, {"frequencies", JSONArray{8, 12}}, {"harmonics", 1}, {"threshold", 0.8}}};
         }
-        entry.result = analyze_result_schema(speech ? "{job, label}; result: reconstructed envelope, original [begin, end), lookahead_s, correlations and candidate A, B or null." : "{job, label}; result: original [begin, end), rank, raw correlations and frequency_hz or null. Optional filter_bank: bands, scores, frequency_hz or null and causal=false.");
         entry.effects = EffectConfigure;
-        add_job(std::move(entry), [speech](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const auto label = entry.label;
+        add_job(std::move(entry), [task, label](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
             const auto path = path_from_utf8(params["file"].to_string());
             std::error_code error;
             if (!std::filesystem::is_regular_file(path, error)) {
+                if (task == Task::Retrieval) {
+                    return std::unexpected(CommandError{"not_found", "Image scores not found.", "Choose a local JSON file containing image IDs and aligned scores."});
+                }
                 return std::unexpected(CommandError{"not_found", "Aligned recording not found.", "Choose a local JSON file containing the named sensor rows and sample indices."});
             }
             viz::JobPlan plan;
-            plan.label = speech ? "Reconstruct speech envelope" : "Score SSVEP frequencies";
-            plan.work = [speech, path, params](const viz::JobContext& job) -> CommandOutcome {
+            plan.label = label;
+            plan.work = [task, path, params](const viz::JobContext& job) -> CommandOutcome {
                 const auto document = read_analyze_json(path, 16 * 1024 * 1024);
                 if (!document) {
                     return std::unexpected(document.error());
                 }
+                if (job.cancelled()) {
+                    return std::unexpected(CommandError{"cancelled", "Cancelled", {}});
+                }
                 const auto& input = document->object();
+                if (task == Task::Retrieval) {
+                    return evaluate_retrieval(input, params, job);
+                }
+                const bool speech = task == Task::Speech;
                 const auto& channels = input[speech ? "training" : "window"]["channels"].to_array();
                 const auto rate = input["sfreq"].to_double();
                 if (!(rate > 0 && std::isfinite(rate)) || channels.empty() || channels.size() > 128) {
@@ -310,9 +408,6 @@ void AnalyzeCommands::register_decoding_commands()
                     if (name.to_string().empty() || !names.insert(name.to_std_string()).second) {
                         return invalid_data("Every sensor row must have a unique, nonempty channel name.");
                     }
-                }
-                if (job.cancelled()) {
-                    return std::unexpected(CommandError{"cancelled", "Cancelled", {}});
                 }
                 return speech ? decode_speech(input, params, job) : decode_ssvep(input, params, job);
             };
