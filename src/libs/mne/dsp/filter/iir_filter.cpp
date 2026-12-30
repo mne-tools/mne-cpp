@@ -17,6 +17,7 @@
 #include "iir_filter.h"
 
 #include <mne/base/log.h>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES

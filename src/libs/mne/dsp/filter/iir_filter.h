@@ -38,7 +38,6 @@
 
 #include <mne/base/realtime.h>
 #include <mne/dsp/dsp_global.h>
-#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -50,6 +49,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
+#include <mdspan>
 #include <vector>
 
 //=============================================================================================================
@@ -249,7 +250,7 @@ DSPSHARED_EXPORT int estimate_ringing_samples(const std::vector<IIRBiquad>& sos,
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT void iir_filter_data(MatrixView<double> data, const std::vector<IIRBiquad>& sos, int padlen = -1);
+DSPSHARED_EXPORT void iir_filter_data(std::mdspan<double, std::dextents<std::size_t, 2>, std::layout_left> data, const std::vector<IIRBiquad>& sos, int padlen = -1);
 
 } // namespace mne
 

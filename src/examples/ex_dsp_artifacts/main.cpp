@@ -111,7 +111,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, do
  * Raw traces as the raw browser draws them (bad channels red, annotations as spans, events as lines), without the
  * grid, with the channel names on the left, a title above and the time in seconds below.
  */
-viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
+viz::DisplayList trace_panel(const std::string& title, const std::string& legend, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
                              const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
                              double height, const viz::TextMetrics& metrics, const viz::Font& font)
 {
@@ -120,7 +120,7 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
     for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
         nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
     }
-    const double top = 2 * line + 8;
+    const double top = 3 * line + 8;
     const double traceWidth = std::floor(width - nameWidth - 16);
     const double traceHeight = std::floor(height - top - 2 * line - 18);
 
@@ -153,8 +153,9 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
     titleFont.bold = true;
     canvas.set_font(titleFont);
     canvas.set_pen(viz::Color{51, 51, 51});
-    canvas.draw_text(viz::Rect{0, 4, width, top - 4}, viz::Align::Center, title);
+    canvas.draw_text(viz::Rect{0, 4, width, 1.5 * line}, viz::Align::Center, title);
     canvas.set_font(font);
+    canvas.draw_text(viz::Rect{0, 4 + 1.5 * line, width, line}, viz::Align::Center, legend);
     const double lane = traceHeight / static_cast<double>(channels.size());
     for (std::size_t row = 0; row < channels.size(); ++row) {
         canvas.set_pen(channels[row].bad ? viz::Color{200, 0, 0} : viz::Color{51, 51, 51});
@@ -388,18 +389,18 @@ int main()
         } else if (!bridged.empty() && (bridged[0].first == c || bridged[0].second == c)) {
             name += " bridged";
         }
-        channels.push_back({.name = name, .type_label = {}, .color = viz::Color{170, 55, 10}, .scale_keys = {}, .default_scale = 60e-6f, .bad = std::ranges::contains(bad, c)});
+        channels.push_back({.name = name, .type_label = {}, .color = viz::Color{170, 55, 10}, .scale_keys = {}, .default_scale = 150e-6f, .bad = std::ranges::contains(bad, c)});
     }
     channels.push_back({.name = "EOG", .type_label = {}, .color = viz::Color{130, 0, 130}, .scale_keys = {}, .default_scale = 300e-6f});
     channels.push_back({.name = "ECG", .type_label = {}, .color = viz::Color{190, 15, 45}, .scale_keys = {}, .default_scale = 1e-3f});
     std::vector<viz::TraceView::Annotation> spans;
     spans.reserve(blinks.size() + flatSpans.size());
     for (const int blink : blinks) {
-        spans.push_back({blink - 25, blink + 25, viz::Color{0, 90, 200}, "blink"});
+        spans.push_back({blink - 25, blink + 25, viz::Color{0, 90, 200}, ""});
     }
     for (const Annotation& span : flatSpans) {
         const int first = static_cast<int>(std::lround(span.onset * kSFreq));
-        spans.push_back({first, first + static_cast<int>(std::lround(span.duration * kSFreq)), viz::Color{230, 120, 0}, span.description});
+        spans.push_back({first, first + static_cast<int>(std::lround(span.duration * kSFreq)), viz::Color{230, 120, 0}, ""});
     }
     std::string badNames;
     for (const int c : bad) {
@@ -412,7 +413,7 @@ int main()
     }
     viz::TraceMarkers markers;
     markers.set_events(std::move(heartbeats));
-    viz::DisplayList detected = trace_panel("Planted defects and what the detectors found", loose, kSFreq, channels, spans, markers, 1000, 540, metrics, font);
+    viz::DisplayList detected = trace_panel("Planted defects and what the detectors found", "Orange: flat segment on EEG3     Blue: blinks     Red lines: ECG R peaks", loose, kSFreq, channels, spans, markers, 1000, 540, metrics, font);
 
     // EEG0 before and after the EOG regression, in microvolts
     std::vector<double> seconds(n);
@@ -447,9 +448,9 @@ int main()
     std::vector<viz::TraceView::Annotation> muscleSpans = {{1500, 2500, viz::Color{0, 150, 0}, ""}};
     for (const Annotation& span : emgBad) {
         const int first = static_cast<int>(std::lround(span.onset * emgSFreq));
-        muscleSpans.push_back({first, first + static_cast<int>(std::lround(span.duration * emgSFreq)), viz::Color{200, 0, 0}, span.description});
+        muscleSpans.push_back({first, first + static_cast<int>(std::lround(span.duration * emgSFreq)), viz::Color{200, 0, 0}, ""});
     }
-    viz::FigureWriter::save(trace_panel("125 Hz muscle burst found by annotate_muscle_zscore", emgData, emgSFreq, emgChannels, muscleSpans, viz::TraceMarkers{}, 1000, 500, metrics, font),
+    viz::FigureWriter::save(trace_panel("125 Hz muscle burst found by annotate_muscle_zscore", "Green: planted interval (1.5–2.5 s)     Red: detected interval", emgData, emgSFreq, emgChannels, muscleSpans, viz::TraceMarkers{}, 1000, 500, metrics, font),
                             "muscle_burst",
                             std::format("Eight EEG channels with a planted 125 Hz muscle burst from 1.5 to 2.5 s (green); annotate_muscle_zscore marks {:g} to {:g} s "
                                         "as BAD_muscle (red).",

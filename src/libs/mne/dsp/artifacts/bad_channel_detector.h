@@ -34,12 +34,13 @@
 //=============================================================================================================
 
 #include <mne/dsp/dsp_global.h>
-#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
+#include <mdspan>
 #include <vector>
 
 //=============================================================================================================
@@ -94,7 +95,7 @@ public:
      * @return Sorted list of bad channel row indices (0-based).
      * @since 3.0.0
      */
-    static std::vector<int> detect(MatrixView<const double> matData,
+    static std::vector<int> detect(std::mdspan<const double, std::dextents<std::size_t, 2>, std::layout_left> matData,
                                    const Params& params = Params());
 
     //=========================================================================================================
@@ -109,7 +110,7 @@ public:
      * @return Row indices of flat channels.
      * @since 3.0.0
      */
-    static std::vector<int> detectFlat(MatrixView<const double> matData,
+    static std::vector<int> detectFlat(std::mdspan<const double, std::dextents<std::size_t, 2>, std::layout_left> matData,
                                        double dThreshold = 1e-13);
 
     //=========================================================================================================
@@ -126,7 +127,7 @@ public:
      * @return Row indices of high-variance channels.
      * @since 3.0.0
      */
-    static std::vector<int> detectHighVariance(MatrixView<const double> matData,
+    static std::vector<int> detectHighVariance(std::mdspan<const double, std::dextents<std::size_t, 2>, std::layout_left> matData,
                                                double dZThresh = 4.0);
 
     //=========================================================================================================
@@ -148,7 +149,7 @@ public:
      * @return Row indices of low-correlation channels, or none if @p iNeighbours is nonpositive.
      * @since 3.0.0
      */
-    static std::vector<int> detectLowCorrelation(MatrixView<const double> matData,
+    static std::vector<int> detectLowCorrelation(std::mdspan<const double, std::dextents<std::size_t, 2>, std::layout_left> matData,
                                                  double dCorrThresh = 0.4,
                                                  int iNeighbours = 5);
 };
