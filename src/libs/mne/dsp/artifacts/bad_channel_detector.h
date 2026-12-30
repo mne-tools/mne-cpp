@@ -119,7 +119,8 @@ public:
      *
      * Computes the per-channel standard deviation, then flags any channel whose z-score
      * (relative to the median and MAD across channels) exceeds @p dZThresh.
-     * Using the median/MAD makes the test robust to a few very bad channels.
+     * Using the median/MAD makes the test robust to a few very bad channels. Differences from
+     * the median within the rounding tolerance of the sum of squares are not treated as noise.
      *
      * @param[in] matData   Data matrix (n_channels × n_samples).
      * @param[in] dZThresh  Z-score threshold (default 4.0).

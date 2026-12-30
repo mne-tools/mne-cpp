@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -174,10 +175,13 @@ std::vector<int> BadChannelDetector::detectHighVariance(MatrixView<const double>
     if (sigma < 1e-30)
         return {}; // All channels identical (e.g. all zeros)
 
+    // Equal-power channels can accumulate their squared samples in different orders. A tiny MAD
+    // must not amplify differences within the relative rounding error of the sum into outliers.
+    const double resolution = med * (static_cast<double>(matData.extent(1)) * std::numeric_limits<double>::epsilon());
     std::vector<int> bad;
     for (std::size_t ch = 0; ch < nCh; ++ch) {
-        const double z = (stds[ch] - med) / sigma;
-        if (z > dZThresh)
+        const double excess = stds[ch] - med;
+        if (excess > resolution && excess / sigma > dZThresh)
             bad.push_back(static_cast<int>(ch));
     }
     return bad;

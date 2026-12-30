@@ -72,6 +72,7 @@ public:
     // ---- detectHighVariance ----
     void detectHighVariance_identifiesNoisyChannel();
     void detectHighVariance_leavesNormalChannelsUnflagged();
+    void detectHighVariance_equalPowerInDifferentOrders();
     void detectHighVariance_tooFewChannels_returnsEmpty();
 
     // ---- detectLowCorrelation ----
@@ -167,6 +168,28 @@ void TestDspBadChannelDetector::detectHighVariance_leavesNormalChannelsUnflagged
 
     auto bad = BadChannelDetector::detectHighVariance(data, 4.0);
     MNE_VERIFY(bad.empty());
+}
+
+//=============================================================================================================
+
+void TestDspBadChannelDetector::detectHighVariance_equalPowerInDifferentOrders()
+{
+    // All rows have zero mean and energy (2 + 2^-44) * amplitude². Only the order of the pairs differs.
+    for (const double amplitude : {1.0, 0x1p-20, 0x1p-40}) {
+        Matrix<double> data(20, 1027);
+        for (int ch = 0; ch < 20; ++ch) {
+            const int peak = ch < 10 ? 1 : (ch < 19 ? 129 : 1025);
+            for (int t = 1; t < 1027; t += 2) {
+                const double value = t == peak ? amplitude : amplitude * 0x1p-27;
+                data[ch, t] = value;
+                data[ch, t + 1] = -value;
+            }
+        }
+        MNE_VERIFY(BadChannelDetector::detectHighVariance(data).empty());
+        data[19, 1025] = amplitude * 1.000001;
+        data[19, 1026] = -amplitude * 1.000001;
+        MNE_COMPARE(BadChannelDetector::detectHighVariance(data), std::vector<int>{19});
+    }
 }
 
 //=============================================================================================================
@@ -299,4 +322,4 @@ void TestDspBadChannelDetector::detect_emptySamples()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspBadChannelDetector, MNE_TEST(detectFlat_identifiesZeroChannel), MNE_TEST(detectFlat_identifiesSubThresholdChannel), MNE_TEST(detectFlat_leavesNormalChannelUnflagged), MNE_TEST(detectFlat_allFlatReturnsAllIndices), MNE_TEST(detectHighVariance_identifiesNoisyChannel), MNE_TEST(detectHighVariance_leavesNormalChannelsUnflagged), MNE_TEST(detectHighVariance_tooFewChannels_returnsEmpty), MNE_TEST(detectLowCorrelation_identifiesUncorrelatedChannel), MNE_TEST(detectLowCorrelation_correlatedChannels_unflagged), MNE_TEST(detectLowCorrelation_singleChannel_returnsEmpty), MNE_TEST(detect_unionOfAllThree), MNE_TEST(detect_noDefaults_clean_returnsEmpty), MNE_TEST(detect_borrowedSamples), MNE_TEST(detect_emptySamples))
+MNE_TEST_MAIN(TestDspBadChannelDetector, MNE_TEST(detectFlat_identifiesZeroChannel), MNE_TEST(detectFlat_identifiesSubThresholdChannel), MNE_TEST(detectFlat_leavesNormalChannelUnflagged), MNE_TEST(detectFlat_allFlatReturnsAllIndices), MNE_TEST(detectHighVariance_identifiesNoisyChannel), MNE_TEST(detectHighVariance_leavesNormalChannelsUnflagged), MNE_TEST(detectHighVariance_equalPowerInDifferentOrders), MNE_TEST(detectHighVariance_tooFewChannels_returnsEmpty), MNE_TEST(detectLowCorrelation_identifiesUncorrelatedChannel), MNE_TEST(detectLowCorrelation_correlatedChannels_unflagged), MNE_TEST(detectLowCorrelation_singleChannel_returnsEmpty), MNE_TEST(detect_unionOfAllThree), MNE_TEST(detect_noDefaults_clean_returnsEmpty), MNE_TEST(detect_borrowedSamples), MNE_TEST(detect_emptySamples))
