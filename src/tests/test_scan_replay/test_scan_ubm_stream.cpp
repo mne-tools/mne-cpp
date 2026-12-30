@@ -95,6 +95,7 @@ public:
     void excludesTrainingPrefix();
     void rejectsInvalidTraining();
     void invalidatesBeforeReaderCatchesUp();
+    void withdrawsOnUnreadOverrun();
     void observesSyntheticSession();
     void rejectsIncompatibleCalibration();
     void checksMegUnitsAndPositions();
@@ -337,6 +338,65 @@ void TestScanUBMStream::invalidatesBeforeReaderCatchesUp()
     const auto after = sink.report();
     MNE_VERIFY(after.stale && !after.latest);
     MNE_COMPARE(after.discontinuities, 1u);
+}
+
+void TestScanUBMStream::withdrawsOnUnreadOverrun()
+{
+    SampleStreamOptions options;
+    options.capacitySamples = 2048;
+    options.lockMemory = false;
+    options.mirror = false;
+    auto writer = StreamWriter::create(input(), options);
+    MNE_VERIFY(writer);
+    auto stream = Stream::attach(writer->stream(), calibration(), 800, probe(), encoder());
+    MNE_VERIFY(stream);
+    auto& sink = **stream;
+    const auto write = [&](std::size_t count, double value) {
+        auto view = writer->beginWrite(count);
+        MNE_VERIFY(view);
+        const std::vector<double> data(2 * count, value);
+        MNE_VERIFY(encode(StridedMatrixRef<const double>::columnMajor(data.data(), 2, count), *view));
+        writer->commit(count);
+    };
+    const auto read = [&] {
+        const auto count = sink.poll();
+        MNE_VERIFY(count && *count == 200u);
+    };
+    write(1600, 0);
+    for (int i = 0; i < 8; ++i) {
+        read();
+    }
+    sink.drain();
+    write(2048, 5 * unit);
+    const auto full = sink.report();
+    MNE_VERIFY(full.latest && !full.stale);
+    MNE_COMPARE(full.latest->predicted, 7);
+    MNE_COMPARE(full.latest->window.end, 27400);
+
+    // Sample 27400 has just been overwritten. Query status before poll() can observe the loss.
+    write(1, 5 * unit);
+    const auto status = scan_ubm_status_json(sink.report());
+    MNE_VERIFY(status["state"].to_string() == "stale" && status["latest"].is_null());
+    MNE_COMPARE(status["reported_lost_samples"].to_integer(-1), 0);
+    for (int i = 0; i < 7; ++i) {
+        read();
+    }
+    sink.drain();
+    const auto partial = sink.report();
+    MNE_VERIFY(partial.stale && !partial.latest);
+    MNE_COMPARE(partial.reportedLostSamples, 1u);
+    MNE_COMPARE(partial.discontinuities, 1u);
+    MNE_COMPARE(partial.compute.count, 1u);
+
+    read();
+    sink.drain();
+    const auto resumed = sink.report();
+    MNE_VERIFY(!resumed.stale && resumed.latest);
+    MNE_COMPARE(resumed.latest->window.begin, 27401);
+    MNE_COMPARE(resumed.latest->window.sample, 27801);
+    MNE_COMPARE(resumed.latest->window.end, 29001);
+    MNE_COMPARE(resumed.latest->scores[1], 8.0); // 4 * mean(2, 6) - 8.
+    MNE_COMPARE(resumed.latest->predicted, 2);
 }
 
 void TestScanUBMStream::observesSyntheticSession()
@@ -621,4 +681,4 @@ void TestScanUBMStream::recoversAfterFailure()
     MNE_VERIFY(scan_ubm_status_json(sink.report())["state"].to_string() == "stale");
 }
 
-MNE_TEST_MAIN(TestScanUBMStream, MNE_TEST(readsIrregularBlocks), MNE_TEST(excludesTrainingPrefix), MNE_TEST(rejectsInvalidTraining), MNE_TEST(invalidatesBeforeReaderCatchesUp), MNE_TEST(observesSyntheticSession), MNE_TEST(rejectsIncompatibleCalibration), MNE_TEST(checksMegUnitsAndPositions), MNE_TEST(restartsAfterGaps), MNE_TEST(dropsWithoutWaiting), MNE_TEST(recoversAfterFailure))
+MNE_TEST_MAIN(TestScanUBMStream, MNE_TEST(readsIrregularBlocks), MNE_TEST(excludesTrainingPrefix), MNE_TEST(rejectsInvalidTraining), MNE_TEST(invalidatesBeforeReaderCatchesUp), MNE_TEST(withdrawsOnUnreadOverrun), MNE_TEST(observesSyntheticSession), MNE_TEST(rejectsIncompatibleCalibration), MNE_TEST(checksMegUnitsAndPositions), MNE_TEST(restartsAfterGaps), MNE_TEST(dropsWithoutWaiting), MNE_TEST(recoversAfterFailure))

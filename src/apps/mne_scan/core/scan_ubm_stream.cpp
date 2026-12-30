@@ -118,7 +118,8 @@ struct ScanUBMStream::State
     std::vector<float> ring;
     int cursor = 0;
     int remaining = Window::length;
-    std::optional<std::int64_t> next;
+    // Exclusive stream position accepted by push(). Zero denotes an empty context.
+    std::atomic<std::uint64_t> next{0};
 
     // One producer and one consumer. A slot belongs to the consumer until inference has finished.
     std::array<Job, 2> jobs;
@@ -427,7 +428,8 @@ bool ScanUBMStream::push(const StreamReadResult& block, std::span<const double> 
         reset();
         return false;
     }
-    if (block.lost || (s.next && *s.next != original)) {
+    const auto next = s.next.load(std::memory_order_relaxed);
+    if (block.lost || (next && next != block.firstSample)) {
         reset();
         s.reportedLostSamples += block.lost;
     }
@@ -449,7 +451,7 @@ bool ScanUBMStream::push(const StreamReadResult& block, std::span<const double> 
             s.remaining = s.stride;
         }
     }
-    s.next = original;
+    s.next.store(block.firstSample + block.samples, std::memory_order_release);
     return true;
 }
 
@@ -458,7 +460,7 @@ void ScanUBMStream::reset() noexcept MNE_NONBLOCKING
     ++m_state->gaps;
     m_state->cursor = 0;
     m_state->remaining = Window::length;
-    m_state->next.reset();
+    m_state->next.store(0, std::memory_order_release);
 }
 
 void ScanUBMStream::drain()
@@ -477,6 +479,9 @@ ScanUBMStream::Report ScanUBMStream::report() const
     std::lock_guard lock(s.control);
     Report result;
     result.replay = s.replay;
+    // The reader can advance past a gap in acquire() before push() invalidates the old generation.
+    // Snapshot the accepted position before the generation counters, never the reader's live cursor.
+    const auto next = s.next.load(std::memory_order_acquire);
     result.reportedLostSamples = s.reportedLostSamples.load();
     result.discontinuities = s.gaps.load();
     result.dropped = s.drops.load();
@@ -486,10 +491,11 @@ ScanUBMStream::Report ScanUBMStream::report() const
     result.fromReady = s.fromReady.summary();
     result.stale = s.publishedGeneration != result.discontinuities + result.dropped;
     if (!result.stale && s.latest && s.reader.isValid()) {
-        // The writer can outpace poll(). Check the last committed sample, not a scheduled future version.
+        // A full ring is still intact. Once the writer passes it, the next unread sample is gone.
         const auto source = s.reader.stream();
-        const auto committed = source.stats().committed;
-        result.stale = committed > 0 && source.infoAt(committed - 1)->version != s.version;
+        const auto stats = source.stats();
+        result.stale = (stats.committed > next && stats.committed - next > stats.capacitySamples) ||
+            (stats.committed > 0 && source.infoAt(stats.committed - 1)->version != s.version);
     }
     if (!result.stale) {
         result.latest = s.latest;
