@@ -4,6 +4,9 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Analyze now rejects a cached BIDS result when the saved processing steps disagree with the recipe
+  or no longer connect the recording to the output, even if both FIFF files are unchanged.
+
 - Analyze batches support opt-in parallel recordings via **Parallel jobs** or `--jobs`. The default
   remains one recording at a time. Report order and resume checks do not depend on the worker count.
 

@@ -1003,6 +1003,29 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     check_control("parallel/sub-02_task-test_meg/result_raw.fif", -3.97162278e-6, 6.73003658e-6);
     const auto serialResume = invoke_batch({"--output", utf8_from_path(parallelFolder)}, 0);
     CHECK(serialResume["result"]["reused"].to_integer() == 2);
+    // Keep both FIFF digests and the step count intact. Neither a different sampling rate nor a
+    // disconnected resampling node can describe the cached result, even if the FIFF still opens.
+    const auto provenancePath = parallelFolder / "sub-01_task-test_meg/provenance.json";
+    const auto originalRecord = read_json(provenancePath);
+    for (const bool disconnect : {false, true}) {
+        auto record = originalRecord.object();
+        auto nodes = record["processing"].to_array();
+        auto resampling = nodes[1].to_object();
+        if (disconnect) {
+            resampling["inputs"] = JSONArray{};
+        } else {
+            auto attributes = resampling["attributes"].to_object();
+            attributes["sfreq"] = 250.0;
+            resampling["attributes"] = attributes;
+        }
+        nodes.replace(1, resampling);
+        record["processing"] = nodes;
+        std::ofstream(provenancePath) << JSONDocument(record).to_json();
+        const auto rejected = invoke_batch({"--output", utf8_from_path(parallelFolder), "--jobs", "2"}, 1);
+        CHECK(rejected["result"]["runs"][0]["state"].to_string() == "failed");
+        CHECK(rejected["result"]["runs"][1]["state"].to_string() == "reused");
+        CHECK(read_json(provenancePath).object() == record);
+    }
     const auto mixed = invoke_batch({"--output", utf8_from_path(batchFolder), "--jobs", "2"}, 1);
     CHECK(mixed["state"].to_string() == "done" && mixed["result"]["failed"].to_integer() == 1 && mixed["result"]["reused"].to_integer() == 1);
     CHECK(mixed["result"]["runs"][1]["output_sha256"] == resumed["result"]["runs"][1]["output_sha256"]);

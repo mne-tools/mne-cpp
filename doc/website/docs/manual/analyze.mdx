@@ -589,8 +589,9 @@ resuming one subject does not replace the previous group summary. Review subject
 before sharing. These are processing reports, not a measure of signal quality.
 
 Each successful run publishes its FIFF result and `provenance.json` together. A rerun checks the
-saved recipe and version, relative input path, and input and output SHA-256 digests before reuse.
-A changed or incomplete result is reported, never overwritten. After cancellation the same command
+saved recipe and version, subject, relative input path, and input and output SHA-256 digests before reuse.
+It also checks each step’s settings, bypass state and connections from the original recording to the
+saved result. A changed or incomplete result is reported, never overwritten. After cancellation the same command
 can reuse completed runs. Choose a new folder for a different recipe.
 
 This batch reads single-file raw FIFF recordings. It uses FIFF triggers and channel metadata, not

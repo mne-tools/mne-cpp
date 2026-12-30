@@ -21,6 +21,7 @@
 #include <mne/engine/engine.h>
 #include <mne/io/io.h>
 #include <mne/ml/model_store.h>
+#include <mne/mna/mna.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -171,6 +172,48 @@ std::expected<JSONObject, CommandError> batch_reports(const fs::path& output, co
     return JSONObject{{"group", portable_path(snapshot.path().filename() / "index.html")}, {"subjects", pages}};
 }
 
+bool matches_history(const JSONArray& history, const JSONObject& recipe, std::string inputHash, const std::string& outputHash)
+{
+    const auto& steps = recipe["steps"].to_array();
+    if (history.empty() || history.size() != steps.size()) {
+        return false;
+    }
+    // A valid outer digest does not establish that the recorded processing graph belongs to this run.
+    PipelinePort input;
+    input.name = "measurement";
+    input.data_kind = PortDataKind::FiffRaw;
+    PipelinePort output;
+    output.name = "result";
+    output.direction = PortDirection::Output;
+    for (std::size_t i = 0; i < steps.size(); ++i) {
+        const auto& step = steps[i];
+        const auto& node = history[i];
+        const auto& provenance = node["verification"]["provenance"];
+        const auto id = std::format("step-{}", i + 1);
+        const auto command = step["op_type"].to_string();
+        const auto digest = node["output_sha256"].to_std_string();
+        output.data_kind = command == "analyze.evoked.average" ? PortDataKind::Evoked : (command == "analyze.covariance.compute" ? PortDataKind::Covariance : PortDataKind::FiffRaw);
+        output.cached_result_hash = digest;
+        if (node["id"].to_string() != id || node["op_type"] != step["op_type"] || node["attributes"] != step["attributes"] ||
+            node["exec_mode"].to_string() != "batch" || !node["dirty"].is_bool() || node["dirty"].to_bool() ||
+            node["tool_version"] != recipe["mne_cpp_version"] || provenance["mne_cpp_version"] != recipe["mne_cpp_version"] ||
+            provenance["input_hashes"].to_object() != JSONObject{{"measurement", inputHash}} ||
+            node["inputs"].to_array() != JSONArray{input.to_json()} || node["outputs"].to_array() != JSONArray{output.to_json()} ||
+            digest.size() != 64 || digest.find_first_not_of("0123456789abcdef") != std::string::npos) {
+            return false;
+        }
+        const bool enabled = step["enabled"].to_bool();
+        if ((node.to_object().contains("enabled") && !node["enabled"].is_bool()) || node["enabled"].to_bool(true) != enabled ||
+            (!enabled && digest != inputHash)) {
+            return false;
+        }
+        input.source_node_id = id;
+        input.source_port_name = "result";
+        inputHash = digest;
+    }
+    return inputHash == outputHash;
+}
+
 CommandOutcome run_one(const BIDSRecording& recording, const fs::path& output, const JSONObject& recipe,
                        const viz::JobContext& job, const auto& process)
 {
@@ -214,9 +257,11 @@ CommandOutcome run_one(const BIDSRecording& recording, const fs::path& output, c
         const auto saved = read_analyze_json(sidecar, 16 * 1024 * 1024);
         const auto result = file_sha256(folder / name);
         if (!saved || !result || (*saved)["recipe"].to_object() != recipe || (*saved)["input"].to_string() != relative || (*saved)["file"] != record["file"] ||
-            (*saved)["measurement_sha256"].to_string() != *digest || (*saved)["output_sha256"].to_string() != *result ||
-            (*saved)["processing"].to_array().size() != recipe["steps"].to_array().size()) {
+            (*saved)["measurement_sha256"].to_string() != *digest || (*saved)["output_sha256"].to_string() != *result) {
             return output_error("The existing result does not match this input, recipe or output digest.");
+        }
+        if ((*saved)["subject"].to_string() != path.subject() || !matches_history((*saved)["processing"].to_array(), recipe, *digest, *result)) {
+            return output_error("The saved processing history does not connect this recording to the result with the selected recipe.");
         }
         record.insert("output_sha256", *result);
         record.insert("state", "reused");
