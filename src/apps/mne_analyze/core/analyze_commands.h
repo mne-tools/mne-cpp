@@ -191,6 +191,7 @@ private:
         std::string forward_hash;
         std::string covariance_hash;
         double snr = 3.0;
+        bool variable_inputs = false;
     };
     struct SourceCache
     {

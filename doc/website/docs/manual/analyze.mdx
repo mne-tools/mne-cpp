@@ -524,7 +524,7 @@ export the recomputed inverse as described below.
 
 ### Apply the same processing to another recording
 
-Choose **Workspace › Recipes › Save recording recipe**. Enter a processed recording, average or
+Choose **Workspace › Recipes › Save analysis recipe**. Enter a processed recording, average or
 covariance ID from History and a new JSON filename. For example, to save an averaging pipeline,
 run `analyze.recipe.save` with:
 
@@ -532,7 +532,7 @@ run `analyze.recipe.save` with:
 {"result": "f3", "file": "average-recipe.json"}
 ```
 
-Choose **Apply recording recipe** (`analyze.recipe.apply`) and supply the new recording by path
+Choose **Apply analysis recipe** (`analyze.recipe.apply`) and supply the new recording by path
 or open raw ID. Check that its event codes, channels and sampling rate suit the saved settings.
 
 ```json
@@ -541,8 +541,7 @@ or open raw ID. Check that its event codes, channels and sampling rate suit the 
 
 A recipe keeps the ordered steps and bypass states but leaves the recording open for you to choose.
 The new history records the SHA-256 of the **new input**. Export that result as a script to reproduce
-this particular run. Scripts and recipes are not interchangeable. Use a fixed script for dSPM;
-a recording recipe does not transfer a forward solution between subjects.
+this particular run. Scripts and recipes are not interchangeable.
 
 The `mne-analyze/transfer-recipe` workflow demonstrates this distinction on two four-second BIDS
 recordings from different MEG systems. Resampling both to 100 Hz gives 400 samples each, but their
@@ -670,6 +669,28 @@ Keep the same document and selection while the job runs. Cancelling or changing 
 the staged results. Undo restores the earlier estimate and keeps the new files on disk. For another edit,
 use the returned `inverse`, `evoked` and `covariance` IDs and choose another directory. The input hashes
 and graph travel with the inverse in a saved project; opening it does not run the graph.
+
+### Apply a dSPM recipe to a different recording
+
+Use **Save analysis recipe** with the recomputed inverse ID above. The `inputs` list names the roles
+you must supply. The recipe stores settings, not files, channel data or the original subject’s forward
+solution. Open the subject and matching forward solution for the new recording, then use **Apply
+analysis recipe** (`analyze.recipe.apply`) with a new directory rather than an output file:
+
+```json
+{
+  "recipe": "auditory-recipe.json",
+  "measurement": "second_raw.fif",
+  "forward": "f1",
+  "directory": "second-auditory"
+}
+```
+
+Only if `inputs` also lists `covariance`, supply the open ID of the corresponding independent noise
+covariance. Otherwise Analyze recomputes noise from the same recording as the average. Check event
+codes and head geometry before comparing responses. The new inverse history binds the actual input
+hashes; export it as a fixed script for exact replay. Source recipes require explicit bindings for each
+recording and cannot be applied by the automatic BIDS batch selector.
 
 ### Reproduce a source estimate in a new session
 

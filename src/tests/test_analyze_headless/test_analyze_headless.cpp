@@ -1168,6 +1168,7 @@ void check_source_branch(ControlClient& client, const std::filesystem::path& sam
 {
     const auto meg = sample / "MEG" / "sample";
     const auto original = dir / "auditory_raw.fif";
+    const auto relabelled = dir / "swapped_raw.fif";
     {
         auto raw = read_raw(meg / "sample_audvis_raw.fif");
         Eigen::MatrixXd samples, times;
@@ -1175,6 +1176,20 @@ void check_source_branch(ControlClient& client, const std::filesystem::path& sam
             CHECK(false);
             return;
         }
+        // Swapping only codes 1 and 2 makes the same recipe select the independent right-ear oracle.
+        // The covariance uses all four codes and must not change its epoch selection.
+        const int stimulus = raw->info.channelIndex("STI 014");
+        if (stimulus < 0) {
+            CHECK(false);
+            return;
+        }
+        for (Eigen::Index t = 0; t < samples.cols(); ++t) {
+            double& code = samples(stimulus, t);
+            if (code == 1.0 || code == 2.0) {
+                code = 3.0 - code;
+            }
+        }
+        CHECK(save_raw(relabelled, raw->info, 25800, samples, raw->annotations));
     }
     const auto forward = call(client, "analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "sample_audvis-meg-oct-6-fwd.fif")}})["ids"][0].to_std_string();
     const auto make = [&](const std::string& command, JSONObject options, const std::string& filename) {
@@ -1303,6 +1318,13 @@ void check_source_branch(ControlClient& client, const std::filesystem::path& sam
     CHECK(script["forward_sha256"] == graph[4]["verification"]["provenance"]["input_hashes"]["forward"]);
     CHECK(script["steps"][0]["attributes"]["h_freq"].to_double() == 30 && script["steps"][3]["attributes"]["events"].to_array() == JSONArray({1, 2, 3, 4}));
 
+    const auto sourceRecipe = utf8_from_path(dir / "source-recipe.json");
+    const auto savedSource = call(client, "analyze.recipe.save", JSONObject{{"result", result["inverse"]}, {"file", sourceRecipe}});
+    CHECK(savedSource["inputs"].to_array() == JSONArray({"measurement", "forward"}));
+    const auto portableSource = read_json(dir / "source-recipe.json");
+    CHECK(portableSource["steps"] == script["steps"] && !portableSource.to_json().contains("sha256"));
+    CHECK(!client.call("analyze.batch.run", JSONObject{{"recipe", sourceRecipe}, {"bids_root", utf8_from_path(dir)}, {"directory", utf8_from_path(dir / "forbidden-batch")}}, 60s));
+
     // Reset the document and remove the entire old branch. Only the original inputs may participate.
     const auto resetPeak = call(client, "analyze.sample.open")["peak"];
     CHECK(call(client, "analyze.history.list")["results"].to_array().empty());
@@ -1312,6 +1334,35 @@ void check_source_branch(ControlClient& client, const std::filesystem::path& sam
     const std::string replay = "analyze.history.replay";
     JSONObject request{{"script", utf8_from_path(scriptPath)}, {"measurement", utf8_from_path(original)}, {"forward", newForward}, {"directory", utf8_from_path(folder)}};
     CHECK(!client.call(replay, request.without({"forward"}), 60s));
+    auto sourceParams = request.without({"script"});
+    sourceParams["recipe"] = sourceRecipe;
+    sourceParams["directory"] = utf8_from_path(dir / "rebound");
+    CHECK(!client.call("analyze.recipe.apply", sourceParams.without({"forward"}), 60s));
+    auto wrongRole = sourceParams;
+    wrongRole["covariance"] = newForward;
+    CHECK(!client.call("analyze.recipe.apply", wrongRole, 60s));
+    auto fixedOnly = request;
+    fixedOnly["script"] = sourceRecipe;
+    CHECK(!client.call(replay, fixedOnly, 60s));
+    sourceParams["measurement"] = utf8_from_path(relabelled);
+    const auto appliedSource = run_job(client, "analyze.recipe.apply", sourceParams);
+    CHECK(appliedSource["state"].to_string() == "done");
+    const auto& reboundPeak = appliedSource["result"]["peak"];
+    auto expectedRight = peak;
+    expectedRight["vertex"] = 70819;
+    expectedRight["value"] = 23.17342876422334;
+    expectedRight["position_mm"] = JSONArray{-42.66230392, -20.73265076, 29.87286568};
+    check_peak("rebound right-ear recipe", reboundPeak, JSONObject{{"peak_sample", 30}, {"peak_time", 0.1}, {"peak", expectedRight}});
+    CHECK(reboundPeak.to_object().without({"value"}) == otherEvent["peak"].to_object().without({"value"}));
+    CHECK(near(reboundPeak["value"].to_double(), otherEvent["peak"]["value"].to_double(), 1e-5));
+    CHECK(appliedSource["result"]["processing"][2]["result"]["nave"].to_integer() == 35);
+    CHECK(appliedSource["result"]["processing"][3]["result"]["epochs"].to_integer() == 137);
+    call(client, "analyze.history.export", JSONObject{{"result", appliedSource["result"]["inverse"]}, {"file", utf8_from_path(dir / "bound-source.json")}});
+    const auto boundSource = read_json(dir / "bound-source.json");
+    CHECK(boundSource["measurement_sha256"] != script["measurement_sha256"] && boundSource["forward_sha256"] == script["forward_sha256"]);
+    CHECK(boundSource["steps"] == script["steps"]);
+    sourceParams["measurement"] = utf8_from_path(original);
+    CHECK(!call(client, "edit.undo").is_null() && call(client, "analyze.results.peak") == resetPeak && call(client, "analyze.history.list")["results"].to_array().empty());
     auto invalid = request;
     invalid["covariance"] = newForward;
     CHECK(!client.call(replay, invalid, 60s));
@@ -1410,6 +1461,18 @@ void check_source_branch(ControlClient& client, const std::filesystem::path& sam
     CHECK(!std::filesystem::exists(dir / "independent/independent-cov.fif"));
     call(client, "analyze.history.export", JSONObject{{"result", independent["result"]["inverse"]}, {"file", utf8_from_path(dir / "external.json")}});
     CHECK(read_json(dir / "external.json").object() == changed);
+    const auto independentRecipe = utf8_from_path(dir / "room-recipe.json");
+    const auto roomSaved = call(client, "analyze.recipe.save", JSONObject{{"result", independent["result"]["inverse"]}, {"file", independentRecipe}});
+    CHECK(roomSaved["inputs"].to_array() == JSONArray({"measurement", "forward", "covariance"}));
+    sourceParams["recipe"] = independentRecipe;
+    sourceParams["forward"] = forwardId;
+    sourceParams["directory"] = utf8_from_path(dir / "rebound-room");
+    CHECK(!client.call("analyze.recipe.apply", sourceParams, 60s));
+    sourceParams["covariance"] = room;
+    const auto withRoom = run_job(client, "analyze.recipe.apply", sourceParams);
+    CHECK(withRoom["state"].to_string() == "done" && withRoom["result"]["peak"] == independent["result"]["peak"]);
+    CHECK(withRoom["result"]["covariance"].to_string() == room && !std::filesystem::exists(dir / "rebound-room/rebound-room-cov.fif"));
+    CHECK(!call(client, "edit.undo").is_null() && is_open(client, room));
     CHECK(!call(client, "edit.undo").is_null() && is_open(client, room));
 }
 

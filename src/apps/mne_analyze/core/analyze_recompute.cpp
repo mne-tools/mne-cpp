@@ -343,6 +343,7 @@ void AnalyzeCommands::register_recompute_command()
 std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(const JSONObject& params, SourceBranch branch, std::vector<SourceInput> prior, SourceCache cachedInputs)
 {
     const bool replay = prior.empty();
+    const bool recipe = branch.variable_inputs;
     const auto* forward = m_session.file(params["forward"].to_std_string());
     const auto* covariance = m_session.file(params["covariance"].to_std_string());
     if (!forward || forward->content->kind != AnalyzeFileKind::Forward || params["measurement"].to_string().empty() || params["directory"].to_string().empty() || params.contains("file")) {
@@ -376,10 +377,24 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(co
     }
     const auto prepared = std::make_shared<PreparedBranch>();
     viz::JobPlan plan;
-    plan.label = replay ? "Replay through dSPM" : "Recompute through dSPM";
-    plan.work = [prepared, inputs = std::move(prior), folder, stages = std::move(branch.average), noise = std::move(branch.noise), settings = std::move(branch.inverse), subject = m_session.subject(), original = *raw, originalHash = std::move(branch.measurement_hash), forwardPath = forward->content->path, externalNoise, snr = branch.snr, cache = std::move(cachedInputs)](const viz::JobContext& job) -> CommandOutcome {
+    plan.label = recipe ? "Apply dSPM recipe" : (replay ? "Replay through dSPM" : "Recompute through dSPM");
+    plan.work = [prepared, inputs = std::move(prior), recipe, folder, stages = std::move(branch.average), noise = std::move(branch.noise), settings = std::move(branch.inverse), subject = m_session.subject(), original = *raw, originalHash = std::move(branch.measurement_hash), forwardPath = forward->content->path, externalNoise, snr = branch.snr, cache = std::move(cachedInputs)](const viz::JobContext& job) mutable -> CommandOutcome {
         prepared->context.emplace(job);
-        if (const auto error = validate_inputs(inputs)) {
+        if (recipe) {
+            // The declarative recipe holds roles, not digests. Bind once on the worker and verify
+            // these exact files again before publishing, just as for fixed replay.
+            for (auto& input : inputs) {
+                if (job.cancelled()) {
+                    return std::unexpected(CommandError{"cancelled", "cancelled", {}});
+                }
+                const auto hash = file_sha256(input.path);
+                if (!hash) {
+                    return std::unexpected(analyze_error_of(hash.error()));
+                }
+                input.digest = *hash;
+            }
+            originalHash = inputs.front().digest;
+        } else if (const auto error = validate_inputs(inputs)) {
             return std::unexpected(*error);
         }
         TemporaryDirectory scratch("mne-analyze-recording");
@@ -508,7 +523,7 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(co
         prepared->computed = std::move(*computed);
         return JSONObject{{"processing", graph}, {"reused", reused}};
     };
-    plan.finish = [this, prepared, folder, revision = m_session.revision(), covarianceId, replay](const JSONValue& outcome) -> CommandOutcome {
+    plan.finish = [this, prepared, folder, revision = m_session.revision(), covarianceId, label = plan.label, command = recipe ? "analyze.recipe.apply" : (replay ? "analyze.history.replay" : "analyze.history.recompute")](const JSONValue& outcome) -> CommandOutcome {
         if (prepared->context->cancelled()) {
             return std::unexpected(CommandError{"cancelled", "cancelled", {}});
         }
@@ -545,7 +560,7 @@ std::expected<viz::JobPlan, CommandError> AnalyzeCommands::plan_source_branch(co
         }
         m_session.set_step("results");
         auto kept = std::make_shared<AnalyzeSession::EstimateState>(std::move(*replaced));
-        m_application.history().push(viz::UndoableChange{.command = replay ? "analyze.history.replay" : "analyze.history.recompute", .label = replay ? "Replay through dSPM" : "Recompute through dSPM", .undo = [this, files, kept, before, stepBefore]() {
+        m_application.history().push(viz::UndoableChange{.command = command, .label = label, .undo = [this, files, kept, before, stepBefore]() {
                     m_session.exchange_estimate(*kept);
                     for (const auto& file : *files) {
                         m_session.close_file(file.id);

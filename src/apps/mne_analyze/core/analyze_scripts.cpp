@@ -48,6 +48,7 @@ namespace
 constexpr std::string_view kFormat = "mne-analyze/recording-1";
 constexpr std::string_view kSourceFormat = "mne-analyze/source-1";
 constexpr std::string_view kRecipeFormat = "mne-analyze/recording-recipe-1";
+constexpr std::string_view kSourceRecipeFormat = "mne-analyze/source-recipe-1";
 constexpr std::size_t kMaxBytes = 1024 * 1024;
 constexpr std::size_t kMaxSteps = 256;
 
@@ -131,8 +132,14 @@ std::expected<JSONDocument, CommandError> read_recording_script(const std::files
         return invalid_script("Unsupported version or invalid number of steps (1–256).");
     }
     if (recipe) {
-        if (!recording || script["format"].to_string() != kRecipeFormat || script["inputs"].to_array() != JSONArray{"measurement"}) {
-            return invalid_script("Use a recording recipe from analyze.recipe.save with one variable measurement. Use analyze.history.replay for a fixed script.");
+        if (script["format"].to_string() == kSourceRecipeFormat) {
+            const auto& roles = script["inputs"].to_array();
+            if (script.object().size() != 5 || script["output_kind"].to_string() != "inverse" ||
+                (roles != JSONArray{"measurement", "forward"} && roles != JSONArray{"measurement", "forward", "covariance"})) {
+                return invalid_script("A source recipe requires measurement, forward and only for independent noise, covariance.");
+            }
+        } else if (!recording || script["format"].to_string() != kRecipeFormat || script["inputs"].to_array() != JSONArray{"measurement"}) {
+            return invalid_script("Use a recipe from analyze.recipe.save. Use analyze.history.replay for a fixed script.");
         }
     } else if (((!recording || script["format"].to_string() != kFormat) && script["format"].to_string() != kSourceFormat) || !valid_digest(script["measurement_sha256"].to_string())) {
         return invalid_script("Replay requires a script with the original measurement SHA-256. Use analyze.recipe.apply for a recipe.");
@@ -149,14 +156,16 @@ std::expected<AnalyzeCommands::SourceBranch, CommandError> AnalyzeCommands::sour
 {
     // source-1 fixes the edges by role: one raw prefix feeds the average and (unless external) covariance.
     // No session IDs, paths, arbitrary node references or executable commands cross the script boundary.
-    const bool external = script.contains("covariance_sha256");
+    const bool recipe = script["format"].to_string() == kSourceRecipeFormat;
+    const bool external = recipe ? script["inputs"].to_array().size() == 3 : script.contains("covariance_sha256");
     const auto& steps = script["steps"].to_array();
     const std::size_t tail = external ? 3 : 4;
-    if (script.size() != (external ? 7u : 6u) || script["output_kind"].to_string() != "inverse" || steps.size() < tail ||
-        !valid_digest(script["forward_sha256"].to_string()) || (external && !valid_digest(script["covariance_sha256"].to_string()))) {
+    if (script["output_kind"].to_string() != "inverse" || steps.size() < tail ||
+        (!recipe && (script.size() != (external ? 7u : 6u) || !valid_digest(script["forward_sha256"].to_string()) || (external && !valid_digest(script["covariance_sha256"].to_string()))))) {
         return invalid_script("Expected one recording, forward solution and either a computed or an independent covariance.");
     }
     SourceBranch branch;
+    branch.variable_inputs = recipe;
     branch.measurement_hash = script["measurement_sha256"].to_std_string();
     branch.forward_hash = script["forward_sha256"].to_std_string();
     branch.covariance_hash = script["covariance_sha256"].to_std_string();
@@ -247,11 +256,11 @@ void AnalyzeCommands::register_recording_scripts()
     for (const bool recipe : {false, true}) {
         add(CommandEntry{
             .id = recipe ? "analyze.recipe.save" : "analyze.history.export",
-            .label = recipe ? "Save recording recipe" : "Export analysis script",
+            .label = recipe ? "Save analysis recipe" : "Export analysis script",
             .group = recipe ? "Recipes" : "History",
-            .description = recipe ? "Save processing settings, step order and bypass states for another recording. Unlike a replay script, a recipe has no fixed recording digest." : "Save a recording branch or a recomputed dSPM graph as JSON with input SHA-256 digests, version, settings, order and bypass states. No paths, sample arrays or cached results are required for replay.",
+            .description = recipe ? "Save processing settings, step order and bypass states for another recording or dSPM graph. A recipe names its variable inputs instead of fixing their digests." : "Save a recording branch or a recomputed dSPM graph as JSON with input SHA-256 digests, version, settings, order and bypass states. No paths, sample arrays or cached results are required for replay.",
             .kind = CommandKind::Command,
-            .params = analyze_object_schema(JSONObject{{"result", file("Result", recipe ? "A processed raw, evoked or covariance ID from analyze.history.list." : "An open raw, evoked, covariance or recomputed inverse ID from analyze.history.list.")}, {"file", file(recipe ? "Recipe" : "Script", "A new .json file.")}}, {"result", "file"}),
+            .params = analyze_object_schema(JSONObject{{"result", file("Result", "An open raw, evoked, covariance or recomputed inverse ID from analyze.history.list.")}, {"file", file(recipe ? "Recipe" : "Script", "A new .json file.")}}, {"result", "file"}),
             .result = analyze_result_schema(recipe ? "{file, output_kind, steps, inputs}" : "{file, output_kind, steps, measurement_sha256}"),
             .effects = EffectWriteFile,
             .examples = {JSONObject{{"result", "f3"}, {"file", recipe ? "average-recipe.json" : "auditory.json"}}},
@@ -260,21 +269,27 @@ void AnalyzeCommands::register_recording_scripts()
                 if (!result) {
                     return invalid_script("Choose an open processing result.");
                 }
-                if (recipe && !recording_result(result->content->kind)) {
-                    return invalid_script("Save a recipe from a processed recording, average or covariance. For dSPM export a fixed script instead.");
-                }
                 auto script = history_script(*result);
                 if (!script) {
                     return std::unexpected(script.error());
                 }
-                if (recipe) {
-                    script->remove("measurement_sha256");
-                    script->insert("format", std::string(kRecipeFormat));
-                    script->insert("inputs", JSONArray{"measurement"});
-                } else if (result->content->kind == AnalyzeFileKind::Inverse) {
+                const bool source = result->content->kind == AnalyzeFileKind::Inverse;
+                if (source) {
                     if (const auto validated = source_stages(*script); !validated) {
                         return std::unexpected(validated.error());
                     }
+                }
+                if (recipe) {
+                    JSONArray roles{"measurement"};
+                    if (source) {
+                        roles.append("forward");
+                        if (script->contains("covariance_sha256")) {
+                            roles.append("covariance");
+                        }
+                    }
+                    *script = script->without({"measurement_sha256", "forward_sha256", "covariance_sha256"});
+                    script->insert("format", std::string(source ? kSourceRecipeFormat : kRecipeFormat));
+                    script->insert("inputs", roles);
                 }
                 const auto bytes = JSONDocument(*script).to_json();
                 if (bytes.empty() || bytes.size() > kMaxBytes || to_lower(utf8_from_path(path_from_utf8(params["file"].to_string()).extension())) != ".json") {
@@ -303,11 +318,11 @@ void AnalyzeCommands::register_recording_scripts()
         CommandEntry replay;
         if (recipe) {
             replay.id = "analyze.recipe.apply";
-            replay.label = "Apply recording recipe";
+            replay.label = "Apply analysis recipe";
             replay.group = "Recipes";
-            replay.description = "Process another raw FIFF recording with a saved recipe. Open a new result with the actual input digest and its own undoable history.";
-            replay.params = analyze_object_schema(JSONObject{{"recipe", file("Recipe", "A JSON file from analyze.recipe.save.")}, {"measurement", file("Recording", "A raw FIFF file or open raw ID.")}, {"file", file("New result", "A new _raw.fif, -ave.fif or -cov.fif file.")}}, {"recipe", "measurement", "file"});
-            replay.result = analyze_result_schema("{job, label}; the job returns file, id and processing nodes for the new recording.");
+            replay.description = "Process another raw FIFF recording with a saved recipe. For dSPM bind a matching forward solution and any independent noise covariance explicitly. The new history records the actual input digests.";
+            replay.params = analyze_object_schema(JSONObject{{"recipe", file("Recipe", "A JSON file from analyze.recipe.save.")}, {"measurement", file("Recording", "A raw FIFF file or open raw ID.")}, {"file", file("New result", "A new _raw.fif, -ave.fif or -cov.fif file for a recording recipe.")}, {"directory", file("Source folder", "A new directory instead of a file for dSPM.")}, {"forward", file("Forward", "Open matching forward solution ID for dSPM.")}, {"covariance", file("Noise", "Open covariance ID only for independent noise.")}}, {"recipe", "measurement"});
+            replay.result = analyze_result_schema("{job, label}; the job returns a recording result or the evoked, covariance and inverse IDs and dSPM peak, with processing nodes.");
             replay.examples = {JSONObject{{"recipe", "average-recipe.json"}, {"measurement", "MEG/sample/sample_audvis_raw.fif"}, {"file", "second-ave.fif"}}};
         } else {
             replay.id = "analyze.history.replay";
@@ -324,7 +339,7 @@ void AnalyzeCommands::register_recording_scripts()
             if (!script) {
                 return std::unexpected(script.error());
             }
-            if ((*script)["format"].to_string() == kSourceFormat) {
+            if ((*script)["format"].to_string() == kSourceFormat || (*script)["format"].to_string() == kSourceRecipeFormat) {
                 auto branch = source_stages(script->object());
                 if (!branch) {
                     return std::unexpected(branch.error());
@@ -398,6 +413,9 @@ void AnalyzeCommands::register_batch_command()
         const auto script = read_recording_script(path_from_utf8(params["recipe"].to_string()), true);
         if (!script) {
             return std::unexpected(script.error());
+        }
+        if ((*script)["format"].to_string() == kSourceRecipeFormat) {
+            return invalid_script("Source recipes require explicit per-recording inputs. Use analyze.recipe.apply with a matching forward solution.");
         }
         auto stages = script_stages(*script);
         if (!stages) {
