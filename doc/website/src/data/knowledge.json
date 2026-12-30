@@ -849,6 +849,7 @@
       "libraries": [
         "viz",
         "dsp",
+        "math",
         "base"
       ],
       "tasks": [

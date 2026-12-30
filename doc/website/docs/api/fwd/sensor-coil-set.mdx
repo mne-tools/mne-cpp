@@ -179,7 +179,7 @@ Number of coils (convenience accessor).
 
 ### create_eeg_els(chs, nch, t)
 
-Create a EEG coil set definition using a channel information Change the coordinate frame if so desired.
+Create an EEG electrode set from channel positions in head coordinates.
 
 **Parameters:**
 
@@ -190,11 +190,11 @@ Create a EEG coil set definition using a channel information Change the coordina
   Number of channels.
 
 - **t** : *const [Transform](/docs/api/core/transform) &*
-  [`Transform`](/docs/api/core/transform) the points using this.
+  Optional transform from head coordinates.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [SensorCoilSet](/docs/api/fwd/sensor-coil-set) &gt;* — The created meg coil set.
+- *std::unique_ptr&lt; [SensorCoilSet](/docs/api/fwd/sensor-coil-set) &gt;* — The electrodes in head coordinates or the target frame of `t`.
 
 ---
 

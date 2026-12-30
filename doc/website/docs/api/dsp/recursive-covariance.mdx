@@ -36,7 +36,10 @@ RecursiveCovariance covariance(kChannels, kBlock, decay);
 for (Eigen::Index first = 0; first < kSamples; first += kBlock) {
     covariance.update(streamed.middleCols(first, std::min(kBlock, kSamples - first)));
 }
-const Eigen::MatrixXd estimate = covariance.covariance();
+Eigen::MatrixXd estimate = covariance.covariance();
+if (estimate.rows() != kChannels || estimate.cols() != kChannels) {
+    return EXIT_FAILURE;
+}
 ```
 
 ---
@@ -192,12 +195,13 @@ RecursiveCovariance covariance(kChannels, kBlock, decay);
 for (Eigen::Index first = 0; first < kSamples; first += kBlock) {
     covariance.update(streamed.middleCols(first, std::min(kBlock, kSamples - first)));
 }
-const Eigen::MatrixXd estimate = covariance.covariance();
+Eigen::MatrixXd estimate = covariance.covariance();
+if (estimate.rows() != kChannels || estimate.cols() != kChannels) {
+    return EXIT_FAILURE;
+}
 const Eigen::MatrixXd whole = exponentially_weighted_covariance(streamed, decay);
 const double covarianceError = (estimate - whole).cwiseAbs().maxCoeff() / whole.cwiseAbs().maxCoeff();
 ok &= expect(covarianceError < 1e-12,
-             std::format("recursive covariance of {} blocks equals the weighted covariance of the recording (relative error {:.1e})",
-                         (kSamples + kBlock - 1) / kBlock, covarianceError));
 ````
 
 ## Authors of this file
