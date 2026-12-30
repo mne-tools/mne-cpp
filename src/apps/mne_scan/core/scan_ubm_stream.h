@@ -102,7 +102,7 @@ public:
         static constexpr int lookaheadSamples = ScanUBMWindow::length - ScanUBMWindow::anchor;
         static constexpr std::chrono::seconds lookahead{lookaheadSamples / ScanUBMWindow::modelRate};
         bool replay = false;
-        bool stale = false;                    /**< A reset or drop invalidated this generation, even if older jobs completed later. */
+        bool stale = false;                    /**< A reset, drop or committed metadata change invalidated this generation. */
         std::vector<int> conditionIds;         /**< Frozen probe order of the decision scores. */
         std::uint64_t discontinuities = 0;     /**< Context resets, including malformed input and unannounced gaps. */
         std::uint64_t reportedLostSamples = 0; /**< Explicit reader loss on held-out blocks, not inferred index jumps. */
@@ -149,7 +149,11 @@ public:
     /** Control thread only. After stopping the producer, drain accepted work before reading final statistics. @since 3.0.0 */
     void drain();
 
-    /** Control thread only. A gap or dropped window hides all older decisions. @since 3.0.0 */
+    /**
+     * Control thread only. A gap or dropped window hides all older decisions. For attached readers,
+     * so does the first committed sample with changed metadata, even before poll() reaches it.
+     * @since 3.0.0
+     */
     [[nodiscard]] Report report() const;
 
 private:

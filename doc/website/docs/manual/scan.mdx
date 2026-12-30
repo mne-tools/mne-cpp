@@ -103,8 +103,10 @@ This does not start an encoder. Normal `scan.start` runs and ended runs report `
 reports `replay: true` for a replay stream; this is separate from the offline `scan.ubm.replay` command.
 
 Use `latest` only when `state` is `available`. It gives the predicted condition ID and scores in `condition_ids`
-order. Otherwise it is null: `waiting` for the first result, `stale` after a gap or dropped window, `failed`
-after an unsuccessful inference, or `inactive`. Counters accumulate for the current run, including after recovery.
+order. Otherwise it is null: `waiting` for the first result, `stale` after a gap, dropped window or stream
+metadata change, `failed` after an unsuccessful inference, or `inactive`. A metadata change hides older decisions
+as soon as the first sample with the new metadata is committed, even if the reader is behind. Counters accumulate
+for the current run, including after recovery.
 
 - On the original 200 Hz clock, `begin_sample` is inclusive and `end_sample` exclusive. The model needs
   `lookahead_samples` (1,200 samples, 6 s) after `anchor_sample`. `block_delay_samples` is the extra input

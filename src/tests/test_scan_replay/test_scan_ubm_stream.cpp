@@ -93,6 +93,7 @@ class TestScanUBMStream
 public:
     void readsIrregularBlocks();
     void excludesTrainingPrefix();
+    void invalidatesBeforeReaderCatchesUp();
     void observesSyntheticSession();
     void rejectsIncompatibleCalibration();
     void checksMegUnitsAndPositions();
@@ -219,6 +220,56 @@ void TestScanUBMStream::excludesTrainingPrefix()
     MNE_COMPARE(host["queue_wait"]["max_us"].to_double(-1), static_cast<double>(report.queueWait.max.count()) / 1000.0);
     MNE_COMPARE(host["compute"]["p99_us"].to_double(-1), static_cast<double>(report.compute.p99.count()) / 1000.0);
     MNE_COMPARE(host["from_ready"]["mean_us"].to_double(-1), static_cast<double>(report.fromReady.mean.count()) / 1000.0);
+}
+
+void TestScanUBMStream::invalidatesBeforeReaderCatchesUp()
+{
+    SampleStreamOptions options;
+    options.capacitySamples = 2048;
+    options.lockMemory = false;
+    auto writer = StreamWriter::create(input(), options);
+    MNE_VERIFY(writer);
+    auto stream = Stream::attach(writer->stream(), calibration(), 37, probe(), encoder());
+    MNE_VERIFY(stream);
+    auto& sink = **stream;
+    auto changed = input();
+    std::swap(changed.channels[0], changed.channels[1]);
+    MNE_VERIFY(writer->updateInfo(changed, 1637).ok());
+    const auto write = [&](std::size_t count) {
+        auto view = writer->beginWrite(count);
+        MNE_VERIFY(view);
+        const std::vector<double> data(2 * count, unit);
+        MNE_VERIFY(encode(StridedMatrixRef<const double>::columnMajor(data.data(), 2, count), *view));
+        writer->commit(count);
+    };
+    write(1637);
+    for (int i = 0; i < 8; ++i) {
+        const auto read = sink.poll();
+        MNE_VERIFY(read && *read == 200u);
+    }
+    sink.drain();
+    // The scheduled change has not affected any committed sample yet.
+    const auto before = sink.report();
+    MNE_VERIFY(before.latest && !before.stale);
+    MNE_COMPARE(before.latest->window.begin, 25800);
+    MNE_COMPARE(before.latest->window.sample, 26200);
+    MNE_COMPARE(before.latest->window.end, 27400);
+
+    write(1); // Original sample 27437 is the first with reversed channel order.
+    const auto status = scan_ubm_status_json(sink.report());
+    MNE_VERIFY(status["state"].to_string() == "stale" && status["latest"].is_null());
+    // The unread old tail completes [25837, 27437). It must not revive the old calibration.
+    const auto tail = sink.poll();
+    MNE_VERIFY(tail && *tail == 37u);
+    sink.drain();
+    const auto late = sink.report();
+    MNE_COMPARE(late.compute.count, 2u);
+    MNE_VERIFY(late.stale && !late.latest);
+    const auto rejected = sink.poll();
+    MNE_VERIFY(!rejected && rejected.error().code() == StreamErrorCode::InvalidParameter);
+    const auto after = sink.report();
+    MNE_VERIFY(after.stale && !after.latest);
+    MNE_COMPARE(after.discontinuities, 1u);
 }
 
 void TestScanUBMStream::observesSyntheticSession()
@@ -493,4 +544,4 @@ void TestScanUBMStream::recoversAfterFailure()
     MNE_VERIFY(scan_ubm_status_json(sink.report())["state"].to_string() == "stale");
 }
 
-MNE_TEST_MAIN(TestScanUBMStream, MNE_TEST(readsIrregularBlocks), MNE_TEST(excludesTrainingPrefix), MNE_TEST(observesSyntheticSession), MNE_TEST(rejectsIncompatibleCalibration), MNE_TEST(checksMegUnitsAndPositions), MNE_TEST(restartsAfterGaps), MNE_TEST(dropsWithoutWaiting), MNE_TEST(recoversAfterFailure))
+MNE_TEST_MAIN(TestScanUBMStream, MNE_TEST(readsIrregularBlocks), MNE_TEST(excludesTrainingPrefix), MNE_TEST(invalidatesBeforeReaderCatchesUp), MNE_TEST(observesSyntheticSession), MNE_TEST(rejectsIncompatibleCalibration), MNE_TEST(checksMegUnitsAndPositions), MNE_TEST(restartsAfterGaps), MNE_TEST(dropsWithoutWaiting), MNE_TEST(recoversAfterFailure))

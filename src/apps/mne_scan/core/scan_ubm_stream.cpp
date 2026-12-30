@@ -417,6 +417,12 @@ ScanUBMStream::Report ScanUBMStream::report() const
     result.compute = s.compute.summary();
     result.fromReady = s.fromReady.summary();
     result.stale = s.publishedGeneration != result.discontinuities + result.dropped;
+    if (!result.stale && s.latest && s.reader.isValid()) {
+        // The writer can outpace poll(). Check the last committed sample, not a scheduled future version.
+        const auto source = s.reader.stream();
+        const auto committed = source.stats().committed;
+        result.stale = committed > 0 && source.infoAt(committed - 1)->version != s.version;
+    }
     if (!result.stale) {
         result.latest = s.latest;
     }
