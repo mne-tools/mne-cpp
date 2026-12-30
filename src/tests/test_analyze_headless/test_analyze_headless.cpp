@@ -976,6 +976,26 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     const auto resumed = run_job(client, "analyze.batch.run", batch);
     CHECK(resumed["result"]["reused"].to_integer() == 1 && resumed["result"]["failed"].to_integer() == 1);
     CHECK(report_text(resumed["result"]["reports"]["subjects"][1]["file"]).contains("reused"));
+    const auto invoke_batch = [&](std::vector<std::string> options, int expectedExit) {
+        ProcessOptions process;
+        process.timeout = 60s;
+        std::vector<std::string> args{"batch", "--recipe", utf8_from_path(recipePath), "--bids-root", utf8_from_path(dataset)};
+        args.insert(args.end(), options.begin(), options.end());
+        const auto output = run_process(MNE_ANALYZE_EXECUTABLE, args, process);
+        CHECK(output.started && !output.timed_out && !output.crashed && output.exit_code == expectedExit);
+        CHECK(std::ranges::count(output.std_out, '\n') == 1);
+        return JSONDocument::from_json(output.std_out);
+    };
+    const auto duplicateOption = invoke_batch({"--subject", "01", "--subject", "02"}, 2);
+    CHECK(duplicateOption["error"]["code"].to_string() == "invalid_params");
+    CHECK(!std::filesystem::exists(dir / "recordings-analyze"));
+    const auto selected = invoke_batch({"--subject", "02", "--task", "test"}, 0);
+    CHECK(selected["state"].to_string() == "done" && selected["result"]["processed"].to_integer() == 1);
+    CHECK(selected["result"]["runs"][0]["measurement_sha256"] == boundScript["measurement_sha256"]);
+    CHECK(std::filesystem::is_regular_file(dir / "recordings-analyze" / path_from_utf8(selected["result"]["reports"]["group"].to_string())));
+    const auto mixed = invoke_batch({"--output", utf8_from_path(batchFolder)}, 1);
+    CHECK(mixed["state"].to_string() == "done" && mixed["result"]["failed"].to_integer() == 1 && mixed["result"]["reused"].to_integer() == 1);
+    CHECK(mixed["result"]["runs"][1]["output_sha256"] == resumed["result"]["runs"][1]["output_sha256"]);
     CHECK(continued["result"]["runs"][1]["output_sha256"] == resumed["result"]["runs"][1]["output_sha256"]);
     CHECK(std::filesystem::copy_file(sourceCopy, inputB, std::filesystem::copy_options::overwrite_existing));
     const auto stale = run_job(client, "analyze.batch.run", batch);

@@ -21,17 +21,107 @@
 #include <analyze_commands.h>
 #include <analyze_session.h>
 
+#include <mne/base/base.h>
+#include <mne/engine/engine.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <chrono>
 #include <cstddef>
+#include <cstdio>
+#include <filesystem>
+#include <format>
 #include <memory>
 #include <span>
+#include <string>
+#include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
+
+//=============================================================================================================
+// DEFINE STATICS AND LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+constexpr const char* kBatchUsage = "mne_analyze batch --recipe FILE --bids-root DIR [--output DIR] [--subject LABEL] [--session LABEL] [--task LABEL] [--run LABEL]";
+
+int batch_result(const mne::JSONObject& document, int code)
+{
+    const auto json = mne::JSONDocument(document).to_json(mne::JSONDocument::Compact);
+    return std::puts(json.c_str()) < 0 || std::fflush(stdout) != 0 ? 1 : code;
+}
+
+int batch_failure(const mne::CommandError& error, int code)
+{
+    return batch_result({{"command", "analyze.batch.run"}, {"state", "failed"}, {"error", error.to_json()}}, code);
+}
+
+int run_batch(mne::viz::Application& application, std::span<char* const> arguments)
+{
+    if (arguments.size() == 1 && std::string_view(arguments.front()) == "--help") {
+        std::puts(kBatchUsage);
+        std::puts("Output defaults to <dataset>-analyze beside the dataset. Use the same folder to resume.\n"
+                  "Prints one JSON job status. Exit 0: all runs succeeded or were reused; 1: batch or run failure; 2: invalid arguments.");
+        return 0;
+    }
+    mne::JSONObject params;
+    for (std::size_t i = 0; i < arguments.size(); i += 2) {
+        const std::string_view option(arguments[i]);
+        std::string key;
+        if (option == "--recipe" || option == "--subject" || option == "--session" || option == "--task") {
+            key = option.substr(2);
+        } else if (option == "--bids-root") {
+            key = "bids_root";
+        } else if (option == "--output") {
+            key = "directory";
+        } else if (option == "--run") {
+            key = "run_label";
+        } else {
+            return batch_failure({"invalid_params", std::format("Unknown batch option: {}", option), kBatchUsage}, 2);
+        }
+        if (params.contains(key) || i + 1 == arguments.size() || !arguments[i + 1][0] || std::string_view(arguments[i + 1]).starts_with("--")) {
+            return batch_failure({"invalid_params", std::format("Provide exactly one value for {}.", option), kBatchUsage}, 2);
+        }
+        params.insert(key, std::string(arguments[i + 1]));
+    }
+    if (!params.contains("recipe") || !params.contains("bids_root")) {
+        return batch_failure({"invalid_params", "Both --recipe and --bids-root are required.", kBatchUsage}, 2);
+    }
+    if (!params.contains("directory")) {
+        std::error_code error;
+        const auto root = std::filesystem::canonical(mne::path_from_utf8(params["bids_root"].to_string()), error);
+        if (error || root.filename().empty()) {
+            return batch_failure({"invalid_params", "Cannot determine the output folder.", "Check --bids-root or specify --output explicitly."}, 2);
+        }
+        params.insert("directory", mne::utf8_from_path(root) + "-analyze");
+    }
+    const auto started = application.run("analyze.batch.run", params);
+    if (!started) {
+        return batch_failure(started.error(), 1);
+    }
+    const auto id = (*started)["job"].to_std_string();
+    // The application thread must deliver the job's completion even without a window or control server.
+    for (;;) {
+        application.process_posted();
+        const auto status = application.job(id);
+        if (!status) {
+            return batch_failure({"failed", "Batch job not found.", "Retry with the same output folder to resume."}, 1);
+        }
+        if (status->state != mne::viz::JobState::Running) {
+            auto document = status->to_json();
+            document.insert("directory", params["directory"]);
+            const bool success = status->state == mne::viz::JobState::Done && status->result["failed"].to_integer() == 0;
+            return batch_result(document, success ? 0 : 1);
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+}
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -39,9 +129,16 @@
 
 int main(int argc, char* argv[])
 {
+    const bool batch = argc > 1 && std::string_view(argv[1]) == "batch";
+    if (batch) {
+        mne::Log::set_level(mne::Log::Level::Warning);
+    }
     mne::viz::Application application(mne::analyze_application_description());
     mne::AnalyzeSession session;
     const mne::AnalyzeCommands commands(application, session);
+    if (batch) {
+        return run_batch(application, std::span<char* const>(argv + 2, static_cast<std::size_t>(argc - 2)));
+    }
     // Files and subject folders given are opened once the window runs; the frame reads its options and a session
     mne::AnalyzeCommandLine line = mne::analyze_command_line(std::span<char* const>(argv, static_cast<std::size_t>(argc)));
     std::vector<char*> frameArgv = line.frame_argv();

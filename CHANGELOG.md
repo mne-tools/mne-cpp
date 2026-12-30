@@ -4,6 +4,9 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- `mne_analyze batch` runs the Workspace BIDS recipe from a terminal, prints one JSON status and
+  exits nonzero on partial failures. Rerun with the same output folder to resume verified results.
+
 - CSP and SPoC preserve calibrated power z-scores when converting sensor units, including from
   picotesla to tesla. Missing or invalid normalization statistics now cause an explicit error.
 
