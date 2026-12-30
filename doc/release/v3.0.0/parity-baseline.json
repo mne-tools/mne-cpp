@@ -272,6 +272,12 @@
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 364,
+      "text": "100% line in the local coverage build, oracle values from MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 365,
       "text": "100% line in the local coverage build, oracle values from MNE-Python",
       "status": "unsupported"
@@ -279,54 +285,48 @@
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 366,
-      "text": "100% line in the local coverage build, oracle values from MNE-Python",
-      "status": "unsupported"
-    },
-    {
-      "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 367,
       "text": "98.4% in the local coverage build; oracle values from MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 744,
+      "line": 743,
       "text": "2.4 % as MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 852,
+      "line": 851,
       "text": "parity, 308 partial, 447 missing, 242 out of scope; 17.3 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 852,
+      "line": 851,
       "text": "parity, 25.9 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 852,
+      "line": 851,
       "text": "parity, 28.8 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 852,
+      "line": 851,
       "text": "28.1 %), gap analysis 60.3 % (from 59.4 %); MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 855,
+      "line": 854,
       "text": "parity (57.9 %",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 916,
+      "line": 915,
       "text": "Parity 243 -> 264 APIs (28.1 %",
       "status": "unsupported"
     }

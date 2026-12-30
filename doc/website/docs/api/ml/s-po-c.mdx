@@ -193,7 +193,7 @@ by MNE-Python (mne.decoding.SPoC, read by `read_spoc()`): its transform is then 
   Mean band power per component (mean_; empty for CspSpace).
 
 - **stddev** : *Eigen::VectorXd*
-  Its standard deviation (std_).
+  Power standard deviation (std_) in squared signal units. Every positive value is used; a zero deviation leaves the feature centered only.
 
 - **nComponents** : *int*
   The components that transform (n_components).
