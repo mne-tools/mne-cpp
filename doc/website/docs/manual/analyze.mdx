@@ -544,6 +544,12 @@ The new history records the SHA-256 of the **new input**. Export that result as 
 this particular run. Scripts and recipes are not interchangeable. Use a fixed script for dSPM;
 a recording recipe does not transfer a forward solution between subjects.
 
+The `mne-analyze/transfer-recipe` workflow demonstrates this distinction on two four-second BIDS
+recordings from different MEG systems. Resampling both to 100 Hz gives 400 samples each, but their
+first sample numbers differ: 4296 and 1100. The second script reproduces the second clock. Equal
+sample counts do not imply a shared time origin. This workflow selects each recording explicitly;
+it does not discover or resume a whole dataset.
+
 ### Recompute a shared branch through dSPM
 
 For a source comparison, compute the average and noise covariance from **the same resampled file**.
