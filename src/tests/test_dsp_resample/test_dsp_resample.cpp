@@ -30,9 +30,11 @@
 #include <array>
 #include <cmath>
 #include <format>
+#include <limits>
 #include <numbers>
 #include <numeric>
 #include <span>
+#include <stdexcept>
 #include <vector>
 
 //=============================================================================================================
@@ -245,9 +247,23 @@ void TestDspResample::rationalRatio_correctLengthAndContent()
 
     MNE_COMPARE(out.size(), nExpected);
 
-    // 20 Hz is below new Nyquist (125 Hz) → should survive
-    double mag = dft_magnitude(out, sFreqNew, 20.0);
-    MNE_VERIFY2(mag > 0.3, std::format("20 Hz attenuated at 250 Hz: mag={}", mag));
+    // SciPy resample_poly(x, 5, 12, window=firwin(241, 1/12, window="hamming", scale=False)).
+    // A 200 Hz input would alias onto 50 Hz at the new rate without anti-aliasing.
+    const auto stop = make_sine(200.0, sFreqOld, nIn);
+    const auto filtered = Resample::resample(stop, sFreqNew, sFreqOld);
+    const double alias = dft_magnitude(filtered, sFreqNew, 50.0);
+    MNE_VERIFY2(std::abs(alias - 0.0004041411675047016) < 1e-11, std::format("50 Hz alias: {}", alias));
+    MNE_VERIFY(std::abs(dft_magnitude(out, sFreqNew, 20.0) - 0.49975672243748404) < 1e-11);
+
+    // At 3/2 the kernel centre has unit gain, and the impulse moves from sample 600 to 900.
+    MatrixXd impulse = MatrixXd::Zero(1, 1200);
+    impulse(0, 600) = 1.0;
+    const auto up = Resample::resampleMatrix(impulse, 300.0, 200.0);
+    MNE_COMPARE(up.cols(), 1800);
+    MNE_VERIFY(std::abs(up(0, 900) - 1.0) < 1e-14);
+    MNE_VERIFY(std::abs(up(0, 901) - 0.40934016015968133) < 1e-14);
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, Resample::resample(sig, 250.0, 600.0, 0));
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, Resample::resample(sig, 250.0, 600.0, std::numeric_limits<int>::max()));
 }
 
 //=============================================================================================================

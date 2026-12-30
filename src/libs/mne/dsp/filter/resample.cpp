@@ -36,6 +36,7 @@
 #include <numbers>
 #include <numeric>
 #include <span>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -144,8 +145,13 @@ std::pair<int, int> rate_ratio(double newRate, double oldRate)
 
 std::vector<double> build_kernel(int p, int q, int zeros)
 {
-    const int halfLen = zeros * std::max(p, q);
-    const double fc = std::min(p, q) / (2.0 * std::max(p, q));
+    const int factor = std::max(p, q);
+    if (zeros < 1 || zeros > (std::numeric_limits<int>::max() / 2) / factor) {
+        throw std::invalid_argument("Resample: the number of zero crossings must yield a positive, representable kernel length.");
+    }
+    const int halfLen = zeros * factor;
+    // Both Nyquist limits in cycles per intermediate sample: 1/(2p) and 1/(2q).
+    const double fc = 0.5 / factor;
     std::vector<double> kernel(2 * halfLen + 1);
     for (int k = 0; k <= 2 * halfLen; ++k) {
         const double n = k - halfLen;

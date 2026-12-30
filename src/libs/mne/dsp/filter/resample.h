@@ -12,7 +12,7 @@
  * Algorithm:
  *   Given input rate oldSFreq and target rate newSFreq, the rational ratio p/q is computed after
  *   GCD reduction.  An anti-aliasing low-pass FIR is built using a Hamming-windowed sinc with
- *   cutoff = min(p,q) / (2·max(p,q)) (as a fraction of the upsampled rate).  The filter is
+ *   cutoff = 1 / (2·max(p,q)) (the lower Nyquist frequency as a fraction of the upsampled rate). The filter is
  *   evaluated lazily via the polyphase identity:
  *
  *       y[m] = p · Σ_j  h[m·q − j·p] · x[j]
@@ -80,6 +80,7 @@ public:
      * @param[in] iNZeros    Number of sinc zero-crossings on each side of the kernel (default 10).
      *                        Higher values give better stopband attenuation at the cost of speed.
      *
+     * @throws std::invalid_argument If a rate change requires a nonpositive or unrepresentable kernel length.
      * @return ceil(samples.size() · p / q) samples, or a copy of the input for equal rates or rates that
      *         cannot be represented as positive integer millihertz.
      * @since 3.0.0
@@ -100,6 +101,7 @@ public:
      *                        Non-selected rows are zero when the sampling rate changes.
      * @param[in] iNZeros    Sinc zero-crossings per side (default 10).
      *
+     * @throws std::invalid_argument If a rate change requires a nonpositive or unrepresentable kernel length.
      * @return Resampled matrix (n_channels × n_new_samples).
      */
     static Eigen::MatrixXd resampleMatrix(const Eigen::MatrixXd& matData,
