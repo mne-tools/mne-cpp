@@ -34,12 +34,7 @@
 //=============================================================================================================
 
 #include <mne/dsp/dsp_global.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -77,6 +72,9 @@ struct DSPSHARED_EXPORT BadChannelDetectorParams
 /**
  * @brief Automated detection of bad MEG/EEG channels using flat, variance, and correlation criteria.
  *
+ * The detectors borrow contiguous columns, one sample per column, with channels in row order.
+ * With no samples they return no indices. They throw std::length_error if the channel count exceeds int.
+ *
  * @snippet ex_dsp_artifacts/main.cpp bad_channel_detect_usage
  */
 class DSPSHARED_EXPORT BadChannelDetector
@@ -94,8 +92,9 @@ public:
      * @param[in] params   Detection parameters.
      *
      * @return Sorted list of bad channel row indices (0-based).
+     * @since 3.0.0
      */
-    static std::vector<int> detect(const Eigen::MatrixXd& matData,
+    static std::vector<int> detect(MatrixView<const double> matData,
                                    const Params& params = Params());
 
     //=========================================================================================================
@@ -108,8 +107,9 @@ public:
      * @param[in] dThreshold Minimum peak-to-peak amplitude (SI units). Default 1e-13 T (0.1 fT).
      *
      * @return Row indices of flat channels.
+     * @since 3.0.0
      */
-    static std::vector<int> detectFlat(const Eigen::MatrixXd& matData,
+    static std::vector<int> detectFlat(MatrixView<const double> matData,
                                        double dThreshold = 1e-13);
 
     //=========================================================================================================
@@ -124,8 +124,9 @@ public:
      * @param[in] dZThresh  Z-score threshold (default 4.0).
      *
      * @return Row indices of high-variance channels.
+     * @since 3.0.0
      */
-    static std::vector<int> detectHighVariance(const Eigen::MatrixXd& matData,
+    static std::vector<int> detectHighVariance(MatrixView<const double> matData,
                                                double dZThresh = 4.0);
 
     //=========================================================================================================
@@ -144,25 +145,12 @@ public:
      * @param[in] dCorrThresh  Minimum acceptable mean absolute correlation (default 0.4).
      * @param[in] iNeighbours  Channels on each side (default 5).
      *
-     * @return Row indices of low-correlation channels.
+     * @return Row indices of low-correlation channels, or none if @p iNeighbours is nonpositive.
+     * @since 3.0.0
      */
-    static std::vector<int> detectLowCorrelation(const Eigen::MatrixXd& matData,
+    static std::vector<int> detectLowCorrelation(MatrixView<const double> matData,
                                                  double dCorrThresh = 0.4,
                                                  int iNeighbours = 5);
-
-private:
-    //=========================================================================================================
-    /**
-     * Compute the Pearson correlation coefficient between two zero-mean row vectors.
-     * Returns 0 if either vector has zero norm.
-     */
-    static double pearsonCorr(const Eigen::RowVectorXd& a, const Eigen::RowVectorXd& b);
-
-    //=========================================================================================================
-    /**
-     * Compute the median of a vector of doubles.
-     */
-    static double median(std::vector<double> values);
 };
 
 } // namespace mne

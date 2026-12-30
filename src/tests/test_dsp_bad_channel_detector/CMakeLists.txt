@@ -9,14 +9,10 @@ set(SOURCES test_dsp_bad_channel_detector.cpp)
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 
-set(MNE_LIBS_REQUIRED
-  mne_base
-  mne_core
-  mne_dsp
-)
-
 target_link_libraries(${PROJECT_NAME} PRIVATE
- ${MNE_LIBS_REQUIRED} Eigen3::Eigen)
+  mne_dsp
+  mne_math
+)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE

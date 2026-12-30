@@ -227,11 +227,17 @@ int main()
     ok &= expect(blinks.size() == 3 && std::abs(blinks[1] - (1100 + 25)) <= 15,
                  std::format("EOG: {} blinks, second at sample {} (3 blinks around 325, 1125, 1925)", blinks.size(), blinks.size() > 1 ? blinks[1] : -1));
 
+    mne::Matrix<double> eeg(kEeg, n);
+    for (int t = 0; t < n; ++t) {
+        for (int c = 0; c < kEeg; ++c) {
+            eeg[c, t] = data(c, t);
+        }
+    }
     //! [bad_channel_detect_usage]
     BadChannelDetector::Params badParams;
     badParams.dFlatThreshold = 1e-9; // EEG in volts
-    const std::vector<int> flat = BadChannelDetector::detectFlat(data.topRows(kEeg), badParams.dFlatThreshold);
-    const std::vector<int> bad = BadChannelDetector::detect(data.topRows(kEeg), badParams);
+    const std::vector<int> flat = BadChannelDetector::detectFlat(eeg, badParams.dFlatThreshold);
+    const std::vector<int> bad = BadChannelDetector::detect(eeg, badParams);
     //! [bad_channel_detect_usage]
     ok &= expect(flat == std::vector<int>({2}) && std::ranges::contains(bad, 2) && std::ranges::contains(bad, 5),
                  std::format("BadChannelDetector: flat {}, bad {} (flat 2, noisy 5)", flat.size() == 1 ? flat[0] : -1, bad.size()));
