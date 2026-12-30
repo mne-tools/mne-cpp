@@ -1001,8 +1001,27 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     CHECK(parallel["result"]["runs"][0]["subject"].to_string() == "01" && parallel["result"]["runs"][1]["subject"].to_string() == "02");
     check_control("parallel/sub-01_task-test_meg/result_raw.fif", -8.03415303e-6, -8.14509330e-6);
     check_control("parallel/sub-02_task-test_meg/result_raw.fif", -3.97162278e-6, 6.73003658e-6);
-    const auto serialResume = invoke_batch({"--output", utf8_from_path(parallelFolder)}, 0);
+    const auto derivatives = dir / "derivatives";
+    const auto events = inputA.parent_path() / "sub-01_task-test_events.tsv";
+    std::ofstream(events, std::ios::binary) << "onset\tduration\ttrial_type\tsample\tcondition\n0.125\t0.010\tleft\t38\tA\n0.375\t0\tright\t113\tB\n";
+    const auto serialResume = invoke_batch({"--output", utf8_from_path(parallelFolder), "--derivatives", utf8_from_path(derivatives)}, 0);
     CHECK(serialResume["result"]["reused"].to_integer() == 2);
+    const auto description = read_json(derivatives / "dataset_description.json");
+    CHECK(description["DatasetType"].to_string() == "derivative" && description["GeneratedBy"][0]["Name"].to_string() == "MNE-CPP");
+    CHECK(description["DatasetLinks"]["raw"].to_string() == "../recordings");
+    const auto derivativeFolder = derivatives / "sub-01/meg";
+    const auto coordinates = read_json(derivativeFolder / "sub-01_desc-preproc_coordsystem.json");
+    CHECK(coordinates["MEGCoordinateSystem"].to_string() == "ElektaNeuromag" && coordinates["MEGCoordinateUnits"].to_string() == "m");
+    const auto metadata = read_json(derivativeFolder / "sub-01_task-test_desc-preproc_meg.json");
+    CHECK(metadata["Sources"][0].to_string() == "bids:raw:sub-01/meg/sub-01_task-test_meg.fif");
+    CHECK(metadata["SamplingFrequency"].to_double() == 100 && metadata["MNECPPFirstSample"].to_integer() == 4296);
+    CHECK(metadata["MNECPPOutputSHA256"] == parallel["result"]["runs"][0]["output_sha256"]);
+    CHECK(metadata["MNECPPRecipe"] == portable.object());
+    check_control("derivatives/sub-01/meg/sub-01_task-test_desc-preproc_meg.fif", -8.03415303e-6, -8.14509330e-6);
+    std::ifstream eventTable(derivativeFolder / "sub-01_task-test_desc-preproc_events.tsv");
+    const std::string eventText((std::istreambuf_iterator<char>(eventTable)), std::istreambuf_iterator<char>());
+    CHECK(eventText.contains("0.125\t0.010\tleft\t12\tA") && eventText.contains("0.375\t0\tright\t38\tB"));
+    CHECK(invoke_batch({"--output", utf8_from_path(parallelFolder), "--derivatives", utf8_from_path(derivatives)}, 1)["state"].to_string() == "failed");
     // Keep both FIFF digests and the step count intact. Neither a different sampling rate nor a
     // disconnected resampling node can describe the cached result, even if the FIFF still opens.
     const auto provenancePath = parallelFolder / "sub-01_task-test_meg/provenance.json";
@@ -1026,7 +1045,9 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
         CHECK(rejected["result"]["runs"][1]["state"].to_string() == "reused");
         CHECK(read_json(provenancePath).object() == record);
     }
-    const auto mixed = invoke_batch({"--output", utf8_from_path(batchFolder), "--jobs", "2"}, 1);
+    const auto incomplete = dir / "incomplete";
+    const auto mixed = invoke_batch({"--output", utf8_from_path(batchFolder), "--jobs", "2", "--derivatives", utf8_from_path(incomplete)}, 1);
+    CHECK(!std::filesystem::exists(incomplete));
     CHECK(mixed["state"].to_string() == "done" && mixed["result"]["failed"].to_integer() == 1 && mixed["result"]["reused"].to_integer() == 1);
     CHECK(mixed["result"]["runs"][1]["output_sha256"] == resumed["result"]["runs"][1]["output_sha256"]);
     CHECK(continued["result"]["runs"][1]["output_sha256"] == resumed["result"]["runs"][1]["output_sha256"]);

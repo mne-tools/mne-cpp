@@ -299,6 +299,133 @@ CommandOutcome run_one(const BIDSRecording& recording, const fs::path& output, c
     record.insert("state", "processed");
     return record;
 }
+
+std::expected<void, CommandError> export_events(const BIDSRecording& source, const BIDSPath& target, const Raw& raw)
+{
+    if (source.events_file.empty()) {
+        return {};
+    }
+    std::vector<std::string> headers;
+    auto rows = BIDSTSVFile::read_tsv(source.events_file, headers);
+    if (headers.size() < 2 || headers[0] != "onset" || headers[1] != "duration") {
+        return batch_error("The event table must start with onset and duration in seconds.");
+    }
+    // BIDS onsets are relative to the first stored sample, not the acquisition clock. Only the
+    // optional sample column changes grid. Do not round the onset or invent an event at a boundary.
+    if (std::ranges::contains(headers, "sample")) {
+        const double last = static_cast<double>(raw.last_samp) - raw.first_samp;
+        for (auto& row : rows) {
+            const auto onset = BIDSTSVFile::value(row, "onset");
+            if (onset == "n/a") {
+                row["sample"] = "n/a";
+                continue;
+            }
+            const auto seconds = to_double(onset);
+            if (!seconds || !std::isfinite(*seconds)) {
+                return batch_error("Cannot convert a nonnumeric event onset to the derivative sample clock.");
+            }
+            const auto sample = std::nearbyint(*seconds * raw.info.sfreq);
+            row["sample"] = sample >= 0 && sample <= last ? std::to_string(static_cast<std::int64_t>(sample)) : "n/a";
+        }
+    }
+    const auto events = target.events_tsv_path().file_path();
+    if (!BIDSTSVFile::write_tsv(events, headers, rows)) {
+        return output_error("Cannot save derivative event timing.");
+    }
+    auto dictionary = source.events_file;
+    dictionary.replace_extension(".json");
+    std::error_code error;
+    if (fs::exists(dictionary, error)) {
+        auto copy = events;
+        copy.replace_extension(".json");
+        if (!fs::copy_file(dictionary, copy, error)) {
+            return output_error("Cannot save the event column descriptions.");
+        }
+    }
+    return {};
+}
+
+std::expected<void, CommandError> export_derivatives(const fs::path& destination, const fs::path& batch, const JSONObject& recipe,
+                                                     const std::vector<const BIDSRecording*>& selected, const JSONArray& runs, const viz::JobContext& job)
+{
+    TemporaryDirectory pending(utf8_from_path(destination.parent_path() / ".mne-analyze"));
+    if (!pending.is_valid()) {
+        return output_error("Cannot stage the derivative dataset beside its destination.");
+    }
+    const auto sourceRoot = selected.front()->path.root().lexically_relative(destination);
+    if (sourceRoot.empty()) {
+        return batch_error("Choose a derivative location on the same volume as the source dataset for relative provenance links.");
+    }
+    const JSONObject generator{{"Name", "MNE-CPP"}, {"Version", recipe["mne_cpp_version"]}, {"Description", "MNE Analyze recording recipe"}};
+    const JSONObject metadata{{"Name", "MNE Analyze processed MEG"}, {"DatasetType", "derivative"}, {"BIDSVersion", "1.9.0"}, {"GeneratedBy", JSONArray{generator}}, {"DatasetLinks", JSONObject{{"raw", portable_path(sourceRoot)}}}};
+    if (!write_document(pending.file_path("dataset_description.json"), metadata)) {
+        return output_error("Cannot write the BIDS derivative dataset description.");
+    }
+    // Shared participants and scans tables are written serially, after all recording jobs have joined.
+    for (std::size_t i = 0; i < selected.size(); ++i) {
+        if (job.cancelled()) {
+            return std::unexpected(CommandError{"cancelled", "Derivative export cancelled.", "Resume the same batch to reuse completed runs."});
+        }
+        const auto& run = runs[i];
+        const auto file = batch / path_from_utf8(run["file"].to_string());
+        auto raw = read_raw(file);
+        if (!raw) {
+            return std::unexpected(analyze_error_of(raw.error()));
+        }
+        auto target = selected[i]->path;
+        target.set_root(pending.path());
+        target.set_description("preproc");
+        BIDSRawData data;
+        data.raw = std::move(*raw);
+        const auto written = data.write(target, file);
+        std::error_code metadataError;
+        if (written != target || !fs::is_regular_file(target.coordsystem_json_path().file_path(), metadataError) ||
+            !fs::is_regular_file(target.channels_tsv_path().file_path(), metadataError)) {
+            return output_error("Cannot export the processed MEG recording and its coordinate and channel sidecars.");
+        }
+        const auto events = export_events(*selected[i], target, data.raw);
+        if (!events) {
+            return std::unexpected(events.error());
+        }
+        const auto digest = file_sha256(target.file_path());
+        if (!digest || *digest != run["output_sha256"].to_string()) {
+            return output_error("The exported FIFF does not match the verified batch result.");
+        }
+        const auto sidecar = target.sidecar_json_path().file_path();
+        const auto saved = read_analyze_json(sidecar, 1024 * 1024);
+        if (!saved) {
+            return std::unexpected(saved.error());
+        }
+        auto description = saved->object();
+        description.insert("Sources", JSONArray{"bids:raw:" + run["input"].to_std_string()});
+        description.insert("MNECPPInputSHA256", run["measurement_sha256"]);
+        description.insert("MNECPPOutputSHA256", *digest);
+        description.insert("MNECPPRecipe", recipe);
+        description.insert("MNECPPFirstSample", data.raw.first_samp);
+        for (const auto& step : recipe["steps"].to_array()) {
+            if (step["enabled"].to_bool() && step["op_type"].to_string() == "analyze.preprocess.filter") {
+                description.insert("SoftwareFilters", JSONObject{{"MNE-CPP", JSONObject{{"Steps", recipe["steps"]}}}});
+                break;
+            }
+        }
+        if (!write_text_file(sidecar, JSONDocument(description).to_json())) {
+            return output_error("Cannot record derivative provenance.");
+        }
+    }
+    std::error_code error;
+    if (job.cancelled()) {
+        return std::unexpected(CommandError{"cancelled", "Derivative export cancelled.", "Resume the same batch to reuse completed runs."});
+    }
+    if (fs::exists(destination, error) || error) {
+        return output_error("The derivative destination is no longer available.");
+    }
+    fs::rename(pending.path(), destination, error);
+    if (error) {
+        return output_error(error.message());
+    }
+    pending.set_auto_remove(false);
+    return {};
+}
 } // namespace
 
 //=============================================================================================================
@@ -335,6 +462,23 @@ viz::JobPlan AnalyzeCommands::batch_plan(const JSONObject& params, JSONObject re
         }
         if (selected.empty()) {
             return batch_error("No BIDS recording matches the specified labels.");
+        }
+        fs::path derivatives;
+        if (!params["derivatives"].to_string().empty()) {
+            if (recipe["output_kind"].to_string() != "raw" || std::ranges::any_of(selected, [](const auto* item) {
+                    return item->path.datatype() != "meg" || item->path.task().empty() || !item->path.description().empty();
+                })) {
+                return batch_error("Derivative export requires a raw recording recipe and MEG inputs with task labels and no existing description entity.");
+            }
+            const auto requestedPath = fs::absolute(path_from_utf8(params["derivatives"].to_string()), error);
+            if (error || fs::is_symlink(requestedPath, error)) {
+                return output_error("Choose a new derivative directory, not a symbolic link.");
+            }
+            derivatives = fs::weakly_canonical(requestedPath, error);
+            if (error || fs::exists(derivatives, error) || error || !fs::is_directory(derivatives.parent_path(), error) ||
+                inside(derivatives, root) || inside(derivatives, output)) {
+                return output_error("Choose a new derivative directory beside the dataset, outside the input and batch trees.");
+            }
         }
         const JSONObject manifest{{"format", "mne-analyze/batch-1"}, {"recipe", recipe}};
         const auto marker = output / "batch.json";
@@ -402,7 +546,15 @@ viz::JobPlan AnalyzeCommands::batch_plan(const JSONObject& params, JSONObject re
         if (!reports) {
             return std::unexpected(reports.error());
         }
-        return JSONObject{{"processed", processed}, {"reused", reused}, {"failed", failed}, {"runs", runs}, {"reports", std::move(*reports)}};
+        JSONObject summary{{"processed", processed}, {"reused", reused}, {"failed", failed}, {"runs", runs}, {"reports", std::move(*reports)}};
+        if (!derivatives.empty() && failed == 0) {
+            const auto exported = export_derivatives(derivatives, output, recipe, selected, runs, job);
+            if (!exported) {
+                return std::unexpected(exported.error());
+            }
+            summary.insert("derivatives", utf8_from_path(derivatives));
+        }
+        return summary;
     };
     return plan;
 }

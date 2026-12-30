@@ -2353,7 +2353,7 @@ void AnalyzeWindow::add_command_controls(SettingsForm& form, const std::string& 
     runButton.reason = unavailable;
     if (id == "analyze.batch.run") {
         const auto filters = std::stable_partition(controls.begin(), controls.end(), [&](const auto& field) {
-            return field.id == id + "|recipe" || field.id == id + "|bids_root" || field.id == id + "|directory" || field.id == id + "|jobs";
+            return field.id == id + "|recipe" || field.id == id + "|bids_root" || field.id == id + "|directory" || field.id == id + "|jobs" || field.id == id + "|derivatives";
         });
         for (auto field = filters; field != controls.end(); ++field) {
             field->group = "Selection · blank matches all";

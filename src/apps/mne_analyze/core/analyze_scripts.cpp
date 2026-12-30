@@ -389,8 +389,9 @@ void AnalyzeCommands::register_batch_command()
         fields.insert(key, JSONObject{{"type", "string"}, {"title", title}, {"description", "Exact BIDS label without its prefix, keeping leading zeros. Empty selects all."}});
     }
     fields.insert("jobs", JSONObject{{"type", "integer"}, {"minimum", 1}, {"default", 1}, {"title", "Parallel jobs"}, {"description", "Maximum recordings in memory at once, limited by the shared thread pool. Leave at 1 for large files."}});
+    fields.insert("derivatives", analyze_file_property("Derivatives", "Optional new folder for a BIDS derivative snapshot of a complete raw MEG selection. Leave blank for batch results only."));
     entry.params = analyze_object_schema(fields, {"recipe", "bids_root", "directory"});
-    entry.result = analyze_result_schema("{job, label}; the job returns processed, reused, failed, ordered runs with digests or structured errors, and reports.group and reports.subjects with HTML paths relative to the batch folder.");
+    entry.result = analyze_result_schema("{job, label}; the job returns processed, reused, failed, ordered runs with digests or structured errors, reports.group and reports.subjects relative to the batch folder, and the requested derivatives directory only after complete publication.");
     entry.effects = EffectConfigure | EffectWriteFile;
     entry.examples = {JSONObject{{"recipe", "resample.json"}, {"bids_root", "study"}, {"directory", "derivatives"}}};
     add_job(std::move(entry), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {

@@ -596,8 +596,30 @@ can reuse completed runs. Choose a new folder for a different recipe.
 
 This batch reads single-file raw FIFF recordings. It uses FIFF triggers and channel metadata, not
 `events.tsv` as a replacement stimulus channel. Conflicting sidecar sample rates, channel counts or
-bad-channel lists fail that run. Split files and other formats are reported as unsupported. The
-output is an Analyze results folder, not yet a BIDS Derivatives dataset.
+bad-channel lists fail that run. Split files and other formats are reported as unsupported.
+
+### Export processed MEG as BIDS Derivatives
+
+For a recipe ending in a raw MEG recording, set **Derivatives** to a new folder beside the study,
+separate from the reusable Analyze batch folder. For example:
+
+```bash
+mne_analyze batch --recipe resample.json --bids-root study --output study-results --derivatives study-preproc
+```
+
+This exports a snapshot only after **every selected run succeeds**. Existing destinations are never
+replaced. If a run fails, fix the input or selection and resume; the verified batch files remain
+available. Export needs space for another copy of each selected FIFF file.
+
+The snapshot retains the BIDS subject, session, task and run labels and adds `desc-preproc`.
+Each MEG sidecar records the source, input and output digests, recipe and first sample. The dataset
+links to the source by relative path. Keep their relative locations when moving the two datasets.
+The optional event table preserves onset and duration in seconds and custom columns. A `sample`
+column is recalculated relative to the first stored sample, with half-sample ties rounded to even.
+Out-of-range samples are marked `n/a`. No event table is invented when the source has none.
+
+Export currently requires task-labelled, single-file MEG FIFF inputs without a `desc` label. Evoked
+and covariance outputs remain in the Analyze results folder. This is not anonymization.
 
 ### Recompute a shared branch through dSPM
 

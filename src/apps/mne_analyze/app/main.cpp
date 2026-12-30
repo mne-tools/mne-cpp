@@ -50,7 +50,7 @@
 
 namespace
 {
-constexpr const char* kBatchUsage = "mne_analyze batch --recipe FILE --bids-root DIR [--output DIR] [--jobs N] [--subject LABEL] [--session LABEL] [--task LABEL] [--run LABEL]";
+constexpr const char* kBatchUsage = "mne_analyze batch --recipe FILE --bids-root DIR [--output DIR] [--derivatives DIR] [--jobs N] [--subject LABEL] [--session LABEL] [--task LABEL] [--run LABEL]";
 
 int batch_result(const mne::JSONObject& document, int code)
 {
@@ -72,6 +72,7 @@ int run_batch(mne::viz::Application& application, std::span<char* const> argumen
     if (arguments.size() == 1 && std::string_view(arguments.front()) == "--help") {
         std::println("{}\n"
                      "Output defaults to <dataset>-analyze beside the dataset. Use the same folder to resume.\n"
+                     "--derivatives exports a complete raw MEG selection to a new BIDS derivative folder.\n"
                      "--jobs limits simultaneous recordings (default 1). Each active recording needs its own memory.\n"
                      "Prints one JSON job status. Exit 0: all runs succeeded or were reused; 1: batch or run failure; 2: invalid arguments.",
                      kBatchUsage);
@@ -81,7 +82,7 @@ int run_batch(mne::viz::Application& application, std::span<char* const> argumen
     for (std::size_t i = 0; i < arguments.size(); i += 2) {
         const std::string_view option(arguments[i]);
         std::string key;
-        if (option == "--recipe" || option == "--subject" || option == "--session" || option == "--task" || option == "--jobs") {
+        if (option == "--recipe" || option == "--subject" || option == "--session" || option == "--task" || option == "--jobs" || option == "--derivatives") {
             key = option.substr(2);
         } else if (option == "--bids-root") {
             key = "bids_root";
