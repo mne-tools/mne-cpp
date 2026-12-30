@@ -79,6 +79,17 @@ Expected<void> validate_input(const StreamInfo& info, const auto& channels, bool
     }
     return {};
 }
+
+constexpr bool valid_training_prefix(std::int64_t first, std::int64_t trainingEnd, std::size_t available)
+{
+    return first >= 0 && trainingEnd >= first && trainingEnd - first >= 2 && std::cmp_less_equal(trainingEnd - first, available);
+}
+
+// Exercise the full sample clock even when StreamInfo stores a narrower replay offset.
+constexpr auto lastSample = std::numeric_limits<std::int64_t>::max();
+static_assert(valid_training_prefix(lastSample - 2, lastSample, 2));
+static_assert(!valid_training_prefix(lastSample - 1, lastSample, 2));
+static_assert(!valid_training_prefix(lastSample, std::numeric_limits<std::int64_t>::min(), 2));
 } // namespace
 
 struct ScanUBMStream::State
@@ -230,7 +241,7 @@ Expected<std::vector<ScanUBMStream::Channel>> ScanUBMStream::fitCalibration(cons
     }
     const std::int64_t first = info.replayFirstSample.value_or(0);
     const auto rows = features.size();
-    if (info.validFromSample != 0 || samples.size() % rows != 0 || trainingEnd < first + 2 || std::cmp_greater(trainingEnd - first, samples.size() / rows)) {
+    if (info.validFromSample != 0 || samples.size() % rows != 0 || !valid_training_prefix(first, trainingEnd, samples.size() / rows)) {
         return fail(ErrorCode::InvalidArgument, "Need complete SI columns from stream zero through training_end - 1 and at least two training samples.");
     }
     const auto count = static_cast<std::size_t>(trainingEnd - first);

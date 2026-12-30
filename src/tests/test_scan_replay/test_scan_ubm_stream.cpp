@@ -256,6 +256,12 @@ void TestScanUBMStream::rejectsInvalidTraining()
     };
     MNE_VERIFY(fit());
     MNE_VERIFY(!fit(0) && !fit(1) && !fit(6));
+    info.replayFirstSample = std::numeric_limits<std::int32_t>::max();
+    const std::int64_t first = *info.replayFirstSample;
+    MNE_VERIFY(!fit(std::numeric_limits<std::int64_t>::min()));
+    MNE_VERIFY(!fit(first + 1) && fit(first + 2));
+    MNE_VERIFY(!fit(std::numeric_limits<std::int64_t>::max()));
+    info.replayFirstSample.reset();
     samples.push_back(unit);
     MNE_VERIFY(!fit());
     samples.pop_back();
