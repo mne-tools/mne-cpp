@@ -4,6 +4,12 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Zero-mean covariance model selection now scores the actual held-out observations instead of
+  subtracting their own mean, which erased singleton validation folds.
+- Bad-channel detection uses native matrix views and computes each neighboring correlation once.
+- Scan distinguishes UBM context lookahead and extra samples delivered in a block from host queue
+  wait and inference duration. Explicit reader losses are counted separately from dropped windows.
+
 - Analyze Workspace can save a recording recipe and apply it to another FIFF recording. The new
   history records the actual input digest; fixed replay scripts still require the original data.
 - Analyze can compare raw and filter-bank SSVEP decisions on the same EEG samples. Subband
