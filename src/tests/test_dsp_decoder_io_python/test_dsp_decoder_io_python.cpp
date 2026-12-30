@@ -47,6 +47,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <format>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -291,6 +292,7 @@ class TestDspDecoderIOPython
 {
 public:
     void readsMNEPythonDecoders();
+    void calibratedPowerInSensorUnits();
     void writesDecodersMNEPythonReads();
     void refusesIncompleteFiles();
 };
@@ -402,4 +404,37 @@ void TestDspDecoderIOPython::refusesIncompleteFiles()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspDecoderIOPython, MNE_TEST(readsMNEPythonDecoders), MNE_TEST(writesDecodersMNEPythonReads), MNE_TEST(refusesIncompleteFiles))
+void TestDspDecoderIOPython::calibratedPowerInSensorUnits()
+{
+    // MNE-Python 1.13.2 CSP and SPoC, log=False. Swapped channels give powers (4,1) and (1,4).
+    // Expressing the same samples in tesla instead of picotesla must not change their z-scores.
+    Eigen::Matrix2d swap;
+    swap << 0, 1, 1, 0;
+    Eigen::MatrixXd first(2, 4), second(2, 4);
+    first << 1, -1, 1, -1, 2, 2, -2, -2;
+    second << 2, -2, 2, -2, 1, 1, -1, -1;
+    Eigen::Matrix2d expected;
+    expected << 4, -1, -2, 0.5;
+    for (const double scale : {1.0, 1e-12}) {
+        const std::vector<Eigen::MatrixXd> epochs{first * scale, second * scale};
+        const Eigen::Vector2d mean = Eigen::Vector2d(2, 3) * (scale * scale);
+        const Eigen::Vector2d deviation = Eigen::Vector2d(0.5, 2) * (scale * scale);
+        const auto csp = CSP::fromDecomposition(swap, swap, mean, deviation, 2, CSP::TransformMode::AveragePower, false);
+        const auto spoc = SPoC::fromDecomposition(swap, swap, mean, deviation, 2, SPoC::TransformMode::AveragePower, false);
+        MNE_VERIFY(csp.transform(epochs).isApprox(expected, kTolerance));
+        MNE_VERIFY(spoc.transform(epochs).isApprox(expected, kTolerance));
+        MNE_VERIFY(csp.inverseTransform(expected).isApprox(expected * swap, kTolerance));
+        MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, static_cast<void>(csp.inverseTransform(expected.leftCols(1))));
+    }
+    const auto constant = CSP::fromDecomposition(swap, swap, Eigen::Vector2d(4, 1), Eigen::Vector2d(0, 0), 2, CSP::TransformMode::AveragePower, false);
+    MNE_VERIFY(constant.transform({first}).isZero());
+    const auto spatial = CSP::fromDecomposition(swap, swap, {}, {}, 1, CSP::TransformMode::CspSpace, false);
+    MNE_VERIFY(spatial.transform({first}).isApprox(first.bottomRows(1), kTolerance));
+    MNE_VERIFY_THROWS_EXCEPTION(std::runtime_error, static_cast<void>(spatial.inverseTransform(expected)));
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, CSP::fromDecomposition(swap, swap, {}, {}, 2, CSP::TransformMode::AveragePower, false));
+    MNE_VERIFY_THROWS_EXCEPTION(std::invalid_argument, SPoC::fromDecomposition(swap, swap, Eigen::Vector2d(2, 3), Eigen::Vector2d(-1, 2), 2, SPoC::TransformMode::AveragePower, false));
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestDspDecoderIOPython, MNE_TEST(readsMNEPythonDecoders), MNE_TEST(calibratedPowerInSensorUnits), MNE_TEST(writesDecodersMNEPythonReads), MNE_TEST(refusesIncompleteFiles))

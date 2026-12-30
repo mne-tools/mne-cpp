@@ -208,7 +208,8 @@ public:
      *                            @p nComponents transform.
      * @param[in] patterns        All spatial patterns, one per row (patterns_).
      * @param[in] mean            Mean band power per component (mean_; empty for CspSpace).
-     * @param[in] stddev          Its standard deviation (std_).
+     * @param[in] stddev          Power standard deviation (std_) in squared signal units. Every positive
+     *                            value is used; a zero deviation leaves the feature centered only.
      * @param[in] nComponents     The components that transform (n_components).
      * @param[in] transformInto   The output (transform_into).
      * @param[in] useLog          Log of the band power, else z-score (log; None in MNE-Python is true).

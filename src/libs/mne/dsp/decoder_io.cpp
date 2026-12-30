@@ -32,6 +32,7 @@
 #include <cmath>
 #include <format>
 #include <initializer_list>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -137,7 +138,11 @@ Expected<Decoder> read_power_decoder(const std::filesystem::path& path, std::str
     const bool useLog = log == nullptr || log->isNone() || log->toBool();
     const auto nComponents = static_cast<int>(integer_of(*state, "n_components", filters->rows()));
     const auto mode = into == "csp_space" ? Decoder::TransformMode::CspSpace : Decoder::TransformMode::AveragePower;
-    return Decoder::fromDecomposition(*std::move(filters), *std::move(patterns), *std::move(mean), *std::move(stddev), nComponents, mode, useLog);
+    try {
+        return Decoder::fromDecomposition(*std::move(filters), *std::move(patterns), *std::move(mean), *std::move(stddev), nComponents, mode, useLog);
+    } catch (const std::invalid_argument& error) {
+        return damaged(std::format("{}: {}", utf8_from_path(path.filename()), error.what()));
+    }
 }
 
 H5ioValue int64_array(const std::vector<std::int64_t>& values)

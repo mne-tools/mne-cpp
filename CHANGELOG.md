@@ -4,6 +4,9 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- CSP and SPoC preserve calibrated power z-scores when converting sensor units, including from
+  picotesla to tesla. Missing or invalid normalization statistics now cause an explicit error.
+
 - Each completed Analyze batch now produces a linked HTML group summary and one page per selected
   subject. Resuming a subset preserves earlier reports.
 - Analyze can apply a recording recipe to selected FIFF runs in a BIDS dataset. Resume checks each

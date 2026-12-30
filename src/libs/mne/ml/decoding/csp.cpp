@@ -213,10 +213,8 @@ MatrixXd CSP::transform(const std::vector<MatrixXd>& epochs) const
     } else {
         // z-score
         for (int c = 0; c < X.cols(); ++c) {
-            double s = m_std(c);
-            if (s < 1e-15)
-                s = 1.0;
-            X.col(c) = (X.col(c).array() - m_mean(c)) / s;
+            const double scale = m_std(c) == 0.0 ? 1.0 : m_std(c);
+            X.col(c) = (X.col(c).array() - m_mean(c)) / scale;
         }
     }
 
@@ -306,11 +304,15 @@ bool CSP::isFitted() const
 
 CSP CSP::fromDecomposition(MatrixXd filters, MatrixXd patterns, VectorXd mean, VectorXd stddev, int nComponents, TransformMode transformInto, bool useLog)
 {
-    if (filters.rows() == 0 || patterns.rows() != filters.rows() || patterns.cols() != filters.cols()) {
+    if (filters.size() == 0 || patterns.rows() != filters.rows() || patterns.cols() != filters.cols()) {
         throw std::invalid_argument("CSP::fromDecomposition: filters and patterns must have the same, non-zero shape");
     }
-    CSP out(nComponents, transformInto, useLog);
     const Eigen::Index n = std::clamp<Eigen::Index>(nComponents, 1, filters.rows());
+    if (transformInto == TransformMode::AveragePower && !useLog &&
+        (mean.size() < n || stddev.size() < n || !mean.head(n).allFinite() || !stddev.head(n).allFinite() || (stddev.head(n).array() < 0).any())) {
+        throw std::invalid_argument("CSP::fromDecomposition: z-scoring requires a finite mean and nonnegative finite deviation per selected component");
+    }
+    CSP out(nComponents, transformInto, useLog);
     out.m_filters = filters.topRows(n);
     out.m_patterns = patterns.topRows(n).transpose();
     out.m_mean = std::move(mean);
