@@ -16,6 +16,7 @@
 
 #include "recursive_covariance.h"
 #include "rank_one_update.h"
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -115,10 +116,13 @@ bool RecursiveCovariance::update(const Ref<const MatrixXd>& data, std::span<cons
         }
     }
 
+    const auto count = static_cast<std::size_t>(used);
+    MatrixView<double> lower(m_scatter.data(), count, count);
+    const MatrixView<const double> columns(block.data(), count, static_cast<std::size_t>(n));
     if (m_weight == 0.0) {
         m_mean = m_blockMean;
         m_scatter.setZero();
-        symmetric_rank_update(m_scatter, block);
+        symmetric_rank_update(lower, columns);
         m_weight = blockWeight;
         m_weightSq = weights.squaredNorm();
         return true;
@@ -130,9 +134,9 @@ bool RecursiveCovariance::update(const Ref<const MatrixXd>& data, std::span<cons
     m_scatter *= aging;
     m_delta = m_blockMean - m_mean;
     const double total = m_weight + blockWeight;
-    symmetric_rank_update(m_scatter, block);
+    symmetric_rank_update(lower, columns);
     // The shift between the two means, weighted as in the pairwise update of Chan, Golub and LeVeque
-    symmetric_rank_one_update(m_scatter, m_weight * blockWeight / total, m_delta);
+    symmetric_rank_one_update(lower, m_weight * blockWeight / total, {m_delta.data(), count});
     m_mean += m_delta * (blockWeight / total);
     m_weight = total;
     m_weightSq += weights.squaredNorm();

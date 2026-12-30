@@ -12,10 +12,10 @@
  * Streaming estimators change a matrix by a few outer products per block: a covariance by the centred samples and
  * the shift of its mean, a whitener or a recursive least-squares filter by one sample. Refactoring or inverting the
  * matrix per block costs O(n^3) and allocates; these kernels apply the change in O(n^2) on storage the caller
- * allocated, so they run on a real-time thread (MNE_NONBLOCKING). Each equals the recomputation from scratch within
- * rounding: symmetric_rank_update() and symmetric_rank_one_update() add in a fixed order, the Cholesky and inverse
- * updates agree with Eigen's LLT and inverse of the updated matrix within about 1e-12 relative for well-conditioned
- * matrices.
+ * allocated, so they run on a real-time thread (MNE_NONBLOCKING). Matrices are contiguous column-major views
+ * (MatrixView), vectors are spans (VectorView). The operands must not overlap. The symmetric updates add in
+ * column order; the Cholesky and inverse updates agree with recomputation within about 1e-12 relative for
+ * well-conditioned matrices.
  */
 
 #ifndef DSP_RANK_ONE_UPDATE_H
@@ -29,10 +29,12 @@
 #include "dsp_global.h"
 
 //=============================================================================================================
-// EIGEN INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <Eigen/Core>
+#include <cstddef>
+#include <mdspan>
+#include <span>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -44,18 +46,20 @@ namespace mne
 //=============================================================================================================
 /**
  * Adds columns * columnsᵀ to the lower triangle of @p lower, one column at a time; the strictly upper triangle is
- * not touched. Unlike Eigen's rankUpdate() it allocates no blocking buffers, whatever the size.
+ * not touched. Incompatible dimensions leave @p lower unchanged.
  *
  * @param[in, out] lower   Square, as many rows as @p columns; its lower triangle is updated.
  * @param[in] columns      The vectors to add, rows by vectors.
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT void symmetric_rank_update(Eigen::Ref<Eigen::MatrixXd> lower, const Eigen::Ref<const Eigen::MatrixXd>& columns) noexcept MNE_NONBLOCKING;
+DSPSHARED_EXPORT void symmetric_rank_update(std::mdspan<double, std::dextents<std::size_t, 2>, std::layout_left> lower,
+                                            std::mdspan<const double, std::dextents<std::size_t, 2>, std::layout_left> columns) noexcept MNE_NONBLOCKING;
 
 //=============================================================================================================
 /**
  * Adds alpha * x * xᵀ to the lower triangle of @p lower; the strictly upper triangle is not touched.
+ * Incompatible dimensions leave @p lower unchanged.
  *
  * @param[in, out] lower   Square, as many rows as @p x.
  * @param[in] alpha        Scale of the outer product; negative subtracts.
@@ -63,7 +67,8 @@ DSPSHARED_EXPORT void symmetric_rank_update(Eigen::Ref<Eigen::MatrixXd> lower, c
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT void symmetric_rank_one_update(Eigen::Ref<Eigen::MatrixXd> lower, double alpha, const Eigen::Ref<const Eigen::VectorXd>& x) noexcept MNE_NONBLOCKING;
+DSPSHARED_EXPORT void symmetric_rank_one_update(std::mdspan<double, std::dextents<std::size_t, 2>, std::layout_left> lower,
+                                                double alpha, std::span<const double> x) noexcept MNE_NONBLOCKING;
 
 //=============================================================================================================
 /**
@@ -79,7 +84,8 @@ DSPSHARED_EXPORT void symmetric_rank_one_update(Eigen::Ref<Eigen::MatrixXd> lowe
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT bool cholesky_rank_one_update(Eigen::Ref<Eigen::MatrixXd> factor, Eigen::Ref<Eigen::VectorXd> x, double sigma) noexcept MNE_NONBLOCKING;
+DSPSHARED_EXPORT bool cholesky_rank_one_update(std::mdspan<double, std::dextents<std::size_t, 2>, std::layout_left> factor,
+                                               std::span<double> x, double sigma) noexcept MNE_NONBLOCKING;
 
 //=============================================================================================================
 /**
@@ -96,8 +102,8 @@ DSPSHARED_EXPORT bool cholesky_rank_one_update(Eigen::Ref<Eigen::MatrixXd> facto
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT bool inverse_rank_one_update(Eigen::Ref<Eigen::MatrixXd> inverse, double alpha, const Eigen::Ref<const Eigen::VectorXd>& u,
-                                              Eigen::Ref<Eigen::VectorXd> work) noexcept MNE_NONBLOCKING;
+DSPSHARED_EXPORT bool inverse_rank_one_update(std::mdspan<double, std::dextents<std::size_t, 2>, std::layout_left> inverse,
+                                              double alpha, std::span<const double> u, std::span<double> work) noexcept MNE_NONBLOCKING;
 
 } // namespace mne
 

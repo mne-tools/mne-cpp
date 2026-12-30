@@ -23,6 +23,7 @@
 
 #include <mne/base/base.h>
 #include <mne/dsp/dsp.h>
+#include <mne/math/math.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
@@ -30,7 +31,6 @@
 //=============================================================================================================
 
 #include <Eigen/Core>
-#include <Eigen/LU>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -134,7 +134,10 @@ int main()
     for (Eigen::Index first = 0; first < kSamples; first += kBlock) {
         covariance.update(streamed.middleCols(first, std::min(kBlock, kSamples - first)));
     }
-    const Eigen::MatrixXd estimate = covariance.covariance();
+    Eigen::MatrixXd estimate = covariance.covariance();
+    if (estimate.rows() != kChannels || estimate.cols() != kChannels) {
+        return EXIT_FAILURE;
+    }
     //! [recursive_covariance_usage]
     const Eigen::MatrixXd whole = exponentially_weighted_covariance(streamed, decay);
     const double covarianceError = (estimate - whole).cwiseAbs().maxCoeff() / whole.cwiseAbs().maxCoeff();
@@ -142,17 +145,38 @@ int main()
                  std::format("recursive covariance of {} blocks equals the weighted covariance of the recording (relative error {:.1e})",
                              (kSamples + kBlock - 1) / kBlock, covarianceError));
 
+    // Prepare the inverse once: if A = L Lᵀ then A⁻¹ = L⁻ᵀ L⁻¹.
+    MatrixView<double> lower(estimate.data(), kChannels, kChannels);
+    Matrix<double> identity(kChannels, kChannels), factor(kChannels, kChannels), inverseFactor(kChannels, kChannels);
+    for (std::size_t i = 0; i < kChannels; ++i) {
+        identity[i, i] = 1.0;
+    }
+    if (!linalg::cholesky(lower, factor.view()) ||
+        !linalg::triangular_matrix_matrix_left_solve(factor, linalg::lower_triangle, linalg::explicit_diagonal, identity, inverseFactor.view())) {
+        return EXIT_FAILURE;
+    }
+    Matrix<double> inverse = inverseFactor.T() * inverseFactor;
+    Vector<double> work(kChannels);
+
     //! [rank_one_update_usage]
-    // One more sample with weight w changes the scatter by w x xᵀ, and the inverse by a Sherman-Morrison update
-    Eigen::MatrixXd inverse = estimate.inverse();
-    const Eigen::VectorXd sample = streamed.col(kSamples - 1);
-    Eigen::VectorXd work(kChannels);
-    inverse_rank_one_update(inverse, 0.01, sample, work);
-    Eigen::MatrixXd lower = estimate;
+    // Add w x xᵀ to the covariance and update its inverse without allocating.
+    const VectorView<const double> sample(streamed.col(kSamples - 1).data(), kChannels);
+    if (!inverse_rank_one_update(inverse, 0.01, sample, work)) {
+        return EXIT_FAILURE;
+    }
     symmetric_rank_one_update(lower, 0.01, sample);
     //! [rank_one_update_usage]
-    const Eigen::MatrixXd updated = Eigen::MatrixXd(lower.selfadjointView<Eigen::Lower>());
-    const double inverseError = (inverse * updated - Eigen::MatrixXd::Identity(kChannels, kChannels)).cwiseAbs().maxCoeff();
+    // Reflect the lower triangle before checking both sides of the diagonal.
+    for (std::size_t j = 0; j < kChannels; ++j) {
+        for (std::size_t i = 0; i < j; ++i) {
+            lower[i, j] = lower[j, i];
+        }
+    }
+    Matrix<double> product(kChannels, kChannels);
+    if (!linalg::matrix_product(inverse, lower, product.view())) {
+        return EXIT_FAILURE;
+    }
+    const double inverseError = (product - identity).norm();
     ok &= expect(inverseError < 1e-9, std::format("the updated inverse inverts the updated covariance (error {:.1e})", inverseError));
 
     // The figure: both impulse responses over their whole length

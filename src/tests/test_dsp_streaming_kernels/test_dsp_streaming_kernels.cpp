@@ -29,15 +29,14 @@
 #include <mne/dsp/filter/iir_filter.h>
 #include <mne/dsp/rank_one_update.h>
 #include <mne/dsp/recursive_covariance.h>
+#include <mne/math/matrix.h>
 #include <mne/base/log.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
-#include <Eigen/Cholesky>
 #include <Eigen/Core>
-#include <Eigen/LU>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -177,6 +176,7 @@ public:
     void recursiveCovarianceEqualsReference();
     void recursiveCovarianceOfPickedRows();
     void rankOneUpdatesEqualRecomputation();
+    void rankUpdatesRejectIncompatibleViews();
     void denormalsFlushedInIirTail();
 };
 
@@ -526,55 +526,79 @@ void TestDspStreamingKernels::recursiveCovarianceOfPickedRows()
 
 void TestDspStreamingKernels::rankOneUpdatesEqualRecomputation()
 {
-    const Index n = 7;
-    const MatrixXd base = noise(n, 50, 5);
-    const MatrixXd a = base * base.transpose() / 50.0 + MatrixXd::Identity(n, n);
-    const MatrixXd columns = noise(n, 3, 6);
-    const VectorXd x = noise(n, 1, 7).col(0);
-
-    MatrixXd lower = a;
-    std::uint64_t allocations = 0;
-    {
-        mne_test::AllocationScope scope;
-        symmetric_rank_update(lower, columns);
-        symmetric_rank_one_update(lower, -0.25, x);
-        allocations = scope.stop();
+    // Covariance of cumulative unit-variance increments: A_ij = min(i,j) + 1. The Cholesky factor
+    // sums increments and the inverse is the Gram matrix of the first-difference operator.
+    constexpr std::size_t n = 7;
+    mne::Matrix<double> a(n, n), factor(n, n), inverse(n, n), identity(n, n), columns(n, 3), outer(n, n);
+    constexpr std::array<double, n> x{0.5, -0.25, 1.0, 0.0, -1.5, 0.25, 0.75};
+    for (std::size_t i = 0; i < n; ++i) {
+        identity[i, i] = 1.0;
+        inverse[i, i] = i + 1 == n ? 1.0 : 2.0;
+        if (i > 0) {
+            inverse[i, i - 1] = inverse[i - 1, i] = -1.0;
+        }
+        for (std::size_t j = 0; j < n; ++j) {
+            a[i, j] = static_cast<double>(std::min(i, j) + 1);
+            factor[i, j] = i >= j ? 1.0 : 0.0;
+            outer[i, j] = x[i] * x[j];
+        }
+        for (std::size_t j = 0; j < columns.extent(1); ++j) {
+            columns[i, j] = x[(i + j) % n];
+        }
     }
-    const MatrixXd expected = a + columns * columns.transpose() - 0.25 * x * x.transpose();
-    MNE_VERIFY((MatrixXd(lower.triangularView<Lower>()) - MatrixXd(expected.triangularView<Lower>())).cwiseAbs().maxCoeff() < 1e-12);
-    MNE_VERIFY(lower.triangularView<StrictlyUpper>().toDenseMatrix() == a.triangularView<StrictlyUpper>().toDenseMatrix());
 
-    // Cholesky update and downdate
-    MatrixXd factor = a.llt().matrixL();
-    VectorXd work = x;
-    MNE_VERIFY(cholesky_rank_one_update(factor, work, 2.0));
-    MatrixXd updated = a + 2.0 * x * x.transpose();
-    MNE_VERIFY((MatrixXd(factor.triangularView<Lower>()) - MatrixXd(updated.llt().matrixL())).cwiseAbs().maxCoeff() < 1e-12);
-    work = x;
-    MNE_VERIFY(cholesky_rank_one_update(factor, work, -2.0));
-    MNE_VERIFY((MatrixXd(factor.triangularView<Lower>()) - MatrixXd(a.llt().matrixL())).cwiseAbs().maxCoeff() < 1e-12);
-    // A downdate that leaves the matrix indefinite fails
-    MatrixXd small = MatrixXd::Identity(n, n);
-    work = VectorXd::Unit(n, 2) * 2.0;
-    MNE_VERIFY(!cholesky_rank_one_update(small, work, -1.0));
-
-    // Sherman-Morrison
-    MatrixXd inverse = a.inverse();
-    VectorXd scratch(n);
-    {
-        mne_test::AllocationScope scope;
-        MNE_VERIFY(inverse_rank_one_update(inverse, 0.5, x, scratch));
-        allocations += scope.stop();
-    }
-    MNE_VERIFY((inverse - (a + 0.5 * x * x.transpose()).inverse()).cwiseAbs().maxCoeff() < 1e-12);
+    auto lower = a;
+    const auto initialFactor = factor;
+    auto work = x;
+    mne::Vector<double> scratch(n);
+    mne_test::AllocationScope scope;
+    symmetric_rank_update(lower, columns);
+    symmetric_rank_one_update(lower, -0.25, x);
+    const bool factored = cholesky_rank_one_update(factor, work, 2.0);
+    const bool inverted = inverse_rank_one_update(inverse, 0.5, x, scratch);
+    const auto allocations = scope.stop();
+    MNE_VERIFY(factored && inverted);
     if constexpr (mne_test::kMallocCounted) {
         MNE_COMPARE(allocations, std::uint64_t{0});
     }
-    // A singular result is rejected and leaves the inverse unchanged
-    MatrixXd identity = MatrixXd::Identity(n, n);
-    const VectorXd unit = VectorXd::Unit(n, 0);
-    MNE_VERIFY(!inverse_rank_one_update(identity, -1.0, unit, scratch));
-    MNE_VERIFY(identity == MatrixXd::Identity(n, n));
+    const auto expected = a + columns * columns.T() - 0.25 * outer;
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = 0; j < n; ++j) {
+            MNE_VERIFY((lower[i, j] == (i >= j ? expected[i, j] : a[i, j])));
+        }
+    }
+    MNE_VERIFY((factor * factor.T() - (a + 2.0 * outer)).norm() < 1e-12);
+    MNE_VERIFY((inverse * (a + 0.5 * outer) - identity).norm() < 1e-12);
+    work = x;
+    MNE_VERIFY(cholesky_rank_one_update(factor, work, -2.0));
+    MNE_VERIFY((factor - initialFactor).norm() < 1e-12);
+
+    auto small = identity;
+    work.fill(0.0);
+    work[2] = 2.0;
+    MNE_VERIFY(!cholesky_rank_one_update(small, work, -1.0));
+    auto singular = identity;
+    work.fill(0.0);
+    work[0] = 1.0;
+    MNE_VERIFY(!inverse_rank_one_update(singular, -1.0, work, scratch));
+    MNE_VERIFY((singular - identity).norm() == 0.0);
+}
+
+//=============================================================================================================
+
+void TestDspStreamingKernels::rankUpdatesRejectIncompatibleViews()
+{
+    std::array<double, 6> storage{1, 2, 3, 4, 5, 6};
+    const auto original = storage;
+    MatrixView<double> square(storage.data(), 2, 2);
+    MatrixView<double> rectangular(storage.data(), 2, 3);
+    std::array<double, 3> values{1, 2, 3};
+    std::array<double, 2> work{1, 2};
+    symmetric_rank_update(square, MatrixView<const double>(values.data(), 3, 1));
+    symmetric_rank_one_update(rectangular, 1.0, work);
+    MNE_VERIFY(!cholesky_rank_one_update(square, values, 1.0));
+    MNE_VERIFY(!inverse_rank_one_update(square, 1.0, work, std::span(values).first(1)));
+    MNE_VERIFY(storage == original);
 }
 
 //=============================================================================================================
@@ -634,4 +658,4 @@ void TestDspStreamingKernels::denormalsFlushedInIirTail()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestDspStreamingKernels, MNE_TEST(alphaPowerAndTiming), MNE_TEST(alphaCleanHistory), MNE_TEST(alphaBlanksOnInvalidInput), MNE_TEST(minimumPhaseEqualsScipy), MNE_TEST(minimumPhaseKeepsMagnitudeAndShortensDelay), MNE_TEST(firDirectIsBitIdentical), MNE_TEST(firOverlapAddEqualsReference), MNE_TEST(firRejectsWhatItWasNotPreparedFor), MNE_TEST(recursiveCovarianceEqualsReference), MNE_TEST(recursiveCovarianceOfPickedRows), MNE_TEST(rankOneUpdatesEqualRecomputation), MNE_TEST(denormalsFlushedInIirTail))
+MNE_TEST_MAIN(TestDspStreamingKernels, MNE_TEST(alphaPowerAndTiming), MNE_TEST(alphaCleanHistory), MNE_TEST(alphaBlanksOnInvalidInput), MNE_TEST(minimumPhaseEqualsScipy), MNE_TEST(minimumPhaseKeepsMagnitudeAndShortensDelay), MNE_TEST(firDirectIsBitIdentical), MNE_TEST(firOverlapAddEqualsReference), MNE_TEST(firRejectsWhatItWasNotPreparedFor), MNE_TEST(recursiveCovarianceEqualsReference), MNE_TEST(recursiveCovarianceOfPickedRows), MNE_TEST(rankOneUpdatesEqualRecomputation), MNE_TEST(rankUpdatesRejectIncompatibleViews), MNE_TEST(denormalsFlushedInIirTail))
