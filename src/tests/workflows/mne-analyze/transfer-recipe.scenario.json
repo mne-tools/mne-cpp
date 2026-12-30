@@ -1,0 +1,50 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-analyze/transfer-recipe",
+  "title": "Transfer a resampling recipe between two MEG systems",
+  "description": "Two four-second BIDS fixtures come from distinct recordings, not a cohort study. MNE-Python 1.13.2 resamples the 300.307495 Hz input from sample 12900 to 4296 and the 600 Hz input from 6600 to 1100. Both yield 400 samples at 100 Hz. The second run must use its own clock and retain its own provenance when exported for fixed replay.",
+  "application": {"name": "mne_analyze"},
+  "data": {
+    "requires": ["mne-cpp-test-data"],
+    "files": {
+      "sample": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif",
+      "hpi": "resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif"
+    },
+    "prepare": [
+      {"tool": "mne_raw_to_bids", "args": ["--raw", "${data:sample}", "--bids-root", "${out}/library", "--dataset-name", "Recipe transfer", "--subject", "01", "--session", "01", "--task", "test", "--run", "01", "--tmin", "0", "--tmax", "4"]},
+      {"tool": "mne_raw_to_bids", "args": ["--raw", "${data:hpi}", "--bids-root", "${out}/library", "--dataset-name", "Recipe transfer", "--subject", "02", "--session", "01", "--task", "test", "--run", "01", "--tmin", "0", "--tmax", "4"]}
+    ]
+  },
+  "agent": {"goal": "Reuse the 100 Hz resampling settings across two BIDS recordings. Reproduce the second result from a fixed script and leave the data in the BIDS tree unchanged."},
+  "steps": [
+    {
+      "id": "first", "goal": "Resample the first subject's MEG to 100 Hz in first_raw.fif",
+      "command": "analyze.preprocess.resample", "wait": true,
+      "params": {"measurement": "${out}/library/sub-01/ses-01/meg/sub-01_ses-01_task-test_run-01_meg.fif", "sfreq": 100, "file": "${out}/first_raw.fif"},
+      "expect": [{"kind": "value", "pointer": "/first_samp", "equals": 4296}, {"kind": "value", "pointer": "/n_times", "equals": 400}]
+    },
+    {
+      "id": "save", "goal": "Save this result's recipe as resample.json, leaving its measurement variable",
+      "command": "analyze.recipe.save", "params": {"result": "${file_id:first}", "file": "${out}/resample.json"},
+      "expect": [{"kind": "value", "pointer": "/inputs/0", "equals": "measurement"}, {"kind": "value", "pointer": "/steps", "equals": 1}]
+    },
+    {
+      "id": "second", "goal": "Apply resample.json to the second subject's MEG and save second_raw.fif",
+      "command": "analyze.recipe.apply", "wait": true,
+      "params": {"recipe": "${out}/resample.json", "measurement": "${out}/library/sub-02/ses-01/meg/sub-02_ses-01_task-test_run-01_meg.fif", "file": "${out}/second_raw.fif"},
+      "expect": [{"kind": "value", "pointer": "/sfreq", "equals": 100}, {"kind": "value", "pointer": "/first_samp", "equals": 1100}, {"kind": "value", "pointer": "/n_times", "equals": 400}]
+    },
+    {
+      "id": "export", "goal": "Export the second run as a fixed script second.json",
+      "command": "analyze.history.export", "params": {"result": "${file_id:second}", "file": "${out}/second.json"},
+      "expect": [{"kind": "value", "pointer": "/measurement_sha256", "length": 64}]
+    },
+    {
+      "id": "repeat", "goal": "Reproduce the second subject's result in repeat_raw.fif from second.json",
+      "command": "analyze.history.replay", "wait": true,
+      "params": {"script": "${out}/second.json", "measurement": "${out}/library/sub-02/ses-01/meg/sub-02_ses-01_task-test_run-01_meg.fif", "file": "${out}/repeat_raw.fif"},
+      "expect": [{"kind": "value", "pointer": "/first_samp", "equals": 1100}, {"kind": "value", "pointer": "/n_times", "equals": 400}, {"kind": "undo_redo", "state_command": "analyze.history.list"}]
+    }
+  ]
+}
