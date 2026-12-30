@@ -94,6 +94,19 @@ public:
 
     //=========================================================================================================
     /**
+     * Links the first cell of each row to a companion HTML report in the same folder.
+     *
+     * @param[in] title     Section heading.
+     * @param[in] headers   Column headings.
+     * @param[in] rows      Plain text cells, starting with a descriptive link label.
+     * @param[in] files     One filename per row: ASCII letters, digits, hyphens or underscores followed by .html.
+     * @return False without adding a section for missing labels, invalid names or a mismatched file count.
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool add_linked_table(std::string_view title, const mne::StringList& headers, const std::vector<mne::StringList>& rows, const mne::StringList& files);
+
+    //=========================================================================================================
+    /**
      * Adds a list of key-value pairs.
      *
      * @param[in] title  Section heading.

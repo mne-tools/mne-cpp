@@ -4,6 +4,8 @@ All notable changes to MNE-CPP will be documented in this file.
 
 ## [Unreleased]
 
+- Each completed Analyze batch now produces a linked HTML group summary and one page per selected
+  subject. Resuming a subset preserves earlier reports.
 - Analyze can apply a recording recipe to selected FIFF runs in a BIDS dataset. Resume checks each
   result against the original recipe, recording and output digests. A failed run does not stop the others.
 - Scan status now reports UBM availability, original sample indices and host timings separately.

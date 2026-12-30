@@ -389,7 +389,7 @@ void AnalyzeCommands::register_batch_command()
         fields.insert(key, JSONObject{{"type", "string"}, {"title", title}, {"description", "Exact BIDS label without its prefix, keeping leading zeros. Empty selects all."}});
     }
     entry.params = analyze_object_schema(fields, {"recipe", "bids_root", "directory"});
-    entry.result = analyze_result_schema("{job, label}; the job returns processed, reused, failed and ordered runs with relative paths, digests or structured errors.");
+    entry.result = analyze_result_schema("{job, label}; the job returns processed, reused, failed, ordered runs with digests or structured errors, and reports.group and reports.subjects with HTML paths relative to the batch folder.");
     entry.effects = EffectConfigure | EffectWriteFile;
     entry.examples = {JSONObject{{"recipe", "resample.json"}, {"bids_root", "study"}, {"directory", "derivatives"}}};
     add_job(std::move(entry), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {

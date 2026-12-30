@@ -46,12 +46,16 @@ namespace
 
 constexpr std::string_view kStyle =
     "body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; "
-    "max-width: 960px; margin: 0 auto; padding: 20px; color: #333; }\n"
+    "max-width: 960px; margin: 0 auto; padding: 20px; color: #333; line-height: 1.5; overflow-wrap: anywhere; }\n"
+    "a { color: #145b86; text-underline-offset: 0.15em; }\n"
     "h1 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }\n"
-    "h2 { color: #2980b9; margin-top: 30px; }\n"
+    "h2 { color: #155d87; margin-top: 30px; }\n"
     "table { border-collapse: collapse; width: 100%; margin: 10px 0; }\n"
-    "th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }\n"
-    "th { background-color: #3498db; color: white; }\n"
+    "th, td { border: 1px solid #ddd; padding: 8px; text-align: left; overflow-wrap: normal; }\n"
+    "td.long, th.long { overflow-wrap: anywhere; }\n"
+    "@media (max-width: 360px) { th, td { overflow-wrap: anywhere; } }\n"
+    "th { background-color: #155d87; color: white; }\n"
+    "@media (max-width: 540px) { body { padding: 12px; } th, td { font-size: 0.9rem; padding: 5px; } }\n"
     "tr:nth-child(even) { background-color: #f2f2f2; }\n"
     "dl { margin: 10px 0; }\n"
     "dt { font-weight: bold; margin-top: 8px; }\n"
@@ -63,7 +67,7 @@ constexpr std::string_view kStyle =
     "figcaption { color: #555; font-size: 0.9em; margin-top: 4px; }\n"
     ".toc { background-color: #f8f8f8; border: 1px solid #ddd; padding: 8px 16px; }\n"
     ".toc ul { margin: 0; padding-left: 20px; }\n"
-    ".footer { margin-top: 40px; padding-top: 10px; border-top: 1px solid #ddd; color: #999; font-size: 0.85em; }\n";
+    ".footer { margin-top: 40px; padding-top: 10px; border-top: 1px solid #ddd; color: #666; font-size: 0.85em; }\n";
 
 std::string_view mimeType(ReportImageFormat format)
 {
@@ -96,7 +100,8 @@ std::optional<ReportImageFormat> formatOfExtension(const std::filesystem::path& 
 /** Appends an element whose text content is escaped, e.g. <td>text</td>. */
 void appendElement(std::string& html, std::string_view tag, std::string_view text, std::string_view indent = "")
 {
-    std::format_to(std::back_inserter(html), "{}<{}>{}</{}>\n", indent, tag, html_escape(text), tag);
+    const bool longCell = (tag == "td" || tag == "th") && text.size() > 24;
+    std::format_to(std::back_inserter(html), "{}<{}{}>{}</{}>\n", indent, tag, longCell ? " class=\"long\"" : "", html_escape(text), tag);
 }
 
 } // namespace
@@ -188,22 +193,52 @@ void Report::add_text(std::string_view title, std::string_view text)
 
 //=============================================================================================================
 
-void Report::add_table(std::string_view title, const StringList& headers, const std::vector<StringList>& rows)
+namespace
+{
+std::string report_table(const StringList& headers, const std::vector<StringList>& rows, const StringList& files)
 {
     std::string html = "<table>\n<thead><tr>\n";
     for (const std::string& header : headers) {
         appendElement(html, "th", header, "  ");
     }
     html += "</tr></thead>\n<tbody>\n";
-    for (const StringList& row : rows) {
+    for (std::size_t i = 0; i < rows.size(); ++i) {
         html += "<tr>\n";
-        for (const std::string& cell : row) {
-            appendElement(html, "td", cell, "  ");
+        for (std::size_t j = 0; j < rows[i].size(); ++j) {
+            if (j == 0 && !files.empty()) {
+                std::format_to(std::back_inserter(html), "  <td><a href=\"{}\">{}</a></td>\n", html_escape(files[i]), html_escape(rows[i][j]));
+            } else {
+                appendElement(html, "td", rows[i][j], "  ");
+            }
         }
         html += "</tr>\n";
     }
     html += "</tbody>\n</table>";
-    add_section(title, std::move(html));
+    return html;
+}
+} // namespace
+
+void Report::add_table(std::string_view title, const StringList& headers, const std::vector<StringList>& rows)
+{
+    add_section(title, report_table(headers, rows, {}));
+}
+
+//=============================================================================================================
+
+bool Report::add_linked_table(std::string_view title, const StringList& headers, const std::vector<StringList>& rows, const StringList& files)
+{
+    if (files.size() != rows.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < files.size(); ++i) {
+        const std::string_view file = files[i];
+        if (rows[i].empty() || rows[i].front().empty() || !file.ends_with(".html") || file.size() == 5 ||
+            file.substr(0, file.size() - 5).find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_") != std::string_view::npos) {
+            return false;
+        }
+    }
+    add_section(title, report_table(headers, rows, files));
+    return true;
 }
 
 //=============================================================================================================

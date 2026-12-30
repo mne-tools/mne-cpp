@@ -82,6 +82,14 @@ public:
         MNE_VERIFY(contains(html, "<th>Name</th>"));
         MNE_VERIFY(contains(html, "<td>Lambda</td>"));
         MNE_VERIFY(contains(html, "<td>3.0</td>"));
+
+        MNE_VERIFY(report.add_linked_table("Subjects", {"Subject"}, {{"A & B"}}, {"subject-01.html"}));
+        MNE_VERIFY(contains(report.to_html(), "<a href=\"subject-01.html\">A &amp; B</a>"));
+        for (const auto& invalid : {"../outside.html", "https://example.org/page.html", "file.html#x", ".html"}) {
+            MNE_VERIFY(!report.add_linked_table("Invalid", {"Subject"}, {{"A"}}, {invalid}));
+        }
+        MNE_VERIFY(!report.add_linked_table("Missing", {"Subject"}, {{"A"}, {"B"}}, {"one.html"}));
+        MNE_COMPARE(report.section_count(), std::size_t(2));
     }
 
     void testAddKeyValue()

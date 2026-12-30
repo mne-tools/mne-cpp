@@ -948,6 +948,14 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     batch["subject"] = "01";
     const auto single = run_job(client, "analyze.batch.run", batch);
     CHECK(single["result"]["processed"].to_integer() == 1 && single["result"]["runs"][0]["measurement_sha256"] == script["measurement_sha256"]);
+    const auto report_text = [&batchFolder](const JSONValue& relative) {
+        std::ifstream input(batchFolder / path_from_utf8(relative.to_string()), std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
+    };
+    const auto& firstReports = single["result"]["reports"];
+    CHECK(firstReports["subjects"].to_array().size() == 1 && firstReports["subjects"][0]["subject"].to_string() == "01");
+    const auto firstSummary = report_text(firstReports["group"]);
+    CHECK(firstSummary.contains("sub-01") && !firstSummary.contains("sub-02") && firstSummary.contains("Bypassed"));
     const auto firstFile = batchFolder / "sub-01_task-test_meg/result_raw.fif";
     CHECK(std::filesystem::is_regular_file(firstFile));
     std::ofstream(firstFile, std::ios::binary | std::ios::trunc) << "stale";
@@ -956,9 +964,18 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     CHECK(continued["result"]["failed"].to_integer() == 1 && continued["result"]["processed"].to_integer() == 1);
     CHECK(continued["result"]["runs"][0]["error"]["code"].to_string() == "io_error" && std::filesystem::file_size(firstFile) == 5);
     CHECK(continued["result"]["runs"][1]["measurement_sha256"] == boundScript["measurement_sha256"]);
+    const auto& reports = continued["result"]["reports"];
+    CHECK(reports["group"] != firstReports["group"] && report_text(firstReports["group"]) == firstSummary);
+    const auto group = report_text(reports["group"]);
+    CHECK(group.contains("href=\"subject-001.html\">sub-01</a>") && group.contains("href=\"subject-002.html\">sub-02</a>") && !group.contains(utf8_from_path(dataset)));
+    const auto failurePage = report_text(reports["subjects"][0]["file"]);
+    const auto successPage = report_text(reports["subjects"][1]["file"]);
+    CHECK(failurePage.contains("io_error") && failurePage.contains("failed") && !failurePage.contains("sub-02"));
+    CHECK(successPage.contains("processed") && successPage.contains("result_raw.fif") && !successPage.contains("sub-01"));
     check_control("batch/sub-02_task-test_meg/result_raw.fif", -3.97162278e-6, 6.73003658e-6);
     const auto resumed = run_job(client, "analyze.batch.run", batch);
     CHECK(resumed["result"]["reused"].to_integer() == 1 && resumed["result"]["failed"].to_integer() == 1);
+    CHECK(report_text(resumed["result"]["reports"]["subjects"][1]["file"]).contains("reused"));
     CHECK(continued["result"]["runs"][1]["output_sha256"] == resumed["result"]["runs"][1]["output_sha256"]);
     CHECK(std::filesystem::copy_file(sourceCopy, inputB, std::filesystem::copy_options::overwrite_existing));
     const auto stale = run_job(client, "analyze.batch.run", batch);

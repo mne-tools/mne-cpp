@@ -30,7 +30,9 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <fstream>
+#include <map>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -89,6 +91,83 @@ bool write_document(const fs::path& path, const JSONObject& object)
     return stream.good();
 }
 
+struct SubjectReport
+{
+    std::vector<StringList> recordings;
+    std::size_t processed = 0;
+    std::size_t reused = 0;
+    std::size_t failed = 0;
+};
+
+bool write_report(const fs::path& path, const viz::Report& report)
+{
+    std::ofstream stream(path, std::ios::binary | std::ios::noreplace);
+    stream << report.to_html();
+    stream.close();
+    return stream.good();
+}
+
+std::expected<JSONObject, CommandError> batch_reports(const fs::path& output, const JSONObject& recipe, const JSONArray& runs, const viz::JobContext& job)
+{
+    std::map<std::string, SubjectReport> subjects;
+    for (const auto& run : runs) {
+        auto& subject = subjects[run["subject"].to_std_string()];
+        const auto state = run["state"].to_std_string();
+        std::string detail;
+        if (state == "failed") {
+            ++subject.failed;
+            detail = run["error"]["code"].to_std_string() + ": " + run["error"]["hint"].to_std_string();
+        } else {
+            if (state == "processed") {
+                ++subject.processed;
+            } else {
+                ++subject.reused;
+            }
+            detail = run["file"].to_std_string();
+        }
+        subject.recordings.push_back({run["input"].to_std_string(), state, detail});
+    }
+    // Each selection gets a snapshot: resuming a subset must not replace an earlier group report.
+    TemporaryDirectory snapshot(utf8_from_path(output / "reports"));
+    if (!snapshot.is_valid()) {
+        return output_error("Cannot create a report folder. Completed runs remain available for resume.");
+    }
+    viz::Report group("BIDS batch results");
+    group.add_text("Selection", std::format("Recordings: {} · Subjects: {}. Reused results passed input and output digest checks.", runs.size(), subjects.size()));
+    std::vector<StringList> rows;
+    StringList files;
+    JSONArray pages;
+    for (const auto& [subject, data] : subjects) {
+        if (job.cancelled()) {
+            return std::unexpected(CommandError{"cancelled", "Report generation cancelled.", "Resume the same batch to generate reports."});
+        }
+        const auto filename = std::format("subject-{:03}.html", rows.size() + 1);
+        viz::Report page("BIDS recordings · sub-" + subject);
+        page.add_table("Recordings", {"Input relative to dataset", "Status", "Result relative to batch folder or recovery hint"}, data.recordings);
+        page.add_text("Provenance", "The provenance.json beside each output contains the recording and result digests, settings and processing history. Failed runs have no verified result.");
+        if (!write_report(snapshot.file_path(filename), page)) {
+            return output_error("Could not finish a subject report. Resume to reuse completed runs.");
+        }
+        pages.append(JSONObject{{"subject", subject}, {"file", portable_path(snapshot.path().filename() / filename)}});
+        files.push_back(filename);
+        rows.push_back({"sub-" + subject, std::to_string(data.processed), std::to_string(data.reused), std::to_string(data.failed)});
+    }
+    if (!group.add_linked_table("Subjects", {"Subject", "Processed", "Reused", "Failed"}, rows, files)) {
+        return output_error("Cannot link the subject reports.");
+    }
+    std::vector<StringList> operations;
+    for (const auto& step : recipe["steps"].to_array()) {
+        operations.push_back({std::to_string(operations.size() + 1), step["op_type"].to_std_string(), step["enabled"].to_bool() ? "Enabled" : "Bypassed"});
+    }
+    group.add_table("Recording recipe", {"Step", "Operation", "State"}, operations);
+    group.add_text("Interpretation", "Counts describe file processing, not recording quality or group statistics. Check subject reports for failures before pooling data.");
+    if (!write_report(snapshot.file_path("index.html"), group)) {
+        return output_error("Could not finish the group report. Resume to reuse completed runs.");
+    }
+    snapshot.set_auto_remove(false);
+    return JSONObject{{"group", portable_path(snapshot.path().filename() / "index.html")}, {"subjects", pages}};
+}
+
 CommandOutcome run_one(const BIDSRecording& recording, const fs::path& output, const JSONObject& recipe,
                        const viz::JobContext& job, const auto& process)
 {
@@ -123,7 +202,7 @@ CommandOutcome run_one(const BIDSRecording& recording, const fs::path& output, c
     const auto kind = recipe["output_kind"].to_string();
     const std::string name = kind == "raw" ? "result_raw.fif" : (kind == "evoked" ? "result-ave.fif" : "result-cov.fif");
     const auto relative = portable_path(path.file_path().lexically_relative(path.root()));
-    JSONObject record{{"input", relative}, {"measurement_sha256", *digest}, {"file", portable_path(stem / name)}};
+    JSONObject record{{"subject", path.subject()}, {"input", relative}, {"measurement_sha256", *digest}, {"file", portable_path(stem / name)}};
     if (fs::exists(folder, error)) {
         const auto sidecar = folder / "provenance.json";
         if (fs::is_symlink(folder, error) || fs::is_symlink(sidecar, error) || fs::is_symlink(folder / name, error) || !fs::is_regular_file(folder / name, error)) {
@@ -233,7 +312,7 @@ viz::JobPlan AnalyzeCommands::batch_plan(const JSONObject& params, JSONObject re
                     return std::unexpected(result.error());
                 }
                 ++failed;
-                runs.append(JSONObject{{"input", portable_path(recording.path.file_path().lexically_relative(root))}, {"state", "failed"}, {"error", result.error().to_json()}});
+                runs.append(JSONObject{{"subject", recording.path.subject()}, {"input", portable_path(recording.path.file_path().lexically_relative(root))}, {"state", "failed"}, {"error", result.error().to_json()}});
             } else {
                 if ((*result)["state"].to_string() == "reused") {
                     ++reused;
@@ -243,7 +322,11 @@ viz::JobPlan AnalyzeCommands::batch_plan(const JSONObject& params, JSONObject re
                 runs.append(*result);
             }
         }
-        return JSONObject{{"processed", processed}, {"reused", reused}, {"failed", failed}, {"runs", runs}};
+        auto reports = batch_reports(output, recipe, runs, job);
+        if (!reports) {
+            return std::unexpected(reports.error());
+        }
+        return JSONObject{{"processed", processed}, {"reused", reused}, {"failed", failed}, {"runs", runs}, {"reports", std::move(*reports)}};
     };
     return plan;
 }

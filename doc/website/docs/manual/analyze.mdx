@@ -565,6 +565,12 @@ path order. They do not open files in the interactive session. When using automa
 `app.job` and check **`failed` as well as the job state**. A completed batch can contain failures.
 Each entry in `runs` reports `processed`, `reused` or `failed` with an error and recovery hint.
 
+Open `index.html` in the new `reports-*` folder for the selected subjects, counts and recipe steps.
+The subject pages list the recordings, results and recovery hints. `reports.group` and
+`reports.subjects` give the paths relative to the batch folder. Each invocation creates a snapshot:
+resuming one subject does not replace the previous group summary. Review subject labels and filenames
+before sharing. These are processing reports, not a measure of signal quality.
+
 Each successful run publishes its FIFF result and `provenance.json` together. A rerun checks the
 saved recipe and version, relative input path, and input and output SHA-256 digests before reuse.
 A changed or incomplete result is reported, never overwritten. After cancellation the same command
