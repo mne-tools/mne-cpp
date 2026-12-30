@@ -33,6 +33,7 @@
 #include <mne/io/io_global.h>
 #include <mne/io/brainvision/brainvision_reader.h>
 #include <mne/io/edf/edf_reader.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
@@ -147,6 +148,7 @@ public:
     void testBrainVisionReaderVariants();
     void testWriteFromInfoAndReadRejects();
     void testWriteSidecarsPerDatatype();
+    void testWriteMegCoordinates();
     void testDatasetReadsRecordingsFromSidecars();
 
     // BIDSPath setter/getter coverage
@@ -1096,6 +1098,18 @@ void TestBids::testWriteSidecarsPerDatatype()
     MNE_COMPARE(megCoords.value("MEGCoordinateUnits").to_std_string(), std::string("m"));
     MNE_VERIFY(megCoords.contains("MEGCoordinateSystemDescription"));
 
+    // Head digitization alone identifies neither the MEG device nor its coordinate system.
+    DigPoint point;
+    point.kind = FIFFV_POINT_CARDINAL;
+    point.coord_frame = FIFFV_COORD_HEAD;
+    info.dig.push_back(point);
+    const BIDSPath unknown(dir.path(), "04", {}, "rest", "meg", "meg", ".fif");
+    MNE_VERIFY(data.write(unknown, {}, opts) == unknown);
+    const auto unknownCoords = sidecar(unknown.coordsystem_json_path());
+    MNE_COMPARE(unknownCoords.value("MEGCoordinateSystem").to_std_string(), std::string("Other"));
+    MNE_COMPARE(unknownCoords.value("MEGCoordinateUnits").to_std_string(), std::string("m"));
+    MNE_VERIFY(unknownCoords.contains("MEGCoordinateSystemDescription"));
+
     const BIDSPath eeg(dir.path(), "02", {}, "rest", "eeg", "eeg", ".edf");
     info.chs[1].chpos.r0 = Eigen::Vector3f(0.01f, 0.02f, 0.03f);
     MNE_VERIFY(data.write(eeg, {}, opts) == eeg);
@@ -1106,7 +1120,7 @@ void TestBids::testWriteSidecarsPerDatatype()
     MNE_VERIFY(!eegJson.contains("iEEGReference"));
     MNE_VERIFY(!eegJson.contains("DewarPosition"));
     MNE_VERIFY(eeg.electrodes_tsv_path().exists());
-    MNE_VERIFY(sidecar(eeg.coordsystem_json_path()).contains("EEGCoordinateSystem"));
+    MNE_COMPARE(sidecar(eeg.coordsystem_json_path()).value("EEGCoordinateSystem").to_std_string(), std::string("CapTrak"));
 
     const BIDSPath ieeg(dir.path(), "03", {}, "rest", "ieeg", "ieeg", ".edf");
     MNE_VERIFY(data.write(ieeg, {}, opts) == ieeg);
@@ -1115,6 +1129,37 @@ void TestBids::testWriteSidecarsPerDatatype()
         MNE_VERIFY2(ieegJson.contains(key), key);
     }
     MNE_VERIFY(sidecar(ieeg.coordsystem_json_path()).contains("iEEGCoordinateSystem"));
+}
+
+//=============================================================================================================
+
+void TestBids::testWriteMegCoordinates()
+{
+    // MNE-BIDS 0.21.0 write_raw_bids on this mixed MEG/EEG FIFF recording (MNE-Python 1.13.2).
+    const auto source = dataPath() / "MEG" / "sample" / "sample_audvis_trunc_raw.fif";
+    auto raw = read_raw_fif(source);
+    MNE_VERIFY(raw.has_value());
+    MNE_VERIFY(!raw->info.dig.empty());
+    MNE_COMPARE(raw->info.dig.front().coord_frame, FIFFV_COORD_HEAD);
+    BIDSRawData data;
+    data.raw = std::move(*raw);
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const BIDSPath meg(dir.path(), "01", {}, "audvis", "meg", "meg", ".fif");
+    BIDSRawData::WriteOptions opts;
+    opts.copyData = false;
+    MNE_VERIFY(data.write(meg, source, opts) == meg);
+    const auto coords = readJsonObject(meg.coordsystem_json_path().file_path());
+    MNE_COMPARE(coords.value("MEGCoordinateSystem").to_std_string(), std::string("ElektaNeuromag"));
+    MNE_COMPARE(coords.value("MEGCoordinateUnits").to_std_string(), std::string("m"));
+
+    data.coordinateSystem.system = "CTF";
+    data.coordinateSystem.units = "cm";
+    opts.overwrite = true;
+    MNE_VERIFY(data.write(meg, source, opts) == meg);
+    const auto explicitCoords = readJsonObject(meg.coordsystem_json_path().file_path());
+    MNE_COMPARE(explicitCoords.value("MEGCoordinateSystem").to_std_string(), std::string("CTF"));
+    MNE_COMPARE(explicitCoords.value("MEGCoordinateUnits").to_std_string(), std::string("cm"));
 }
 
 //=============================================================================================================
@@ -1499,4 +1544,4 @@ void TestBids::testBidsGlobalBuildInfo()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestBids, MNE_TEST(testPathConstruction), MNE_TEST(testPathSidecarDerivation), MNE_TEST(testChannelsReadTsv), MNE_TEST(testChannelsWriteRoundTrip), MNE_TEST(testElectrodesReadTsv), MNE_TEST(testElectrodesWriteRoundTrip), MNE_TEST(testEventsReadTsv), MNE_TEST(testEventsWriteRoundTrip), MNE_TEST(testCoordinateSystemReadJson), MNE_TEST(testCoordinateSystemWriteRoundTrip), MNE_TEST(testDatasetDescriptionRead), MNE_TEST(testDatasetDescriptionWriteRoundTrip), MNE_TEST(testSidecarsReportUnreadableFiles), MNE_TEST(testReadBrainVision), MNE_TEST(testReadEdf), MNE_TEST(testWriteRoundTrip), MNE_TEST(testBrainVisionReaderMatchesPython), MNE_TEST(testBrainVisionReaderVariants), MNE_TEST(testWriteFromInfoAndReadRejects), MNE_TEST(testWriteSidecarsPerDatatype), MNE_TEST(testDatasetReadsRecordingsFromSidecars), MNE_TEST(testPathSettersGetters), MNE_TEST(testPathValidation), MNE_TEST(testPathEquality), MNE_TEST(testBidsGlobalBuildInfo))
+MNE_TEST_MAIN(TestBids, MNE_TEST(testPathConstruction), MNE_TEST(testPathSidecarDerivation), MNE_TEST(testChannelsReadTsv), MNE_TEST(testChannelsWriteRoundTrip), MNE_TEST(testElectrodesReadTsv), MNE_TEST(testElectrodesWriteRoundTrip), MNE_TEST(testEventsReadTsv), MNE_TEST(testEventsWriteRoundTrip), MNE_TEST(testCoordinateSystemReadJson), MNE_TEST(testCoordinateSystemWriteRoundTrip), MNE_TEST(testDatasetDescriptionRead), MNE_TEST(testDatasetDescriptionWriteRoundTrip), MNE_TEST(testSidecarsReportUnreadableFiles), MNE_TEST(testReadBrainVision), MNE_TEST(testReadEdf), MNE_TEST(testWriteRoundTrip), MNE_TEST(testBrainVisionReaderMatchesPython), MNE_TEST(testBrainVisionReaderVariants), MNE_TEST(testWriteFromInfoAndReadRejects), MNE_TEST(testWriteSidecarsPerDatatype), MNE_TEST(testWriteMegCoordinates), MNE_TEST(testDatasetReadsRecordingsFromSidecars), MNE_TEST(testPathSettersGetters), MNE_TEST(testPathValidation), MNE_TEST(testPathEquality), MNE_TEST(testBidsGlobalBuildInfo))

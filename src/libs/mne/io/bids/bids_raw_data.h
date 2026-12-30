@@ -158,6 +158,9 @@ public:
      *    mne-bids writes them; MEG channels are typed by their coil in channels.tsv (MEGGRADPLANAR, MEGMAG, ...)
      * 8. dataset_description.json
      *
+     * Unless coordinateSystem is supplied, MEG uses ElektaNeuromag for FIFF recordings with Neuromag
+     * coils and Other for unrecognized systems, both in metres. Head digitizers do not define the MEG frame.
+     *
      * @param[in] bidsPath   Target BIDSPath (root, subject, task, datatype, suffix, extension).
      * @param[in] sourcePath Path to the original raw data file to copy.
      *                       If empty, the raw data file is not copied.

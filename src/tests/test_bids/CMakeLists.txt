@@ -37,4 +37,5 @@ mne_add_test(${PROJECT_NAME}
     TIMEOUT 60
     REQUIRES_DATA
         mne-cpp-test-data/BIDS
-        mne-cpp-test-data/EEG)
+        mne-cpp-test-data/EEG
+        mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif)

@@ -1090,15 +1090,22 @@ BIDSPath BIDSRawData::write(const BIDSPath& bidsPath,
             // Build coordinate system, deriving defaults from Info if needed
             BIDSCoordinateSystem cs = coordinateSystem;
             if (cs.system.empty()) {
-                if (raw.info.dig.empty()) {
+                if (isMeg) {
+                    // Head digitizers describe the subject, not the MEG sensor frame. FIFF can also hold other systems.
+                    const bool neuromag = iequals(bidsPath.extension(), ".fif") && std::ranges::any_of(raw.info.chs, [](const ChannelInfo& ch) {
+                                              return ch.kind == FIFFV_MEG_CH && (FIFFM_IS_VV_COIL(ch.chpos.coil_type) || ch.chpos.coil_type == FIFFV_COIL_NM_122);
+                                          });
+                    cs.system = neuromag ? "ElektaNeuromag" : "Other";
+                    cs.units = "m";
+                } else if (raw.info.dig.empty()) {
                     cs.system = "Other";
-                    cs.units = isMeg ? "m" : "n/a";
+                    cs.units = "n/a";
                 } else {
                     cs.system = bids_lookup(FIFF_FRAME_TO_BIDS_COORD, raw.info.dig.front().coord_frame).value_or("Other");
                     cs.units = "m";
                 }
             }
-            if (cs.description.empty() && !raw.info.dig.empty())
+            if (!isMeg && cs.description.empty() && !raw.info.dig.empty())
                 cs.description = "Coordinate system derived from recording data";
             // REQUIRED by BIDS for "Other".
             if (cs.description.empty() && cs.system == "Other")
