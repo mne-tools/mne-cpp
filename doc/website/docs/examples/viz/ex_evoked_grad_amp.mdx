@@ -306,8 +306,8 @@ int main(int argc, char* argv[])
             p1 = pairs(p, 1);
 
             if (b2 > b1) {
-                Matrix<double, 1, Dynamic> tmpbase1;
-                Matrix<double, 1, Dynamic> tmpbase2;
+                RowVectorXd tmpbase1;
+                RowVectorXd tmpbase2;
 
                 tmpbase1 = p_EvokedSet.evoked[i].data.block(pairs(p, 0), (b2 - b1), 1, p_EvokedSet.evoked[i].data.cols());
                 base1 = tmpbase1.sum() / tmpbase1.rows();

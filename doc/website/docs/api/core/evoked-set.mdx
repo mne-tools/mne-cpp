@@ -179,12 +179,12 @@ For each category in the description, matching events are epoched from the raw d
 
 ### checkArtifacts(epoch, info, bads, rej, reason)
 
-Check whether an epoch passes artifact rejection criteria.
+Check each good channel's peak-to-peak amplitude against its rejection and flatness limits.
 
 **Parameters:**
 
-- **epoch** : *const Eigen::MatrixXd &*
-  Epoch data (nChannels x nSamples).
+- **epoch** : *MatrixView&lt; const double &gt;*
+  Epoch data (channels × samples) in SI units, in the channel order of `info`.
 
 - **info** : *const [Info](/docs/api/core/info) &*
   Channel info.
@@ -200,7 +200,7 @@ Check whether an epoch passes artifact rejection criteria.
 
 **Returns:**
 
-- *bool* — true if epoch is clean (not rejected).
+- *bool* — True if the epoch passes. Missing samples or mismatched channel metadata cause rejection.
 
 ---
 
