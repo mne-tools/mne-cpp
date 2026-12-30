@@ -35,9 +35,11 @@
 #include <filesystem>
 #include <format>
 #include <memory>
+#include <print>
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -52,8 +54,12 @@ constexpr const char* kBatchUsage = "mne_analyze batch --recipe FILE --bids-root
 
 int batch_result(const mne::JSONObject& document, int code)
 {
-    const auto json = mne::JSONDocument(document).to_json(mne::JSONDocument::Compact);
-    return std::puts(json.c_str()) < 0 || std::fflush(stdout) != 0 ? 1 : code;
+    try {
+        std::println("{}", mne::JSONDocument(document).to_json(mne::JSONDocument::Compact));
+        return std::fflush(stdout) == 0 ? code : 1;
+    } catch (const std::system_error&) {
+        return 1;
+    }
 }
 
 int batch_failure(const mne::CommandError& error, int code)
@@ -64,9 +70,10 @@ int batch_failure(const mne::CommandError& error, int code)
 int run_batch(mne::viz::Application& application, std::span<char* const> arguments)
 {
     if (arguments.size() == 1 && std::string_view(arguments.front()) == "--help") {
-        std::puts(kBatchUsage);
-        std::puts("Output defaults to <dataset>-analyze beside the dataset. Use the same folder to resume.\n"
-                  "Prints one JSON job status. Exit 0: all runs succeeded or were reused; 1: batch or run failure; 2: invalid arguments.");
+        std::println("{}\n"
+                     "Output defaults to <dataset>-analyze beside the dataset. Use the same folder to resume.\n"
+                     "Prints one JSON job status. Exit 0: all runs succeeded or were reused; 1: batch or run failure; 2: invalid arguments.",
+                     kBatchUsage);
         return 0;
     }
     mne::JSONObject params;
