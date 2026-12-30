@@ -209,8 +209,7 @@ std::unique_ptr<SensorCoilSet> SensorCoilSet::create_eeg_els(const std::vector<m
             return nullptr;
         res->coils.push_back(std::move(next));
     }
-    if (!t.empty())
-        res->coord_frame = t.to;
+    res->coord_frame = t.empty() ? FIFFV_COORD_HEAD : t.to;
     return res;
 }
 

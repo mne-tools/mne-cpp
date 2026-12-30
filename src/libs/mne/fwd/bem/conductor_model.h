@@ -499,8 +499,10 @@ public:
     /**
      * @brief Precompute the electrode-specific BEM solution.
      *
-     * Builds the coil-specific solution matrix for EEG electrodes by
-     * multiplying the BEM solution with infinite-medium potentials.
+     * Projects the contacts onto the scalp in MRI coordinates. Electrodes may
+     * be in MRI coordinates or, with a head-to-MRI transform, in head coordinates.
+     * When the transform is set, dipoles and position gradients are in head
+     * coordinates regardless of the electrode frame; otherwise they are in MRI coordinates.
      *
      * @param[in] els  Electrode (coil) set to prepare.
      * @return OK on success, FAIL on error.

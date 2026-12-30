@@ -1511,9 +1511,15 @@ int ConductorModel::fwd_bem_specify_els(SensorCoilSet* els)
     if (!els || els->ncoil() == 0)
         return OK;
     els->user_data.reset();
-    /*
-       * Hard work follows
-       */
+    const bool headElectrodes = els->coord_frame == FIFFV_COORD_HEAD;
+    if (headElectrodes && head_mri_t.empty()) {
+        mne::Log::warning("{} Head-to-MRI transform missing in fwd_bem_specify_els", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
+        return FAIL;
+    }
+    if (!headElectrodes && els->coord_frame != FIFFV_COORD_MRI) {
+        mne::Log::warning("{} Incompatible electrode coordinate frame {} in fwd_bem_specify_els", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), els->coord_frame);
+        return FAIL;
+    }
     els->user_data = std::make_unique<BEMCoilSolution>();
     sol = els->user_data.get();
 
@@ -1533,7 +1539,7 @@ int ConductorModel::fwd_bem_specify_els(SensorCoilSet* els)
             r[0] = el->rmag(p, 0);
             r[1] = el->rmag(p, 1);
             r[2] = el->rmag(p, 2);
-            if (!head_mri_t.empty())
+            if (headElectrodes)
                 mne::Transform::apply_trans(r, head_mri_t, FIFFV_MOVE);
             best = scalp->project_to_surface(Eigen::Map<const Eigen::Vector3f>(r), dist);
             if (best < 0) {

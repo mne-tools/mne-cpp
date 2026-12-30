@@ -116,14 +116,13 @@ public:
 
     //=========================================================================================================
     /**
-     * Create a EEG coil set definition using a channel information
-     * Change the coordinate frame if so desired
+     * Create an EEG electrode set from channel positions in head coordinates.
      *
-     * @param[in] chs     Channel information to use.
+     * @param[in] chs    Channel information to use.
      * @param[in] nch    Number of channels.
-     * @param[in] t      Transform the points using this.
+     * @param[in] t      Optional transform from head coordinates.
      *
-     * @return   The created meg coil set.
+     * @return   The electrodes in head coordinates or the target frame of @p t.
      */
     static std::unique_ptr<SensorCoilSet> create_eeg_els(const std::vector<mne::ChannelInfo>& chs,
                                                          int nch,

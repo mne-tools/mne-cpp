@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Checks the analytic BEM magnetic-field triangle integrals against numerical quadrature.
+ * @brief    BEM field integrals, EEG and MEG sensor frames, and layered potential solutions.
  *
  * The BEM field coefficients integrate the Biot-Savart kernel
  *
@@ -32,6 +32,7 @@
 #include "../common/mne_test.h"
 #include "../common/scoped_log_capture.h"
 #include <mne/base/log.h>
+#include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/bem/conductor_model.h>
 #include <mne/fwd/compute/sensor_coil.h>
@@ -56,6 +57,8 @@
 #include <memory>
 #include <numbers>
 #include <string>
+#include <string_view>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -122,6 +125,25 @@ struct Mesh
         }
     }
 
+    std::shared_ptr<MeshSurface> surface(int id, float scale) const
+    {
+        auto layer = std::make_shared<MeshSurface>();
+        layer->type = MNE_SOURCE_SPACE_SURFACE;
+        layer->id = id;
+        layer->coord_frame = FIFFV_COORD_MRI;
+        layer->np = 6;
+        layer->ntri = 8;
+        layer->rr.resize(layer->np, 3);
+        layer->itris.resize(layer->ntri, 3);
+        for (int v = 0; v < layer->np; ++v)
+            layer->point(v) = scale * rr[v];
+        for (int t = 0; t < layer->ntri; ++t)
+            layer->itris.row(t) = Eigen::Map<const RowVector3i>(vert[t]);
+        layer->add_triangle_data();
+        layer->nneighbor_tri = VectorXi::Constant(layer->np, 4);
+        return layer;
+    }
+
     Vector3f rr[6];
     int vert[8][3];
     MeshTriangle tris[8];
@@ -131,7 +153,7 @@ struct Mesh
 
 //=============================================================================================================
 /**
- * Checks the BEM field integrals against quadrature.
+ * Checks BEM field integrals, sensor placement and layered scalp potentials.
  */
 class TestFwdBemFieldIntegrals
 {
@@ -140,6 +162,7 @@ public:
     void integrals();
     void coilFrames_data();
     void coilFrames();
+    void layeredPotentials();
 };
 
 //=============================================================================================================
@@ -221,14 +244,7 @@ void TestFwdBemFieldIntegrals::coilFrames()
     MNE_FETCH(int, method);
     const bool linear = method == FWD_BEM_LINEAR_COLL;
     Mesh mesh;
-    auto surface = std::make_shared<MeshSurface>();
-    surface->coord_frame = FIFFV_COORD_MRI;
-    surface->np = 6;
-    surface->ntri = 8;
-    surface->rr.resize(surface->np, 3);
-    for (int v = 0; v < surface->np; ++v)
-        surface->rr.row(v) = mesh.rr[v].transpose();
-    surface->tris.assign(mesh.tris, mesh.tris + surface->ntri);
+    auto surface = mesh.surface(FIFFV_BEM_SURF_ID_HEAD, 1.0f);
 
     // Identity transfer isolates the two field kernels from the BEM inversion.
     constexpr double sigma = 0.3; // S/m
@@ -277,6 +293,36 @@ void TestFwdBemFieldIntegrals::coilFrames()
     for (int j = 0; j < 4; ++j)
         MNE_VERIFY(actual.col(j).cast<double>().isApprox(potentials.col(j), 2e-6));
 
+    // Bipolar EEG: in MRI coordinates the contacts are (2, 2.7, 6.5) and (-3, -5.5, -2) mm,
+    // on faces 0 and 6. Linear collocation interpolates their vertex potentials before subtraction.
+    ChannelInfo channel;
+    channel.kind = FIFFV_EEG_CH;
+    channel.chpos.coil_type = FIFFV_COIL_EEG;
+    channel.chpos.r0 << 0.0017f, -0.004f, 0.0055f;
+    channel.chpos.ex << -0.0065f, 0.001f, -0.003f;
+    VectorXd contacts(model.nsol);
+    if (linear)
+        contacts << 0.2, -0.25, 0.3, -0.5, 0.5, -0.25;
+    else
+        contacts << 1, 0, 0, 0, 0, 0, -1, 0;
+    const Vector4d bipolar = potentials.transpose() * contacts;
+    auto headEls = SensorCoilSet::create_eeg_els({channel}, 1);
+    auto mriEls = SensorCoilSet::create_eeg_els({channel}, 1, headToMri);
+    MNE_VERIFY(headEls && mriEls);
+    VectorXf voltage(1), dx(1), dy(1), dz(1);
+    ScopedLogCapture capture;
+    for (auto* els : {headEls.get(), mriEls.get()}) {
+        MNE_COMPARE(model.fwd_bem_specify_els(els), 0);
+        MNE_COMPARE(ConductorModel::fwd_bem_pot_els(rd, moment, *els, voltage, &model), 0);
+        MNE_VERIFY2(std::abs(voltage[0] - bipolar[0]) < 5e-6 * std::abs(bipolar[0]),
+                    std::format("EEG frame {}: {} vs {} V", els->coord_frame, voltage[0], bipolar[0]));
+        MNE_COMPARE(ConductorModel::fwd_bem_pot_grad_els(rd, moment, *els, voltage, dx, dy, dz, &model), 0);
+        const Vector4d measured(voltage[0], dx[0], dy[0], dz[0]);
+        for (int j = 0; j < 4; ++j)
+            MNE_VERIFY2(std::abs(measured[j] - bipolar[j]) < 5e-6 * std::abs(bipolar[j]),
+                        std::format("EEG frame {}, component {}: {} vs {}", els->coord_frame, j, measured[j], bipolar[j]));
+    }
+
     VectorXd weights = VectorXd::Zero(model.nsol);
     for (int t = 0; t < surface->ntri; ++t) {
         const auto& tri = mesh.tris[t];
@@ -299,8 +345,7 @@ void TestFwdBemFieldIntegrals::coilFrames()
     coil.coil_class = FWD_COILC_MAG;
     coil.type = FWD_COIL_UNKNOWN;
     coil.w[0] = 1;
-    VectorXf field(1), dx(1), dy(1), dz(1);
-    ScopedLogCapture capture;
+    VectorXf field(1);
     for (int frame : {FIFFV_COORD_HEAD, FIFFV_COORD_MRI}) {
         coils.coord_frame = coil.coord_frame = frame;
         if (frame == FIFFV_COORD_HEAD) {
@@ -323,9 +368,21 @@ void TestFwdBemFieldIntegrals::coilFrames()
     MNE_COMPARE(ConductorModel::fwd_bem_field_grad(source.cast<float>(), dipole.cast<float>(), coils, field, dx, dy, dz, &model), 0);
     MNE_VERIFY(std::abs(field[0] - expected[0]) < 5e-5 * std::abs(expected[0]));
     MNE_VERIFY(Vector3d(dx[0], dy[0], dz[0]).isApprox(rotation.cast<double>() * expected.tail<3>(), 5e-5));
+    MNE_COMPARE(model.fwd_bem_specify_els(mriEls.get()), 0);
+    MNE_COMPARE(ConductorModel::fwd_bem_pot_grad_els(source.cast<float>(), dipole.cast<float>(), *mriEls, voltage, dx, dy, dz, &model), 0);
+    MNE_VERIFY(std::abs(voltage[0] - bipolar[0]) < 5e-6 * std::abs(bipolar[0]));
+    MNE_VERIFY(Vector3d(dx[0], dy[0], dz[0]).isApprox(rotation.cast<double>() * bipolar.tail<3>(), 5e-6));
     MNE_VERIFY2(!capture.contains(Log::Level::Warning), capture.dump());
 
     // A failed respecification must not leave a usable solution in the previous frame.
+    MNE_COMPARE(model.fwd_bem_specify_els(headEls.get()), -1);
+    MNE_VERIFY(capture.contains(Log::Level::Warning, "[placement/missing-transform]"));
+    MNE_COMPARE(ConductorModel::fwd_bem_pot_els(rd, moment, *headEls, voltage, &model), -1);
+    mriEls->coord_frame = mriEls->coils[0]->coord_frame = FIFFV_COORD_DEVICE;
+    MNE_COMPARE(model.fwd_bem_specify_els(mriEls.get()), -1);
+    MNE_VERIFY(capture.contains(Log::Level::Warning, "[placement/frame-mismatch]"));
+    MNE_COMPARE(ConductorModel::fwd_bem_pot_grad_els(rd, moment, *mriEls, voltage, dx, dy, dz, &model), -1);
+    capture.clear();
     coils.coord_frame = coil.coord_frame = FIFFV_COORD_DEVICE;
     MNE_COMPARE(model.fwd_bem_specify_coils(&coils), -1);
     MNE_VERIFY(capture.contains(Log::Level::Warning, "[placement/frame-mismatch]"));
@@ -337,7 +394,60 @@ void TestFwdBemFieldIntegrals::coilFrames()
 }
 
 //=============================================================================================================
+
+void TestFwdBemFieldIntegrals::layeredPotentials()
+{
+    Mesh mesh;
+    ConductorModel model;
+    model.surfs = {mesh.surface(FIFFV_BEM_SURF_ID_HEAD, 10), mesh.surface(FIFFV_BEM_SURF_ID_SKULL, 9), mesh.surface(FIFFV_BEM_SURF_ID_BRAIN, 8)};
+    model.nsurf = 3;
+    model.np = Vector3i::Constant(6);
+    model.ntri = Vector3i::Constant(8);
+    model.sigma = Vector3f(0.3f, 0.006f, 0.3f); // S/m; skull/brain = 1/50 requires the isolated problem (IP).
+    VectorXf outside = VectorXf::Zero(model.nsurf);
+    outside.tail(2) = model.sigma.head(2);
+    model.source_mult = 2.0f * (model.sigma + outside).cwiseInverse();
+    model.gamma = (model.sigma + outside).cwiseInverse() * (model.sigma - outside).transpose();
+    const Vector3f source(0.01f, 0.03f, 0.02f), moment(-4e-9f, 3e-9f, 0); // MRI, m and A m
+    ScopedLogCapture capture;
+
+    // Stop after the full inverse and during the inner-skull solve. Neither partial solution is usable.
+    for (double stop : {0.8, 0.9}) {
+        MNE_COMPARE(model.fwd_bem_compute_solution(FWD_BEM_LINEAR_COLL, [stop](double fraction, std::string_view) { return fraction < stop; }), -1);
+        MNE_COMPARE(model.solution.size(), 0);
+        MNE_COMPARE(model.nsol, 0);
+        MNE_COMPARE(model.bem_method, FWD_BEM_UNKNOWN);
+    }
+
+    // Scalp voltages in nV generated with MNE-Python 1.13.2: mne.make_bem_solution on these MRI
+    // shells, applied to source_mult * Q.dot(r - source) / (4 pi |r - source|^3). Peak at +y.
+    MNE_COMPARE(model.fwd_bem_compute_solution(FWD_BEM_LINEAR_COLL), 0);
+    VectorXf vertices(6);
+    model.fwd_bem_lin_pot_calc(source, moment, nullptr, false, vertices);
+    const double linear[] = {-16.514211, 30.972533, 76.755382, -17.755663, 13.393450, 10.127280};
+    for (int i = 0; i < vertices.size(); ++i)
+        MNE_VERIFY2(std::abs(1e9 * vertices[i] - linear[i]) < 0.005, std::format("Vertex {}: {} vs {} nV", i, 1e9 * vertices[i], linear[i]));
+
+    // Constant basis: independent float64 solve using signed spherical excess at each face centre
+    // for solid angles (self term zero), deflation by 1/N and the same 1/50 IP correction.
+    MNE_COMPARE(model.fwd_bem_compute_solution(FWD_BEM_CONSTANT_COLL), 0);
+    VectorXf faces(8);
+    model.fwd_bem_pot_calc(source, moment, nullptr, false, faces);
+    const double constant[] = {-1153.271823, 337.987498, 134.084457, -350.484340, -356.095649, 356.987183, 209.548412, -156.613537};
+    for (int i = 0; i < faces.size(); ++i)
+        MNE_VERIFY2(std::abs(1e9 * faces[i] - constant[i]) < 0.05, std::format("Face {}: {} vs {} nV", i, 1e9 * faces[i], constant[i]));
+    MNE_VERIFY2(!capture.contains(Log::Level::Warning), capture.dump());
+
+    // Reversing the shell order exchanges interior (4 pi) and exterior (zero) solid angles.
+    std::swap(model.surfs.front(), model.surfs.back());
+    MNE_COMPARE(model.fwd_bem_compute_solution(FWD_BEM_CONSTANT_COLL), -1);
+    MNE_VERIFY(capture.contains(Log::Level::Warning, "solid angle"));
+    MNE_COMPARE(model.solution.size(), 0);
+    MNE_COMPARE(model.nsol, 0);
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestFwdBemFieldIntegrals, MNE_TEST_DATA(integrals), MNE_TEST_DATA(coilFrames))
+MNE_TEST_MAIN(TestFwdBemFieldIntegrals, MNE_TEST_DATA(integrals), MNE_TEST_DATA(coilFrames), MNE_TEST(layeredPotentials))
