@@ -81,6 +81,30 @@ Adds a table.
 
 ---
 
+### add_linked_table(title, headers, rows, files)
+
+Links the first cell of each row to a companion HTML report in the same folder.
+
+**Parameters:**
+
+- **title** : *std::string_view*
+  Section heading.
+
+- **headers** : *const mne::StringList &*
+  Column headings.
+
+- **rows** : *const std::vector&lt; mne::StringList &gt; &*
+  Plain text cells, starting with a descriptive link label.
+
+- **files** : *const mne::StringList &*
+  One filename per row: ASCII letters, digits, hyphens or underscores followed by .html.
+
+**Returns:**
+
+- *bool* — False without adding a section for missing labels, invalid names or a mismatched file count.
+
+---
+
 ### add_key_value(title, pairs)
 
 Adds a list of key-value pairs.
