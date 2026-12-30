@@ -88,6 +88,7 @@ public:
     void testClusterPermutationNullDistribution();
     void testClusterPermutationStrongEffect();
     void testClusterPvalueFloorOneSampleAndFtest();
+    void testClusterPvaluesIncludeTiedMaxima();
 
     // Reference values were produced with scipy 1.16 / mne 1.11 (scipy.stats.ttest_*, f_oneway,
     // spatio_temporal_tris_adjacency, permutation_cluster_*_test) or MNE-Python 1.13.2 (corrections).
@@ -453,6 +454,33 @@ void TestStatsClusterPermutationTest::testClusterPvalueFloorOneSampleAndFtest()
         // A random permutation can reproduce the observed labelling (sign flips all +1), so allow a few hits
         MNE_VERIFY2(pMin >= 1.0 / 100.0 && pMin <= 5.0 / 100.0, std::format("{}", pMin));
     }
+}
+
+//=============================================================================================================
+
+void TestStatsClusterPermutationTest::testClusterPvaluesIncludeTiedMaxima()
+{
+    // Checked with MNE-Python 1.13.2, permutation_cluster_1samp_test and permutation_cluster_test.
+    // Each sign pattern gives two opposite-sign pairs with absolute t values 2 and 0.5.
+    // The maximum absolute mass is always 4, tying the negative cluster and exceeding the positive one.
+    const std::vector<MatrixXd> samples = {Vector4d::Constant(-1.0), Vector4d(-3.0, -3.0, 3.0, 3.0)};
+    const auto oneSample = ClusterPermutationTest::oneSamplePermutationTest(samples, Adjacency::chain(4), 0.25, 8, TestTail::Both);
+    compareValues(oneSample.matTObs, {-2.0, -2.0, 0.5, 0.5}, 1e-12);
+    MNE_COMPARE(oneSample.matClusterIds, Vector4i(-1, -1, 1, 1));
+    MNE_COMPARE(oneSample.vecClusterStats.size(), std::size_t(2));
+    MNE_COMPARE(oneSample.vecClusterStats[0], 1.0);
+    MNE_COMPARE(oneSample.vecClusterStats[1], -4.0);
+    MNE_COMPARE(oneSample.vecClusterPvals, (std::vector<double>{1.0, 1.0}));
+
+    // All six balanced labelings permute the same three F values. The vertex exactly at the
+    // threshold is excluded, so the maximum cluster mass is always 8, never greater.
+    const std::vector<MatrixXd> groupA = {Vector3d::Zero(), Vector3d(1.0, 3.0, 2.0)};
+    const std::vector<MatrixXd> groupB = {Vector3d(2.0, 1.0, 3.0), Vector3d(3.0, 2.0, 1.0)};
+    const auto fTest = ClusterPermutationTest::fTestPermutationTest({groupA, groupB}, Adjacency::chain(3), 0.5, 8);
+    compareValues(fTest.matTObs, {8.0, 0.0, 0.5}, 1e-12);
+    MNE_COMPARE(fTest.matClusterIds, Vector3i(1, 0, 0));
+    MNE_COMPARE(fTest.vecClusterStats, std::vector<double>{8.0});
+    MNE_COMPARE(fTest.vecClusterPvals, std::vector<double>{1.0});
 }
 
 //=============================================================================================================
@@ -842,4 +870,4 @@ void TestStatsClusterPermutationTest::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestStatsClusterPermutationTest, MNE_TEST(testTtestOneSample), MNE_TEST(testTtestOneSampleZeroMean), MNE_TEST(testTtestPaired), MNE_TEST(testTtestIndependent), MNE_TEST(testTtestDegreesOfFreedom), MNE_TEST(testFtestOneWay), MNE_TEST(testFtestEqualGroups), MNE_TEST(testFtestDegreesOfFreedom), MNE_TEST(testBonferroni), MNE_TEST(testHolmBonferroni), MNE_TEST(testFdr), MNE_TEST(testCorrectionBounds), MNE_TEST(testClusterPermutationBasic), MNE_TEST(testClusterPermutationNullDistribution), MNE_TEST(testClusterPermutationStrongEffect), MNE_TEST(testClusterPvalueFloorOneSampleAndFtest), MNE_TEST(testTtestsMatchScipy), MNE_TEST(testPermutationTtestMatchesMne), MNE_TEST(testFtestMatchesScipy), MNE_TEST(testCorrectionsMatchMne), MNE_TEST(testTrisAdjacencyMatchesMne), MNE_TEST(testCombineAdjacencyMatchesMne), MNE_TEST(testClusterThresholdMatchesMne), MNE_TEST(testTfceMatchesMne), MNE_TEST(testClusterSumsMatchMne))
+MNE_TEST_MAIN(TestStatsClusterPermutationTest, MNE_TEST(testTtestOneSample), MNE_TEST(testTtestOneSampleZeroMean), MNE_TEST(testTtestPaired), MNE_TEST(testTtestIndependent), MNE_TEST(testTtestDegreesOfFreedom), MNE_TEST(testFtestOneWay), MNE_TEST(testFtestEqualGroups), MNE_TEST(testFtestDegreesOfFreedom), MNE_TEST(testBonferroni), MNE_TEST(testHolmBonferroni), MNE_TEST(testFdr), MNE_TEST(testCorrectionBounds), MNE_TEST(testClusterPermutationBasic), MNE_TEST(testClusterPermutationNullDistribution), MNE_TEST(testClusterPermutationStrongEffect), MNE_TEST(testClusterPvalueFloorOneSampleAndFtest), MNE_TEST(testClusterPvaluesIncludeTiedMaxima), MNE_TEST(testTtestsMatchScipy), MNE_TEST(testPermutationTtestMatchesMne), MNE_TEST(testFtestMatchesScipy), MNE_TEST(testCorrectionsMatchMne), MNE_TEST(testTrisAdjacencyMatchesMne), MNE_TEST(testCombineAdjacencyMatchesMne), MNE_TEST(testClusterThresholdMatchesMne), MNE_TEST(testTfceMatchesMne), MNE_TEST(testClusterSumsMatchMne))
