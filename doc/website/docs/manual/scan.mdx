@@ -102,6 +102,11 @@ For a session started with `ScanSession::start_with_ubm`, read `ubm` in `scan.st
 This does not start an encoder. Normal `scan.start` runs and ended runs report `inactive`. An attached reader
 reports `replay: true` for a replay stream; this is separate from the offline `scan.ubm.replay` command.
 
+For a native 200 Hz stream, `ScanUBMStream::fitCalibration` fits each channel’s median and interquartile
+range in SI units on the training prefix. `trainingEnd` is the first **excluded** sample on the original
+clock. The calibration must match the frozen probe’s training boundary, channel order and MNI305
+features. Missing or flat training channels are rejected. This does not fit the probe or load an encoder.
+
 Use `latest` only when `state` is `available`. It gives the predicted condition ID and scores in `condition_ids`
 order. Otherwise it is null: `waiting` for the first result, `stale` after a gap, dropped window or stream
 metadata change, `failed` after an unsuccessful inference, or `inactive`. A metadata change hides older decisions

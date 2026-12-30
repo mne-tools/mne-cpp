@@ -524,7 +524,7 @@ export the recomputed inverse as described below.
 
 ### Apply the same processing to another recording
 
-Choose **Workspace › Recipes › Save analysis recipe**. Enter a processed recording, average or
+Choose **Workspace › Recipes › Save recipe**. Enter a processed recording, average or
 covariance ID from History and a new JSON filename. For example, to save an averaging pipeline,
 run `analyze.recipe.save` with:
 
@@ -532,7 +532,7 @@ run `analyze.recipe.save` with:
 {"result": "f3", "file": "average-recipe.json"}
 ```
 
-Choose **Apply analysis recipe** (`analyze.recipe.apply`) and supply the new recording by path
+Choose **Apply recipe** (`analyze.recipe.apply`) and supply the new recording by path
 or open raw ID. Check that its event codes, channels and sampling rate suit the saved settings.
 
 ```json
@@ -672,10 +672,10 @@ and graph travel with the inverse in a saved project; opening it does not run th
 
 ### Apply a dSPM recipe to a different recording
 
-Use **Save analysis recipe** with the recomputed inverse ID above. The `inputs` list names the roles
+Use **Save recipe** with the recomputed inverse ID above. The `inputs` list names the roles
 you must supply. The recipe stores settings, not files, channel data or the original subject’s forward
 solution. Open the subject and matching forward solution for the new recording, then use **Apply
-analysis recipe** (`analyze.recipe.apply`) with a new directory rather than an output file:
+recipe** (`analyze.recipe.apply`). Leave **New result** blank and enter a new **Source folder**:
 
 ```json
 {

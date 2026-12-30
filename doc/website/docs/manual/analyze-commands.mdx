@@ -173,8 +173,8 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
-| `analyze.recipe.apply` | - | job, configures, writes files | `file` (string, required)<br/>`measurement` (string, required)<br/>`recipe` (string, required) | Process another raw FIFF recording with a saved recipe. Open a new result with the actual input digest and its own undoable history. |
-| `analyze.recipe.save` | - | command, writes files | `file` (string, required)<br/>`result` (string, required) | Save processing settings, step order and bypass states for another recording. Unlike a replay script, a recipe has no fixed recording digest. |
+| `analyze.recipe.apply` | - | job, configures, writes files | `covariance` (string)<br/>`directory` (string)<br/>`file` (string)<br/>`forward` (string)<br/>`measurement` (string, required)<br/>`recipe` (string, required) | Process another raw FIFF recording with a saved recipe. For dSPM bind a matching forward solution and any independent noise covariance explicitly. The new history records the actual input digests. |
+| `analyze.recipe.save` | - | command, writes files | `file` (string, required)<br/>`result` (string, required) | Save processing settings, step order and bypass states for another recording or dSPM graph. A recipe names its variable inputs instead of fixing their digests. |
 
 ## `analyze.results`
 

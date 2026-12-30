@@ -2360,6 +2360,14 @@ void AnalyzeWindow::add_command_controls(SettingsForm& form, const std::string& 
         }
         runButton.label = "Run on matching recordings";
         controls.insert(filters, runButton);
+    } else if (id == "analyze.recipe.apply") {
+        const std::vector<std::string> order{id + "|recipe", id + "|measurement", id + "|file", id + "|forward", id + "|directory", id + "|covariance"};
+        std::ranges::sort(controls, {}, [&](const auto& field) { return std::ranges::find(order, field.id); });
+        const auto source = std::ranges::find(controls, id + "|forward", &ControlDescription::id);
+        for (auto field = source; field != controls.end(); ++field) {
+            field->group = "dSPM · use folder instead of file";
+        }
+        controls.insert(source, runButton);
     } else {
         controls.push_back(runButton);
     }

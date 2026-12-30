@@ -256,7 +256,7 @@ void AnalyzeCommands::register_recording_scripts()
     for (const bool recipe : {false, true}) {
         add(CommandEntry{
             .id = recipe ? "analyze.recipe.save" : "analyze.history.export",
-            .label = recipe ? "Save analysis recipe" : "Export analysis script",
+            .label = recipe ? "Save recipe" : "Export analysis script",
             .group = recipe ? "Recipes" : "History",
             .description = recipe ? "Save processing settings, step order and bypass states for another recording or dSPM graph. A recipe names its variable inputs instead of fixing their digests." : "Save a recording branch or a recomputed dSPM graph as JSON with input SHA-256 digests, version, settings, order and bypass states. No paths, sample arrays or cached results are required for replay.",
             .kind = CommandKind::Command,
@@ -318,7 +318,7 @@ void AnalyzeCommands::register_recording_scripts()
         CommandEntry replay;
         if (recipe) {
             replay.id = "analyze.recipe.apply";
-            replay.label = "Apply analysis recipe";
+            replay.label = "Apply recipe";
             replay.group = "Recipes";
             replay.description = "Process another raw FIFF recording with a saved recipe. For dSPM bind a matching forward solution and any independent noise covariance explicitly. The new history records the actual input digests.";
             replay.params = analyze_object_schema(JSONObject{{"recipe", file("Recipe", "A JSON file from analyze.recipe.save.")}, {"measurement", file("Recording", "A raw FIFF file or open raw ID.")}, {"file", file("New result", "A new _raw.fif, -ave.fif or -cov.fif file for a recording recipe.")}, {"directory", file("Source folder", "A new directory instead of a file for dSPM.")}, {"forward", file("Forward", "Open matching forward solution ID for dSPM.")}, {"covariance", file("Noise", "Open covariance ID only for independent noise.")}}, {"recipe", "measurement"});
