@@ -23,6 +23,8 @@
 #include "scan_frame_schedule.h"
 #include <mne/acq/clock_model.h>
 #include <mne/acq/sample_block.h>
+#include <mne/math/math_global.h>
+#include <mne/ml/decoding/image_retrieval_p.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -33,9 +35,11 @@
 #include <chrono>
 #include <cstdint>
 #include <fstream>
+#include <limits>
 #include <optional>
 #include <string>
 #include <variant>
+#include <vector>
 
 using namespace mne;
 using namespace std::chrono_literals;
@@ -73,6 +77,66 @@ public:
         MNE_VERIFY(std::holds_alternative<std::monostate>(missed.visual));
         MNE_VERIFY(!schedule.nextRequest());
         MNE_VERIFY(!schedule.captureResponse(start + 101ms, 1, 1101));
+    }
+
+    void heldOutImageRetrieval()
+    {
+        // Synthetic scores only. As for Rsvp::image below, different exemplars of one concept have distinct IDs.
+        constexpr std::uint32_t training[]{0, 7, 0};
+        constexpr std::uint32_t test[]{4, 2, 6, 1, 5, 3, 4, 1};
+        constexpr std::uint32_t candidates[]{4, 1, 6, 3, 5, 2};
+        // Each line is one column. Trials 2–7 all order images 1 through 6, either by tie or by decreasing
+        // score. The first trial puts 4 first; the last puts only 6 above 1.
+        constexpr double scores[]{
+            9, 1, 6, 3, 5, 2,
+            0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0,
+            -4, -1, -6, -3, -5, -2,
+            -4, -1, -6, -3, -5, -2,
+            -4, -1, -6, -3, -5, -2,
+            0, 2, 3, 1, 0, 1};
+        const MatrixView<const double> similarities(scores, 6, 8);
+        const auto result = detail::evaluate_image_retrieval(training, test, candidates, similarities, 5);
+        MNE_VERIFY(result);
+        MNE_COMPARE(result->candidateCount, 6U);
+        MNE_COMPARE(result->k, 5U);
+        MNE_COMPARE(result->ranks, (std::vector<std::size_t>{1, 2, 6, 1, 5, 3, 4, 2}));
+        MNE_COMPARE(result->medianRank, 2.5);
+        MNE_COMPARE(result->top1, 2.0 / 8.0);
+        MNE_COMPARE(result->topK, 7.0 / 8.0);
+        MNE_COMPARE(result->chanceTop1, 1.0 / 6.0);
+        MNE_COMPARE(result->chanceTopK, 5.0 / 6.0);
+
+        const auto topTwo = detail::evaluate_image_retrieval(training, test, candidates, similarities, 2);
+        MNE_VERIFY(topTwo);
+        MNE_COMPARE(topTwo->topK, 4.0 / 8.0);
+    }
+
+    void invalidImageRetrieval()
+    {
+        using detail::evaluate_image_retrieval;
+        constexpr std::uint32_t training[]{0, 1}, test[]{3, 2, 3}, candidates[]{2, 3};
+        constexpr std::uint32_t leaked[]{0, 1, 3}, missing[]{2, 4};
+        double scores[9]{};
+        const MatrixView<const double> similarities(scores, 2, 3);
+        const auto valid = evaluate_image_retrieval(training, test, candidates, similarities, 1);
+        MNE_VERIFY(valid);
+        MNE_COMPARE(valid->topK, 1.0 / 3.0);
+        MNE_COMPARE(valid->medianRank, 2.0);
+        MNE_VERIFY(!evaluate_image_retrieval(leaked, test, candidates, similarities, 1));
+        MNE_VERIFY(!evaluate_image_retrieval(training, test, test, MatrixView<const double>(scores, 3, 3), 1));
+        MNE_VERIFY(!evaluate_image_retrieval(training, test, missing, similarities, 1));
+        MNE_VERIFY(!evaluate_image_retrieval({}, test, candidates, similarities, 1));
+        MNE_VERIFY(!evaluate_image_retrieval(training, {}, candidates, MatrixView<const double>(scores, 2, 0), 1));
+        MNE_VERIFY(!evaluate_image_retrieval(training, test, candidates, MatrixView<const double>(scores, 3, 2), 1));
+        MNE_VERIFY(!evaluate_image_retrieval(training, test, candidates, similarities, 0));
+        MNE_VERIFY(!evaluate_image_retrieval(training, test, candidates, similarities, 3));
+        scores[4] = std::numeric_limits<double>::infinity();
+        MNE_VERIFY(!evaluate_image_retrieval(training, test, candidates, similarities, 1));
+        scores[4] = 0.0;
+        scores[5] = std::numeric_limits<double>::quiet_NaN();
+        MNE_VERIFY(!evaluate_image_retrieval(training, test, candidates, similarities, 1));
     }
 
     void replaySession()
@@ -179,4 +243,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestThingsEeg, MNE_TEST(replaySession), MNE_TEST(missedOffsetBlanksTarget))
+MNE_TEST_MAIN(TestThingsEeg, MNE_TEST(replaySession), MNE_TEST(missedOffsetBlanksTarget), MNE_TEST(heldOutImageRetrieval), MNE_TEST(invalidImageRetrieval))
