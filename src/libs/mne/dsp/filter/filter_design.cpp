@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "filter_design.h"
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -904,7 +905,10 @@ MatrixXd mne::apply_filter(const DesignedFilter& filter, const MatrixXd& data)
     }
     if (!filter.is_fir()) {
         if (is_zero_phase(filter.phase)) {
-            return iir_filter_data(data, filter.sos, filter.padlen);
+            MatrixXd filtered = data;
+            static_assert(!MatrixXd::IsRowMajor);
+            iir_filter_data(MatrixView<double>(filtered.data(), filtered.rows(), filtered.cols()), filter.sos, filter.padlen);
+            return filtered;
         }
         MatrixXd out(data.rows(), data.cols());
         for (Index r = 0; r < data.rows(); ++r) {

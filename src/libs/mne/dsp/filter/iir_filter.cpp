@@ -27,6 +27,8 @@
 #include <complex>
 #include <algorithm>
 #include <numbers>
+#include <iterator>
+#include <span>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -360,12 +362,12 @@ std::vector<std::pair<double, double>> sosfilt_zi(const std::vector<IIRBiquad>& 
 }
 
 /** sosfilt of a row in place, each section starting from @p x0 times its steady state. */
-void sosfilt_from(const std::vector<IIRBiquad>& sos, const std::vector<std::pair<double, double>>& zi, double x0, RowVectorXd& row)
+void sosfilt_from(const std::vector<IIRBiquad>& sos, const std::vector<std::pair<double, double>>& zi, double x0, std::span<double> row)
 {
     for (std::size_t k = 0; k < sos.size(); ++k) {
         double s1 = zi[k].first * x0;
         double s2 = zi[k].second * x0;
-        IIRFilter::runSection(sos[k], row.data(), row.size(), 1, s1, s2);
+        IIRFilter::runSection(sos[k], row.data(), std::ssize(row), 1, s1, s2);
     }
 }
 
@@ -407,28 +409,29 @@ int mne::estimate_ringing_samples(const std::vector<IIRBiquad>& sos, int max_try
 
 //=============================================================================================================
 
-MatrixXd mne::iir_filter_data(const MatrixXd& data, const std::vector<IIRBiquad>& sos, int padlen)
+void mne::iir_filter_data(MatrixView<double> data, const std::vector<IIRBiquad>& sos, int padlen)
 {
-    if (sos.empty() || data.cols() == 0) {
-        return data;
+    const auto n = data.extent(1);
+    if (sos.empty() || n == 0 || data.extent(0) == 0) {
+        return;
     }
-    const Index n = data.cols();
-    const Index pad = std::min<Index>(padlen < 0 ? estimate_ringing_samples(sos) : padlen, n - 1);
-    const std::vector<std::pair<double, double>> zi = sosfilt_zi(sos);
-    MatrixXd out(data.rows(), n);
-    for (Index r = 0; r < data.rows(); ++r) {
-        // _smart_pad(x, (pad, pad), "reflect_limited"): 2 x[0] - x[pad:0:-1], x, 2 x[-1] - x[-2:-pad-2:-1]
-        RowVectorXd ext(n + 2 * pad);
-        for (Index i = 0; i < pad; ++i) {
-            ext(i) = 2.0 * data(r, 0) - data(r, pad - i);
-            ext(pad + n + i) = 2.0 * data(r, n - 1) - data(r, n - 2 - i);
+    const auto pad = std::min(static_cast<std::size_t>(padlen < 0 ? estimate_ringing_samples(sos) : padlen), n - 1);
+    const auto zi = sosfilt_zi(sos);
+    std::vector<double> ext(n + 2 * pad);
+    for (std::size_t r = 0; r < data.extent(0); ++r) {
+        // MNE's reflect_limited padding, confined to the current channel and analysis window.
+        for (std::size_t i = 0; i < pad; ++i) {
+            ext[i] = 2.0 * data[r, 0] - data[r, pad - i];
+            ext[pad + n + i] = 2.0 * data[r, n - 1] - data[r, n - 2 - i];
         }
-        ext.segment(pad, n) = data.row(r);
-        sosfilt_from(sos, zi, ext(0), ext);
-        ext.reverseInPlace();
-        sosfilt_from(sos, zi, ext(0), ext);
-        ext.reverseInPlace();
-        out.row(r) = ext.segment(pad, n);
+        for (std::size_t i = 0; i < n; ++i) {
+            ext[pad + i] = data[r, i];
+        }
+        sosfilt_from(sos, zi, ext.front(), ext);
+        std::ranges::reverse(ext);
+        sosfilt_from(sos, zi, ext.front(), ext);
+        for (std::size_t i = 0; i < n; ++i) {
+            data[r, i] = ext[pad + n - 1 - i];
+        }
     }
-    return out;
 }

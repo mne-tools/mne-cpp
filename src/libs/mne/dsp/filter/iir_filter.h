@@ -38,6 +38,7 @@
 
 #include <mne/base/realtime.h>
 #include <mne/dsp/dsp_global.h>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -241,16 +242,14 @@ DSPSHARED_EXPORT int estimate_ringing_samples(const std::vector<IIRBiquad>& sos,
  * second-order sections: the row is padded by @p padlen samples of odd reflection ("reflect_limited"), filtered by
  * scipy.signal.sosfiltfilt (each pass starting from the steady state of its first sample) and the padding removed.
  *
- * @param[in] data     The data, one row per channel.
- * @param[in] sos      The second-order sections, e.g. of IIRFilter::designButterworth().
- * @param[in] padlen   The padding; negative for estimate_ringing_samples(sos), construct_iir_filter's padlen. It
- *                     is limited to the samples of a row minus one.
- *
- * @return The filtered data.
+ * @param[in,out] data     Channels by samples, replaced in place. Empty sections leave the samples unchanged.
+ * @param[in]     sos      The second-order sections, e.g. of IIRFilter::designButterworth().
+ * @param[in]     padlen   The padding; negative for estimate_ringing_samples(sos), construct_iir_filter's padlen.
+ *                         It is limited to the samples of a row minus one.
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Eigen::MatrixXd iir_filter_data(const Eigen::MatrixXd& data, const std::vector<IIRBiquad>& sos, int padlen = -1);
+DSPSHARED_EXPORT void iir_filter_data(MatrixView<double> data, const std::vector<IIRBiquad>& sos, int padlen = -1);
 
 } // namespace mne
 

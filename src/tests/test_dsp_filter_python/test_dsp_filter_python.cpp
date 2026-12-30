@@ -36,6 +36,7 @@
 #include <mne/dsp/filter/signal_transforms.h>
 #include <mne/dsp/raw_processing.h>
 #include <mne/io/raw_reader.h>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -227,10 +228,14 @@ public:
             MNE_COMPARE(estimate_ringing_samples(sos), static_cast<int>(expected["ringing"].to_integer()));
             MNE_COMPARE(estimate_ringing_samples(sos), static_cast<int>(expected["padlen"].to_integer()));
             MNE_COMPARE(estimate_ringing_samples(sos), static_cast<int>(expected["construct_padlen"].to_integer()));
-            const double error = deviation(iir_filter_data(m_x, sos), expected["filtered"], m_stride);
+            auto filtered = m_x;
+            iir_filter_data(MatrixView<double>(filtered.data(), filtered.rows(), filtered.cols()), sos);
+            const double error = deviation(filtered, expected["filtered"], m_stride);
             MNE_VERIFY2(error < 1e-9, std::format("filter_data iir {}: {}", name, error));
         }
-        MNE_COMPARE(iir_filter_data(m_x, {}), m_x);
+        auto unchanged = m_x;
+        iir_filter_data(MatrixView<double>(unchanged.data(), unchanged.rows(), unchanged.cols()), {});
+        MNE_COMPARE(unchanged, m_x);
     }
 
     void resample_matchesMnePython()
