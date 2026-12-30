@@ -344,7 +344,12 @@ def substitute(value: Any, data: Dict[str, str], out: Path, file_ids: Optional[D
                     raise RunnerError(f"{value}: expected a single Analyze file ID from an earlier successful step")
                 return file_ids[source]
             return str(REPO_ROOT / data[name.partition(":")[2]])
-        return PLACEHOLDER.sub(replace, value)
+        expanded = PLACEHOLDER.sub(replace, value)
+        # A file ID can be the absolute path returned by the application. Keep path suffixes in
+        # the same native spelling as their root, without rewriting opaque IDs, URLs or labels.
+        if os.name == "nt" and value.startswith(("${out}/", "${data:")) and Path(expanded).is_absolute():
+            return str(Path(expanded))
+        return expanded
     if isinstance(value, dict):
         return {key: substitute(item, data, out, file_ids) for key, item in value.items()}
     if isinstance(value, list):
@@ -396,6 +401,9 @@ def check_value(expectation: Dict[str, Any], result: Any, oracles: Dict[str, Any
         failures.append(f"{pointer} is {describe(got)}, expected at most {expectation['max']}")
     if "contains" in expectation:
         text = got if isinstance(got, str) else json.dumps(got)
+        # Scenario paths use forward slashes even when the application returns a Windows path.
+        if os.name == "nt" and isinstance(got, str) and Path(got).is_absolute() and "/" in expectation["contains"]:
+            text = got.replace("\\", "/")
         if expectation["contains"] not in text:
             failures.append(f"{pointer} does not contain '{expectation['contains']}'")
     if "length" in expectation and (not isinstance(got, (list, str, dict)) or len(got) != expectation["length"]):
