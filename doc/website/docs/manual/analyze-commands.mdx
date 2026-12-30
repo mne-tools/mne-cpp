@@ -36,7 +36,7 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
-| `analyze.batch.run` | - | job, configures, writes files | `bids_root` (string, required)<br/>`directory` (string, required)<br/>`recipe` (string, required)<br/>`run_label` (string)<br/>`session` (string)<br/>`subject` (string)<br/>`task` (string) | Apply a recording recipe to matching single-file FIFF runs in BIDS path order. Uses embedded FIFF metadata and triggers. Resume only verified results; report failures per recording without opening files in the session. |
+| `analyze.batch.run` | - | job, configures, writes files | `bids_root` (string, required)<br/>`directory` (string, required)<br/>`jobs` (integer, default `1`)<br/>`recipe` (string, required)<br/>`run_label` (string)<br/>`session` (string)<br/>`subject` (string)<br/>`task` (string) | Apply a recording recipe to matching single-file FIFF runs. Uses embedded FIFF metadata and triggers. Resume only verified results; report failures per recording in BIDS path order, even with parallel jobs. |
 
 ## `analyze.connectivity`
 
