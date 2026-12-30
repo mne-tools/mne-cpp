@@ -207,6 +207,18 @@ void TestScanUBMStream::excludesTrainingPrefix()
     MNE_COMPARE(report.queueWait.count, 1u);
     MNE_VERIFY(report.queueWait.max <= report.fromReady.max);
     MNE_COMPARE(report.latest->scores[1], 0.0); // 4 + 0 + 2 + 2 - 8
+
+    const auto status = scan_ubm_status_json(report);
+    MNE_VERIFY(status["replay"].to_bool());
+    MNE_COMPARE(status["latest"]["begin_sample"].to_integer(), 25800);
+    MNE_COMPARE(status["latest"]["anchor_sample"].to_integer(), 26200);
+    MNE_COMPARE(status["latest"]["end_sample"].to_integer(), 27400);
+    MNE_COMPARE(status["latest"]["block_end_sample"].to_integer(), 27563);
+    MNE_COMPARE(status["latest"]["block_delay_samples"].to_integer(), 163);
+    const auto& host = status["host"];
+    MNE_COMPARE(host["queue_wait"]["max_us"].to_double(-1), static_cast<double>(report.queueWait.max.count()) / 1000.0);
+    MNE_COMPARE(host["compute"]["p99_us"].to_double(-1), static_cast<double>(report.compute.p99.count()) / 1000.0);
+    MNE_COMPARE(host["from_ready"]["mean_us"].to_double(-1), static_cast<double>(report.fromReady.mean.count()) / 1000.0);
 }
 
 void TestScanUBMStream::observesSyntheticSession()
@@ -227,6 +239,12 @@ void TestScanUBMStream::observesSyntheticSession()
     MNE_VERIFY(!session.start_with_ubm("missing", channels, 813, frozen, encoder()));
     MNE_VERIFY(!session.start_with_ubm("eeg", channels, 813, probe("mne-cpp.ubm-event-mean/1:offline"), encoder()));
     MNE_VERIFY(session.state() == "ready" && !session.ubm_report());
+    const JSONObject inactive{{"state", "inactive"}, {"latest", nullptr}};
+    const auto status = [&] {
+        const auto reply = session.registry().invoke("scan.status");
+        return reply ? (*reply)["ubm"].to_object() : JSONObject{};
+    };
+    MNE_VERIFY(status() == inactive);
 
     const auto start = [&] {
         return session.start_with_ubm("eeg", channels, 813, frozen, encoder());
@@ -234,6 +252,10 @@ void TestScanUBMStream::observesSyntheticSession()
     const auto started = start();
     MNE_VERIFY2(started, started ? "" : started.error().message.c_str());
     MNE_VERIFY(!start());
+    const auto waiting = status();
+    MNE_VERIFY(waiting["state"].to_string() == "waiting" && waiting["latest"].is_null());
+    MNE_VERIFY((*started)["ubm"].to_object() == waiting);
+    MNE_COMPARE(waiting["host"]["compute"]["count"].to_integer(-1), 0);
     const auto observed = [&] {
         session.poll();
         const auto report = session.ubm_report();
@@ -252,17 +274,29 @@ void TestScanUBMStream::observesSyntheticSession()
     MNE_VERIFY(report->lookahead == 6s && report->compute.count > 0);
     MNE_COMPARE(report->compute.count, report->fromReady.count);
     MNE_VERIFY(report->compute.p99 <= report->fromReady.p99);
+    const auto active = status();
+    MNE_VERIFY(active["state"].to_string() == "available" && !active["replay"].to_bool(true));
+    MNE_COMPARE(active["sfreq_hz"].to_integer(), 200);
+    MNE_COMPARE(active["lookahead_samples"].to_integer(), 1200);
+    MNE_COMPARE(active["lookahead_s"].to_integer(), 6);
+    MNE_VERIFY((active["condition_ids"].to_array() == JSONArray{7, 2}));
+    MNE_COMPARE(active["latest"]["predicted"].to_integer(), 7);
+    MNE_VERIFY((active["latest"]["scores"].to_array() == JSONArray{0.0, -7.0}));
+    MNE_VERIFY(active["host"]["from_ready"]["count"].to_integer() > 0);
+    const auto observedStatus = session.registry().invoke("observe.status");
+    MNE_VERIFY(observedStatus && (*observedStatus)["ubm"]["state"].to_string() == "available");
     MNE_VERIFY(session.stop());
-    MNE_VERIFY(!session.ubm_report());
+    MNE_VERIFY(!session.ubm_report() && status() == inactive);
 
     MNE_VERIFY(start());
     const auto fresh = session.ubm_report();
     MNE_VERIFY(fresh && !fresh->latest && fresh->compute.count == 0);
+    MNE_VERIFY(status() == waiting);
     MNE_TRY_VERIFY_WITH_TIMEOUT(observed(), 10000);
     MNE_VERIFY(session.stop());
     MNE_VERIFY(session.start());
     MNE_TRY_VERIFY(session.status()["run"].to_object()["blocks"].to_integer() > 0);
-    MNE_VERIFY(!session.ubm_report());
+    MNE_VERIFY(!session.ubm_report() && status() == inactive);
     MNE_VERIFY(session.stop());
 
     setup.execution.max_blocks = 2;
@@ -270,6 +304,7 @@ void TestScanUBMStream::observesSyntheticSession()
     MNE_VERIFY(finite.load_setup(setup));
     MNE_VERIFY(finite.start_with_ubm("eeg", channels, 813, frozen, encoder()));
     MNE_TRY_VERIFY(!finite.ubm_report()); // The executor ended, even before control-side housekeeping.
+    MNE_VERIFY(finite.status()["ubm"].to_object() == inactive);
     finite.poll();
     MNE_VERIFY(finite.finished() && finite.run_error().empty() && !finite.ubm_report());
 }
@@ -364,6 +399,10 @@ void TestScanUBMStream::restartsAfterGaps()
     MNE_COMPARE(interrupted.discontinuities, 6u);
     MNE_COMPARE(interrupted.reportedLostSamples, 12u);
     MNE_COMPARE(interrupted.queueWait.count, 1u);
+    const auto stale = scan_ubm_status_json(interrupted);
+    MNE_VERIFY(stale["state"].to_string() == "stale" && stale["latest"].is_null());
+    MNE_COMPARE(stale["discontinuities"].to_integer(), 6);
+    MNE_COMPARE(stale["reported_lost_samples"].to_integer(), 12);
     MNE_VERIFY(sink.push({29808, 800}, data));
     sink.drain();
     const auto resumed = sink.report();
@@ -402,6 +441,10 @@ void TestScanUBMStream::dropsWithoutWaiting()
     MNE_COMPARE(report.queueWait.count, 2u);
     MNE_COMPARE(report.compute.count, 2u);
     MNE_VERIFY(!report.latest);
+    const auto stale = scan_ubm_status_json(report);
+    MNE_VERIFY(stale["state"].to_string() == "stale" && stale["latest"].is_null());
+    MNE_COMPARE(stale["dropped"].to_integer(), 2);
+    MNE_COMPARE(stale["host"]["queue_wait"]["count"].to_integer(), 2);
     MNE_VERIFY(sink.push({4000, 813}, std::vector<double>(1626)));
     sink.drain();
     const auto resumed = sink.report();
@@ -420,7 +463,7 @@ void TestScanUBMStream::recoversAfterFailure()
         if (++calls == 1) {
             throw std::runtime_error("synthetic failure");
         }
-        if (calls == 2) {
+        if (calls == 2 || calls == 4) {
             return InferenceTensor{};
         }
         return tokens(x, positions);
@@ -433,9 +476,21 @@ void TestScanUBMStream::recoversAfterFailure()
     MNE_VERIFY(!sink.report().latest);
     MNE_COMPARE(sink.report().failed, 2u);
     MNE_COMPARE(sink.report().queueWait.count, 2u);
+    const auto failed = scan_ubm_status_json(sink.report());
+    MNE_VERIFY(failed["state"].to_string() == "failed" && failed["latest"].is_null());
+    MNE_COMPARE(failed["failed"].to_integer(), 2);
+    MNE_COMPARE(failed["host"]["compute"]["count"].to_integer(), 2);
     MNE_VERIFY(sink.push({2400, 800}, std::vector<double>(1600)));
     sink.drain();
-    MNE_VERIFY(sink.report().latest);
+    const auto recovered = scan_ubm_status_json(sink.report());
+    MNE_VERIFY(recovered["state"].to_string() == "available" && recovered["latest"].is_object());
+    MNE_COMPARE(recovered["failed"].to_integer(), 2);
+    MNE_VERIFY(sink.push({3200, 800}, std::vector<double>(1600)));
+    sink.drain();
+    const auto invalidated = scan_ubm_status_json(sink.report());
+    MNE_VERIFY(invalidated["state"].to_string() == "failed" && invalidated["latest"].is_null());
+    sink.reset();
+    MNE_VERIFY(scan_ubm_status_json(sink.report())["state"].to_string() == "stale");
 }
 
 MNE_TEST_MAIN(TestScanUBMStream, MNE_TEST(readsIrregularBlocks), MNE_TEST(excludesTrainingPrefix), MNE_TEST(observesSyntheticSession), MNE_TEST(rejectsIncompatibleCalibration), MNE_TEST(checksMegUnitsAndPositions), MNE_TEST(restartsAfterGaps), MNE_TEST(dropsWithoutWaiting), MNE_TEST(recoversAfterFailure))

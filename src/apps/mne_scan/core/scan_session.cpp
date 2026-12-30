@@ -612,7 +612,7 @@ void ScanSession::register_commands()
          .description = "State of the session: setup, devices, run counters, recording and clients.",
          .kind = CommandKind::Status,
          .params = noParams,
-         .result = result_schema("The status (ScanSession::status())."),
+         .result = result_schema("Session status including ubm: state, latest decision or null, replay flag, sample-clock lookahead and block delay, and host timings in microseconds when attached."),
          .handler = [this](const JSONObject&) -> CommandOutcome { return JSONValue(status()); }});
     add({.id = "scan.start",
          .label = "Start acquisition",
@@ -1607,11 +1607,7 @@ EngineExpected<JSONObject> ScanSession::start_with_ubm(std::string_view source, 
     if (!observer) {
         return engine_error(EngineErrorCode::InvalidParameter, observer.error().what());
     }
-    auto running = run_locked();
-    if (running) {
-        m_ubm = std::move(*observer);
-    }
-    return running;
+    return run_locked(std::move(*observer));
 }
 
 //=============================================================================================================
@@ -1619,6 +1615,13 @@ EngineExpected<JSONObject> ScanSession::start_with_ubm(std::string_view source, 
 std::optional<ScanUBMStream::Report> ScanSession::ubm_report() const
 {
     const std::lock_guard lock(m_mutex);
+    return ubm_report_locked();
+}
+
+//=============================================================================================================
+
+std::optional<ScanUBMStream::Report> ScanSession::ubm_report_locked() const
+{
     if (!m_ubm || m_runEnded.load()) {
         return std::nullopt;
     }
@@ -1658,7 +1661,7 @@ EngineExpected<void> ScanSession::prepare_start_locked()
 
 //=============================================================================================================
 
-EngineExpected<JSONObject> ScanSession::run_locked()
+EngineExpected<JSONObject> ScanSession::run_locked(std::unique_ptr<ScanUBMStream> observer)
 {
     // Readers of the source streams' events attach before the devices start, so they see the first events
     open_source_events_locked();
@@ -1687,6 +1690,7 @@ EngineExpected<JSONObject> ScanSession::run_locked()
     for (const std::unique_ptr<ScanSimulatedExport>& exported : m_exports) {
         exported->resume();
     }
+    m_ubm = std::move(observer);
     m_runEnded.store(false);
     m_finished.store(false);
     m_state.store(kRunning);
@@ -2197,6 +2201,45 @@ void ScanSession::log(std::string kind, std::string severity, std::string text, 
 
 //=============================================================================================================
 
+JSONObject mne::scan_ubm_status_json(const ScanUBMStream::Report& report)
+{
+    JSONArray conditions;
+    for (const int id : report.conditionIds) {
+        conditions.append(id);
+    }
+    JSONObject result{{"replay", report.replay},
+                      {"sfreq_hz", ScanUBMWindow::modelRate},
+                      {"lookahead_samples", report.lookaheadSamples},
+                      {"lookahead_s", report.lookahead.count()},
+                      {"condition_ids", std::move(conditions)},
+                      {"discontinuities", static_cast<std::int64_t>(report.discontinuities)},
+                      {"reported_lost_samples", static_cast<std::int64_t>(report.reportedLostSamples)},
+                      {"dropped", static_cast<std::int64_t>(report.dropped)},
+                      {"failed", static_cast<std::int64_t>(report.failed)},
+                      {"host", JSONObject{{"queue_wait", timing_json(report.queueWait)}, {"compute", timing_json(report.compute)}, {"from_ready", timing_json(report.fromReady)}}}};
+    if (!report.latest) {
+        result["state"] = report.stale ? "stale" : (report.failed ? "failed" : "waiting");
+        result["latest"] = nullptr;
+        return result;
+    }
+    const auto& decision = *report.latest;
+    JSONArray scores;
+    for (const double value : decision.scores) {
+        scores.append(value);
+    }
+    result["state"] = "available";
+    result["latest"] = JSONObject{{"begin_sample", decision.window.begin},
+                                  {"anchor_sample", decision.window.sample},
+                                  {"end_sample", decision.window.end},
+                                  {"block_end_sample", decision.blockEnd},
+                                  {"block_delay_samples", decision.blockDelaySamples()},
+                                  {"predicted", decision.predicted},
+                                  {"scores", std::move(scores)}};
+    return result;
+}
+
+//=============================================================================================================
+
 JSONObject ScanSession::status() const
 {
     const std::lock_guard lock(m_mutex);
@@ -2269,6 +2312,8 @@ JSONObject ScanSession::status_locked() const
     json["alerts"] = static_cast<std::int64_t>(alerts.size());
     json["last_alert"] = alerts.empty() ? JSONObject() : alerts.back().to_json();
     json["last_event"] = static_cast<std::int64_t>(m_events.last());
+    const auto report = ubm_report_locked();
+    json["ubm"] = report ? scan_ubm_status_json(*report) : JSONObject{{"state", "inactive"}, {"latest", nullptr}};
     return json;
 }
 

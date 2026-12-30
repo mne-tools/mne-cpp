@@ -146,6 +146,9 @@ class SourceSpaces;
 namespace mne
 {
 
+/** The acquisition observer's status, with original sample indices and separate host timings. @since 3.0.0 */
+[[nodiscard]] JSONObject scan_ubm_status_json(const ScanUBMStream::Report& report);
+
 //=============================================================================================================
 /**
  * @brief The acquisition session of MNE Scan: engine, devices, setup, executor, recording, event log, registry and
@@ -300,7 +303,7 @@ public:
      * Start one observation-only run with a non-gating reader on a named setup stream_source. The frozen
      * native 200 Hz probe, ordered calibration and preloaded encoder are never saved or reused by start().
      * Call poll() regularly: one nonblocking read of up to 200 samples per call. The encoder must not call
-     * back into the session; stop joins the worker. No scores reach the graph, files or control channel.
+     * back into the session; stop joins the worker. Status exposes observations to control clients, not the graph.
      * @since 3.0.0
      */
     EngineExpected<JSONObject> start_with_ubm(std::string_view source, std::vector<ScanUBMStream::Channel> channels, int stride,
@@ -431,7 +434,8 @@ public:
     EngineExpected<JSONObject> add_marker(const std::string& label, std::int64_t code = 0);
 
     /**
-     * @return State, setup, devices, run counters, latency, buffers, recording, clients, the newest alert and the
+     * @return State, setup, devices, run counters, latency, buffers, UBM observation (inactive without an active
+     *         reader), recording, clients, the newest alert and the
      *         digitization ({"revision", "device", "points", "head_frame", "complete", "hpi_fit" (the head position nodes
      *         fit with the digitized coils), "fitted" (one of them has published such a fit, which a recording started
      *         now holds)}).
@@ -578,7 +582,8 @@ private:
     EngineExpected<void> reopen_devices_locked();
     [[nodiscard]] std::optional<CommandError> start_guard_locked() const;
     EngineExpected<void> prepare_start_locked();
-    EngineExpected<JSONObject> run_locked();
+    EngineExpected<JSONObject> run_locked(std::unique_ptr<ScanUBMStream> observer = {});
+    [[nodiscard]] std::optional<ScanUBMStream::Report> ubm_report_locked() const;
     EngineExpected<JSONObject> start_recording_locked(const std::string& file, double duration_s, const JSONObject& options);
     EngineExpected<JSONObject> stop_locked(const std::string& why);
     void finish_run_locked(const std::string& why);

@@ -416,8 +416,11 @@ ScanUBMStream::Report ScanUBMStream::report() const
     result.queueWait = s.queueWait.summary();
     result.compute = s.compute.summary();
     result.fromReady = s.fromReady.summary();
-    if (s.publishedGeneration == result.discontinuities + result.dropped) {
+    result.stale = s.publishedGeneration != result.discontinuities + result.dropped;
+    if (!result.stale) {
         result.latest = s.latest;
     }
+    const auto ids = s.probe.conditionIds();
+    result.conditionIds.assign(ids.begin(), ids.end());
     return result;
 }

@@ -102,6 +102,8 @@ public:
         static constexpr int lookaheadSamples = ScanUBMWindow::length - ScanUBMWindow::anchor;
         static constexpr std::chrono::seconds lookahead{lookaheadSamples / ScanUBMWindow::modelRate};
         bool replay = false;
+        bool stale = false;                    /**< A reset or drop invalidated this generation, even if older jobs completed later. */
+        std::vector<int> conditionIds;         /**< Frozen probe order of the decision scores. */
         std::uint64_t discontinuities = 0;     /**< Context resets, including malformed input and unannounced gaps. */
         std::uint64_t reportedLostSamples = 0; /**< Explicit reader loss on held-out blocks, not inferred index jumps. */
         std::uint64_t dropped = 0;             /**< Complete windows rejected by the full worker queue. */

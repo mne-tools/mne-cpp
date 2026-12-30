@@ -96,6 +96,24 @@ times the probe alone. It does not include encoding or the six seconds of future
 offline model. The `mne-analyze/ubm-probe` and `mne-scan/ubm-frozen-replay` scenarios exercise the
 arithmetic with synthetic embeddings and no pretrained weights.
 
+### Read UBM observations during acquisition
+
+For a session started with `ScanSession::start_with_ubm`, read `ubm` in `scan.status` or `observe.status`.
+This does not start an encoder. Normal `scan.start` runs and ended runs report `inactive`. An attached reader
+reports `replay: true` for a replay stream; this is separate from the offline `scan.ubm.replay` command.
+
+Use `latest` only when `state` is `available`. It gives the predicted condition ID and scores in `condition_ids`
+order. Otherwise it is null: `waiting` for the first result, `stale` after a gap or dropped window, `failed`
+after an unsuccessful inference, or `inactive`. Counters accumulate for the current run, including after recovery.
+
+- On the original 200 Hz clock, `begin_sample` is inclusive and `end_sample` exclusive. The model needs
+  `lookahead_samples` (1,200 samples, 6 s) after `anchor_sample`. `block_delay_samples` is the extra input
+  delivered in the completing read (`block_end_sample - end_sample`), not elapsed host time.
+- `host` summarizes completed jobs, including failed and invalidated jobs but not drops. Values ending in `_us`
+  are microseconds. `queue_wait` starts after the context copy, `compute` covers inference and scoring, and
+  `from_ready` spans entry to the completing `push()` through scoring, including preparation and queue wait.
+  These timings exclude acquisition and earlier reader work; they do not measure end-to-end latency.
+
 ## Choose what to record
 
 In **Settings → Recording → Recording format**, choose before pressing `Ctrl+R`:
