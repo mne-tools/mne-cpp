@@ -27,7 +27,8 @@ All filter types (LP, HP, BP, BS) are supported via the classical analogue-proto
 
 ```cpp title="src/examples/ex_dsp_spectral/main.cpp"
 const std::vector<IIRBiquad> sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 30.0, 0.0, kSFreq);
-const RowVectorXd lowPassed = IIRFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
+const std::span<const double> samples(signal.data(), n);
+const auto lowPassed = IIRFilter::applyZeroPhase(samples, sos); // forward-backward, no phase shift
 ```
 
 ---
@@ -63,25 +64,25 @@ Since 3.0.0 a band-pass or band-stop of order n has 2 n poles in n sections, as 
 
 ---
 
-### applySos(vecData, sos)
+### applySos(samples, sos)
 
 Apply a biquad cascade to one data row (causal, single-pass).
 
 **Parameters:**
 
-- **vecData** : *const Eigen::RowVectorXd &*
-  Input row vector.
+- **samples** : *std::span&lt; const double &gt;*
+  Contiguous samples of one channel in time order.
 
 - **sos** : *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &*
   Second-order sections from `designButterworth()`.
 
 **Returns:**
 
-- *Eigen::RowVectorXd* — Filtered row vector (same length as vecData).
+- *std::vector&lt; double &gt;* — Filtered samples in the input units, one per input sample.
 
 ---
 
-### applyZeroPhase(vecData, sos)
+### applyZeroPhase(samples, sos)
 
 Apply a biquad cascade with zero-phase (forward + backward pass) to one row.
 
@@ -89,15 +90,31 @@ The effective order is doubled and there is no phase distortion.
 
 **Parameters:**
 
-- **vecData** : *const Eigen::RowVectorXd &*
-  Input row vector.
+- **samples** : *std::span&lt; const double &gt;*
+  Contiguous samples of one channel in time order.
 
 - **sos** : *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &*
   Second-order sections from `designButterworth()`.
 
 **Returns:**
 
-- *Eigen::RowVectorXd* — Zero-phase filtered row vector (same length as vecData).
+- *std::vector&lt; double &gt;* — Zero-phase filtered samples in the input units, one per input sample.
+
+---
+
+### applyZeroPhaseInPlace(samples, sos)
+
+Apply the zero-state forward and backward passes of `applyZeroPhase()` in place.
+
+Each pass starts at rest, with no reflection padding or steady-state initialization.
+
+**Parameters:**
+
+- **samples** : *std::span&lt; double &gt;*
+  Contiguous samples of one channel in time order.
+
+- **sos** : *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &*
+  Second-order sections in cascade order.
 
 ---
 
@@ -107,7 +124,7 @@ Apply zero-phase filtering to every row of a matrix (each row = one channel).
 
 **Parameters:**
 
-- **matData** : *const Eigen::MatrixXd &*
+- **matData** : *MatrixView&lt; const double &gt;*
   Input matrix (n_channels x n_samples).
 
 - **sos** : *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &*
@@ -115,7 +132,7 @@ Apply zero-phase filtering to every row of a matrix (each row = one channel).
 
 **Returns:**
 
-- *Eigen::MatrixXd* — Filtered matrix (n_channels x n_samples).
+- *[Matrix](/docs/api/math/matrix)&lt; double &gt;* — Filtered matrix (n_channels x n_samples). The input is unchanged.
 
 ---
 
@@ -133,10 +150,10 @@ The kernel of `applySos()` and [`IIRStreamFilter`](/docs/api/dsp/iir-stream-filt
 - **data** : *double **
   First value; filtered in place.
 
-- **samples** : *Eigen::Index*
+- **samples** : *std::ptrdiff_t*
   Number of values.
 
-- **stride** : *Eigen::Index*
+- **stride** : *std::ptrdiff_t*
   Distance between consecutive values, in doubles.
 
 - **s1** : *double &*
@@ -159,9 +176,10 @@ The kernel of `applySos()` and [`IIRStreamFilter`](/docs/api/dsp/iir-stream-filt
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 183"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 186"
 const std::vector<IIRBiquad> sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 30.0, 0.0, kSFreq);
-const RowVectorXd lowPassed = IIRFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
+const std::span<const double> samples(signal.data(), n);
+const auto lowPassed = IIRFilter::applyZeroPhase(samples, sos); // forward-backward, no phase shift
 // scipy.signal.butter(4, 30, 'low', fs=200, output='sos') and sosfreqz: |H| = 0.99996, 0.70711, 0.01878
 ok &= expect(sos.size() == 2 && std::fabs(gainAt(sos, 10.0) - 0.9999564172449813) < 1e-9 && std::fabs(gainAt(sos, 30.0) - 0.7071067811865477) < 1e-9 && std::fabs(gainAt(sos, 60.0) - 0.018777212012474308) < 1e-9,
              "Butterworth gain at 10/30/60 Hz = scipy");
@@ -170,9 +188,8 @@ for (int t = 0; t < n; ++t) {
     only20(t) = std::sin(2.0 * kPi * 20.0 * t / kSFreq);
 }
 // scipy.signal.sosfiltfilt deviates from the 20 Hz sine by 0.02593 in the interior (|H(20 Hz)|^2 < 1)
-const double lowPassErr = (lowPassed - only20).segment(50, n - 100).cwiseAbs().maxCoeff();
-ok &= expect(std::fabs(lowPassErr - 0.02592545936305224) < 1e-3,
-             std::format("zero-phase low-pass: 55 Hz removed, 20 Hz in phase (deviation {:g}, scipy 0.02593)", lowPassErr));
+double lowPassErr = 0.0;
+for (int t = 50; t < n - 50; ++t) {
 ````
 
 ### [ex_engine](../../examples/engine/ex_engine.mdx)

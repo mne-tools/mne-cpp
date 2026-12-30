@@ -49,7 +49,7 @@ const Expected<std::vector<std::string>> rebuiltByForward = reconstruct_proj(pro
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 240"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 241"
 std::vector<Projection> pca(info.projs.begin(), info.projs.begin() + 3); // the empty-room projectors, which leave the EEG alone
 ReconstructionRank rank;
 rank.ranks["meg"] = 15; // the dimension of that field; the Gram matrix of more moments is too ill-conditioned

@@ -245,7 +245,7 @@ Set the current compensation value in the channel info structures
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 172"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 173"
 parser.add_option({{"raw"}, "Raw <file>.", "file", appDir + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"});
 parser.process(argc, argv, "ex_dsp_maxwell", MNE_CPP_VERSION);
 const Raw raw = read_raw_fif(parser.value("raw")).value();

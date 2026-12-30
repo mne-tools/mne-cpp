@@ -28,9 +28,10 @@ For filtering acquired data block by block (e.g. decoded from an mne_acq view): 
 ```cpp title="src/examples/ex_dsp_spectral/main.cpp"
 // Online: the same low-pass, causal, applied to blocks as they arrive (e.g. from an acquisition stream).
 IIRStreamFilter online(sos, 1);
-MatrixXd stream = signal;
-for (Index at = 0; at < stream.cols(); at += 37) {
-    online.process(stream.middleCols(at, std::min<Index>(37, stream.cols() - at)));
+std::vector<double> stream(samples.begin(), samples.end());
+for (std::size_t at = 0; at < stream.size(); at += 37) {
+    const auto count = std::min<std::size_t>(37, stream.size() - at);
+    ok &= online.process(MatrixView<double>(stream.data() + at, 1, count));
 }
 ```
 
@@ -58,12 +59,12 @@ Filters `block` (channels x samples) in place, continuing from the previous bloc
 
 **Parameters:**
 
-- **block** : *Eigen::Ref&lt; Eigen::MatrixXd &gt;*
+- **block** : *MatrixView&lt; double &gt;*
   The next samples of every channel.
 
 **Returns:**
 
-- *bool* — false, with block and state unchanged, if block.rows() != `channels()`.
+- *bool* — false, with block and state unchanged, if block.extent(0) != `channels()`.
 
 ---
 
@@ -93,14 +94,15 @@ Returns every channel to rest (zero state), as before the first block; allocates
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 199"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 206"
 // Online: the same low-pass, causal, applied to blocks as they arrive (e.g. from an acquisition stream).
 IIRStreamFilter online(sos, 1);
-MatrixXd stream = signal;
-for (Index at = 0; at < stream.cols(); at += 37) {
-    online.process(stream.middleCols(at, std::min<Index>(37, stream.cols() - at)));
+std::vector<double> stream(samples.begin(), samples.end());
+for (std::size_t at = 0; at < stream.size(); at += 37) {
+    const auto count = std::min<std::size_t>(37, stream.size() - at);
+    ok &= online.process(MatrixView<double>(stream.data() + at, 1, count));
 }
-ok &= expect(stream.row(0) == IIRFilter::applySos(signal, sos), "block-wise streaming filter = one pass, bit for bit");
+ok &= expect(stream == IIRFilter::applySos(samples, sos), "block-wise streaming filter = one pass, bit for bit");
 ````
 
 ## Authors of this file
