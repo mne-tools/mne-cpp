@@ -7,7 +7,7 @@ sidebar_label: Commands
 
 # MNE Analyze commands
 
-Every action of [MNE Analyze](analyze.mdx) is one of these 104 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
+Every action of [MNE Analyze](analyze.mdx) is one of these 106 commands of its registry: the menus, the command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). `mne_analyze --registry-json` prints them all with the JSON Schemas of their parameters and results.
 
 A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a *query* only reports. Parameters are given by name; the defaults apply where one is left out.
 
@@ -66,7 +66,7 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `analyze.decode.speech_envelope` | - | job, configures | `file` (string, required)<br/>`first_lag` (integer, required)<br/>`last_lag` (integer, required)<br/>`ridge` (number, required)<br/>`warmup` (integer) | Offline backward ridge model on separate training and held-out sensor blocks. Compare against two aligned envelopes. Positive lags use future samples. |
-| `analyze.decode.ssvep` | - | job, configures | `file` (string, required)<br/>`frequencies` (array, required)<br/>`harmonics` (integer, default `1`)<br/>`threshold` (number, required) | Offline harmonic CCA on one EEG window. Returns canonical correlations in candidate order and abstains below threshold or on a tie. No presentation. |
+| `analyze.decode.ssvep` | - | job, configures | `file` (string, required)<br/>`filter_bank` (array)<br/>`frequencies` (array, required)<br/>`harmonics` (integer, default `1`)<br/>`threshold` (number, required) | Offline harmonic CCA on one EEG window. Optional filter_bank adds zero-phase subband scores and a weighted RMS decision. Abstains below threshold or on a tie. No presentation. |
 
 ## `analyze.dipoles`
 
@@ -161,6 +161,13 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
 | `analyze.project.write` | File › Write MNA Project… | command, writes files | `file` (string, required) | Writes an MNA project of the opened files: a .mna file references them, a .mnx container embeds them. An opened project keeps its metadata and the files MNE Analyze does not show. |
+
+## `analyze.recipe`
+
+| Command | Menu | Kind | Parameters | Does |
+|---|---|---|---|---|
+| `analyze.recipe.apply` | - | job, configures, writes files | `file` (string, required)<br/>`measurement` (string, required)<br/>`recipe` (string, required) | Process another raw FIFF recording with a saved recipe. Open a new result with the actual input digest and its own undoable history. |
+| `analyze.recipe.save` | - | command, writes files | `file` (string, required)<br/>`result` (string, required) | Save processing settings, step order and bypass states for another recording. Unlike a replay script, a recipe has no fixed recording digest. |
 
 ## `analyze.results`
 
