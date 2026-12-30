@@ -117,8 +117,9 @@ public:
         MNE_COMPARE(response.magnitude.size(), 5u);
         MNE_COMPARE(response.delay.size(), 5u);
         for (std::size_t k = 0; k < 5; ++k) {
-            const double omega = std::numbers::pi * k / 4.0;
-            MNE_COMPARE(response.frequencies[k], 16.0 * k);
+            const double bin = static_cast<double>(k);
+            const double omega = std::numbers::pi * bin / 4.0;
+            MNE_COMPARE(response.frequencies[k], 16.0 * bin);
             MNE_COMPARE(response.magnitude[k], 0.25 / (1.25 - std::cos(omega)));
             MNE_COMPARE(response.delay[k], 0.0);
         }

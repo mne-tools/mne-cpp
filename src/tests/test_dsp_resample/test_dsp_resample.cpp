@@ -55,7 +55,7 @@ std::vector<double> make_sine(double freqHz, double sFreq, std::size_t nSamples)
 {
     std::vector<double> v(nSamples);
     for (std::size_t i = 0; i < nSamples; ++i) {
-        v[i] = std::sin(2.0 * std::numbers::pi * freqHz * i / sFreq);
+        v[i] = std::sin(2.0 * std::numbers::pi * freqHz * static_cast<double>(i) / sFreq);
     }
     return v;
 }
@@ -65,16 +65,16 @@ double dft_magnitude(std::span<const double> sig, double sFreq, double freqHz)
 {
     double re = 0.0, im = 0.0;
     for (std::size_t n = 0; n < sig.size(); ++n) {
-        const double angle = 2.0 * std::numbers::pi * freqHz * n / sFreq;
+        const double angle = 2.0 * std::numbers::pi * freqHz * static_cast<double>(n) / sFreq;
         re += sig[n] * std::cos(angle);
         im -= sig[n] * std::sin(angle);
     }
-    return std::sqrt(re * re + im * im) / sig.size();
+    return std::sqrt(re * re + im * im) / static_cast<double>(sig.size());
 }
 
 double rms(std::span<const double> samples)
 {
-    return std::sqrt(std::inner_product(samples.begin(), samples.end(), samples.begin(), 0.0) / samples.size());
+    return std::sqrt(std::inner_product(samples.begin(), samples.end(), samples.begin(), 0.0) / static_cast<double>(samples.size()));
 }
 
 } // anonymous namespace

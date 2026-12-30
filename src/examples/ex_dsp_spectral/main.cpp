@@ -173,7 +173,7 @@ int main()
     // 55 Hz is above the new Nyquist (50 Hz) and must be removed; the 20 Hz sine stays
     double resampleErr = 0.0;
     for (std::size_t t = 20; t + 20 < downsampled.size(); ++t) {
-        const double expected20 = std::sin(2.0 * kPi * 20.0 * t / 100.0);
+        const double expected20 = std::sin(2.0 * kPi * 20.0 * static_cast<double>(t) / 100.0);
         resampleErr = std::max(resampleErr, std::abs(downsampled[t] - expected20));
     }
     ok &= expect(downsampled.size() == n / 2 && resampleErr < 0.05,

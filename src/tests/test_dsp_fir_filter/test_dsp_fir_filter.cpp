@@ -165,7 +165,7 @@ void TestDspFIRFilter::response_matchesBinomialFilter()
         MNE_COMPARE(response.magnitude.size(), response.frequencies.size());
         MNE_COMPARE(response.delay.size(), response.frequencies.size());
         for (std::size_t k = 0; k < response.frequencies.size(); ++k) {
-            const double hz = 32.0 * k / (points - 1);
+            const double hz = 32.0 * static_cast<double>(k) / static_cast<double>(points - 1);
             const double gain = std::pow(std::cos(std::numbers::pi * hz / 64.0), 2);
             MNE_COMPARE(response.frequencies[k], hz);
             MNE_VERIFY(std::abs(response.magnitude[k] - gain) < 1e-14);

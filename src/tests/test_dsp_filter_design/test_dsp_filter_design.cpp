@@ -540,7 +540,7 @@ public:
         const ImpulseResponse impulse = filter_impulse_response(smoother, 12);
         MNE_COMPARE(impulse.values.size(), 12u);
         for (std::size_t i = 0; i < impulse.values.size(); ++i) {
-            MNE_COMPARE(impulse.times[i], i / 256.0);
+            MNE_COMPARE(impulse.times[i], static_cast<double>(i) / 256.0);
             MNE_COMPARE(impulse.values[i], std::ldexp(0.5, -static_cast<int>(i)));
         }
 
