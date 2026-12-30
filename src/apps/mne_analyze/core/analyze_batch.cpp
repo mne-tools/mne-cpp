@@ -230,11 +230,37 @@ CommandOutcome run_one(const BIDSRecording& recording, const fs::path& output, c
     if (!raw) {
         return std::unexpected(analyze_error_of(raw.error()));
     }
-    if (recording.sfreq && std::abs(*recording.sfreq - raw->info.sfreq) > 1e-6 * raw->info.sfreq) {
+    const auto matches_rate = [rate = raw->info.sfreq](double hz) {
+        return std::isfinite(hz) && hz > 0 && std::abs(hz - rate) <= 1e-6 * rate;
+    };
+    if (recording.sfreq && !matches_rate(*recording.sfreq)) {
         return batch_error("The sampling frequency in the sidecar differs from the FIFF header.");
     }
-    if (!recording.channels.empty() && (recording.channel_count() != raw->info.nchan || !std::ranges::is_permutation(recording.bads, raw->info.bads))) {
-        return batch_error("The channel count or bad-channel list in channels.tsv differs from the FIFF header.");
+    if (!recording.channels.empty()) {
+        // Check the selected run before cache lookup. A FIFF digest cannot detect edits to its sidecars.
+        const auto channels = BIDSChannel::read_tsv(recording.channels);
+        const auto conflict = [](std::string reason) {
+            return std::unexpected(CommandError{"invalid_params", std::move(reason), "Check channels.tsv against the original FIFF header, then resume the batch."});
+        };
+        if (channels.size() != raw->info.ch_names.size()) {
+            return conflict(std::format("channels.tsv lists {} channels but the FIFF header contains {}.", channels.size(), raw->info.ch_names.size()));
+        }
+        std::vector<std::string> bads;
+        for (std::size_t i = 0; i < channels.size(); ++i) {
+            const auto& channel = channels[i];
+            if (channel.name != raw->info.ch_names[i]) {
+                return conflict(std::format("Channel {} is '{}' in channels.tsv but '{}' in the FIFF header.", i + 1, channel.name, raw->info.ch_names[i]));
+            }
+            if (!channel.samplingFreq.empty() && !matches_rate(to_double(channel.samplingFreq).value_or(0.0))) {
+                return conflict(std::format("Channel '{}' has sampling_frequency '{}' in channels.tsv. The FIFF sampling rate is {} Hz.", channel.name, channel.samplingFreq, raw->info.sfreq));
+            }
+            if (iequals(channel.status, "bad")) {
+                bads.push_back(channel.name);
+            }
+        }
+        if (!std::ranges::is_permutation(bads, raw->info.bads)) {
+            return conflict("The bad-channel list in channels.tsv differs from the FIFF header.");
+        }
     }
     const auto digest = file_sha256(source);
     if (!digest) {

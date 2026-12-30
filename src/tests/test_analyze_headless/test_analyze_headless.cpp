@@ -39,6 +39,7 @@
 #include <mne/fwd/fwd.h>
 #include <mne/fwd/surface/head_to_mri_fit.h>
 #include <mne/inv/source_estimate.h>
+#include <mne/io/bids/bids_channel.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -65,7 +66,9 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -1022,6 +1025,39 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     const std::string eventText((std::istreambuf_iterator<char>(eventTable)), std::istreambuf_iterator<char>());
     CHECK(eventText.contains("0.125\t0.010\tleft\t12\tA") && eventText.contains("0.375\t0\tright\t38\tB"));
     CHECK(invoke_batch({"--output", utf8_from_path(parallelFolder), "--derivatives", utf8_from_path(derivatives)}, 1)["state"].to_string() == "failed");
+    // Keep both FIFF files intact and change only the channel sidecar. A cached result must
+    // not hide a change of sensor identity or a conflicting sample clock.
+    const auto channelTable = inputA.parent_path() / "sub-01_task-test_channels.tsv";
+    auto channels = BIDSChannel::read_tsv(derivativeFolder / "sub-01_task-test_desc-preproc_channels.tsv");
+    CHECK(channels.size() == recording->info.ch_names.size() && channels.size() >= 2);
+    if (channels.size() < 2) {
+        return;
+    }
+    for (auto& channel : channels) {
+        channel.samplingFreq.clear();
+        channel.lowCutoff.clear();
+        channel.highCutoff.clear();
+    }
+    const auto check_sidecar = [&](std::string_view message) {
+        CHECK(BIDSChannel::write_tsv(channelTable, channels));
+        const auto rejected = invoke_batch({"--output", utf8_from_path(parallelFolder), "--jobs", "2"}, 1);
+        const auto& runs = rejected["result"]["runs"];
+        CHECK(runs[0]["state"].to_string() == "failed" && runs[1]["state"].to_string() == "reused");
+        CHECK(runs[0]["error"]["code"].to_string() == "invalid_params" && runs[0]["error"]["message"].to_string().contains(message));
+        CHECK(runs[0]["error"]["hint"].to_string().contains("channels.tsv"));
+    };
+    // MNE-Python read_raw_fif on sample_audvis_trunc_raw.fif: 376 channels at 300.3074951171875 Hz.
+    CHECK(channels.size() == 376 && channels[0].name == "MEG 0113" && channels[1].name == "MEG 0112");
+    std::swap(channels[0], channels[1]);
+    check_sidecar("Channel 1 is 'MEG 0112' in channels.tsv but 'MEG 0113'");
+    std::swap(channels[0], channels[1]);
+    channels[0].samplingFreq = "100";
+    check_sidecar("sampling_frequency");
+    channels[0].samplingFreq = "300.3075";
+    CHECK(BIDSChannel::write_tsv(channelTable, channels));
+    const auto repaired = invoke_batch({"--output", utf8_from_path(parallelFolder)}, 0);
+    CHECK(repaired["result"]["reused"].to_integer() == 2);
+    CHECK(repaired["result"]["runs"][0]["output_sha256"] == parallel["result"]["runs"][0]["output_sha256"]);
     // Keep both FIFF digests and the step count intact. Neither a different sampling rate nor a
     // disconnected resampling node can describe the cached result, even if the FIFF still opens.
     const auto provenancePath = parallelFolder / "sub-01_task-test_meg/provenance.json";

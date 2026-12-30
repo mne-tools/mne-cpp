@@ -593,9 +593,11 @@ It also checks each step’s settings, bypass state and connections from the ori
 saved result. A changed or incomplete result is reported, never overwritten. After cancellation the same command
 can reuse completed runs. Choose a new folder for a different recipe.
 
-This batch reads single-file raw FIFF recordings. It uses FIFF triggers and channel metadata, not
-`events.tsv` as a replacement stimulus channel. Conflicting sidecar sample rates, channel counts or
-bad-channel lists fail that run. Split files and other formats are reported as unsupported.
+This batch reads single-file raw FIFF recordings. It uses the embedded triggers even when an
+`events.tsv` file is present. Before processing or reusing a result, Analyze checks the sidecar sampling rate
+and compares `channels.tsv`, when present, with the FIFF channel names in recording order, bad-channel
+list and sampling rate. A mismatch fails only that run. Check the reported channel against the original
+recording, correct the sidecar and resume. Split files and other formats are reported as unsupported.
 
 ### Export processed MEG as BIDS Derivatives
 
