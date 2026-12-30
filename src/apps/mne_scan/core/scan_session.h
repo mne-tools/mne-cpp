@@ -623,7 +623,7 @@ private:
     bool m_loaded = false;
     std::optional<CompiledSetup> m_compiled;
     std::shared_ptr<BlockExecutor> m_executor;
-    std::thread m_runThread;
+    std::jthread m_runThread;
     std::unique_ptr<ScanUBMStream> m_ubm;   /**< Per-run reader and inference worker, fed only by poll(). */
     std::vector<std::string> m_resultFiles; /**< Published FIFF files of the last run, in UTF-8. */
     std::chrono::steady_clock::time_point m_startedAt{};

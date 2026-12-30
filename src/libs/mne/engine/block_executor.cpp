@@ -36,6 +36,7 @@
 #include <algorithm>
 #include <format>
 #include <iterator>
+#include <optional>
 #include <thread>
 #include <utility>
 
@@ -66,15 +67,29 @@ BlockExecutor::~BlockExecutor()
 
 EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
 {
+    return run(options, {});
+}
+
+//=============================================================================================================
+
+EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options, std::stop_token token)
+{
+    const auto cancel = [this] {
+        stop();
+    };
+    std::optional<std::stop_callback<decltype(cancel)>> cancellation;
     {
         std::lock_guard lock(m_control);
         if (m_active.load(std::memory_order_acquire) == nullptr) {
             return engine_error(EngineErrorCode::InvalidGraph, "there is no graph to run");
         }
-        if (m_running.exchange(true)) {
+        if (m_running.load(std::memory_order_relaxed)) {
             return engine_error(EngineErrorCode::InvalidGraph, "the executor runs already");
         }
         m_stop.store(false, std::memory_order_relaxed);
+        // Register after clearing the previous stop, before publishing running() to control threads.
+        cancellation.emplace(std::move(token), cancel);
+        m_running.store(true, std::memory_order_release);
         m_watchPeriod = options.watchdog_period;
         start_watchdog();
     }
@@ -158,6 +173,7 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
         ++ran;
     }
 
+    cancellation.reset();
     {
         // A swap that came after the last block takes effect now, so the next run starts with it
         std::lock_guard lock(m_control);

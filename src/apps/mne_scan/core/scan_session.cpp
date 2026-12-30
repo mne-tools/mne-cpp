@@ -43,6 +43,7 @@
 #include <fstream>
 #include <iterator>
 #include <optional>
+#include <stop_token>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -1697,8 +1698,8 @@ EngineExpected<JSONObject> ScanSession::run_locked(std::unique_ptr<ScanUBMStream
     m_startedAt = std::chrono::steady_clock::now();
     const std::shared_ptr<BlockExecutor> executor = m_executor;
     const RunOptions options = m_compiled->run_options;
-    m_runThread = std::thread([this, executor, options] {
-        const auto ran = executor->run(options);
+    m_runThread = std::jthread([this, executor, options](std::stop_token token) {
+        const auto ran = executor->run(options, std::move(token));
         if (!ran) {
             const std::lock_guard runLock(m_runMutex);
             m_runError = ran.error().message;
@@ -1724,7 +1725,8 @@ EngineExpected<JSONObject> ScanSession::stop_locked(const std::string& why)
     if (m_state.load() != kRunning) {
         return engine_error(EngineErrorCode::InvalidParameter, "the acquisition does not run");
     }
-    m_executor->stop();
+    // The operator can stop immediately, before the worker has entered the executor.
+    m_runThread.request_stop();
     for (const std::unique_ptr<ScanSimulatedExport>& exported : m_exports) {
         exported->pause();
     }
@@ -1767,12 +1769,13 @@ void ScanSession::finish_run_locked(const std::string& why)
         }
     }
     const std::string error = run_error();
-    m_state.store(kStopped);
-    m_finished.store(true);
     const RunStats stats = m_executor ? m_executor->stats() : RunStats{};
     log("session", error.empty() ? "info" : "high", error.empty() ? std::format("Acquisition ended: {}", why) : std::format("Acquisition failed: {}", error),
         JSONObject{{"blocks", static_cast<std::int64_t>(stats.blocks)}, {"samples", static_cast<std::int64_t>(stats.samples)}},
         static_cast<std::int64_t>(stats.next_sample));
+    // Readers of state() and finished() can inspect the stop reason without taking the session lock.
+    m_state.store(kStopped);
+    m_finished.store(true);
 }
 
 //=============================================================================================================

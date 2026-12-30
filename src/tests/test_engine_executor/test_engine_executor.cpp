@@ -66,6 +66,7 @@
 #include <memory>
 #include <new>
 #include <optional>
+#include <stop_token>
 #include <string>
 #include <thread>
 #include <vector>
@@ -722,6 +723,15 @@ void TestEngineExecutor::executorRunsStopsAndLimits()
     MNE_VERIFY(compiled);
     BlockExecutor executor(*compiled);
     MNE_COMPARE(executor.graph(), *compiled);
+    MNE_VERIFY(!executor.running());
+
+    // An immediate stop can precede worker startup. It consumes no samples and does not cancel the next run.
+    std::stop_source cancelled;
+    cancelled.request_stop();
+    const auto beforeStart = executor.run({.max_blocks = 1}, cancelled.get_token());
+    MNE_VERIFY(beforeStart);
+    MNE_COMPARE(beforeStart->blocks, std::uint64_t{0});
+    MNE_COMPARE(beforeStart->samples, std::uint64_t{0});
     MNE_VERIFY(!executor.running());
 
     auto first = executor.run({.max_blocks = 30});

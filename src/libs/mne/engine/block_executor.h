@@ -43,6 +43,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <stop_token>
 #include <string_view>
 #include <thread>
 #include <vector>
@@ -136,6 +137,19 @@ public:
      * @return The counters, or InvalidGraph (already running) or the source's error (Source).
      */
     EngineExpected<RunStats> run(const RunOptions& options = {});
+
+    //=========================================================================================================
+    /**
+     * Run with cancellation scoped to this invocation. A stop requested before the worker enters run()
+     * prevents acquisition of the first block. A later request acts like stop() at a block boundary.
+     *
+     * @param[in] options   Wait per block, number of blocks.
+     * @param[in] token     Cancellation token of the worker starting this run.
+     *
+     * @return The counters or the same error as run(options).
+     * @since 3.0.0
+     */
+    EngineExpected<RunStats> run(const RunOptions& options, std::stop_token token);
 
     //=========================================================================================================
     /**
