@@ -30,8 +30,8 @@ last 8 s of the recording.
 
 The reference needs Python >= 3.12, universal-brain 0.1.1 and neuralset 0.5.0, which requires mne >= 1.13; it has the
 mne, numpy, scipy and scikit-learn of scripts/parity/reference_lock.json but is an environment of its own
-(scripts/ml/ubm_lock.json), so the versions are checked against PINS here. load_processor reads only the release's
-config.json from the Hugging Face Hub, no weights (CC-BY-NC-4.0, D53).
+(scripts/ml/ubm_lock.json), so the versions are checked against PINS here. Processors use the locked, hash-checked
+config.json files from the Hugging Face Hub, no weights (CC-BY-NC-4.0, D53).
 Run from this directory with the MNE sample data in resources/data/MNE-sample-data:
 
     python3.13 -m venv ~/.mnecpp-agent/ubmenv
@@ -39,7 +39,9 @@ Run from this directory with the MNE sample data in resources/data/MNE-sample-da
     ~/.mnecpp-agent/ubmenv/bin/python make_ubm_preprocessing_oracle.py
 """
 
+import argparse
 import json
+import sys
 from importlib import metadata
 from pathlib import Path
 
@@ -50,6 +52,10 @@ import mne
 from universal_brain import load_processor
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[3] / "scripts" / "ml"))
+
+import export_ubm_onnx as export  # noqa: E402
+
 SAMPLE = HERE.parents[3] / "resources" / "data" / "MNE-sample-data"
 RAW = SAMPLE / "MEG" / "sample" / "sample_audvis_raw.fif"
 TRANS = SAMPLE / "MEG" / "sample" / "sample_audvis_raw-trans.fif"
@@ -64,7 +70,6 @@ PINS = {
     "scikit-learn": "1.10",
     "torch": "2.15",
 }
-SIZES = ("xtiny", "tiny", "small", "base")
 DEVICES = {
     "eeg": {"picks": ["eeg"], "stage_channels": ["EEG 001", "EEG 025", "EEG 053"]},
     "meg": {"picks": ["mag", "grad"], "stage_channels": ["MEG 0113", "MEG 1331", "MEG 2443"]},
@@ -132,6 +137,9 @@ def head_positions(info: mne.Info, device: str) -> np.ndarray:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--oracle-out", type=Path, default=OUT, help="Reference JSON; use a scratch path for local validation.")
+    args = parser.parse_args()
     versions = check_versions()
     raw = mne.io.read_raw_fif(RAW, verbose=False)
     sfreq, n_times = raw.info["sfreq"], raw.n_times
@@ -151,8 +159,9 @@ def main() -> None:
     }
     subjects_dir = SAMPLE / "subjects"
     mri_head_t = mne.read_trans(TRANS)
+    processor_configs = [export.release_folder(size) for size in export.SIZES]
     for device in DEVICES:
-        processors = [load_processor(size, device=device) for size in SIZES]
+        processors = [load_processor(folder, device=device) for folder in processor_configs]
         configs = {json.dumps(p.neuro.model_dump(mode="json", exclude={"infra"}), sort_keys=True) for p in processors}
         configs |= {json.dumps(p.positions.model_dump(mode="json", exclude={"infra", "neuro"}), sort_keys=True) for p in processors}
         assert len(configs) == 2, f"{device}: the sizes preprocess differently"
@@ -201,8 +210,8 @@ def main() -> None:
             "windows": windows,
         }
         print(f"{device}: {len(names)} channels, {n_resampled} samples at 200 Hz, windows at {starts}")
-    OUT.write_text(json.dumps(oracle, separators=(",", ":"), default=lambda value: value.item()) + "\n", encoding="utf-8")
-    print(f"wrote {OUT} ({OUT.stat().st_size / 1024:.0f} KiB)")
+    args.oracle_out.write_text(json.dumps(oracle, separators=(",", ":"), default=lambda value: value.item()) + "\n", encoding="utf-8")
+    print(f"wrote {args.oracle_out} ({args.oracle_out.stat().st_size / 1024:.0f} KiB)")
 
 
 if __name__ == "__main__":

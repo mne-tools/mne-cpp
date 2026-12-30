@@ -100,8 +100,9 @@ def main() -> None:
         "excerpt_dims": EXCERPT_DIMS,
         "devices": {},
     }
+    processor_config = export.release_folder("xtiny")
     for device in export.DEVICES:
-        inputs = load_processor("xtiny", device=device)(RAW, starts=starts, duration=WINDOW)
+        inputs = load_processor(processor_config, device=device)(RAW, starts=starts, duration=WINDOW)
         x = inputs["x"].numpy().astype(np.float32)
         positions = inputs["channel_positions"].numpy().astype(np.float32)
         channels = x.shape[1]
