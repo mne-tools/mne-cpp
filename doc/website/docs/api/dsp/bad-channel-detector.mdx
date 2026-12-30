@@ -76,7 +76,7 @@ A channel is flat if its peak-to-peak amplitude over the whole segment is &lt; `
 
 Detect high-variance (noisy) channels.
 
-Computes the per-channel standard deviation, then flags any channel whose z-score (relative to the median and MAD across channels) exceeds `dZThresh`. Using the median/MAD makes the test robust to a few very bad channels.
+Computes the per-channel standard deviation, then flags any channel whose z-score (relative to the median and MAD across channels) exceeds `dZThresh`. Using the median/MAD makes the test robust to a few very bad channels. Differences from the median within the rounding tolerance of the sum of squares are not treated as noise.
 
 **Parameters:**
 
