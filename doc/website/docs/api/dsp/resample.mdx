@@ -24,23 +24,23 @@ class mne::Resample
 Polyphase anti-aliased rational resampling for MEG/EEG data.
 
 ```cpp title="src/examples/ex_dsp_spectral/main.cpp"
-const RowVectorXd downsampled = Resample::resample(signal, 100.0, kSFreq); // 200 Hz -> 100 Hz
+const auto downsampled = Resample::resample({signal.data(), n}, 100.0, kSFreq); // 200 Hz -> 100 Hz
 ```
 
 ---
 
 ## Static Methods
 
-### resample(vecData, dNewSFreq, dOldSFreq, iNZeros)
+### resample(samples, dNewSFreq, dOldSFreq, iNZeros)
 
-[`Resample`](/docs/api/dsp/resample) a single-channel row vector from `dOldSFreq` to `dNewSFreq`.
+[`Resample`](/docs/api/dsp/resample) one channel from `dOldSFreq` to `dNewSFreq`.
 
-The ratio is reduced to its lowest terms p/q via GCD, then a polyphase Hamming-windowed sinc filter is applied. The output length is ceil(nSamples · p / q).
+The rates are rounded to millihertz and reduced to their lowest terms p/q before applying a polyphase Hamming-windowed sinc filter. The first output sample aligns with the first input sample.
 
 **Parameters:**
 
-- **vecData** : *const Eigen::RowVectorXd &*
-  Input row vector (calibrated, SI units).
+- **samples** : *std::span&lt; const double &gt;*
+  Contiguous samples in time order (calibrated, SI units).
 
 - **dNewSFreq** : *double*
   Target sampling frequency in Hz.
@@ -53,7 +53,7 @@ The ratio is reduced to its lowest terms p/q via GCD, then a polyphase Hamming-w
 
 **Returns:**
 
-- *Eigen::RowVectorXd* — Resampled row vector.
+- *std::vector&lt; double &gt;* — ceil(samples.size() · p / q) samples, or a copy of the input for equal rates or rates that cannot be represented as positive integer millihertz.
 
 ---
 
@@ -73,7 +73,7 @@ The ratio is reduced to its lowest terms p/q via GCD, then a polyphase Hamming-w
   Original sampling frequency in Hz.
 
 - **vecPicks** : *const Eigen::RowVectorXi &*
-  Optional channel indices to resample; if empty all rows are processed. Non-selected rows are returned at their original length — in practice always pass picks or leave empty for a uniform matrix result.
+  Optional channel indices to resample; if empty all rows are processed. Non-selected rows are zero when the sampling rate changes.
 
 - **iNZeros** : *int*
   Sinc zero-crossings per side (default 10).
@@ -165,13 +165,13 @@ Resamples every row by polyphase filtering as mne.filter.resample(x, up, down, m
 Spectral and filtering tools of the dsp library on signals with known content.
 
 ````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 171"
-const RowVectorXd downsampled = Resample::resample(signal, 100.0, kSFreq); // 200 Hz -> 100 Hz
+const auto downsampled = Resample::resample({signal.data(), n}, 100.0, kSFreq); // 200 Hz -> 100 Hz
 // 55 Hz is above the new Nyquist (50 Hz) and must be removed; the 20 Hz sine stays
-RowVectorXd expected20(downsampled.size());
-for (int t = 0; t < downsampled.size(); ++t) {
-    expected20(t) = std::sin(2.0 * kPi * 20.0 * t / 100.0);
+double resampleErr = 0.0;
+for (std::size_t t = 20; t + 20 < downsampled.size(); ++t) {
+    const double expected20 = std::sin(2.0 * kPi * 20.0 * static_cast<double>(t) / 100.0);
+    resampleErr = std::max(resampleErr, std::abs(downsampled[t] - expected20));
 }
-const double resampleErr = (downsampled - expected20).segment(20, downsampled.size() - 40).cwiseAbs().maxCoeff();
 ok &= expect(downsampled.size() == n / 2 && resampleErr < 0.05,
              std::format("resampled to 100 Hz: 20 Hz kept, 55 Hz removed (max error {:g})", resampleErr));
 ````

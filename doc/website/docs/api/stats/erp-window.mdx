@@ -19,6 +19,8 @@ struct mne::ErpWindow
 
 The window and channels an ERP measure is computed on (start, stop, picks and average of mne.stats.erp).
 
+Both bounds are inclusive and rounded to the nearest sample, with half-sample ties going to the even sample number.
+
 ```cpp title="src/examples/ex_stats/main.cpp"
 // One channel at 100 Hz from 0 to 0.1 s: a positive deflection peaking at 30 ms and a negative one at 80 ms
 Evoked erp;

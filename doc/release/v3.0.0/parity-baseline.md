@@ -54,10 +54,10 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 | `doc/website/docs/development/quality.mdx:77` | MNE-Python APIs at parity, ratchet floor 28.8% | generated-with-denominator |
 | `doc/website/docs/manual/analyze-cookbook.mdx:132` | MNE-Python's own shrunk covariance moves by 0.8 % | unsupported |
 | `doc/website/docs/manual/analyze.mdx:195` | MNE-Python within 0.1 % | unsupported |
-| `doc/website/docs/manual/analyze.mdx:729` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
-| `doc/website/docs/manual/analyze.mdx:832` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
-| `doc/website/docs/manual/analyze.mdx:917` | 48.3 % of the whitened data, as the same model in MNE-Python | unsupported |
-| `doc/website/docs/manual/analyze.mdx:917` | 0.3 % of their peak; with MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:751` | 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:854` | 95 % confidence ellipsoid. The defaults are MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:939` | 48.3 % of the whitened data, as the same model in MNE-Python | unsupported |
+| `doc/website/docs/manual/analyze.mdx:939` | 0.3 % of their peak; with MNE-Python | unsupported |
 | `doc/dev-notes/gap-analysis.md:17` | parity: **53.8% | generated-with-denominator |
 | `doc/dev-notes/v3.0.0-requirements.md:364` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:365` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
@@ -121,7 +121,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.decoding.read_ssd` | `read_ssd` | equivalent | `test_dsp_decoder_io_python` | 1e-12 |
 | `mne.decoding.read_xdawn_transformer` | `read_xdawn_transformer` | equivalent | `test_dsp_decoder_io_python` | 1e-12 |
 | `mne.filter.create_filter(method, iir_params, phase, fir_window, fir_design, filter_length, l_trans_bandwidth, h_trans_bandwidth); scipy.signal.remez` | `FilterDesign` | equivalent | `test_dsp_filter_design` | 1e-15 to 0.05 |
-| `mne.filter.filter_data` | `FIRFilter` | equivalent | `test_dsp_fir_filter` | 1e-10 to 1e-08 |
+| `mne.filter.filter_data` | `FIRFilter` | equivalent | `test_dsp_fir_filter` | 1e-14 to 1e-08 |
 | `mne.filter.notch_filter(method='fir', notch_widths, trans_bandwidth, phase); scipy.signal.iirnotch` | `NotchDesign` | equivalent | `test_dsp_filter_design` | 1e-15 to 0.05 |
 | `mne.find_events` | `Events::find_events` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
 | `mne.find_stim_steps` | `Events::find_stim_steps` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |

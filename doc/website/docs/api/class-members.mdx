@@ -1863,7 +1863,7 @@ Index of 10387 public class members (functions, variables, typedefs, enums) acro
 - **degreesOfFreedom** `[var]` in [TTest](/docs/api/stats/t-test) — Degrees of freedom.
 - **delay** `[var]` in [AverageCategory](/docs/api/core/average-category) — Stimulus delay (s).
 - **delay** `[var]` in [CovDefinition](/docs/api/core/cov-definition) — Apply this delay to the stimulus time point.
-- **delay** `[var]` in [FilterResponse](/docs/api/dsp/filter-response) — Group delay in samples.
+- **delay** `[var]` in [FilterResponse](/docs/api/dsp/filter-response) — Group delay in samples at each frequency.
 - **delay** `[var]` in [NodeSpec](/docs/api/engine/node-spec) — Samples by which the outputs lag the inputs; 0 where it is not constant.
 - **delay_max** `[var]` in [FilterCharacteristics](/docs/api/dsp/filter-characteristics) — Largest group delay over the pass bands in samples.
 - **delay_min** `[var]` in [FilterCharacteristics](/docs/api/dsp/filter-characteristics) — Least group delay over the pass bands in samples.
@@ -4771,7 +4771,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **mag_reg** `[var]` in [DipoleFitSettings](/docs/api/inv/dipole-fit-settings) — Noise-covariance matrix regularization for MEG (magnetometers and axial gradiometers).
 - **mag_scale** `[var]` in [MaxwellFilterParams](/docs/api/dsp/maxwell-filter-params) — Scale of the magnetometers relative to the gradiometers (1/m).
 - **mag_std** `[var]` in [DipoleFitSettings](/docs/api/inv/dipole-fit-settings) — Standard deviation for magnetometers if noise covariance is not specified.
-- **magnitude** `[var]` in [FilterResponse](/docs/api/dsp/filter-response) — \|H\| as applied, linear.
+- **magnitude** `[var]` in [FilterResponse](/docs/api/dsp/filter-response) — Linear gain at each frequency, squared for two passes.
 - **magnitude** `[fn]` in [KSpaceReconstruction](/docs/api/mri/k-space-reconstruction) — Writes the magnitude of the coil-combined image (root of the sum of squares) into `out`.
 - **magnitude** `[var]` in [MRIImageFrame](/docs/api/engine/mri-image-frame) — Coil-combined magnitude (root of the sum of squares), ny rows (y) by nx columns (x).
 - **magnitude** `[fn]` in [VectorSourceEstimate](/docs/api/inv/vector-source-estimate) — Compute the magnitude (L2 norm) at each vertex across time.
@@ -7060,7 +7060,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **required** `[var]` in [OperationSchemaPort](/docs/api/engine/operation-schema-port) — Must be connected?
 - **requirements_file** `[var]` in [PythonRunnerConfig](/docs/api/pybridge/python-runner-config) — requirements.txt to install when there is no package_dir.
 - **requires_acceptance** `[var]` in [ModelLicence](/docs/api/ml/model-licence) — Whether a person must accept the licence before the first download.
-- **resample** `[fn]` in [Resample](/docs/api/dsp/resample) — [`Resample`](/docs/api/dsp/resample) a single-channel row vector from `dOldSFreq` to `dNewSFreq`.
+- **resample** `[fn]` in [Resample](/docs/api/dsp/resample) — [`Resample`](/docs/api/dsp/resample) one channel from `dOldSFreq` to `dNewSFreq`.
 - **resampledLength** `[fn]` in [Resample](/docs/api/dsp/resample)
 - **resampleFft** `[fn]` in [Resample](/docs/api/dsp/resample) — Resamples every row in the frequency domain, as `mne.io.Raw.resample` and `mne.filter.resample` do with their defaults (method "fft", npad "auto", window "auto" = boxcar, pad "auto" = "reflect_limited"): each row is padded by odd reflection about its end samples to a power of two (at least min(n / 8, 100) samples on each side), transformed, cut or zero-padded to the new length in the frequency domain and transformed back, and the padding is removed.
 - **resampleMatrix** `[fn]` in [Resample](/docs/api/dsp/resample) — [`Resample`](/docs/api/dsp/resample) every row of a data matrix.
@@ -9971,7 +9971,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **valueName** `[var]` in [CommandLineOption](/docs/api/base/command-line-option) — Placeholder of the value in the help text; empty for a flag.
 - **values** `[fn]` in [CommandLineParser](/docs/api/base/command-line-parser)
 - **values** `[fn]` in [ImagePlot](/docs/api/viz/image-plot)
-- **values** `[var]` in [ImpulseResponse](/docs/api/dsp/impulse-response) — The response.
+- **values** `[var]` in [ImpulseResponse](/docs/api/dsp/impulse-response) — Response to a unit impulse at time zero.
 - **values** `[var]` in [Label](/docs/api/fs/label) — Values at the vertices.
 - **values** `[fn]` in [MemorySettingsStore](/docs/api/viz/memory-settings-store)
 - **values** `[fn]` in [SettingsForm](/docs/api/viz/settings-form)
