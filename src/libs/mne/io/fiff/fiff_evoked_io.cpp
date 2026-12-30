@@ -59,7 +59,7 @@ namespace
 template<typename T>
 RowVectorXd values_of(const FIFFTag& tag)
 {
-    return Map<const Matrix<T, 1, Dynamic>>(reinterpret_cast<const T*>(tag.data()), static_cast<Index>(tag.size() / sizeof(T))).template cast<double>();
+    return Map<const Eigen::Matrix<T, 1, Dynamic>>(reinterpret_cast<const T*>(tag.data()), static_cast<Index>(tag.size() / sizeof(T))).template cast<double>();
 }
 
 /**
@@ -92,7 +92,7 @@ std::optional<RowVectorXd> channel_of(const FIFFTag& tag)
             const auto offset = static_cast<double>(header[0]);
             const auto scale = static_cast<double>(header[1]);
             const Index n = static_cast<Index>((tag.size() - 2 * sizeof(float)) / sizeof(std::int16_t));
-            const Map<const Matrix<std::int16_t, 1, Dynamic>> packed(reinterpret_cast<const std::int16_t*>(tag.data() + 2 * sizeof(float)), n);
+            const Map<const Eigen::Matrix<std::int16_t, 1, Dynamic>> packed(reinterpret_cast<const std::int16_t*>(tag.data() + 2 * sizeof(float)), n);
             return (packed.cast<double>().array() * scale + offset).matrix().eval();
         }
         default:

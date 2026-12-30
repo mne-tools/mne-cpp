@@ -26,6 +26,7 @@
 
 #include "evoked_set.h"
 
+#include "average_description.h"
 #include "channel_name.h"
 #include "events.h"
 #include "raw.h"
@@ -42,6 +43,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <memory>
 #include <format>
 #include <cmath>
@@ -290,7 +292,8 @@ EvokedSet EvokedSet::computeAverages(const Raw& raw,
 
             // Artifact rejection
             std::string rejReason;
-            if (!checkArtifacts(epochData, raw.info, raw.info.bads, desc.rej, rejReason)) {
+            const MatrixView<const double> epoch(epochData.data(), epochData.rows(), epochData.cols());
+            if (!checkArtifacts(epoch, raw.info, raw.info.bads, desc.rej, rejReason)) {
                 log += std::format("    {:>7} {:<10.3f} {:>3} {:>3} [{}] {} [omit]\n", evSample, static_cast<float>(evSample) / sfreq, events(k, 1), events(k, 2), cat.comment, rejReason);
                 continue;
             }
@@ -345,20 +348,32 @@ EvokedSet EvokedSet::computeAverages(const Raw& raw,
 
 //=============================================================================================================
 
-bool EvokedSet::checkArtifacts(const MatrixXd& epoch,
+bool EvokedSet::checkArtifacts(MatrixView<const double> epoch,
                                const Info& info,
                                const StringList& bads,
                                const RejectionParams& rej,
                                std::string& reason)
 {
-    for (int c = 0; c < epoch.rows(); ++c) {
-        // Skip bad channels
+    if (epoch.extent(1) == 0) {
+        reason = "Epoch has no samples.";
+        return false;
+    }
+    if (epoch.extent(0) != info.chs.size() || epoch.extent(0) != info.ch_names.size()) {
+        reason = "Epoch channel count does not match channel metadata.";
+        return false;
+    }
+    for (std::size_t c = 0; c < epoch.extent(0); ++c) {
         if (mne::has_channel(bads, info.ch_names[c]))
             continue;
 
-        double minVal = epoch.row(c).minCoeff();
-        double maxVal = epoch.row(c).maxCoeff();
-        double pp = maxVal - minVal;
+        double minVal = epoch[c, 0];
+        double maxVal = minVal;
+        for (std::size_t t = 1; t < epoch.extent(1); ++t) {
+            const double sample = epoch[c, t];
+            minVal = std::min(minVal, sample);
+            maxVal = std::max(maxVal, sample);
+        }
+        const double pp = maxVal - minVal;
 
         int chKind = info.chs[c].kind;
         int chUnit = info.chs[c].unit;

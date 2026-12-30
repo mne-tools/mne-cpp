@@ -23,7 +23,8 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
-#include <mne/core/evoked_set.h>
+#include <mne/core/average_description.h>
+#include <mne/core/constants.h>
 #include <mne/math/matrix_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/base/temporary_directory.h>

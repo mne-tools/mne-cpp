@@ -32,7 +32,9 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
+#include <mne/core/average_description.h>
 #include <mne/core/evoked_set.h>
+#include <mne/math/math_global.h>
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
@@ -425,10 +427,12 @@ void TestFiffIoEvokedInfo::evoked_cropMatchesMnePython()
 
 void TestFiffIoEvokedInfo::evokedSet_checkArtifacts()
 {
-    // Create synthetic epoch
-    int nChan = 3;
-    int nSamp = 100;
-    MatrixXd epoch = MatrixXd::Random(nChan, nSamp) * 1e-12; // Small MEG-scale values
+    constexpr int nChan = 3;
+    constexpr int nSamp = 5;
+    double samples[nChan * nSamp]{};
+    MatrixView<double> epoch(samples, nChan, nSamp);
+    epoch[0, 0] = -1e-12;
+    epoch[0, 1] = 1e-12;
 
     Info info;
     // Create minimal channel info
@@ -449,19 +453,20 @@ void TestFiffIoEvokedInfo::evokedSet_checkArtifacts()
     rej.eegReject = 150e-6f;
 
     std::string reason;
-    bool epochOk = EvokedSet::checkArtifacts(epoch, info, {}, rej, reason);
-    // Small values should not trigger artifact rejection (returns true = clean)
-    MNE_VERIFY(epochOk);
+    MNE_VERIFY(EvokedSet::checkArtifacts(epoch, info, {}, rej, reason));
 
-    // Now create epoch with very large values (need variation for peak-to-peak detection)
-    MatrixXd badEpoch = MatrixXd::Zero(nChan, nSamp);
-    for (int c = 0; c < nChan; c++) {
-        badEpoch(c, 0) = -1e-9;
-        badEpoch(c, 1) = 1e-9; // pp = 2e-9 T, much larger than 4e-12 T reject
-    }
-    bool badEpochOk = EvokedSet::checkArtifacts(badEpoch, info, {}, rej, reason);
-    // Large peak-to-peak should trigger rejection (returns false = artifact found)
-    MNE_VERIFY(!badEpochOk);
+    // Neither extreme alone exceeds the limit, but the last channel spans 5000 fT.
+    epoch[2, 1] = 2e-12;
+    epoch[2, 4] = -3e-12;
+    MNE_VERIFY(!EvokedSet::checkArtifacts(epoch, info, {}, rej, reason));
+    MNE_COMPARE(reason, std::string("MEG0003 : 5000.0 fT > 4000.0 fT"));
+
+    const MatrixView<const double> noSamples(samples, nChan, 0);
+    MNE_VERIFY(!EvokedSet::checkArtifacts(noSamples, info, {}, rej, reason));
+    MNE_COMPARE(reason, std::string("Epoch has no samples."));
+    info.chs.pop_back();
+    MNE_VERIFY(!EvokedSet::checkArtifacts(epoch, info, {}, rej, reason));
+    MNE_COMPARE(reason, std::string("Epoch channel count does not match channel metadata."));
 }
 
 //=============================================================================================================

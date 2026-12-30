@@ -421,7 +421,8 @@ Covariance Covariance::compute_from_epochs(const Raw& raw,
         if (!raw.read_raw_segment(epochData, epochTimes, epochStart, epochEnd))
             continue;
         std::string reason;
-        if (rej && !EvokedSet::checkArtifacts(epochData, raw.info, raw.info.bads, *rej, reason)) {
+        const MatrixView<const double> epoch(epochData.data(), epochData.rows(), epochData.cols());
+        if (rej && !EvokedSet::checkArtifacts(epoch, raw.info, raw.info.bads, *rej, reason)) {
             Log::info("[Covariance::compute_from_epochs] Rejected epoch at {} {}", evSample, reason);
             continue;
         }

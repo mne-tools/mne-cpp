@@ -39,6 +39,7 @@
 #include <mne/core/transform.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
+#include <mne/core/average_description.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_constants.h>

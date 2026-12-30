@@ -47,6 +47,7 @@
 #include <mne/core/raw.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/evoked.h>
+#include <mne/core/average_description.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/projection.h>
 #include <mne/core/info.h>
@@ -511,8 +512,8 @@ void TestFiffCorePython::checkArtifacts_reason()
     MNE_FETCH(std::string, reason);
 
     const Info info = makeInfo({makeChannel("X", kind, unit)});
-    MatrixXd epoch = MatrixXd::Zero(1, 10);
-    epoch(0, 3) = pp;
+    mne::Matrix<double> epoch(1, 10);
+    epoch[0, 3] = pp;
 
     RejectionParams rej = noRejection();
     const std::map<std::string, float*> fields{
@@ -531,9 +532,9 @@ void TestFiffCorePython::checkArtifacts_reason()
 void TestFiffCorePython::checkArtifacts_skipsBadChannels()
 {
     const Info info = makeInfo({makeChannel("EEG1", FIFFV_EEG_CH, FIFF_UNIT_V), makeChannel("EEG2", FIFFV_EEG_CH, FIFF_UNIT_V)});
-    MatrixXd epoch = MatrixXd::Zero(2, 10);
-    epoch(0, 2) = 1.0; // far beyond any limit, but on a bad channel
-    epoch(1, 2) = 1e-6;
+    mne::Matrix<double> epoch(2, 10);
+    epoch[0, 2] = 1.0; // far beyond any limit, but on a bad channel
+    epoch[1, 2] = 1e-6;
 
     RejectionParams rej = noRejection();
     rej.eegReject = 1e-4f;

@@ -32,10 +32,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "average_description.h"
 #include "core_global.h"
 #include "evoked.h"
 #include "info.h"
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -60,6 +60,8 @@ namespace mne
 {
 
 class Raw;
+struct AverageDescription;
+struct RejectionParams;
 
 //=============================================================================================================
 /**
@@ -185,16 +187,17 @@ public:
 
     //=========================================================================================================
     /**
-     * Check whether an epoch passes artifact rejection criteria.
+     * Check each good channel's peak-to-peak amplitude against its rejection and flatness limits.
      *
-     * @param[in] epoch     Epoch data (nChannels x nSamples).
+     * @param[in] epoch     Epoch data (channels × samples) in SI units, in the channel order of @p info.
      * @param[in] info      Channel info.
      * @param[in] bads      List of bad channel names.
      * @param[in] rej       Rejection parameters.
      * @param[out] reason   Rejection reason string (set only when rejected).
-     * @return true if epoch is clean (not rejected).
+     * @return True if the epoch passes. Missing samples or mismatched channel metadata cause rejection.
+     * @since 3.0.0
      */
-    static bool checkArtifacts(const Eigen::MatrixXd& epoch,
+    static bool checkArtifacts(MatrixView<const double> epoch,
                                const Info& info,
                                const StringList& bads,
                                const RejectionParams& rej,

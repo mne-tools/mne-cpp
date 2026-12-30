@@ -263,7 +263,7 @@ void TestFiffRawFormatsPython::readsLeadingSkip()
         MNE_VERIFY(mne);
         MNE_COMPARE(mne->first_samp, omit ? 0 : 70);
         MNE_COMPARE(mne->omit_samp, omit ? 70 : 0);
-        Matrix<float, Dynamic, Dynamic, RowMajor> values(mne->info.nchan, 80);
+        Eigen::Matrix<float, Dynamic, Dynamic, RowMajor> values(mne->info.nchan, 80);
         MNE_COMPARE(mne->pick_data(nullptr, mne->first_samp, values), 0);
         MNE_VERIFY((values.cast<double>() - ref).cwiseAbs().maxCoeff() <= 1e-6 * ref.cwiseAbs().maxCoeff());
     }
@@ -285,7 +285,7 @@ void TestFiffRawFormatsPython::projectsAcrossSkip()
     const int first = mne->first_samp - 2;
     const int ns = 105;
     for (bool project : {false, true}) {
-        Matrix<float, Dynamic, Dynamic, RowMajor> values(3, ns);
+        Eigen::Matrix<float, Dynamic, Dynamic, RowMajor> values(3, ns);
         MNE_COMPARE(project ? mne->pick_data_proj(nullptr, first, values) : mne->pick_data(nullptr, first, values), 0);
         for (int k = 0; k < ns; ++k) {
             const int s = std::clamp(k - 2, 0, 99);
@@ -346,7 +346,7 @@ void TestFiffRawFormatsPython::mneRawDataMatches()
     MNE_COMPARE(mne->first_samp, raw.first_samp);
     const int nchan = mne->info.nchan;
     const int ns = static_cast<int>(ref.cols());
-    Matrix<float, Dynamic, Dynamic, RowMajor> values(nchan, ns);
+    Eigen::Matrix<float, Dynamic, Dynamic, RowMajor> values(nchan, ns);
     MNE_COMPARE(mne->pick_data(nullptr, mne->first_samp, values), 0);
     const double scale = ref.cwiseAbs().maxCoeff();
     MNE_VERIFY2((values.cast<double>() - ref).cwiseAbs().maxCoeff() <= 1e-6 * scale,
@@ -367,7 +367,7 @@ void TestFiffRawFormatsPython::mneRawDataNormalisesChannels()
     MNE_VERIFY(mne);
     MNE_COMPARE(mne->info.chs[1].unit_mul, 0);
     MNE_COMPARE(mne->info.chs[2].range, 1.0f);
-    Matrix<float, Dynamic, Dynamic, RowMajor> values(3, 20);
+    Eigen::Matrix<float, Dynamic, Dynamic, RowMajor> values(3, 20);
     MNE_COMPARE(mne->pick_data(nullptr, mne->first_samp, values), 0);
     MNE_VERIFY((values.row(0).cast<double>() - ref.row(0)).cwiseAbs().maxCoeff() < 1e-12);
     MNE_VERIFY((values.row(1).cast<double>() - 1e-6 * ref.row(1)).cwiseAbs().maxCoeff() < 1e-6 * 1e-6 * ref.row(1).cwiseAbs().maxCoeff());
