@@ -123,7 +123,7 @@ public:
         bool stale = false;                    /**< A reset, drop, unread overrun or committed metadata change invalidated this generation. */
         std::vector<int> conditionIds;         /**< Frozen probe order of the decision scores. */
         std::uint64_t discontinuities = 0;     /**< Context resets, including malformed input and unannounced gaps. */
-        std::uint64_t reportedLostSamples = 0; /**< Explicit reader loss on held-out blocks, not inferred index jumps. */
+        std::uint64_t reportedLostSamples = 0; /**< Reported loss of held-out samples only, excluding training and inferred index jumps. */
         std::uint64_t dropped = 0;             /**< Complete windows rejected by the full worker queue. */
         std::uint64_t failed = 0;
         DurationSummary queueWait; /**< After the context copy until the worker starts. */

@@ -93,6 +93,7 @@ class TestScanUBMStream
 public:
     void readsIrregularBlocks();
     void excludesTrainingPrefix();
+    void countsOnlyHeldOutLoss();
     void rejectsInvalidTraining();
     void invalidatesBeforeReaderCatchesUp();
     void withdrawsOnUnreadOverrun();
@@ -244,6 +245,50 @@ void TestScanUBMStream::excludesTrainingPrefix()
     MNE_COMPARE(host["queue_wait"]["max_us"].to_double(-1), static_cast<double>(report.queueWait.max.count()) / 1000.0);
     MNE_COMPARE(host["compute"]["p99_us"].to_double(-1), static_cast<double>(report.compute.p99.count()) / 1000.0);
     MNE_COMPARE(host["from_ready"]["mean_us"].to_double(-1), static_cast<double>(report.fromReady.mean.count()) / 1000.0);
+}
+
+void TestScanUBMStream::countsOnlyHeldOutLoss()
+{
+    auto info = input();
+    info.replayFirstSample = 25563; // Training ends at 25800, after 237 samples.
+    SampleStreamOptions options;
+    options.capacitySamples = 2048;
+    options.lockMemory = false;
+    options.mirror = false;
+    // The oldest retained sample falls before, at or three samples past the training boundary.
+    for (const std::size_t overwritten : {200, 237, 240}) {
+        auto writer = StreamWriter::create(info, options);
+        MNE_VERIFY(writer);
+        auto stream = Stream::attach(writer->stream(), calibration(), 800, probe(), encoder());
+        MNE_VERIFY(stream);
+        auto& sink = **stream;
+        for (const auto count : {options.capacitySamples, overwritten}) {
+            auto view = writer->beginWrite(count);
+            MNE_VERIFY(view);
+            const std::vector<double> data(2 * count, unit);
+            MNE_VERIFY(encode(StridedMatrixRef<const double>::columnMajor(data.data(), 2, count), *view));
+            writer->commit(count);
+        }
+        const bool gap = overwritten == 240;
+        const auto first = sink.poll();
+        MNE_VERIFY(first && *first == 200u);
+        const auto status = scan_ubm_status_json(sink.report());
+        MNE_VERIFY(status["state"].to_string() == (gap ? "stale" : "waiting"));
+        MNE_COMPARE(status["reported_lost_samples"].to_integer(-1), gap ? 3 : 0);
+        MNE_COMPARE(status["discontinuities"].to_integer(-1), gap ? 1 : 0);
+
+        for (int i = 1; i < 9; ++i) {
+            const auto count = sink.poll();
+            MNE_VERIFY(count && *count == 200u);
+        }
+        sink.drain();
+        const auto report = sink.report();
+        MNE_VERIFY(report.latest && !report.stale);
+        MNE_COMPARE(report.latest->window.begin, gap ? 25803 : 25800);
+        MNE_COMPARE(report.latest->window.sample, gap ? 26203 : 26200);
+        MNE_COMPARE(report.latest->blockDelaySamples(), overwritten == 200 ? 163 : 0);
+        MNE_COMPARE(report.compute.count, 1u);
+    }
 }
 
 void TestScanUBMStream::rejectsInvalidTraining()
@@ -681,4 +726,4 @@ void TestScanUBMStream::recoversAfterFailure()
     MNE_VERIFY(scan_ubm_status_json(sink.report())["state"].to_string() == "stale");
 }
 
-MNE_TEST_MAIN(TestScanUBMStream, MNE_TEST(readsIrregularBlocks), MNE_TEST(excludesTrainingPrefix), MNE_TEST(rejectsInvalidTraining), MNE_TEST(invalidatesBeforeReaderCatchesUp), MNE_TEST(withdrawsOnUnreadOverrun), MNE_TEST(observesSyntheticSession), MNE_TEST(rejectsIncompatibleCalibration), MNE_TEST(checksMegUnitsAndPositions), MNE_TEST(restartsAfterGaps), MNE_TEST(dropsWithoutWaiting), MNE_TEST(recoversAfterFailure))
+MNE_TEST_MAIN(TestScanUBMStream, MNE_TEST(readsIrregularBlocks), MNE_TEST(excludesTrainingPrefix), MNE_TEST(countsOnlyHeldOutLoss), MNE_TEST(rejectsInvalidTraining), MNE_TEST(invalidatesBeforeReaderCatchesUp), MNE_TEST(withdrawsOnUnreadOverrun), MNE_TEST(observesSyntheticSession), MNE_TEST(rejectsIncompatibleCalibration), MNE_TEST(checksMegUnitsAndPositions), MNE_TEST(restartsAfterGaps), MNE_TEST(dropsWithoutWaiting), MNE_TEST(recoversAfterFailure))

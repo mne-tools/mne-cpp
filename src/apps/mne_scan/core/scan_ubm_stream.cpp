@@ -428,10 +428,12 @@ bool ScanUBMStream::push(const StreamReadResult& block, std::span<const double> 
         reset();
         return false;
     }
+    // A reader overrun can straddle training_end. Only missing held-out samples interrupt inference.
+    const auto lost = std::min(block.lost, static_cast<std::uint64_t>(original - s.trainingEnd));
     const auto next = s.next.load(std::memory_order_relaxed);
-    if (block.lost || (next && next != block.firstSample)) {
+    if (lost || (next && next != block.firstSample)) {
         reset();
-        s.reportedLostSamples += block.lost;
+        s.reportedLostSamples += lost;
     }
     const auto blockEnd = original + static_cast<std::int64_t>(block.samples);
     for (std::size_t i = 0; i < block.samples; ++i) {
