@@ -194,7 +194,7 @@ def _doc_link(root: Path, ref: str) -> dict | str:
     rel, _, anchor = ref.partition("#")
     page = root / DOCS / rel
     if not page.is_file():
-        return f"{ref}: no such page under {DOCS}"
+        return f"{ref}: no such page under {DOCS.as_posix()}"
     title = page_title(page)
     url = doc_url(rel, front_matter(page))
     if not anchor:
