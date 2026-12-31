@@ -127,6 +127,29 @@ In `mode: "offline_raw_sliding"`, `windows` lists every context in time order:
   six seconds ahead and filtering and resampling use the held-out interval. See `limitations`; these offline
   measurements are not streaming, end-to-end or physical latency.
 
+### Check an attached acquisition observer
+
+When a host starts a session through `ScanSession::start_with_ubm`, read `scan.status` and check
+`ubm.state` before using a decision. The observer requires a separate frozen calibration for native
+200 Hz input. The offline replay commands above do not attach it. The observer cannot drive participant outputs.
+
+Only `available` carries a decision in `ubm.latest`. The value is null while `inactive` or `waiting`,
+and Scan withdraws it when the stream becomes `stale` or inference `failed`. For these last two states,
+use `ubm.reason` in automation and show `ubm.recovery` to the operator.
+
+| Reason | Next step |
+|---|---|
+| `discontinuity` or `reader_overrun` | Check acquisition load and wait for eight continuous seconds of held-out samples. |
+| `queue_full` | Wait for a new result. If windows keep dropping, increase the stride or reduce inference load. |
+| `metadata_changed` | Stop and check the new channel order, units and calibration before restarting. |
+| `encoder_failed` | Check the inference backend. The worker retries on the next window. |
+| `invalid_tokens` | Check the encoder output shape and values for the selected channels. |
+| `probe_rejected` | Verify that the frozen probe matches the encoder and its feature dimensions. |
+
+`reported_lost_samples` counts overwritten held-out samples reported by the reader. It excludes the
+training prefix. `dropped` counts whole windows rejected by a full queue. The six seconds of lookahead
+are measured on the sample clock. Host timings exclude acquisition and display latency.
+
 ## The control channel
 
 With `--control` the service serves its command registry as JSON-RPC 2.0 over loopback TCP, one message per line. It

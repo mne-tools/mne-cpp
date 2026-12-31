@@ -371,6 +371,7 @@ void TestScanUBMStream::invalidatesBeforeReaderCatchesUp()
     write(1); // Original sample 27437 is the first with reversed channel order.
     const auto status = scan_ubm_status_json(sink.report());
     MNE_VERIFY(status["state"].to_string() == "stale" && status["latest"].is_null());
+    MNE_VERIFY(status["reason"].to_string() == "metadata_changed" && !status["recovery"].to_string().empty());
     // The unread old tail completes [25837, 27437). It must not revive the old calibration.
     const auto tail = sink.poll();
     MNE_VERIFY(tail && *tail == 37u);
@@ -383,6 +384,7 @@ void TestScanUBMStream::invalidatesBeforeReaderCatchesUp()
     const auto after = sink.report();
     MNE_VERIFY(after.stale && !after.latest);
     MNE_COMPARE(after.discontinuities, 1u);
+    MNE_VERIFY(scan_ubm_status_json(after)["reason"].to_string() == "metadata_changed");
 }
 
 void TestScanUBMStream::withdrawsOnUnreadOverrun()
@@ -422,6 +424,7 @@ void TestScanUBMStream::withdrawsOnUnreadOverrun()
     write(1, 5 * unit);
     const auto status = scan_ubm_status_json(sink.report());
     MNE_VERIFY(status["state"].to_string() == "stale" && status["latest"].is_null());
+    MNE_VERIFY(status["reason"].to_string() == "reader_overrun" && !status["recovery"].to_string().empty());
     MNE_COMPARE(status["reported_lost_samples"].to_integer(-1), 0);
     for (int i = 0; i < 7; ++i) {
         read();
@@ -636,6 +639,7 @@ void TestScanUBMStream::restartsAfterGaps()
     MNE_VERIFY(stale["state"].to_string() == "stale" && stale["latest"].is_null());
     MNE_COMPARE(stale["discontinuities"].to_integer(), 6);
     MNE_COMPARE(stale["reported_lost_samples"].to_integer(), 12);
+    MNE_VERIFY(stale["reason"].to_string() == "discontinuity" && !stale["recovery"].to_string().empty());
     MNE_VERIFY(sink.push({29808, 800}, data));
     sink.drain();
     const auto resumed = sink.report();
@@ -677,6 +681,7 @@ void TestScanUBMStream::dropsWithoutWaiting()
     const auto stale = scan_ubm_status_json(report);
     MNE_VERIFY(stale["state"].to_string() == "stale" && stale["latest"].is_null());
     MNE_COMPARE(stale["dropped"].to_integer(), 2);
+    MNE_VERIFY(stale["reason"].to_string() == "queue_full" && !stale["recovery"].to_string().empty());
     MNE_COMPARE(stale["host"]["queue_wait"]["count"].to_integer(), 2);
     MNE_VERIFY(sink.push({4000, 813}, std::vector<double>(1626)));
     sink.drain();
@@ -696,32 +701,42 @@ void TestScanUBMStream::recoversAfterFailure()
         if (++calls == 1) {
             throw std::runtime_error("synthetic failure");
         }
-        if (calls == 2 || calls == 4) {
+        if (calls == 2) {
             return InferenceTensor{};
+        }
+        if (calls == 4) {
+            return InferenceTensor(std::vector<float>(64, 1.0f), {1, 32, 2}); // Probe expects one feature.
         }
         return tokens(x, positions);
     };
     auto stream = Stream::prepare(input(), calibration(), 800, probe(), std::move(backend));
     MNE_VERIFY(stream);
     auto& sink = **stream;
-    MNE_VERIFY(sink.push({0, 2400}, std::vector<double>(4800)));
+    MNE_VERIFY(sink.push({0, 1600}, std::vector<double>(3200)));
+    sink.drain();
+    const auto exception = scan_ubm_status_json(sink.report());
+    MNE_VERIFY(exception["reason"].to_string() == "encoder_failed" && !exception["recovery"].to_string().empty());
+    MNE_VERIFY(sink.push({1600, 800}, std::vector<double>(1600)));
     sink.drain();
     MNE_VERIFY(!sink.report().latest);
     MNE_COMPARE(sink.report().failed, 2u);
     MNE_COMPARE(sink.report().queueWait.count, 2u);
     const auto failed = scan_ubm_status_json(sink.report());
     MNE_VERIFY(failed["state"].to_string() == "failed" && failed["latest"].is_null());
+    MNE_VERIFY(failed["reason"].to_string() == "invalid_tokens" && !failed["recovery"].to_string().empty());
     MNE_COMPARE(failed["failed"].to_integer(), 2);
     MNE_COMPARE(failed["host"]["compute"]["count"].to_integer(), 2);
     MNE_VERIFY(sink.push({2400, 800}, std::vector<double>(1600)));
     sink.drain();
     const auto recovered = scan_ubm_status_json(sink.report());
     MNE_VERIFY(recovered["state"].to_string() == "available" && recovered["latest"].is_object());
+    MNE_VERIFY(!recovered.contains("reason") && !recovered.contains("recovery"));
     MNE_COMPARE(recovered["failed"].to_integer(), 2);
     MNE_VERIFY(sink.push({3200, 800}, std::vector<double>(1600)));
     sink.drain();
     const auto invalidated = scan_ubm_status_json(sink.report());
     MNE_VERIFY(invalidated["state"].to_string() == "failed" && invalidated["latest"].is_null());
+    MNE_VERIFY(invalidated["reason"].to_string() == "probe_rejected" && !invalidated["recovery"].to_string().empty());
     sink.reset();
     MNE_VERIFY(scan_ubm_status_json(sink.report())["state"].to_string() == "stale");
 }

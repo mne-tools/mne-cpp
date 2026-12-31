@@ -117,6 +117,20 @@ public:
      */
     struct Report
     {
+        /** Why a decision is unavailable. Cleared by a valid decision from the current stream. @since 3.0.0 */
+        enum class Issue
+        {
+            None,
+            Discontinuity,
+            QueueFull,
+            ReaderOverrun,
+            MetadataChanged,
+            EncoderFailed,
+            InvalidTokens,
+            ProbeRejected
+        };
+
+        Issue issue = Issue::None;
         static constexpr int lookaheadSamples = ScanUBMWindow::length - ScanUBMWindow::anchor;
         static constexpr std::chrono::seconds lookahead{lookaheadSamples / ScanUBMWindow::modelRate};
         bool replay = false;

@@ -613,7 +613,7 @@ void ScanSession::register_commands()
          .description = "State of the session: setup, devices, run counters, recording and clients.",
          .kind = CommandKind::Status,
          .params = noParams,
-         .result = result_schema("Session status including ubm: state, latest decision or null, replay flag, sample-clock lookahead and block delay, and host timings in microseconds when attached."),
+         .result = result_schema("Session status including ubm: state, latest decision or null, reason and recovery when stale or failed, replay flag, sample-clock lookahead and block delay, and host timings in microseconds when attached."),
          .handler = [this](const JSONObject&) -> CommandOutcome { return JSONValue(status()); }});
     add({.id = "scan.start",
          .label = "Start acquisition",
@@ -2223,6 +2223,39 @@ JSONObject mne::scan_ubm_status_json(const ScanUBMStream::Report& report)
     if (!report.latest) {
         result["state"] = report.stale ? "stale" : (report.failed ? "failed" : "waiting");
         result["latest"] = nullptr;
+        using Issue = ScanUBMStream::Report::Issue;
+        switch (report.issue) {
+            case Issue::Discontinuity:
+                result["reason"] = "discontinuity";
+                result["recovery"] = "Check the input stream. Scan needs eight continuous seconds of held-out samples after a reset.";
+                break;
+            case Issue::QueueFull:
+                result["reason"] = "queue_full";
+                result["recovery"] = "Wait for a fresh decision. If drops continue, increase the stride between windows or reduce inference load.";
+                break;
+            case Issue::ReaderOverrun:
+                result["reason"] = "reader_overrun";
+                result["recovery"] = "The input buffer overwrote unread samples. Check acquisition load and wait for a complete new window.";
+                break;
+            case Issue::MetadataChanged:
+                result["reason"] = "metadata_changed";
+                result["recovery"] = "Stop the session and verify channel order, units and calibration against the new stream before restarting.";
+                break;
+            case Issue::EncoderFailed:
+                result["reason"] = "encoder_failed";
+                result["recovery"] = "Check the encoder and inference backend. Scan will retry on the next window.";
+                break;
+            case Issue::InvalidTokens:
+                result["reason"] = "invalid_tokens";
+                result["recovery"] = "Verify the encoder output shape and finite token values for the selected channels.";
+                break;
+            case Issue::ProbeRejected:
+                result["reason"] = "probe_rejected";
+                result["recovery"] = "Check the frozen probe against the encoder identity and feature dimensions.";
+                break;
+            case Issue::None:
+                break;
+        }
         return result;
     }
     const auto& decision = *report.latest;

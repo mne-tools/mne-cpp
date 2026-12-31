@@ -26,6 +26,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <expected>
 #include <limits>
 #include <mutex>
 #include <thread>
@@ -94,6 +95,8 @@ static_assert(!valid_training_prefix(lastSample, std::numeric_limits<std::int64_
 
 struct ScanUBMStream::State
 {
+    using Issue = Report::Issue;
+
     struct Job
     {
         std::vector<float> data;
@@ -101,7 +104,8 @@ struct ScanUBMStream::State
         std::int64_t blockEnd = 0;
         std::uint64_t ready = 0;
         std::uint64_t queued = 0;
-        std::uint64_t generation = 0;
+        std::uint64_t gaps = 0;
+        std::uint64_t drops = 0;
     };
 
     const std::vector<Channel> channels;
@@ -133,7 +137,9 @@ struct ScanUBMStream::State
     DurationHistogram compute;
     DurationHistogram fromReady;
     std::optional<Decision> latest;
-    std::uint64_t publishedGeneration = 0;
+    Issue lastIssue = Issue::None;
+    std::uint64_t publishedGaps = 0;
+    std::uint64_t publishedDrops = 0;
     std::uint64_t failed = 0;
     bool replay;
     std::thread worker;
@@ -172,7 +178,8 @@ struct ScanUBMStream::State
         job.ready = ready;
         job.end = end;
         job.blockEnd = blockEnd;
-        job.generation = gaps.load() + drops.load();
+        job.gaps = gaps.load();
+        job.drops = drops.load();
         for (std::size_t row = 0; row < ring.size(); row += Window::length) {
             const auto* source = ring.data() + row;
             auto* out = std::copy_n(source + cursor, Window::length - cursor, job.data.data() + row);
@@ -183,23 +190,27 @@ struct ScanUBMStream::State
         wake_worker(posted);
     }
 
-    std::optional<Decision> infer(Job& job)
+    std::expected<Decision, Issue> infer(Job& job)
     {
         const auto x = InferenceTensor::view(job.data.data(), {1, std::ssize(channels), Window::length});
         const auto tokens = encoder.encode(x, positions);
-        if (!tokens || tokens->ndim() != 3 || tokens->shape(1) != std::ssize(channels) * (Window::length / UniversalBrainEncoder::tokenSamples)) {
-            return {};
+        if (!tokens) {
+            return std::unexpected(Issue::EncoderFailed);
+        }
+        if (tokens->ndim() != 3 || tokens->shape(1) != std::ssize(channels) * (Window::length / UniversalBrainEncoder::tokenSamples)) {
+            return std::unexpected(Issue::InvalidTokens);
         }
         const auto pooled = mne::detail::pool_ubm_event(*tokens);
+        if (!pooled) {
+            return std::unexpected(Issue::InvalidTokens);
+        }
         const auto begin = job.end - Window::length;
         const auto sample = begin + Window::anchor;
         std::vector<double> scores(probe.conditionIds().size());
-        if (pooled) {
-            if (const auto id = probe.predict(encoder.identity, {sample, *pooled}, scores)) {
-                return Decision{{begin, sample, job.end, std::nullopt, begin - offset}, job.blockEnd, *id, std::move(scores)};
-            }
+        if (const auto id = probe.predict(encoder.identity, {sample, *pooled}, scores)) {
+            return Decision{{begin, sample, job.end, std::nullopt, begin - offset}, job.blockEnd, *id, std::move(scores)};
         }
-        return {};
+        return std::unexpected(Issue::ProbeRejected);
     }
 
     void run()
@@ -211,7 +222,7 @@ struct ScanUBMStream::State
             }
             auto& job = jobs[index % jobs.size()];
             const auto start = CycleClock::now();
-            std::optional<Decision> decision;
+            std::expected<Decision, Issue> decision = std::unexpected(Issue::EncoderFailed);
             try {
                 decision = infer(job);
             } catch (...) {
@@ -224,8 +235,10 @@ struct ScanUBMStream::State
                 compute.record(CycleClock::to_nanoseconds(finish - start));
                 fromReady.record(CycleClock::to_nanoseconds(finish - job.ready));
                 failed += !decision;
-                latest = std::move(decision);
-                publishedGeneration = job.generation;
+                lastIssue = decision ? Issue::None : decision.error();
+                latest = decision ? std::optional(std::move(*decision)) : std::nullopt;
+                publishedGaps = job.gaps;
+                publishedDrops = job.drops;
             }
             completed.store(index + 1, std::memory_order_release);
             completed.notify_all();
@@ -491,15 +504,26 @@ ScanUBMStream::Report ScanUBMStream::report() const
     result.queueWait = s.queueWait.summary();
     result.compute = s.compute.summary();
     result.fromReady = s.fromReady.summary();
-    result.stale = s.publishedGeneration != result.discontinuities + result.dropped;
-    if (!result.stale && s.latest && s.reader.isValid()) {
-        // A full ring is still intact. Once the writer passes it, the next unread sample is gone.
+    if (s.publishedGaps != result.discontinuities) {
+        result.issue = Report::Issue::Discontinuity;
+    } else if (s.publishedDrops != result.dropped) {
+        result.issue = Report::Issue::QueueFull;
+    }
+    if (s.reader.isValid()) {
         const auto source = s.reader.stream();
         const auto stats = source.stats();
-        result.stale = (stats.committed > next && stats.committed - next > stats.capacitySamples) ||
-            (stats.committed > 0 && source.infoAt(stats.committed - 1)->version != s.version);
+        // A recalibration requirement persists even after poll() resets the context.
+        const auto info = stats.committed ? source.infoAt(stats.committed - 1) : nullptr;
+        if (stats.committed && (!info || info->version != s.version)) {
+            result.issue = Report::Issue::MetadataChanged;
+        } else if (result.issue == Report::Issue::None && s.latest && stats.committed > next && stats.committed - next > stats.capacitySamples) {
+            // A full ring is still intact. Once the writer passes it, the next unread sample is gone.
+            result.issue = Report::Issue::ReaderOverrun;
+        }
     }
+    result.stale = result.issue != Report::Issue::None;
     if (!result.stale) {
+        result.issue = s.lastIssue;
         result.latest = s.latest;
     }
     const auto ids = s.probe.conditionIds();
