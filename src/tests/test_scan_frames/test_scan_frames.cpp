@@ -600,6 +600,47 @@ public:
         MNE_VERIFY(!registry.invoke(command.id, params));
     }
 
+    void responseTiming()
+    {
+        CommandRegistry registry;
+        auto command = scan_alpha_replay_command();
+        MNE_VERIFY(registry.add(command));
+        auto params = command.examples.front();
+        auto slot = params["slots"][0].to_object();
+        constexpr std::int64_t streamSample = 9007199254740993LL;
+        slot["trigger"] = JSONObject{{"domain", "device"}, {"ns", 15}, {"code", 7}, {"stream_sample", streamSample}};
+        slot["marker"] = JSONObject{{"domain", "lsl"}, {"ns", 24}, {"label", "alpha"}, {"stream_sample", 1042}};
+        slot["measured"] = JSONObject{{"domain", "simulation"}, {"ns", 20000000}};
+        JSONObject response{{"event", 9}, {"sample", 275}, {"captured_ns", 15000000}, {"code", 2}, {"uncertainty_ns", 1.25}};
+        const auto run = [&] {
+            slot["response"] = response;
+            params["slots"] = JSONArray{slot};
+            return registry.invoke(command.id, params);
+        };
+        const auto report = run();
+        MNE_VERIFY(report && check_json_schema(*report, command.result).empty());
+        const auto& row = (*report)["frames"][0];
+        MNE_COMPARE(row["trigger"]["stream_sample"].to_integer(), streamSample);
+        MNE_COMPARE(row["marker"]["label"].to_string(), "alpha");
+        MNE_VERIFY(row["response"] == JSONValue(response));
+        MNE_COMPARE((*report)["capture_minus_measurement_ns"]["p50"].to_integer(), -5000000);
+        slot["measured"] = JSONObject{{"domain", "diode"}, {"ns", 1}};
+        const auto separate = run();
+        MNE_VERIFY(separate && (*separate)["capture_minus_measurement_ns"]["count"].to_integer() == 0);
+        response["event"] = 10;
+        MNE_VERIFY(!run());
+        response["event"] = 9;
+        response["sample"] = 273;
+        MNE_VERIFY(!run());
+        response["sample"] = 275;
+        response["captured_ns"] = 260000000;
+        MNE_VERIFY(!run());
+        response["captured_ns"] = 259999999;
+        MNE_VERIFY(run());
+        response["code"] = 0;
+        MNE_VERIFY(!run());
+    }
+
     void operatorAndStop()
     {
         Schedule schedule;
@@ -621,4 +662,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestScanFrames, MNE_TEST(replay), MNE_TEST(responses), MNE_TEST(correlateOnce), MNE_TEST(sampleClockDiscontinuity), MNE_TEST(invalidEvidence), MNE_TEST(faultsBlankUntilRearmed), MNE_TEST(motorImagery), MNE_TEST(alphaGauge), MNE_TEST(alphaTiming), MNE_TEST(operatorAndStop))
+MNE_TEST_MAIN(TestScanFrames, MNE_TEST(replay), MNE_TEST(responses), MNE_TEST(correlateOnce), MNE_TEST(sampleClockDiscontinuity), MNE_TEST(invalidEvidence), MNE_TEST(faultsBlankUntilRearmed), MNE_TEST(motorImagery), MNE_TEST(alphaGauge), MNE_TEST(alphaTiming), MNE_TEST(responseTiming), MNE_TEST(operatorAndStop))

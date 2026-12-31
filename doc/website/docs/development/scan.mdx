@@ -86,6 +86,14 @@ a clock reset. An observed swap and a photodiode onset belong in separate fields
 counts only nonblank frames with both endpoints on the same clock. A zero count omits the nearest-rank
 p50, p99 and p999 (99.9th percentile). Replay cannot establish physical latency without measured inputs.
 
+Include optional device trigger `code` and `stream_sample` in the trigger reading. LSL markers
+use `marker` with `domain`, `ns`, `label` and optionally `stream_sample` and `uncertainty_ns`.
+These stream samples stay in their original streams. A `response` carries the same event ID,
+a nonzero code, the response sample on the reference stream, host `captured_ns` and optionally
+`uncertainty_ns`. A mismatched ID or capture outside the slot fails replay. When the measured onset
+uses the host clock, `capture_minus_measurement_ns` gives the signed offset. A negative value
+indicates a capture before onset and cannot be interpreted as a reaction time.
+
 ## THINGS-EEG replay
 
 `test_scan_frames_things_eeg` runs automatically in CTest whenever Scan core is built. It uses the original

@@ -24,6 +24,7 @@
 #include <cmath>
 #include <expected>
 #include <format>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -100,7 +101,7 @@ std::optional<ScanFrameCorrelation::Record> ScanAlphaReplay::submit(const ScanEv
         m_lastVersion = version;
         if (response && response->event == event.sequence) {
             if (const auto captured = m_schedule.captureResponse(response->captured, response->code, response->sample)) {
-                static_cast<void>(m_correlation.respond(*captured));
+                static_cast<void>(m_correlation.respond(*captured, response->uncertaintyNs));
             }
         }
     }
@@ -174,7 +175,7 @@ CommandOutcome replay_alpha(const JSONObject& params)
     }
 
     JSONArray frames;
-    std::vector<std::int64_t> processing, handoff, presentation, display, loopback;
+    std::vector<std::int64_t> processing, handoff, presentation, display, loopback, responses;
     int late = 0, missed = 0, blanks = 0, losses = 0;
     double rate = 0;
     for (const auto& slot : params["slots"].to_array()) {
@@ -190,12 +191,30 @@ CommandOutcome replay_alpha(const JSONObject& params)
         event.data = slot["alpha"].to_object();
         const auto decided = slot["decided_ns"].to_integer();
         const auto submitted = slot["submitted_ns"].to_integer();
-        const auto record = replay.submit(event, Time{Ns{decided}}, Time{Ns{submitted}});
+        std::optional<ScanAlphaReplay::Capture> capture;
+        const auto& response = slot["response"];
+        if (response.is_object()) {
+            if (!response["event"].is_integer() || !response["code"].is_integer() || !response["sample"].is_integer() || !response["captured_ns"].is_integer()) {
+                return error("needs an integer event ID, code, sample and host timestamp for the response.");
+            }
+            capture.emplace(static_cast<std::uint64_t>(response["event"].to_integer()), Time{Ns{response["captured_ns"].to_integer()}},
+                            static_cast<std::uint32_t>(response["code"].to_integer()), response["sample"].to_integer());
+            if (response.to_object().contains("uncertainty_ns")) {
+                capture->uncertaintyNs = response["uncertainty_ns"].to_double();
+            }
+        }
+        const auto record = replay.submit(event, Time{Ns{decided}}, Time{Ns{submitted}}, capture);
         if (!record) {
             return error("cannot be scheduled after a blank or a repeated or decreasing event ID.");
         }
         const auto& frame = record->frame;
         JSONObject row{{"event", slot["event"]}, {"sample", event.sample}, {"requested_ns", frame.requested->time_since_epoch().count()}, {"submitted_ns", submitted}, {"decided_ns", decided}, {"status", frame_status(frame.status)}, {"level", nullptr}};
+        if (capture) {
+            if (!record->response) {
+                return error("response must match the event and reference sample and fall inside its submitted slot before the next deadline.");
+            }
+            row.insert("response", response);
+        }
         late += frame.status == Status::Late;
         missed += frame.status == Status::Missed;
         losses += frame.status == Status::Gap || frame.status == Status::Lost;
@@ -224,12 +243,21 @@ CommandOutcome replay_alpha(const JSONObject& params)
             }
         }
         // Keep external readings in their own clock. Never subtract times across domains.
-        for (const auto* key : {"presented", "measured", "trigger"}) {
+        for (const auto* key : {"presented", "measured", "trigger", "marker"}) {
             if (slot.to_object().contains(key)) {
                 const auto& stamp = slot[key];
                 if (stamp["domain"].to_string().empty() || !stamp["ns"].is_integer() ||
                     (stamp.to_object().contains("uncertainty_ns") && !std::isfinite(stamp["uncertainty_ns"].to_double()))) {
                     return error("each observation needs its clock domain, integer ns and a finite uncertainty when supplied.");
+                }
+                if (stamp.to_object().contains("stream_sample") && !stamp["stream_sample"].is_integer()) {
+                    return error("the stream sample must be an integer.");
+                }
+                if (stamp.to_object().contains("code") && !stamp["code"].is_integer()) {
+                    return error("the trigger code must be an integer.");
+                }
+                if (stamp.to_object().contains("label") && stamp["label"].to_string().empty()) {
+                    return error("the marker label must be nonempty.");
                 }
                 row.insert(key, stamp);
             }
@@ -247,6 +275,10 @@ CommandOutcome replay_alpha(const JSONObject& params)
             if (measured["domain"].to_string() == domain && measured["ns"].to_integer() < submitted) {
                 return error("measured onset precedes submission on the same host clock.");
             }
+            if (record->response && measured["domain"].to_string() == domain) {
+                // Capture before the photodiode edge remains a negative offset, never a reaction time.
+                responses.push_back(record->response->captured.time_since_epoch().count() - measured["ns"].to_integer());
+            }
             if (presented["domain"] == measured["domain"]) {
                 if (measured["ns"].to_integer() < presented["ns"].to_integer()) {
                     return error("measured onset precedes presentation on the same clock.");
@@ -260,7 +292,7 @@ CommandOutcome replay_alpha(const JSONObject& params)
         }
         frames.append(std::move(row));
     }
-    JSONObject result{{"offline", true}, {"host_domain", domain}, {"channel", params["channel"]}, {"frames", std::move(frames)}, {"late", late}, {"missed", missed}, {"blank", blanks}, {"source_faults", losses}, {"processing_ns", percentiles(processing)}, {"decision_to_submission_ns", percentiles(handoff)}, {"submission_to_presentation_ns", percentiles(presentation)}, {"presentation_to_measurement_ns", percentiles(display)}, {"measurement_minus_trigger_ns", percentiles(loopback)}};
+    JSONObject result{{"offline", true}, {"host_domain", domain}, {"channel", params["channel"]}, {"frames", std::move(frames)}, {"late", late}, {"missed", missed}, {"blank", blanks}, {"source_faults", losses}, {"processing_ns", percentiles(processing)}, {"decision_to_submission_ns", percentiles(handoff)}, {"submission_to_presentation_ns", percentiles(presentation)}, {"presentation_to_measurement_ns", percentiles(display)}, {"measurement_minus_trigger_ns", percentiles(loopback)}, {"capture_minus_measurement_ns", percentiles(responses)}};
     if (rate > 0) {
         result.insert("window_span_ns", static_cast<std::int64_t>(std::llround((std::lround(rate) - 1) * 1e9 / rate)));
     }
@@ -290,8 +322,18 @@ CommandEntry mne::scan_alpha_replay_command()
     const auto array = [](const JSONObject& fields) {
         return JSONObject{{"type", "array"}, {"items", fields}, {"minItems", 1}, {"maxItems", 4096}};
     };
-    const auto observation = object({{"domain", text}, {"ns", natural}, {"uncertainty_ns", JSONObject{{"type", "number"}, {"minimum", 0}}}}, {"domain", "ns"});
-    JSONObject frame{{"event", positive}, {"sample", JSONObject{{"type", "integer"}, {"minimum", -1}}}, {"decided_ns", natural}, {"submitted_ns", natural}, {"processing_start_ns", natural}, {"presented", observation}, {"trigger", observation}, {"measured", observation}};
+    const JSONObject uncertainty{{"type", "number"}, {"minimum", 0}};
+    const JSONObject reading{{"domain", text}, {"ns", natural}, {"uncertainty_ns", uncertainty}};
+    const auto observation = object(reading, {"domain", "ns"});
+    auto marker = reading;
+    marker.insert("label", text);
+    marker.insert("stream_sample", natural);
+    auto trigger = reading;
+    trigger.insert("stream_sample", natural);
+    trigger.insert("code", JSONObject{{"type", "integer"}, {"minimum", std::numeric_limits<std::int32_t>::min()}, {"maximum", std::numeric_limits<std::int32_t>::max()}});
+    const auto response = object({{"event", positive}, {"sample", natural}, {"captured_ns", natural}, {"uncertainty_ns", uncertainty}, {"code", JSONObject{{"type", "integer"}, {"minimum", 1}, {"maximum", std::numeric_limits<std::uint32_t>::max()}}}},
+                                 {"event", "sample", "captured_ns", "code"});
+    JSONObject frame{{"event", positive}, {"sample", JSONObject{{"type", "integer"}, {"minimum", -1}}}, {"decided_ns", natural}, {"submitted_ns", natural}, {"processing_start_ns", natural}, {"presented", observation}, {"trigger", object(trigger, {"domain", "ns"})}, {"marker", object(marker, {"domain", "ns", "label"})}, {"response", response}, {"measured", observation}};
     auto slot = frame;
     slot.insert("alpha", JSONObject{{"type", "object"}, {"description", "Unmodified alpha_feedback summary, or {} for source loss."}});
     const auto input = object(slot, {"event", "sample", "alpha", "decided_ns", "submitted_ns"});
@@ -301,7 +343,7 @@ CommandEntry mne::scan_alpha_replay_command()
     frame.insert("level", JSONObject{{"type", JSONArray{"number", "null"}}, {"minimum", 0}, {"maximum", 1}});
     const auto output = object(frame, {"event", "sample", "decided_ns", "submitted_ns", "requested_ns", "status", "level"});
     const auto stats = object({{"count", natural}, {"p50", integer}, {"p99", integer}, {"p999", integer}}, {"count"});
-    JSONObject report{{"offline", JSONObject{{"type", "boolean"}}}, {"channel", text}, {"host_domain", text}, {"frames", array(output)}, {"late", natural}, {"missed", natural}, {"blank", natural}, {"source_faults", natural}, {"processing_ns", stats}, {"decision_to_submission_ns", stats}, {"submission_to_presentation_ns", stats}, {"presentation_to_measurement_ns", stats}, {"measurement_minus_trigger_ns", stats}};
+    JSONObject report{{"offline", JSONObject{{"type", "boolean"}}}, {"channel", text}, {"host_domain", text}, {"frames", array(output)}, {"late", natural}, {"missed", natural}, {"blank", natural}, {"source_faults", natural}, {"processing_ns", stats}, {"decision_to_submission_ns", stats}, {"submission_to_presentation_ns", stats}, {"presentation_to_measurement_ns", stats}, {"measurement_minus_trigger_ns", stats}, {"capture_minus_measurement_ns", stats}};
     const auto required = JSONArray::from_string_list(report.keys());
     report.insert("window_span_ns", natural);
     report.insert("filter_delay_ns", natural);

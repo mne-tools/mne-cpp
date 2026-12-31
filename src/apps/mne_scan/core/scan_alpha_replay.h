@@ -45,6 +45,7 @@ public:
         Time captured;
         std::uint32_t code;
         std::int64_t sample;
+        std::optional<double> uncertaintyNs{};
     };
 
     /** Bind one reference stream and its selected EEG channel. @since 3.0.0 */
