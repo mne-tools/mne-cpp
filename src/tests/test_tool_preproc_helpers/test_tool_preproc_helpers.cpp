@@ -1310,6 +1310,10 @@ void TestToolPreprocHelpers::testTriggerPlacement()
     const auto out = mne::utf8_from_path(m_tmpDir.file_path("triggers_raw.fif"));
     const StringList args{"--raw", dataPath("run1_raw.fif"), "--trg", triggers, "--out", out};
     MNE_VERIFY(writeText(triggers, "50 42\n1649 99\n"));
+    const auto inputCopy = copyFixture("run1_raw.fif", "trigger_input_raw.fif");
+    const auto original = fileBytes(inputCopy);
+    MNE_COMPARE(runTool("mne_add_triggers", {"--raw", inputCopy, "--trg", triggers, "--out", inputCopy}), 1);
+    MNE_COMPARE(fileBytes(inputCopy), original);
     MNE_COMPARE(runTool("mne_add_triggers", args), 0);
     const auto raw = read_raw_fif(out);
     MNE_VERIFY(raw);
@@ -1474,6 +1478,17 @@ void TestToolPreprocHelpers::testDacqAnnotatorEditsEvents()
 void TestToolPreprocHelpers::testDacqAnnotatorErrors()
 {
     const std::string meas = dataPath("run1_raw.fif");
+    const auto scratch = copyFixture("run1_raw.fif", "event_input_raw.fif");
+    const auto original = fileBytes(scratch);
+    MNE_COMPARE(runTool("mne_dacq_annotator", {"--meas", scratch, "--stim-ch", "STI 014", "--out", scratch}), 1);
+    MNE_COMPARE(fileBytes(scratch), original);
+    const auto broken = mne::utf8_from_path(m_tmpDir.file_path("broken.eve"));
+    for (const auto& text : StringList{"100 0 2\n200 1\n", "x 0 3\n", "100 0 bad\n"}) {
+        MNE_VERIFY(writeText(broken, text));
+        const auto before = fileBytes(broken);
+        MNE_COMPARE(runTool("mne_dacq_annotator", {"--events", broken, "--add", "300:0:1"}), 1);
+        MNE_COMPARE(fileBytes(broken), before);
+    }
     MNE_COMPARE(runTool("mne_dacq_annotator", {}), 1);
     MNE_COMPARE(runTool("mne_dacq_annotator", {"--meas", mne::utf8_from_path(m_tmpDir.file_path("missing_raw.fif")), "--list"}), 1);
     MNE_COMPARE(runTool("mne_dacq_annotator", {"--events", mne::utf8_from_path(m_tmpDir.file_path("x.eve")), "--stim-ch", "STI 014"}), 1);

@@ -36,6 +36,7 @@
 #include <format>
 #include <fstream>
 #include <optional>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -81,30 +82,41 @@ struct EventEntry
 
 //=============================================================================================================
 
-static std::vector<EventEntry> readEventFile(const std::string& fileName)
+static Expected<std::vector<EventEntry>> read_event_file(const std::string& fileName, bool overwriting)
 {
     std::vector<EventEntry> events;
     std::ifstream file(path_from_utf8(fileName));
     if (!file)
-        return events;
+        return fail(ErrorCode::Io, "Cannot open event file: {}", fileName);
 
     std::string raw;
+    int lineNumber = 0;
     while (std::getline(file, raw)) {
+        ++lineNumber;
         const std::string_view line = trimmed(raw);
         if (line.empty() || line.starts_with('#'))
             continue;
 
         const std::vector<std::string_view> parts = split_whitespace(line);
-        if (parts.size() < 3)
+        if (parts.size() < 3) {
+            if (overwriting) {
+                return fail(ErrorCode::Format, "Incomplete event on line {} of {}. The file was left unchanged.", lineNumber, fileName);
+            }
+            Log::warning("Skipping an incomplete event on line {} of {}.", lineNumber, fileName);
             continue;
-
-        EventEntry ev;
-        ev.sample = to_int(parts[0]).value_or(0);
-        ev.before = to_int(parts[1]).value_or(0);
-        ev.after = to_int(parts[2]).value_or(0);
+        }
+        const auto sample = to_int(parts[0]);
+        const auto before = to_int(parts[1]);
+        const auto after = to_int(parts[2]);
+        if (!sample || !before || !after) {
+            return fail(ErrorCode::Format, "Invalid sample or event code on line {} of {}.", lineNumber, fileName);
+        }
+        EventEntry ev{*sample, *before, *after, {}};
         ev.comment = join(StringList(parts.begin() + 3, parts.end()), " ");
         events.push_back(ev);
     }
+    if (file.bad())
+        return fail(ErrorCode::Io, "Cannot read event file: {}", fileName);
     return events;
 }
 
@@ -113,10 +125,8 @@ static std::vector<EventEntry> readEventFile(const std::string& fileName)
 static bool writeEventFile(const std::string& fileName, const std::vector<EventEntry>& events)
 {
     std::ofstream out(path_from_utf8(fileName));
-    if (!out) {
-        Log::critical("Cannot open output file: {}", fileName);
+    if (!out)
         return false;
-    }
     out << "# MNE event file (mne_dacq_annotator)\n";
     out << "# sample  before  after  [comment]\n";
     for (const EventEntry& ev : events) {
@@ -213,6 +223,24 @@ int main(int argc, char* argv[])
         }
     }
 
+    const bool extract = parser.is_set("stim-ch");
+    const bool edit = parser.is_set("add") || parser.is_set("remove");
+    if (extract && edit) {
+        return parser.fail("usage", "Extract events first, then edit the resulting event file.");
+    }
+    const auto sameFile = [](const std::string& a, const std::string& b) {
+        std::error_code error;
+        return !a.empty() && !b.empty() && std::filesystem::equivalent(path_from_utf8(a), path_from_utf8(b), error);
+    };
+    if (extract || edit) {
+        if (outFile.empty())
+            outFile = eventsFile;
+        if (outFile.empty())
+            return parser.fail("usage", "Specify --out for output event file.");
+        if (sameFile(measFile, outFile))
+            return parser.fail("usage", "Choose an event file different from the input recording.");
+    }
+
     //=========================================================================
     // Extract events from stimulus channel
     //=========================================================================
@@ -222,7 +250,10 @@ int main(int argc, char* argv[])
         }
 
         const std::string stimName = parser.value("stim-ch");
-        double thresh = toDouble(parser.value("thresh"));
+        const double thresh = toDouble(parser.value("thresh"));
+        if (!(thresh > 0.0)) {
+            return parser.fail("usage", "--thresh must be a positive number.");
+        }
 
         Raw& raw = *measurement;
 
@@ -250,10 +281,16 @@ int main(int argc, char* argv[])
 
         // Find threshold crossings (rising edges)
         std::vector<EventEntry> events;
+        if (!data.allFinite()) {
+            return parser.fail("format", "Non-finite data on the stimulus channel.");
+        }
         for (int i = 1; i < data.cols(); ++i) {
             double prev = data(0, i - 1);
             double curr = data(0, i);
             if (prev < thresh && curr >= thresh) {
+                if (std::round(curr) > std::numeric_limits<int>::max()) {
+                    return parser.fail("format", "Stimulus channel value exceeds the event code range.");
+                }
                 int eventId = static_cast<int>(std::round(curr));
                 EventEntry ev;
                 ev.sample = raw.first_samp + i;
@@ -265,11 +302,6 @@ int main(int argc, char* argv[])
 
         Log::info("Found {} events from stimulus channel '{}'", static_cast<long long>(events.size()), stimName);
 
-        if (outFile.empty())
-            outFile = eventsFile;
-        if (outFile.empty()) {
-            return parser.fail("usage", "Specify --out for output event file.");
-        }
 
         if (!writeEventFile(outFile, events))
             return parser.fail("io", std::format("Cannot write events to: {}", outFile));
@@ -284,8 +316,13 @@ int main(int argc, char* argv[])
     std::vector<EventEntry> events;
     std::error_code existsError;
     if (!eventsFile.empty() && std::filesystem::exists(path_from_utf8(eventsFile), existsError)) {
-        events = readEventFile(eventsFile);
+        auto read = read_event_file(eventsFile, edit && sameFile(eventsFile, outFile));
+        if (!read)
+            return parser.fail(read.error());
+        events = std::move(*read);
         Log::info("Loaded {} existing events from: {}", static_cast<long long>(events.size()), eventsFile);
+    } else if (existsError || (parser.is_set("events") && !parser.is_set("add"))) {
+        return parser.fail("io", std::format("Cannot open event file: {}", eventsFile));
     }
 
     //=========================================================================
@@ -354,17 +391,11 @@ int main(int argc, char* argv[])
     // Write output
     //=========================================================================
     if (parser.is_set("add") || parser.is_set("remove")) {
-        if (outFile.empty())
-            outFile = eventsFile;
-        if (outFile.empty()) {
-            return parser.fail("usage", "Specify --out for output event file.");
-        }
-
         if (!writeEventFile(outFile, events))
             return parser.fail("io", std::format("Cannot write events to: {}", outFile));
         Log::info("Written {} events to: {}", static_cast<long long>(events.size()), outFile);
     }
 
-    report(events, parser.is_set("add") || parser.is_set("remove"));
+    report(events, edit);
     return 0;
 }

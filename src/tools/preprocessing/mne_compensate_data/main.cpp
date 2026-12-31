@@ -81,6 +81,10 @@ int main(int argc, char* argv[])
     if (outFile.empty()) {
         return parser.fail("usage", "--out is required.");
     }
+    std::error_code pathError;
+    if (std::filesystem::equivalent(path_from_utf8(inFile), path_from_utf8(outFile), pathError)) {
+        return parser.fail("usage", "Choose a separate output file to preserve the input recording.");
+    }
     if (grade < 0 || grade > 3) {
         return parser.fail("usage", "--grade is required (0, 1, 2, or 3).");
     }
@@ -153,7 +157,9 @@ int main(int argc, char* argv[])
     for (int start = 0; start < data.cols(); start += chunkSize) {
         int end = std::min(start + chunkSize, static_cast<int>(data.cols()));
         MatrixXd chunk = data.block(0, start, data.rows(), end - start);
-        outStream->write_raw_buffer(chunk, cals);
+        if (!outStream->write_raw_buffer(chunk, cals)) {
+            return parser.fail("io", std::format("Cannot write the raw buffer at sample {} to {}.", raw.first_samp + start, outFile));
+        }
     }
 
     outStream->finish_writing_raw(&raw.annotations, raw.info.meas_date);

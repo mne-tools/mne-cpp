@@ -29,7 +29,7 @@ mne_add_triggers [options]
 
 ## Trigger File Format
 
-One trigger event per line with sample number and event value separated by whitespace. Lines starting with `#` are comments.
+Use one absolute sample number and integer event value per line, separated by whitespace. For a recording starting at sample 50, enter 50 to set the first sample. The tool replaces the stimulus value at each listed sample. Duplicate samples, out-of-range samples and malformed values cause an error before writing. Choose a separate output file. Lines starting with `#` are comments.
 
 ```
 # sample  event_value
@@ -46,5 +46,5 @@ mne_add_triggers --raw sam-raw.fif --trg triggers.txt --out sam-triggers-raw.fif
 
 ## See Also
 
-- [mne_fix_stim14](tools-fix-stim14.mdx) — Fix STI 014 by combining STI 001-006
+- [mne_fix_stim14](tools-fix-stim14.mdx) — Keep the low byte of stored STI 014 values
 - [mne_toggle_skips](tools-toggle-skips.mdx) — Toggle skip tags in raw data

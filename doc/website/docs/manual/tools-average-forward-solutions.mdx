@@ -31,9 +31,9 @@ mne_average_forward_solutions [options]
 
 ## Description
 
-When multiple forward solutions exist (e.g., from different runs with different head positions), this tool computes their weighted average. Each forward solution must share the same source space.
+When multiple forward solutions exist (e.g., from different runs with different head positions), this tool computes their weighted average. Inputs must have matching channel order, source vertices, geometry, orientations and coordinate frame. If the inputs include field gradients, the tool uses the same weights for the gradients and lead fields.
 
-Forward solutions can be specified individually with multiple `--fwd` options or listed in a text file via `--listfile`. Weights can be assigned to reflect the number of averages or data quality of each run.
+Forward solutions can be specified individually with multiple `--fwd` options or listed in a text file via `--listfile`. Weights must be finite and nonnegative with a positive sum. Use `--json` to see the normalized weights, source count and number of lead-field columns. A free-orientation solution has three columns per source.
 
 ### Workflow Context
 

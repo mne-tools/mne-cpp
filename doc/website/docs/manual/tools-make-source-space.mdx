@@ -8,7 +8,7 @@ sidebar_position: 9
 
 ## Overview
 
-`mne_make_source_space` creates cortical source spaces from FreeSurfer surfaces for use in MEG/EEG source localization. It supports surface and volume source spaces, morphing, and advanced options for source space setup.
+`mne_make_source_space` creates cortical source spaces from FreeSurfer surfaces for use in MEG/EEG source localization. For a volume grid inside the inner skull, use [mne_volume_source_space](tools-volume-source-space.mdx).
 
 This is a C++ port of the original MNE-C tool by Matti H√§m√§l√§inen.
 
@@ -22,14 +22,23 @@ mne_make_source_space [options]
 
 | Option | Description |
 |---|---|
-| `--subject <name>` | Subject name (required) |
-| `--subjects_dir <dir>` | FreeSurfer SUBJECTS_DIR (required) |
-| `--surf <names>` | Surface to use (default: white) |
-| `--ico <grade>` | Icosahedron subdivision grade for downsampling (1-7). Grade 1 = 42 vertices, 2 = 162, 3 = 642, 4 = 2562, 5 = 10242, 6 = 40962, 7 = 163842. |
-| `--oct <grade>` | Octahedron subdivision grade (stored as negative ico grade internally). |
-| `--spacing <dist>` | Source spacing (e.g., ico-4, oct-6, all) |
-| `--all` | Use all surface vertices (no decimation). |
-| `--src <file>` | Output source space file (default: `<subject>`-`<ico/spacing>`-src.fif). |
+| `--subject <name>` | FreeSurfer subject. Defaults to `$SUBJECT`. |
+| `--subjects_dir <dir>` | FreeSurfer subjects directory. Defaults to `$SUBJECTS_DIR`. |
+| `--surf <name>` | Required cortical surface, such as `white` or `pial`. |
+| `--ico <grade>` | Icosahedron grade 1ñ7. Grade 4 selects 2,562 sources per hemisphere. |
+| `--oct <grade>` | Octahedron grade 1ñ7. Grade 6 selects 4,098 sources per hemisphere. |
+| `--spacing <mm>` | Minimum Euclidean separation in millimetres. Vertices are considered in mesh order. |
+| `--all` | Select all eligible surface vertices. |
+| `--src <file>` | Output FIFF file. Defaults to `$SUBJECTS_DIR/<subject>/bem/<subject>-<selection>-src.fif`. |
+| `--json` | Report the output path, hemisphere counts and FIFF coordinate frame. |
+
+Choose exactly one of `--ico`, `--oct`, `--spacing` and `--all`. The first two map the requested subdivision onto `lh.sphere` and `rh.sphere`. Both sphere files must have the same vertex numbering as their corresponding cortical surface. The selected positions come from the cortical surface.
+
+```bash
+mne_make_source_space --subject sample --surf white --oct 6 --json
+```
+
+With `$SUBJECTS_DIR` set, this writes `sample/bem/sample-oct-6-src.fif` under that directory.
 
 ## Description
 
