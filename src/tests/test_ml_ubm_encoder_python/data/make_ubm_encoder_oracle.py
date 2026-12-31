@@ -15,15 +15,17 @@ Two outputs:
 <out> (default build/dev/ubm_parity; large, never committed)
     ubm_parity.json and, per device, the inputs x and channel_positions, per size the ONNX file and the PyTorch tokens,
     as raw little-endian float32 (C order). test_ml_ubm_encoder_python runs them through ONNX Runtime.
-ubm_encoder_oracle.json (here, committed, small)
-    The versions, the windows, per device the sums of the inputs, per size the ONNX file's SHA-256 (the export is
-    deterministic), the tokens' shape, sums per window and an excerpt, and ONNX Runtime (Python) against PyTorch on
-    these inputs. The test checks that the files of <out> are the ones of this oracle.
+<out>/generated-ubm-encoder-oracle.json
+    The versions, windows, input sums, model hashes, token shapes, sums, excerpts and ONNX Runtime comparisons.
+    The C++ test always checks the cache against the committed ubm_encoder_oracle.json beside this script.
+    Keep the local measurements separate because exports can differ across platforms.
 
 Run in the environment of scripts/ml/ubm_lock.json with the MNE sample data in resources/data/MNE-sample-data:
 
     ~/.mnecpp-agent/ubmenv/bin/python make_ubm_encoder_oracle.py --out ../../../../build/dev/ubm_parity
 """
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -40,7 +42,7 @@ import export_ubm_onnx as export  # noqa: E402
 
 RAW = REPO / "resources" / "data" / "MNE-sample-data" / "MEG" / "sample" / "sample_audvis_raw.fif"
 PREPROCESSING = REPO / "src" / "tests" / "test_dsp_universal_brain_python" / "data" / "ubm_preprocessing_oracle.json"
-OUT = HERE / "ubm_encoder_oracle.json"
+PINNED = HERE / "ubm_encoder_oracle.json"
 WINDOW = 8.0
 EXCERPT_TOKENS = (0, 1, 15, 16)
 EXCERPT_DIMS = 8
@@ -72,12 +74,23 @@ def compare(got: np.ndarray, want: np.ndarray) -> dict:
     }
 
 
-def main() -> None:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, default=REPO / "build" / "dev" / "ubm_parity")
     parser.add_argument("--sizes", nargs="+", choices=export.SIZES, default=list(export.SIZES))
-    parser.add_argument("--oracle-out", type=Path, default=OUT, help="Reference JSON; use a scratch path for local validation.")
-    args = parser.parse_args()
+    parser.add_argument("--oracle-out", type=Path, help="Generated measurements (default: <out>/generated-ubm-encoder-oracle.json).")
+    args = parser.parse_args(argv)
+    if args.oracle_out is None:
+        args.oracle_out = args.out / "generated-ubm-encoder-oracle.json"
+    if args.oracle_out.resolve() == (args.out / "ubm_parity.json").resolve():
+        parser.error("--oracle-out must differ from the cache manifest ubm_parity.json")
+    if args.oracle_out.resolve() == PINNED.resolve() and set(args.sizes) != set(export.SIZES):
+        parser.error("a subset of encoder sizes cannot replace the pinned reference")
+    return args
+
+
+def main() -> None:
+    args = parse_args()
     versions = export.check_environment()
 
     import onnxruntime
@@ -144,8 +157,8 @@ def main() -> None:
             print(f"{size} {device}: tokens {tokens.shape}, ONNX Runtime (Python) {oracle_device['sizes'][size]['onnxruntime_python']}", flush=True)
         cache["devices"][device] = cache_device
         oracle["devices"][device] = oracle_device
-    (args.out / "ubm_parity.json").write_text(json.dumps(cache, indent=1) + "\n", encoding="utf-8")
     args.oracle_out.write_text(json.dumps(oracle, separators=(",", ":")) + "\n", encoding="utf-8")
+    (args.out / "ubm_parity.json").write_text(json.dumps(cache, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {args.out} and {args.oracle_out} ({args.oracle_out.stat().st_size / 1024:.0f} KiB)")
 
 

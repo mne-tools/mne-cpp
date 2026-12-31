@@ -15,8 +15,8 @@
  * MNE-Python 1.13; data/make_ubm_encoder_oracle.py), with neuraltrain's deterministic random initialisation (seed 33)
  * instead of the released weights, whose licence nobody accepted (D53): the conversion and the runtime path are the
  * same. The generator writes the ONNX files, the inputs and the PyTorch tokens into a cache (MNE_CPP_UBM_PARITY_DIR,
- * default <build>/ubm_parity; hundreds of MB, never committed); without it the test is skipped. The committed
- * data/ubm_encoder_oracle.json holds the SHA-256 of every ONNX file (the export is deterministic), the sums of the
+ * default <build>/ubm_parity; hundreds of MB, never committed). Only an absent default cache skips the test.
+ * The committed data/ubm_encoder_oracle.json holds the SHA-256 of every ONNX file, the sums of the
  * inputs and tokens and an excerpt, so the cache is checked to be the one of the oracle.
  *
  * Two comparisons per size and device, on the four 8-s windows of the preprocessing oracle:
@@ -73,8 +73,10 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <vector>
 
 //=============================================================================================================
@@ -141,30 +143,51 @@ std::vector<std::int64_t> shape_of(const JSONValue& values)
     return shape;
 }
 
-/** @return The raw little-endian float32 file @p entry ({"file", "shape"}) of the cache @p dir. */
-InferenceTensor read_tensor(const std::filesystem::path& dir, const JSONValue& entry)
+/** Size allocations from the native input or pinned oracle, never from an unchecked cache manifest. */
+std::optional<InferenceTensor> read_tensor(const std::filesystem::path& dir, const JSONValue& entry,
+                                           const std::vector<std::int64_t>& expected)
 {
-    std::vector<std::int64_t> shape = shape_of(entry["shape"]);
-    std::int64_t count = 1;
-    for (const std::int64_t dimension : shape) {
-        count *= dimension;
+    const std::string file(entry["file"].to_string());
+    const auto name = path_from_utf8(file);
+    if (file.empty() || name != name.filename() || expected.size() != 3 || shape_of(entry["shape"]) != expected) {
+        std::fprintf(stderr, "Invalid UBM cache filename or tensor shape for '%s'\n", file.c_str());
+        return std::nullopt;
     }
-    std::vector<float> values(static_cast<std::size_t>(count));
-    std::ifstream in(dir / path_from_utf8(entry["file"].to_string()), std::ios::binary);
-    in.read(reinterpret_cast<char*>(values.data()), static_cast<std::streamsize>(values.size() * sizeof(float)));
-    if (!in) {
-        return {};
+    std::size_t bytes = sizeof(float);
+    for (const auto dimension : expected) {
+        if (dimension <= 0 || static_cast<std::uint64_t>(dimension) > std::numeric_limits<std::size_t>::max() / bytes) {
+            return std::nullopt;
+        }
+        bytes *= static_cast<std::size_t>(dimension);
     }
-    return InferenceTensor(std::move(values), std::move(shape));
+    std::error_code error;
+    if (std::filesystem::file_size(dir / name, error) != bytes || error) {
+        std::fprintf(stderr, "Missing or incomplete UBM tensor %s (expected %zu bytes)\n", file.c_str(), bytes);
+        return std::nullopt;
+    }
+    std::vector<float> values(bytes / sizeof(float));
+    std::ifstream in(dir / name, std::ios::binary);
+    if (!in.read(reinterpret_cast<char*>(values.data()), static_cast<std::streamsize>(bytes)) ||
+        !std::ranges::all_of(values, [](float value) { return std::isfinite(value); })) {
+        std::fprintf(stderr, "Unreadable or non-finite UBM tensor %s\n", file.c_str());
+        return std::nullopt;
+    }
+    return InferenceTensor(std::move(values), expected);
 }
 
 std::string file_sha256(const std::filesystem::path& path)
 {
     std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        return "missing or unreadable file";
+    }
     SHA256 hash;
     std::vector<char> block(std::size_t{1} << 20);
     while (in.read(block.data(), static_cast<std::streamsize>(block.size())) || in.gcount() > 0) {
         hash.update(std::as_bytes(std::span(block.data(), static_cast<std::size_t>(in.gcount()))));
+    }
+    if (!in.eof()) {
+        return "read error";
     }
     const SHA256::Digest digest = hash.digest();
     return to_hex(digest);
@@ -201,13 +224,16 @@ struct Difference
 Difference difference(const InferenceTensor& got, const InferenceTensor& want)
 {
     Difference result;
-    if (got.shape() != want.shape() || got.ndim() != 3) {
+    if (got.shape() != want.shape() || got.ndim() != 3 || got.size() == 0) {
         return result;
     }
     const std::int64_t width = want.shape(2);
     const std::int64_t tokens = want.size() / width;
     const Eigen::Map<const Eigen::MatrixXf> a(got.data(), width, tokens);
     const Eigen::Map<const Eigen::MatrixXf> b(want.data(), width, tokens);
+    if (!a.allFinite() || !b.allFinite()) {
+        return result;
+    }
     const Eigen::MatrixXd ad = a.cast<double>();
     const Eigen::MatrixXd bd = b.cast<double>();
     result.maxAbs = (ad - bd).cwiseAbs().maxCoeff();
@@ -225,7 +251,7 @@ double max_abs_difference(const InferenceTensor& got, const InferenceTensor& wan
     }
     const Eigen::Map<const Eigen::VectorXf> a(got.data(), got.size());
     const Eigen::Map<const Eigen::VectorXf> b(want.data(), want.size());
-    return (a - b).cwiseAbs().maxCoeff();
+    return a.allFinite() && b.allFinite() ? (a - b).cwiseAbs().maxCoeff() : 1e300;
 }
 
 void compare_device(const std::string& device,
@@ -243,12 +269,11 @@ void compare_device(const std::string& device,
         starts.push_back(start.to_double());
     }
 
-    // The reference inputs of the cache are those of the oracle
-    const InferenceTensor refX = read_tensor(dir, files["x"]);
-    const InferenceTensor refPositions = read_tensor(dir, files["channel_positions"]);
-    CHECK(refX.size() > 0 && refPositions.size() > 0);
-    CHECK(sums_match(refX, want["x"]));
-    CHECK(sums_match(refPositions, want["channel_positions"]));
+    if (!want.is_object() || !files.is_object() || files["channels"] != want["channels"] || files["capacity"] != want["capacity"]) {
+        std::fprintf(stderr, "%s: missing device or incorrect channel count or capacity in the UBM cache\n", device.c_str());
+        ++g_failures;
+        return;
+    }
 
     // The C++ inputs of the same recording
     const UniversalBrainPreprocessor preprocessor(which);
@@ -263,6 +288,16 @@ void compare_device(const std::string& device,
         return;
     }
     const InferenceTensor positions = recording->channelPositions(static_cast<Eigen::Index>(starts.size()));
+    const auto signals = read_tensor(dir, files["x"], x->shape());
+    const auto coordinates = read_tensor(dir, files["channel_positions"], positions.shape());
+    if (!signals || !coordinates) {
+        ++g_failures;
+        return;
+    }
+    const auto& refX = *signals;
+    const auto& refPositions = *coordinates;
+    CHECK(sums_match(refX, want["x"]));
+    CHECK(sums_match(refPositions, want["channel_positions"]));
     const double inputError = max_abs_difference(*x, refX);
     const double positionError = max_abs_difference(positions, refPositions);
     CHECK(inputError < 2e-6);
@@ -277,15 +312,30 @@ void compare_device(const std::string& device,
         const std::string size(name);
         const JSONValue& wantSize = want["sizes"][size];
         const JSONValue& fileSize = files["sizes"][size];
-        if (!wantSize.is_object() || !fileSize.is_object()) {
-            std::printf("%s %s: not in the cache, skipped\n", device.c_str(), size.c_str());
+        if (!wantSize.is_object() || !fileSize.is_object() || fileSize["model"] != wantSize["model"]) {
+            std::fprintf(stderr, "%s %s: missing or incorrect model entry. Generate the complete cache without --sizes.\n", device.c_str(), name);
+            ++g_failures;
             continue;
         }
-        const std::filesystem::path model = dir / path_from_utf8(fileSize["model"].to_string());
-        CHECK(file_sha256(model) == wantSize["model_sha256"].to_string());
-        const InferenceTensor refTokens = read_tensor(dir, fileSize["tokens"]);
-        CHECK(shape_of(wantSize["tokens_shape"]) == refTokens.shape());
-        CHECK(sums_match(refTokens, wantSize["tokens"]));
+        const auto model = dir / path_from_utf8(wantSize["model"].to_string());
+        const int before = g_failures;
+        const auto actualHash = file_sha256(model);
+        const std::string pinnedHash(wantSize["model_sha256"].to_string());
+        if (actualHash != pinnedHash) {
+            std::fprintf(stderr, "%s %s: model SHA-256 mismatch (expected %s, got %s)\n", device.c_str(), name,
+                         pinnedHash.c_str(), actualHash.c_str());
+            ++g_failures;
+        }
+        const auto tokens = read_tensor(dir, fileSize["tokens"], shape_of(wantSize["tokens_shape"]));
+        if (!tokens) {
+            ++g_failures;
+            continue;
+        }
+        const auto& refTokens = *tokens;
+        if (!sums_match(refTokens, wantSize["tokens"])) {
+            std::fprintf(stderr, "%s %s: PyTorch token sums differ from the pinned reference\n", device.c_str(), name);
+            ++g_failures;
+        }
         // The excerpt: windows x tokens 0, 1, 15, 16 x the first dimensions
         const JSONArray excerpt = wantSize["excerpt"].to_array(JSONArray());
         const JSONArray excerptTokens = oracle["excerpt_tokens"].to_array(JSONArray());
@@ -300,7 +350,14 @@ void compare_device(const std::string& device,
                 }
             }
         }
-        CHECK(excerptError < excerpt_tolerance);
+        if (!(excerptError < excerpt_tolerance)) {
+            std::fprintf(stderr, "%s %s: PyTorch excerpt max absolute error %.9g (required < %.9g)\n",
+                         device.c_str(), name, excerptError, excerpt_tolerance);
+            ++g_failures;
+        }
+        if (g_failures != before) {
+            continue; // Do not load an unverified model or compare against a mismatched reference.
+        }
 
         const ModelVariant variant{.file = model.string(), .format = "onnx", .backend = "", .device = InferenceDevice::Cpu, .precision = ModelPrecision::Float32};
         auto encoder = UniversalBrainEncoder::load(std::span(&variant, 1), {}, InferencePlacement{.threads = encoder_threads, .spinning = false});
@@ -377,8 +434,13 @@ int main()
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     const char* fromEnvironment = std::getenv("MNE_CPP_UBM_PARITY_DIR");
-    const std::filesystem::path dir = path_from_utf8(fromEnvironment != nullptr && *fromEnvironment != '\0' ? fromEnvironment : UBM_PARITY_DIR);
+    const bool requested = fromEnvironment != nullptr && *fromEnvironment != '\0';
+    const std::filesystem::path dir = path_from_utf8(requested ? fromEnvironment : UBM_PARITY_DIR);
     if (!std::filesystem::is_regular_file(dir / "ubm_parity.json")) {
+        if (requested) {
+            std::fprintf(stderr, "MNE_CPP_UBM_PARITY_DIR does not contain ubm_parity.json: %s\n", utf8_from_path(dir).c_str());
+            return 1;
+        }
         std::printf("MNE_TEST_SKIPPED: no Universal Brain Model parity cache in %s; make it with "
                     "src/tests/test_ml_ubm_encoder_python/data/make_ubm_encoder_oracle.py --out <dir>\n",
                     dir.string().c_str());
@@ -387,7 +449,10 @@ int main()
     CHECK(register_onnx_backend());
     const JSONDocument oracle = read_json(std::filesystem::path(DATA_DIR) / "ubm_encoder_oracle.json");
     const JSONDocument cache = read_json(dir / "ubm_parity.json");
-    CHECK(oracle.is_object() && cache.is_object());
+    if (!oracle.is_object() || !cache.is_object() || cache["starts"] != oracle["starts"]) {
+        std::fprintf(stderr, "Invalid UBM reference or cache manifest, or mismatched window start times\n");
+        return 1;
+    }
 
     auto raw = read_raw(resource_path("data") / "MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
     CHECK(raw.has_value());
@@ -396,7 +461,10 @@ int main()
     }
     Eigen::MatrixXd all;
     Eigen::MatrixXd times;
-    CHECK(raw->read_raw_segment(all, times));
+    if (!raw->read_raw_segment(all, times)) {
+        std::fprintf(stderr, "Cannot read the sample recording for UBM parity\n");
+        return 1;
+    }
 
     compare_device("eeg", UniversalBrainDevice::Eeg, oracle, cache, dir, *raw, all);
     compare_device("meg", UniversalBrainDevice::Meg, oracle, cache, dir, *raw, all);

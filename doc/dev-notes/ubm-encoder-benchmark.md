@@ -13,7 +13,8 @@ Measured on 11 December 2026. Every number below was measured as described; noth
 - **Reproducibility (26 December).** Torch included local file paths and line numbers in node diagnostics. The
   exporter now removes those diagnostics but preserves the graph and model-level provenance. Regenerating the
   eight seeded exports changed only their byte sizes and SHA-256 entries in the parity fixture, not the reference
-  tensors or tolerances. Use `--oracle-out <scratch.json>` with the oracle generator for a local check.
+  tensors or tolerances. The generator writes local measurements to `<out>/generated-ubm-encoder-oracle.json`
+  by default. Use `--oracle-out <scratch.json>` to choose another location.
 - **Shapes.** Batch 1, one 8-s window (1600 samples at 200 Hz), 129 channels for EEG and 306 for MEG (the channel counts
   of pretraining; fewer channels are padded, as in pretraining): 2064 or 4896 tokens plus 4 registers per window.
 - **Runtime.** ONNX Runtime 1.31.0 (the pinned build of `src/3rdparty/onnxruntime`) through `InferenceBackendRegistry`
@@ -181,6 +182,12 @@ python scripts/ml/check_ubm_apps.py --bin out/Release/bin --size xtiny \
 ```
 
 ## Reproduce
+
+The parity test requires all four sizes for each of EEG and MEG. A cache generated with only a subset
+of `--sizes` is useful for benchmarking but cannot establish parity. Set `MNE_CPP_UBM_PARITY_DIR` to
+the complete cache if it lives outside the build tree. An absent default cache skips the test. An explicit
+path with a missing manifest fails. If a model hash or PyTorch excerpt differs, compare the local measurements
+with the committed `ubm_encoder_oracle.json` before investigating inference. The test only loads verified models.
 
     ~/.mnecpp-agent/ubmenv/bin/python src/tests/test_ml_ubm_encoder_python/data/make_ubm_encoder_oracle.py --out build/dev/ubm_parity
     ctest --test-dir build/dev -R test_ml_ubm_encoder_python                       # CPU parity

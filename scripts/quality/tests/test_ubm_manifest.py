@@ -7,11 +7,16 @@ and the parity oracle, and nothing of it is published before its weights may be:
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
+import runpy
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SCRIPT = _REPO_ROOT / "scripts" / "ml" / "make_ubm_manifest.py"
@@ -26,6 +31,21 @@ def _load():
 
 
 class UbmManifestTests(unittest.TestCase):
+    def test_seeded_exports_keep_local_measurements_separate(self) -> None:
+        generator = _REPO_ROOT / "src/tests/test_ml_ubm_encoder_python/data/make_ubm_encoder_oracle.py"
+        # Argument handling needs neither the scientific environment nor a model download.
+        with patch.object(sys, "path", sys.path.copy()), patch.dict(sys.modules, {"numpy": object()}):
+            module = runpy.run_path(str(generator))
+        parse = module["parse_args"]
+        cache = Path("build/local-ubm")
+        args = parse(["--out", str(cache)])
+        self.assertEqual(args.oracle_out, cache / "generated-ubm-encoder-oracle.json")
+        self.assertNotEqual(args.oracle_out.resolve(), module["PINNED"])
+        for target in (module["PINNED"], cache / "ubm_parity.json"):
+            with self.subTest(target=target), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                parse(["--out", str(cache), "--sizes", "xtiny", "--oracle-out", str(target)])
+            self.assertEqual(error.exception.code, 2)
+
     def test_local_weights_need_the_pinned_config_for_the_requested_size(self) -> None:
         spec = importlib.util.spec_from_file_location("export_ubm_onnx", _SCRIPT.with_name("export_ubm_onnx.py"))
         module = importlib.util.module_from_spec(spec)
