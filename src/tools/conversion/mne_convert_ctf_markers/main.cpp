@@ -155,7 +155,7 @@ static std::vector<CtfMarker> parseCtfMarkers(const std::string& filename)
  * Reads the timing of a CTF dataset from its res4 file (MNE-C read_res4.c, mne/io/ctf/res4.py): samples per trial
  * (int32 at 1288), sampling rate (double at 1296) and pre-trigger samples (int32 at 1316), all big-endian.
  */
-static bool readCtfTiming(const std::string& dsPath, CtfTiming& timing)
+static std::filesystem::path ctf_res4_path(const std::string& dsPath)
 {
     const std::filesystem::path dir = mne::path_from_utf8(dsPath);
     std::string stem = mne::utf8_from_path(dir.filename());
@@ -163,7 +163,12 @@ static bool readCtfTiming(const std::string& dsPath, CtfTiming& timing)
         stem = mne::utf8_from_path(dir.parent_path().filename());
     if (stem.ends_with(".ds"))
         stem.resize(stem.size() - 3);
-    const std::filesystem::path res4 = dir / mne::path_from_utf8(stem + ".res4");
+    return dir / mne::path_from_utf8(stem + ".res4");
+}
+
+static bool readCtfTiming(const std::string& dsPath, CtfTiming& timing)
+{
+    const auto res4 = ctf_res4_path(dsPath);
     auto stream = mne::FileByteStream::open(res4, mne::FileByteStream::Mode::Read);
     std::int32_t nSamples = 0;
     std::int32_t preTrigger = 0;
@@ -246,6 +251,13 @@ int main(int argc, char* argv[])
         }
     }
     std::ranges::stable_sort(events, {}, [](const std::array<int, 2>& event) { return event[0]; });
+
+    const auto output = mne::path_from_utf8(outFile);
+    std::error_code fileError;
+    if (std::filesystem::equivalent(output, mne::path_from_utf8(markersFile), fileError) ||
+        (!dsPath.empty() && std::filesystem::equivalent(output, ctf_res4_path(dsPath), fileError))) {
+        return parser.fail("usage", "Choose an output path distinct from the CTF marker and timing files.");
+    }
 
     // Write MNE event format
     std::ofstream out(mne::path_from_utf8(outFile));

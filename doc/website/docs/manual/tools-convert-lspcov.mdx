@@ -13,6 +13,8 @@ The tool reads the symmetric matrix from the LISP file, a LISP array such as `#2
 
 This is a C++ port of the original MNE-C `mne_convert_lspcov` utility by Matti Hämäläinen.
 
+Rows must form a finite square matrix matching the measurement channel order. The converter averages each pair of transposed entries before writing the symmetric covariance.
+
 ## Usage
 
 ```bash
@@ -27,6 +29,7 @@ mne_convert_lspcov [options]
 | `--meas <file>` | Measurement FIFF file used for channel names |
 | `--out <file>` | Output FIFF covariance file |
 | `--outasc <file>` | Output text (ASCII) covariance file |
+| `--json` | Report output paths and the ordered measurement channels used for both axes. |
 | `--help` | Print help |
 | `--version` | Print version |
 

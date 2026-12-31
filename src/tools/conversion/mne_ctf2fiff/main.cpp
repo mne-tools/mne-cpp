@@ -466,6 +466,12 @@ int main(int argc, char* argv[])
         return parser.fail("not_found", std::format("No .meg4 file found in {}", dsPath));
     }
 
+    const auto output = path_from_utf8(outFile);
+    if (std::filesystem::equivalent(output, path_from_utf8(info.res4Path), dirError) ||
+        std::filesystem::equivalent(output, path_from_utf8(info.meg4Path), dirError)) {
+        return parser.fail("usage", "Choose an output path distinct from the CTF dataset files.");
+    }
+
     Log::info("CTF dataset: {}", dsPath);
     Log::info("  res4: {}", info.res4Path);
     Log::info("  meg4: {}", info.meg4Path);

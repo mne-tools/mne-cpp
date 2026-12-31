@@ -959,6 +959,25 @@ public:
         MNE_VERIFY(close(data.row(3).sum(), -55627.14579995423));
         MNE_VERIFY(close(data.row(4).sum(), -9377.584496833753));
         MNE_VERIFY(close(data.row(63).sum(), -9339.589532310978));
+
+        // A complete output block and a shorter final one, with the same calibrated samples across the boundary.
+        const auto block = mne::test::read_file(TOOL_DATA_DIR "/eximia.nxe");
+        MNE_VERIFY(block.has_value());
+        std::string repeated;
+        for (int i = 0; i < 101; ++i)
+            repeated += *block;
+        const auto source = mne::utf8_from_path(m_tempDir.file_path("repeated.nxe"));
+        const auto dest = mne::utf8_from_path(m_tempDir.file_path("repeated-raw.fif"));
+        MNE_VERIFY(mne::test::write_file(source, repeated));
+        MNE_COMPARE(runToolExitCode("mne_eximia2fiff", {"--nxe", source, "--out", source}), 1);
+        MNE_VERIFY(mne::test::read_file(source) == repeated);
+        MNE_COMPARE(runToolExitCode("mne_eximia2fiff", {"--nxe", source, "--out", dest}), 0);
+        const auto converted = mne::read_raw_fif(dest);
+        MNE_VERIFY(converted.has_value());
+        MNE_COMPARE(converted->last_samp - converted->first_samp + 1, 10100);
+        MNE_VERIFY(converted->read_raw_segment(data, times, 9999, 10000));
+        MNE_VERIFY(close(data(4, 0), -94.98741130693523));
+        MNE_VERIFY(close(data(4, 1), -77.6684214541848));
     }
 
     void testEximia2FiffDigitizer()
@@ -984,6 +1003,9 @@ public:
         MNE_COMPARE(raw.info.dig[3].kind, FIFFV_POINT_EEG);
         MNE_COMPARE(raw.info.dig[3].ident, 5);
         MNE_VERIFY(std::abs(raw.info.dig[3].r[2] - 0.08f) < 1e-6f);
+
+        MNE_VERIFY(mne::test::write_file(digPath, "-70 0 0 Scalp Left\n0 90 0 Scalp Nasion\n70 0 0 Scalp Right\nnan 0 80 Point 5 Original\n"));
+        MNE_COMPARE(runToolExitCode("mne_eximia2fiff", {"--nxe", std::string(TOOL_DATA_DIR "/eximia.nxe"), "--dig", digPath, "--out", outPath}), 1);
 
         // Without the fiducials there is no head frame
         MNE_VERIFY(mne::test::write_file(digPath, "0.0 0.0 80.0 Point 5 Original\n"));

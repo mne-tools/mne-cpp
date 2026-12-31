@@ -226,6 +226,9 @@ int main(int argc, char* argv[])
 
         // Write MAT file
         const std::string matFile = mne::utf8_from_path(dir / std::format("epoch_{:03}.mat", epochCount));
+        if (std::filesystem::equivalent(path_from_utf8(matFile), path_from_utf8(rawFile), fileError) ||
+            std::filesystem::equivalent(path_from_utf8(matFile), path_from_utf8(eventFile), fileError))
+            return parser.fail("usage", "Choose an output directory where MAT files cannot overwrite the recording or event file.");
         const MatrixView<const double> epoch(data.data(), data.rows(), data.cols());
         if (auto written = write_mat_file(mne::path_from_utf8(matFile), "mne_epochs2mat", {{"data", epoch}, {"sfreq", sfreqMat}, {"times", timesMat.view()}});
             !written) {

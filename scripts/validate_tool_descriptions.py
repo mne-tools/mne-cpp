@@ -46,6 +46,7 @@ import json
 import math
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -274,6 +275,35 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
     }
 
 
+def mat5_doubles(file: Path) -> Dict[str, Any]:
+    """Read the real double matrices in the small, uncompressed MAT5 export fixtures."""
+    data = file.read_bytes()
+    if data[126:128] != b"IM":
+        raise ValueError("expected little-endian MAT5 output")
+    matrices = {}
+    pos = 128
+    while pos < len(data):
+        kind, size = struct.unpack_from("<II", data, pos)
+        end = pos + 8 + size
+        if kind != 14 or end > len(data):
+            raise ValueError("incomplete MATLAB matrix")
+        rows, cols = struct.unpack_from("<ii", data, pos + 32)
+        tag, length = struct.unpack_from("<II", data, pos + 40)
+        if tag >> 16:  # small data element
+            length = tag >> 16
+            name_start = pos + 44
+            values = pos + 48
+        else:
+            name_start = pos + 48
+            values = name_start + (length + 7) // 8 * 8
+        name = data[name_start:name_start + length].decode("ascii")
+        if struct.unpack_from("<II", data, values) != (9, rows * cols * 8) or end != values + 8 + rows * cols * 8:
+            raise ValueError(f"{name}: wrong MAT5 double payload length")
+        matrices[name] = (rows, cols, struct.unpack_from(f"<{rows * cols}d", data, values + 8))
+        pos = end
+    return matrices
+
+
 def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Optional[str]:
     """Cross-check reported quantities against MNE-Python and analytic fixtures."""
     forward = Path(__file__).resolve().parents[1] / "src/tests/test_tool_forward_surface/data"
@@ -339,6 +369,19 @@ def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Op
         output = work / (item["file"] if isinstance(item, dict) else item)
         if not output.is_file() or not output.stat().st_size:
             return f"missing or empty output: {output.name}"
+    if name in ("mne_raw2mat", "mne_epochs2mat"):
+        matrices = mat5_doubles(output)
+        first = result["first_sample"] if name == "mne_raw2mat" else result["first_offset"]
+        times = tuple((first + i) / 200 for i in range(5))
+        if matrices["times"] != (1, 5, times) or matrices["sfreq"] != (1, 1, (200.0,)):
+            return "incorrect MAT time origin, sample spacing or sampling frequency"
+        rows, cols, data = matrices["data"]
+        # mne.io.read_raw_fif("run1_raw.fif").get_data(start=58, stop=63), first_samp=50.
+        eeg = [-1.4974978057580302e-6, 3.7220104331936454e-7, 1.1082045148214092e-6,
+               1.5455826769539271e-6, -9.643762268751743e-7]
+        if (rows, cols) != (5, 5) or data[4::5] != (0, 0, 1, 1, 1) or any(
+                not math.isclose(x, y, rel_tol=1e-10) for x, y in zip(data[::5], eeg)):
+            return "MAT channel order, calibrated EEG samples or trigger timing differ from MNE-Python"
     if name in ("mne_convert_ctf_markers", "mne_convert_lspcov"):
         oracle_path = forward.parents[1] / "test_tool_conversion_extended/data/conversion_oracle.json"
         oracle = json.loads(oracle_path.read_text(encoding="utf-8"))
@@ -421,7 +464,7 @@ def check_results(tools: StructuredTools, meta: Any) -> Dict[str, List[str]]:
                 issue = check_scientific_result(name, result, work)
                 if issue:
                     failures[name] = [issue]
-            except (OSError, ValueError, IndexError, KeyError) as error:
+            except (OSError, ValueError, IndexError, KeyError, struct.error) as error:
                 failures[name] = [f"cannot check result: {error}"]
     return failures
 

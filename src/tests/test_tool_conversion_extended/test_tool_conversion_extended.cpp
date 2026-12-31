@@ -1090,6 +1090,10 @@ void TestToolConversionExtended::testMatExportErrors()
     MNE_COMPARE(runTool("mne_raw2mat", {"--raw", raw, "--from", "250", "--out", outPath("outside.mat")}, &log), 1);
     MNE_VERIFY2(log.contains("Cannot read data segment"), log);
     MNE_VERIFY(!std::filesystem::exists(m_tempDir.file_path("outside.mat")));
+    const auto protectedRaw = outPath("preserve-raw.fif");
+    MNE_VERIFY(mne::test::copy_file(raw, protectedRaw));
+    MNE_COMPARE(runTool("mne_raw2mat", {"--raw", protectedRaw, "--out", protectedRaw}), 1);
+    MNE_VERIFY(mne::test::read_file(protectedRaw) == mne::test::read_file(raw));
 
     const std::string events = outPath("export.eve");
     const std::string dir = outPath("epochs");

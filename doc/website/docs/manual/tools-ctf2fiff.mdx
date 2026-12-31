@@ -24,6 +24,7 @@ mne_ctf2fiff [options]
 |---|---|
 | `--ds <dir>` | Input CTF `.ds` directory |
 | `--out <file>` | Output FIFF file |
+| `--json` | Report channel and trial counts, sample counts, sampling rate in Hz and transform availability. |
 | `--help` | Print help |
 | `--version` | Print version |
 
@@ -33,9 +34,9 @@ The tool reads the channels and data of a CTF dataset directory and writes them 
 
 The `.res4` sensor type determines the FIFF coil model. A primary axial gradiometer (type 5) remains a gradiometer even when the file supplies only the first coil position. A reference magnetometer (type 0) remains a reference channel.
 
-After conversion, the data retains its original compensation grade. Use `mne_compensate_data` to change the compensation grade if needed.
+The converter leaves compensation in the samples unchanged. It omits the compensation coefficients and grade metadata. Keep the original dataset if you need to change compensation.
 
-The conversion is simpler than `mne.io.read_raw_ctf`: the coil locations stay in the CTF device frame, the device-to-head transform is the identity (the `.hc` file is not read), and neither the compensation coefficients nor the markers are written. Convert the markers with [mne_convert_ctf_markers](tools-convert-ctf-markers.mdx).
+Coil locations stay in the CTF device frame. The converter skips head localization in the `.hc` file and leaves the device-to-head transform unavailable. Supply a valid transform before combining these data with head coordinates. Convert the markers with [mne_convert_ctf_markers](tools-convert-ctf-markers.mdx).
 
 ### Workflow Context
 

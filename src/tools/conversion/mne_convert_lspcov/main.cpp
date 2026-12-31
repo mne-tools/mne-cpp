@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <fstream>
 #include <istream>
@@ -189,7 +190,9 @@ static bool parseLspMatrix(std::istream& stream, MatrixXd& mat)
         if (tok.type == LspToken::RightParen)
             break;
 
-        if (tok.type == LspToken::LeftParen) {
+        if (tok.type != LspToken::LeftParen)
+            return false;
+        {
             std::vector<double> row;
             while (true) {
                 tok = parser.next();
@@ -298,7 +301,15 @@ int main(int argc, char* argv[])
         return parser.fail("format", std::format("Matrix dimension ({}) does not match channel count ({}).", static_cast<int>(covMat.rows()), nChan));
     }
 
-    if (!outFile.empty() && outFile == outascFile) {
+    const auto same_file = [](const std::string& a, const std::string& b) {
+        std::error_code error;
+        return !a.empty() && !b.empty() && std::filesystem::equivalent(path_from_utf8(a), path_from_utf8(b), error);
+    };
+    if (same_file(outFile, measFile) || same_file(outFile, lspcovFile) || same_file(outascFile, measFile) || same_file(outascFile, lspcovFile)) {
+        return parser.fail("usage", "Choose output paths distinct from the measurement and LISP files.");
+    }
+    if (!outFile.empty() && !outascFile.empty() &&
+        (same_file(outFile, outascFile) || path_from_utf8(outFile).lexically_normal() == path_from_utf8(outascFile).lexically_normal())) {
         return parser.fail("usage", "Choose distinct paths for the text and FIFF covariance files.");
     }
 

@@ -25,18 +25,21 @@ mne_eximia2fiff [options]
 | `--nxe <file>` | eXimia .nxe data file **(required)** |
 | `--dig <file>` | Digitizer data file |
 | `--out <file>` | Output FIFF file **(required)** |
+| `--json` | Report the output path, channels, sampling rate in Hz, complete samples, digitization points and trailing bytes. |
 | `--help` | Print help |
 | `--version` | Print version |
 
 ## Description
 
-This utility converts Nexstim eXimia EEG data to FIFF format. It works by creating an intermediate Brain Vision header file and then invoking `mne_brain_vision2fiff` for the final conversion. Digitization data can be included via the `--dig` option.
+The converter reads blocks of 64 little-endian, signed 16-bit channel values per sample at 1450 Hz. It writes complete samples directly to FIFF. A warning about a partial final sample indicates possible truncation. Check the original recording before analysis.
+
+Use `--dig` for eXimia digitizer text with coordinates in millimetres. Left, Nasion and Right scalp fiducials define the head frame. The converter stores positions in metres.
 
 ### Example
 
 ```bash
 mne_eximia2fiff --nxe recording.nxe --out recording.fif
 
-# With digitizer data and custom sampling rate
+# With digitizer data
 mne_eximia2fiff --nxe recording.nxe --dig digitizer.txt --out recording.fif
 ```

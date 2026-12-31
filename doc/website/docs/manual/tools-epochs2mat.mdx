@@ -25,8 +25,11 @@ mne_epochs2mat [options]
 | `--tmax <sec>` | Epoch end time in seconds (e.g., `0.5`) |
 | `--event-id <id>` | Event ID to extract |
 | `--out <dir>` | Output directory for `.mat` files |
+| `--json` | Report output paths, accepted and skipped event samples, channel count, epoch length, sampling rate in Hz and sample offsets. |
 | `--help` | Print help |
 | `--version` | Print version |
+
+Event rows use absolute FIFF sample numbers. The converter rounds each endpoint to the nearest sample, with ties to even, and includes both endpoints. It skips matching events whose windows exceed the recording and returns an error if no complete epoch remains. Each path in `files` corresponds to the same entry in `event_samples`.
 
 ## Example
 
@@ -39,7 +42,7 @@ mne_epochs2mat --raw sam-raw.fif --event events.txt \
 Output files are named `epoch_001.mat`, `epoch_002.mat`, etc. Each file contains:
 - `data` — channels × time points matrix
 - `sfreq` — sampling frequency
-- `times` — time vector in seconds
+- `times` — time vector in seconds relative to the event
 
 ## See Also
 

@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <fstream>
 #include <ostream>
+#include <filesystem>
 #include <format>
 #include <string>
 #include <cmath>
@@ -88,6 +89,10 @@ int main(int argc, char* argv[])
     if (outFile.empty()) {
         return parser.fail("usage", "--out is required.");
     }
+
+    std::error_code fileError;
+    if (std::filesystem::equivalent(path_from_utf8(rawFile), path_from_utf8(outFile), fileError))
+        return parser.fail("usage", "Choose an output path distinct from the raw recording.");
 
     // Load raw data
     auto rawRead = read_raw_fif(mne::path_from_utf8(rawFile));

@@ -32,9 +32,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <cstring>
+#include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <limits>
 #include <optional>
 #include <format>
@@ -81,8 +80,8 @@ std::optional<float> toFloat(std::string_view text)
     const std::optional<double> value = mne::to_double(text);
     if (!value)
         return std::nullopt;
-    if (std::isinf(*value) || std::isnan(*value))
-        return static_cast<float>(*value);
+    if (!std::isfinite(*value))
+        return std::nullopt;
     if (std::abs(*value) > static_cast<double>(std::numeric_limits<float>::max()))
         return std::nullopt;
     const float result = static_cast<float>(*value);
@@ -206,31 +205,32 @@ int main(int argc, char* argv[])
         return parser.fail("usage", "Output file (--out) is required.");
     }
 
-    std::ifstream nxe(mne::path_from_utf8(nxeFile), std::ios::binary);
+    std::error_code fileError;
+    const auto output = path_from_utf8(outFile);
+    if (std::filesystem::equivalent(output, path_from_utf8(nxeFile), fileError) ||
+        (parser.is_set("dig") && std::filesystem::equivalent(output, path_from_utf8(parser.value("dig")), fileError)))
+        return parser.fail("usage", "Choose an output path distinct from the recording and digitizer files.");
+
+    std::ifstream nxe(mne::path_from_utf8(nxeFile), std::ios::binary | std::ios::ate);
     if (!nxe) {
         return parser.fail("io", std::format("Cannot open {}", nxeFile));
     }
-    const std::vector<char> bytes((std::istreambuf_iterator<char>(nxe)), std::istreambuf_iterator<char>());
+    const auto byteCount = static_cast<std::int64_t>(nxe.tellg());
+    if (byteCount < 0 || !nxe.seekg(0))
+        return parser.fail("io", std::format("Cannot determine the size of {}", nxeFile));
     const std::int64_t frame = kChannels * static_cast<std::int64_t>(sizeof(std::int16_t));
-    const std::int64_t nSamples = std::ssize(bytes) / frame;
+    const std::int64_t nSamples = byteCount / frame;
     if (nSamples == 0) {
         return parser.fail("format", std::format("{} holds no complete sample of {} channels", nxeFile, kChannels));
     }
-    if (std::ssize(bytes) % frame != 0)
+    if (nSamples > std::numeric_limits<int>::max())
+        return parser.fail("format", "The recording exceeds the FIFF sample index range.");
+    if (byteCount % frame != 0)
         Log::warning("{} ends with a partial sample; the file is likely truncated", nxeFile);
 
     Info info = eximiaInfo();
     if (parser.is_set("dig") && !readDigitizer(parser.value("dig"), info.dig))
         return parser.fail("format", std::format("Cannot read digitizer data: {}", parser.value("dig")));
-
-    Eigen::MatrixXd data(kChannels, nSamples);
-    for (std::int64_t s = 0; s < nSamples; ++s) {
-        for (int c = 0; c < kChannels; ++c) {
-            std::int16_t value = 0;
-            std::memcpy(&value, bytes.data() + (s * kChannels + c) * static_cast<std::int64_t>(sizeof(std::int16_t)), sizeof(value));
-            data(c, s) = mne::from_little_endian(value) * double(info.chs[c].cal);
-        }
-    }
 
     Eigen::RowVectorXd cals;
     auto stream = FIFFStream::start_writing_raw(mne::path_from_utf8(outFile), info, cals);
@@ -238,9 +238,20 @@ int main(int argc, char* argv[])
         return parser.fail("io", std::format("Cannot open output: {}", outFile));
     }
     constexpr std::int64_t kBuffer = 10000;
+    const auto capacity = std::min(kBuffer, nSamples);
+    std::vector<std::int16_t> samples(static_cast<std::size_t>(capacity * kChannels));
+    Eigen::MatrixXd data(kChannels, capacity);
     for (std::int64_t start = 0; start < nSamples; start += kBuffer) {
         const std::int64_t n = std::min(kBuffer, nSamples - start);
-        if (!stream->write_raw_buffer(data.middleCols(start, n), cals)) {
+        if (!nxe.read(reinterpret_cast<char*>(samples.data()), static_cast<std::streamsize>(n * frame)))
+            return parser.fail("io", std::format("Cannot read {} at sample {}.", nxeFile, start));
+        for (std::int64_t s = 0; s < n; ++s) {
+            for (int c = 0; c < kChannels; ++c) {
+                const auto value = samples[static_cast<std::size_t>(s * kChannels + c)];
+                data(c, s) = mne::from_little_endian(value) * double(info.chs[c].cal);
+            }
+        }
+        if (!stream->write_raw_buffer(data.leftCols(n), cals)) {
             return parser.fail("io", std::format("Writing {} failed", outFile));
         }
     }
@@ -252,6 +263,6 @@ int main(int argc, char* argv[])
                                    {"channels", kChannels},
                                    {"samples", static_cast<double>(nSamples)},
                                    {"digitization_points", static_cast<int>(info.dig.size())},
-                                   {"trailing_bytes", static_cast<int>(std::ssize(bytes) % frame)}});
+                                   {"trailing_bytes", static_cast<int>(byteCount % frame)}});
     return 0;
 }
