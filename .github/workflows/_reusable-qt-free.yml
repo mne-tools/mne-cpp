@@ -92,6 +92,8 @@ jobs:
     - name: Build, test, install and consume the Qt-free SDK
       if: ${{ !cancelled() }}
       run: |
+        python3 -m pip install --quiet --target "$RUNNER_TEMP/cli-validation" jsonschema==4.26.0
+        export PYTHONPATH="$RUNNER_TEMP/cli-validation${PYTHONPATH:+:$PYTHONPATH}"
         ./scripts/ci/qt_free_sdk.sh "$RUNNER_TEMP/qt-free" -DMNE_WARNINGS_AS_ERRORS=ON -DUSE_ONNXRUNTIME=OFF
         rm -rf "$RUNNER_TEMP/qt-free"
 

@@ -22,13 +22,15 @@ agents with a typed input schema, and with annotations derived from its effects.
    properties, and every property says how it is spelled (``x-option``) or where it stands (``x-positional``), has
    a JSON type, a default of that type, and a path role (``x-path``) of ``input``, ``output`` or ``unknown``.
 4. With the ``jsonschema`` package installed, ``input_schema`` and ``result_schema`` pass the 2020-12 meta-schema.
+5. With ``--check-results``, run each structured tool on a small fixture and validate its output against
+   ``result_schema``. All edits and generated files stay in a temporary directory.
 
 The tools are those of ``mne_mcp.json`` in the folder (the manifest the build writes next to ``mne_mcp``), else every
 ``mne_*`` executable in it.
 
 Usage
 -----
-    python3 scripts/validate_tool_descriptions.py out/Release/bin [--version 3.0.0] [--list-json]
+    python3 scripts/validate_tool_descriptions.py out/Release/bin [--version 3.0.0] [--list-json] [--check-results]
 
 Exit codes
 ----------
@@ -42,10 +44,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, NoReturn, Optional, Tuple
 
 SCHEMA_ID = "mne-cpp.tool-description/1"
 JSON_SCHEMA_2020 = "https://json-schema.org/draft/2020-12/schema"
@@ -57,6 +61,7 @@ FIELDS: Dict[str, type] = {
     "writes_files": bool, "json_result": bool, "progress": bool, "input_schema": dict, "options": list, "arguments": list,
 }
 TIMEOUT_S = 60
+StructuredTools = Dict[str, Tuple[Path, Dict[str, Any]]]
 
 
 def tool_files(folder: Path) -> List[Path]:
@@ -176,11 +181,83 @@ def check_description(description: Any, executable: str, version: Optional[str],
     return problems
 
 
+def result_cases(work: Path) -> Dict[str, List[str]]:
+    """Provide one successful invocation per structured tool, including tools that edit FIFF in place."""
+    root = Path(__file__).resolve().parents[1]
+    tests = root / "src/tests"
+    forward = tests / "test_tool_forward_surface/data"
+    raw = str(forward / "fwd_meas.fif")
+    evoked = str(tests / "test_tool_preproc_helpers/data/evoked_nobase-ave.fif")
+    shutil.copyfile(raw, work / "compare-raw.fif")
+    shutil.copyfile(raw, work / "mark-raw.fif")
+    shutil.copyfile(raw, work / "rename-raw.fif")
+    (work / "bad.txt").write_text("EEG 001\n", encoding="utf-8")
+    (work / "aliases.txt").write_text("EEG 001:Cz\n", encoding="utf-8")
+    (work / "points.txt").write_text("0.01 -0.02 0.03\n", encoding="utf-8")
+    (work / "empty.mna").write_text('{"mna_version":"1.0","name":"empty","pipeline":[]}', encoding="utf-8")
+    return {
+        "mne_change_nave": ["--meas", evoked, "--nave", "17", "--out", "changed-ave.fif"],
+        "mne_check_eeg_locations": ["--meas", raw],
+        "mne_check_surface": ["--surf", str(forward / "sphere_fit.surf")],
+        "mne_collect_transforms": ["--meas", raw, "--out", "collected-trans.fif"],
+        "mne_compare_fif_files": ["--file1", raw, "--file2", "compare-raw.fif"],
+        "mne_evoked_data_summary": ["--meas", evoked],
+        "mne_list_bem": ["--bem", str(tests / "test_fwd_python/data/one-layer-bem.fif"), "--id", "1", "--out", "bem.txt"],
+        "mne_list_coil_def": ["--coildef", str(root / "resources/general/coilDefinitions/coil_def.dat")],
+        "mne_list_proj": ["--meas", raw],
+        "mne_list_source_space": ["--src", str(forward / "fwd-src.fif")],
+        "mne_make_eeg_layout": ["--fif", raw, "--out", "eeg.lout"],
+        "mne_make_morph_maps": ["--subjects_dir", str(forward / "subjects"), "--from", "from", "--to", "to",
+                                "--out", "from-to-morph.fif"],
+        "mne_mark_bad_channels": ["--fif", "mark-raw.fif", "--bad", "bad.txt"],
+        "mne_rename_channels": ["--fif", "rename-raw.fif", "--alias", "aliases.txt"],
+        "mne_sensor_locations": ["--meas", raw, "--out", "sensors.txt"],
+        "mne_show_fiff": ["--in", raw],
+        "mne_show_mna": ["empty.mna"],
+        "mne_transform_points": ["--trans", raw, "--from", "head", "--to", "device", "--in", "points.txt",
+                                 "--out", "device.txt"],
+    }
+
+
+def reject_nonfinite(value: str) -> NoReturn:
+    """Python accepts NaN and Infinity by default, but neither is a JSON number."""
+    raise ValueError(f"{value} is not valid JSON")
+
+
+def check_results(tools: StructuredTools, meta: Any) -> Dict[str, List[str]]:
+    """Check both directions so losing --json and adding it without a case both fail."""
+    failures: Dict[str, List[str]] = {}
+    with tempfile.TemporaryDirectory(prefix="mne-cli-") as directory:
+        work = Path(directory)
+        cases = result_cases(work)
+        for name in sorted(cases.keys() - tools.keys()):
+            failures[name] = ["expected a tool with a structured result"]
+        for name, (path, schema) in sorted(tools.items()):
+            if name not in cases:
+                failures[name] = ["add a --json invocation to result_cases()"]
+                continue
+            try:
+                run = subprocess.run([str(path.resolve()), "--json", *cases[name]], cwd=work, capture_output=True,
+                                     encoding="utf-8", timeout=TIMEOUT_S, check=False)
+                if run.returncode:
+                    failures[name] = [f"--json exited with {run.returncode}: {run.stderr.strip()[-300:]}"]
+                    continue
+                result = json.loads(run.stdout, parse_constant=reject_nonfinite)
+            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+                failures[name] = [f"--json failed: {error}"]
+                continue
+            error = next(meta(schema).iter_errors(result), None)
+            if error is not None:
+                failures[name] = [f"result_schema mismatch at {error.json_path}: {error.message[:300]}"]
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=Path, help="Folder of the tools, e.g. out/Release/bin.")
     parser.add_argument("--version", help="The version every tool must report.")
     parser.add_argument("--list-json", action="store_true", help="List the tools that write a --json result.")
+    parser.add_argument("--check-results", action="store_true", help="Run all structured tools and validate their results (requires jsonschema).")
     args = parser.parse_args()
 
     tools = tool_files(args.folder) if args.folder.is_dir() else []
@@ -190,11 +267,13 @@ def main() -> int:
     try:
         from jsonschema import Draft202012Validator as meta  # type: ignore[import-not-found]
     except ImportError:
+        if args.check_results:
+            parser.error("--check-results requires the jsonschema package")
         meta = None
         print("note: the jsonschema package is not installed; the meta-schema check is skipped", file=sys.stderr)
 
     failures: Dict[str, List[str]] = {}
-    structured: List[str] = []
+    structured: StructuredTools = {}
     for path in tools:
         executable = path.stem if os.name == "nt" else path.name
         try:
@@ -214,13 +293,17 @@ def main() -> int:
         if problems:
             failures[executable] = problems
         elif description.get("json_result"):
-            structured.append(executable)
+            structured[executable] = (path, description["result_schema"])
 
+    valid = len(tools) - len(failures)
+    if args.check_results and not failures:
+        failures.update(check_results(structured, meta))
+        if not failures:
+            print(f"Validated {len(structured)} --json results against their schemas")
     for executable, problems in sorted(failures.items()):
         print(f"{executable}:")
         for problem in problems:
             print(f"  {problem}")
-    valid = len(tools) - len(failures)
     print(f"{valid} of {len(tools)} tools describe themselves validly; {len(structured)} write a --json result")
     if args.list_json:
         for executable in sorted(structured):

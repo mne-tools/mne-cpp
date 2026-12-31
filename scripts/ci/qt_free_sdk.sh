@@ -76,8 +76,12 @@ DIGITIZE="$BUILD_DIR/out/bin/mne_digitize"
 [[ -x "$DIGITIZE" ]] || DIGITIZE="$BUILD_DIR/out/bin/mne_digitize.exe"
 "$DIGITIZE" --registry-json > "$WORK_DIR/digitize-registry.json"
 "$PYTHON" "$REPO_ROOT/scripts/validate_command_registry.py" "$WORK_DIR/digitize-registry.json"
-# Every command-line tool describes itself for the MCP gateway (T15.1)
-"$PYTHON" "$REPO_ROOT/scripts/validate_tool_descriptions.py" "$BUILD_DIR/out/bin" --list-json
+# Check actual results against the MCP schemas in CI. Local SDK builds still work without jsonschema.
+validation=(--list-json)
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    validation+=(--check-results)
+fi
+"$PYTHON" "$REPO_ROOT/scripts/validate_tool_descriptions.py" "$BUILD_DIR/out/bin" "${validation[@]}"
 
 # The MCP gateway reaches the service through its instance file and generates its tools from the service's registry
 # (T15.2, D39); where Node.js is installed, the MCP Inspector CLI (the reference client) observes the service through it
