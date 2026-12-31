@@ -403,8 +403,17 @@ std::expected<Annotations, CommandError> prediction_annotations(const BrowseSess
             return std::unexpected(invalid(std::format("Invalid prediction in decisions[{}].", i), "Use predicted from Analyze, an integer in condition_ids."));
         }
         const auto& scores = row["scores"].to_array();
-        if (!scores.empty() && (scores.size() != ids.size() || !std::ranges::all_of(scores, [](const JSONValue& score) { return std::isfinite(score.to_double()); }))) {
-            return std::unexpected(invalid(std::format("Invalid scores in decisions[{}].", i), "Omit scores or supply one finite score per condition."));
+        if (row.to_object().contains("scores")) {
+            if (scores.size() != ids.size() || scores.empty() || scores[0].to_double() != 0.0 ||
+                !std::ranges::all_of(scores, [](const JSONValue& score) { return score.is_number() && std::isfinite(score.to_double()); })) {
+                return std::unexpected(invalid(std::format("Invalid scores in decisions[{}].", i), "Supply one finite log odds value per condition, with zero for the reference condition, or omit scores."));
+            }
+            // Frozen probes break ties in supplied class order, which can differ from numeric ID order.
+            const auto best = std::ranges::max_element(scores, {}, [](const JSONValue& score) { return score.to_double(); });
+            const auto index = static_cast<std::size_t>(best - scores.begin());
+            if (decode["condition_ids"].to_array()[index] != predicted) {
+                return std::unexpected(invalid(std::format("Prediction disagrees with scores in decisions[{}].", i), "Check the original probe's condition order and keep the first maximum in a tie."));
+            }
         }
         previous = sample;
         Annotation point;

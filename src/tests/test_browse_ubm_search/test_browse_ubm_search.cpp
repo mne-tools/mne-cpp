@@ -394,7 +394,10 @@ public:
         for (const auto& bad : {JSONObject{{"sample", 500}, {"predicted", 7}}, JSONObject{{"sample", 499}, {"predicted", 7}},
                                 JSONObject{{"sample", 1500}, {"predicted", 7}}, JSONObject{{"sample", 750.0}, {"predicted", 7}},
                                 JSONObject{{"sample", 750}, {"actual", 41}}, JSONObject{{"sample", 750}, {"predicted", 1}},
-                                JSONObject{{"sample", 750}, {"predicted", 7.0}}, JSONObject{{"sample", 750}, {"predicted", 7}, {"scores", JSONArray{0, 1, 2}}}}) {
+                                JSONObject{{"sample", 750}, {"predicted", 7.0}}, JSONObject{{"sample", 750}, {"predicted", 7}, {"scores", JSONArray{0, 1, 2}}},
+                                JSONObject{{"sample", 750}, {"predicted", 7}, {"scores", JSONArray{0, -1}}},
+                                JSONObject{{"sample", 750}, {"predicted", 7}, {"scores", JSONArray{0, 0}}},
+                                JSONObject{{"sample", 750}, {"predicted", 7}, {"scores", JSONArray{1, 2}}}}) {
             MNE_VERIFY(rejected("decisions", JSONArray{first, bad}));
         }
         MNE_VERIFY(rejected("held_out", JSONObject{{"begin", 500}, {"end", 1500}, {"events", JSONArray{JSONObject{{"sample", 500}}, JSONObject{{"sample", 751}}, JSONObject{{"sample", 1499}}}}}));
