@@ -202,6 +202,37 @@ public:
         MNE_VERIFY(!prediction.correlation(inverted));
     }
 
+    void envelopeClockAlignment()
+    {
+        // At 64 Hz, 1/512 s is 1/8 sample. The clock gains another 1/8 sample over 1024 ticks.
+        using Anchor = SpeechEnvelopeDecoder::ClockAnchor;
+        const Anchor fast[]{{0, 1.0 / 512}, {512, 8.0 + 1.5 / 512}, {1024, 16.0 + 2.0 / 512}};
+        const auto check = SpeechEnvelopeDecoder::checkClock(fast, 1025, 64.0);
+        MNE_VERIFY(check && check->aligned());
+        MNE_COMPARE(check->offsetSamples, 0.125);
+        MNE_COMPARE(check->maxErrorSamples, 0.25);
+        MNE_COMPARE(check->driftPpm, 122.0703125);
+        const Anchor slow[]{{0, 0.0}, {1024, 16.0 - 1.0 / 512}};
+        const auto lagging = SpeechEnvelopeDecoder::checkClock(slow, 1025, 64.0);
+        MNE_VERIFY(lagging && lagging->aligned());
+        MNE_COMPARE(lagging->driftPpm, -122.0703125);
+        // Matching endpoints cannot rule out a local mismatch of half a sample.
+        const Anchor slipped[]{{0, 0.0}, {512, 8.0 - 1.0 / 128}, {1024, 16.0}};
+        const auto jump = SpeechEnvelopeDecoder::checkClock(slipped, 1025, 64.0);
+        MNE_VERIFY(jump && !jump->aligned());
+        MNE_COMPARE(jump->driftPpm, 0.0);
+        MNE_COMPARE(jump->maxErrorSamples, 0.5);
+        const Anchor repeated[]{{0, 0.0}, {1024, 0.0}};
+        const Anchor outOfOrder[]{{0, 0.0}, {512, 8.0}, {511, 9.0}, {1024, 16.0}};
+        const Anchor invalid[]{{0, 0.0}, {1024, std::numeric_limits<double>::quiet_NaN()}};
+        MNE_VERIFY(!SpeechEnvelopeDecoder::checkClock(repeated, 1025, 64.0));
+        MNE_VERIFY(!SpeechEnvelopeDecoder::checkClock(outOfOrder, 1025, 64.0));
+        MNE_VERIFY(!SpeechEnvelopeDecoder::checkClock(invalid, 1025, 64.0));
+        MNE_VERIFY(!SpeechEnvelopeDecoder::checkClock(fast, 1024, 64.0));
+        MNE_VERIFY(!SpeechEnvelopeDecoder::checkClock(fast, 1025, 0.0));
+        MNE_VERIFY(!SpeechEnvelopeDecoder::checkClock({}, 1025, 64.0));
+    }
+
     void attentionWindows()
     {
         // Each five-sample window loses one sample on either side. Values at those boundaries and
@@ -515,4 +546,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs), MNE_TEST(attentionWindows))
+MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs), MNE_TEST(attentionWindows), MNE_TEST(envelopeClockAlignment))

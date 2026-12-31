@@ -61,6 +61,58 @@ public:
         double ridge = 0.0; /**< Positive penalty in squared sensor units, for a sum of squared errors. */
     };
 
+    /** Audio timestamp in seconds from nominal block start at a sensor sample offset. @since 3.0.0 */
+    struct ClockAnchor
+    {
+        std::size_t sample;
+        double audioSeconds;
+    };
+
+    /** Signed initial offset and end-to-end drift, positive when audio time leads. @since 3.0.0 */
+    struct ClockCheck
+    {
+        double offsetSamples;
+        double maxErrorSamples;
+        double driftPpm;
+
+        /** Each anchor must map unambiguously to its stated sample. @since 3.0.0 */
+        [[nodiscard]] bool aligned() const
+        {
+            return maxErrorSamples < 0.5;
+        }
+    };
+
+    /**
+     * Compare independent audio timestamps with the sensor clock, including the first and last
+     * samples. End-to-end drift excludes constant offset. Check all anchors for local excursions.
+     * This diagnostic cannot detect timing errors between anchors and never realigns the input.
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::optional<ClockCheck> checkClock(std::span<const ClockAnchor> anchors, std::size_t samples, double sampleRateHz)
+    {
+        if (samples < 2 || !(sampleRateHz > 0.0 && std::isfinite(sampleRateHz)) || anchors.size() < 2 || anchors.front().sample != 0 || anchors.back().sample != samples - 1) {
+            return std::nullopt;
+        }
+        ClockCheck result{anchors.front().audioSeconds * sampleRateHz, 0.0, 0.0};
+        double error = 0.0;
+        for (std::size_t i = 0; i < anchors.size(); ++i) {
+            const auto& anchor = anchors[i];
+            if (i && (anchor.sample <= anchors[i - 1].sample || anchor.audioSeconds <= anchors[i - 1].audioSeconds)) {
+                return std::nullopt;
+            }
+            error = std::fma(anchor.audioSeconds, sampleRateHz, -static_cast<double>(anchor.sample));
+            if (!std::isfinite(error)) {
+                return std::nullopt;
+            }
+            result.maxErrorSamples = std::max(result.maxErrorSamples, std::abs(error));
+        }
+        result.driftPpm = (error - result.offsetSamples) / static_cast<double>(samples - 1) * 1e6;
+        if (!std::isfinite(result.driftPpm)) {
+            return std::nullopt;
+        }
+        return result;
+    }
+
     /** Half-open interval on the sensor block clock. Candidate A is 0, B is 1. @since 3.0.0 */
     struct AttentionInterval
     {

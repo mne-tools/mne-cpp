@@ -256,6 +256,31 @@ CommandOutcome decode_ssvep(const JSONObject& input, const JSONObject& params, c
     return result;
 }
 
+CommandOutcome verify_audio_clock(const JSONValue& input, const Block& block, double rate, const char* name)
+{
+    const auto& pairs = input.to_array();
+    if (pairs.size() < 2 || pairs.size() > block.data.extent(1)) {
+        return invalid_data(std::format("Provide audio_clock.{} anchors at the first and last sensor samples and optionally between them.", name));
+    }
+    std::vector<detail::SpeechEnvelopeDecoder::ClockAnchor> anchors;
+    anchors.reserve(pairs.size());
+    for (const auto& pair : pairs) {
+        const auto& values = pair.to_array();
+        if (values.size() != 2 || !values[0].is_integer() || !values[1].is_number() || values[0].to_integer() < block.begin || values[0].to_integer() >= block.end()) {
+            return invalid_data(std::format("Each audio_clock.{} anchor needs [original sensor sample, audio seconds from nominal block start].", name));
+        }
+        anchors.push_back({static_cast<std::size_t>(values[0].to_integer() - block.begin), values[1].to_double()});
+    }
+    const auto clock = detail::SpeechEnvelopeDecoder::checkClock(anchors, block.data.extent(1), rate);
+    if (!clock) {
+        return invalid_data(std::format("Use strictly increasing sensor samples and audio timestamps spanning the first through last {} samples.", name));
+    }
+    if (!clock->aligned()) {
+        return invalid_data(std::format("The {} audio clock differs by up to {:.6g} samples ({:+.6g} ppm drift). Realign the envelopes before fitting. Every anchor must be within half a sample.", name, clock->maxErrorSamples, clock->driftPpm));
+    }
+    return JSONObject{{"anchors", static_cast<int>(anchors.size())}, {"offset_samples", clock->offsetSamples}, {"max_error_samples", clock->maxErrorSamples}, {"drift_ppm", clock->driftPpm}};
+}
+
 CommandOutcome score_attention(const JSONValue& evaluation, const detail::SpeechEnvelopeDecoder::Prediction& decoded,
                                std::span<const double> a, std::span<const double> b, const Block& test, double rate, JSONObject result)
 {
@@ -309,7 +334,8 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
     const auto& training = input["training"];
     const auto& heldOut = input["held_out"];
     const auto unit = input["unit"].to_string();
-    if (input.size() != (input.contains("attention") ? 6u : 5u) || input["schema"].to_string() != "mne-analyze/speech-envelope-1" || (unit != "V" && unit != "T" && unit != "T/m") ||
+    const auto fields = 5u + input.contains("attention") + input.contains("audio_clock");
+    if (input.size() != fields || input["schema"].to_string() != "mne-analyze/speech-envelope-1" || (unit != "V" && unit != "T" && unit != "T/m") ||
         training.to_object().size() != 4 || heldOut.to_object().size() != 4) {
         return invalid_data("Expected mne-analyze/speech-envelope-1 with one common sensor unit (V, T or T/m).");
     }
@@ -329,6 +355,20 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
         return invalid_data("Use strictly separate chronological blocks, one aligned training envelope and two aligned test candidates.");
     }
     const double rate = input["sfreq"].to_double();
+    JSONObject clocks;
+    if (input.contains("audio_clock")) {
+        const auto& clock = input["audio_clock"];
+        if (clock.to_object().size() != 2) {
+            return invalid_data("Include both training and held_out anchors in audio_clock.");
+        }
+        for (const auto& [name, block] : {std::pair{"training", &*train}, std::pair{"held_out", &*test}}) {
+            const auto checked = verify_audio_clock(clock[name], *block, rate, name);
+            if (!checked) {
+                return std::unexpected(checked.error());
+            }
+            clocks.insert(name, *checked);
+        }
+    }
     const int first = params["first_lag"].to_int();
     const int last = params["last_lag"].to_int();
     const auto warmup = params["warmup"].to_integer();
@@ -367,6 +407,9 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
                       {"ridge", ridge},
                       {"lookahead_s", std::max(0, last) / rate},
                       {"envelope", envelope}};
+    if (input.contains("audio_clock")) {
+        result.insert("audio_clock", clocks);
+    }
     const auto firstCandidate = numbers(candidates[0].to_array());
     const auto secondCandidate = numbers(candidates[1].to_array());
     if (input.contains("attention")) {
@@ -411,7 +454,7 @@ void AnalyzeCommands::register_decoding_commands()
             entry.id = "analyze.decode.speech_envelope";
             entry.label = "Reconstruct speech envelope";
             entry.description = "Offline backward ridge model on separate training and held-out sensor blocks. Compare against two aligned envelopes. Positive lags use future samples.";
-            entry.result = analyze_result_schema("{job, label}; result: reconstructed envelope, original [begin, end), lookahead_s, correlations and candidate A, B or null. Optional attention intervals replace the global choice with balanced accuracy, counts and control correlations by duration.");
+            entry.result = analyze_result_schema("{job, label}; result: reconstructed envelope, original [begin, end), lookahead_s, correlations and candidate A, B or null. Optional audio_clock checks alignment and drift. Optional attention intervals replace the global choice with balanced accuracy, counts and control correlations by duration.");
             entry.params = analyze_object_schema(JSONObject{{"file", file}, {"first_lag", integer("First lag", -16383, 16383)}, {"last_lag", integer("Last lag", -16383, 16383)}, {"warmup", integer("Warmup", 0, 16383)}, {"ridge", JSONObject{{"type", "number"}, {"title", "Ridge penalty"}, {"description", "Positive penalty in squared sensor units."}, {"exclusiveMinimum", 0}}}},
                                                  {"file", "first_lag", "last_lag", "ridge"});
             entry.examples = {JSONObject{{"file", "speech.json"}, {"first_lag", -1}, {"last_lag", 1}, {"warmup", 2}, {"ridge", 2.0}}};

@@ -85,6 +85,11 @@
       "params": {"file": "${data:attention}", "first_lag": 1, "last_lag": 1, "warmup": 1, "ridge": 2e-12},
       "wait": true,
       "expect": [
+        {"kind": "value", "pointer": "/audio_clock/training/offset_samples", "equals": 0.01, "abs_tol": 1e-12},
+        {"kind": "value", "pointer": "/audio_clock/training/drift_ppm", "equals": 0, "abs_tol": 1e-9},
+        {"kind": "value", "pointer": "/audio_clock/held_out/offset_samples", "equals": -0.02, "abs_tol": 1e-12},
+        {"kind": "value", "pointer": "/audio_clock/held_out/max_error_samples", "equals": 0.03, "abs_tol": 1e-12},
+        {"kind": "value", "pointer": "/audio_clock/held_out/drift_ppm", "equals": 100, "abs_tol": 1e-9},
         {"kind": "value", "pointer": "/attention", "length": 2},
         {"kind": "value", "pointer": "/attention/0/duration_s", "equals": 0.5},
         {"kind": "value", "pointer": "/attention/0/scored_samples", "equals": 3},

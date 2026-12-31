@@ -1058,6 +1058,31 @@ Both formats use one row of finite samples per uniquely named channel, in `chann
 an absolute nonnegative sample number; returned intervals are half-open. Do not concatenate across a gap.
 Limits: 16 MiB per document, 128 channels, 16,384 samples per block and 256 channel-lag pairs for speech.
 
+### Check audio synchronization before fitting
+
+Matching array lengths cannot establish that the speech and sensor clocks agree. If you have
+independent timestamps for both blocks, supply this optional top-level `audio_clock` object.
+These anchors correspond to the 10 Hz attention fixture below.
+
+```json
+{
+  "training": [[25800, 0.001], [25805, 0.501]],
+  "held_out": [[26000, -0.002], [26015, 1.503], [26029, 2.89829]]
+}
+```
+
+Each pair gives an absolute sensor sample and the corresponding audio time in seconds relative to
+the nominal start of that block. Use strictly increasing values for both clocks. Include the first
+and last sensor samples and any available intermediate anchors. Derive timestamps from independent
+synchronization measurements. Computing them from the nominal sampling rate would conceal drift.
+
+Analyze reports the signed initial offset, largest absolute error in samples and end-to-end drift
+in parts per million. Positive drift means audio time advances faster than sensor time. In the example
+the held-out audio starts 0.02 samples behind, gains 100 ppm and reaches a maximum absolute error of
+0.03 samples at the middle anchor. An error of half a sample or more at any anchor stops the fit.
+Realign the streams before retrying. This check cannot detect errors between anchors. Without
+`audio_clock`, the result carries no synchronization measurement.
+
 ### Compare attended speakers by observation duration
 
 Use **Envelope** with the [synthetic attention fixture](https://github.com/chdinh/mne-cpp/blob/staging/src/tests/workflows/mne-analyze/speech-attention.json).
