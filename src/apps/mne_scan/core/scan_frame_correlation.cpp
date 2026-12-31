@@ -104,7 +104,7 @@ bool ScanFrameCorrelation::respond(const ScanFrameSchedule::Response& response, 
     Record& record = it->second;
     const auto& frame = record.frame;
     if ((frame.status != ScanFrameSchedule::Status::OnTime && frame.status != ScanFrameSchedule::Status::Late) ||
-        response.frame != frame.index || response.frame_sample != frame.sample || response.sample < frame.sample || response.code == 0 || response.captured < frame.submitted) {
+        !frame.responseEnd || response.captured >= *frame.responseEnd || response.frame != frame.index || response.frame_sample != frame.sample || response.sample < frame.sample || response.code == 0 || response.captured < frame.submitted) {
         return false;
     }
     record.response = response;

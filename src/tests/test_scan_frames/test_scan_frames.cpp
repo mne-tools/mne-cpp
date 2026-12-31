@@ -177,6 +177,9 @@ public:
             auto wrong = *response;
             wrong.event = two.event;
             MNE_VERIFY(!pending.respond(wrong));
+            wrong = *response;
+            wrong.captured = first + 10ms;
+            MNE_VERIFY(!pending.respond(wrong)); // Late evidence is legal, late capture is not.
             MNE_VERIFY(pending.respond(*response, 8.25));
             MNE_VERIFY(!pending.respond(*response, 99.0));
 
@@ -312,6 +315,44 @@ public:
         check(Source::Ready, {event, sample - 1, Cue{1}}, Status::Invalid);
         check(Source::Ready, {event, sample, Cue{0}}, Status::Invalid);
         check(Source::Ready, {event, sample, {}}, Status::Invalid);
+    }
+
+    void motorImagery()
+    {
+        using Target = Schedule::Target;
+        using Cursor = Schedule::Cursor;
+        Schedule schedule;
+        for (auto target : {Target::Left, Target::Right}) {
+            MNE_VERIFY(schedule.armByOperator(first, 10ms, 8ms));
+            const auto instruction = schedule.submit(first, Source::Ready, {event, sample, target});
+            MNE_VERIFY(std::get<Target>(instruction.visual) == target);
+            std::uint64_t id = event;
+            auto due = first;
+            // Keep the instructed side fixed even when the decoder favours the opposite direction.
+            for (double position : {-1.0, -0.5, 0.0, 0.5, 1.0}) {
+                due += 10ms;
+                const auto frame = schedule.submit(due + 2ms, Source::Ready, {++id, sample, Cursor{position, due - 6ms, target}});
+                MNE_VERIFY(frame.status == Status::Late && frame.responseEnd == due + 10ms);
+                const auto* cursor = std::get_if<Cursor>(&frame.visual);
+                MNE_VERIFY(cursor && cursor->position == position && cursor->target == target && cursor->decided == due - 6ms);
+            }
+            const auto duplicate = schedule.submit(due + 10ms, Source::Ready, {id, sample, target});
+            MNE_VERIFY(blank(duplicate) && duplicate.status == Status::Invalid && !duplicate.responseEnd);
+            MNE_VERIFY(!schedule.nextRequest());
+        }
+        const auto reject = [&](Schedule::Visual visual, Status status) {
+            MNE_VERIFY(schedule.armByOperator(first, 10ms, 8ms));
+            const auto frame = schedule.submit(first, Source::Ready, {event, sample, visual});
+            MNE_VERIFY(blank(frame) && frame.status == status && !frame.responseEnd && !schedule.nextRequest());
+        };
+        reject(Cursor{1, first - 8ms - 1ns}, Status::Stale);
+        reject(Cursor{-1, first + 1ns}, Status::Invalid);
+        reject(Cursor{}, Status::Invalid);
+        reject(static_cast<Target>(42), Status::Invalid);
+        reject(Cursor{0, first, static_cast<Target>(42)}, Status::Invalid);
+        for (double position : {-1.01, 1.01, std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()}) {
+            reject(Cursor{position, first}, Status::Invalid);
+        }
     }
 
     void alphaGauge()
@@ -494,4 +535,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestScanFrames, MNE_TEST(replay), MNE_TEST(responses), MNE_TEST(correlateOnce), MNE_TEST(sampleClockDiscontinuity), MNE_TEST(invalidEvidence), MNE_TEST(faultsBlankUntilRearmed), MNE_TEST(alphaGauge), MNE_TEST(operatorAndStop))
+MNE_TEST_MAIN(TestScanFrames, MNE_TEST(replay), MNE_TEST(responses), MNE_TEST(correlateOnce), MNE_TEST(sampleClockDiscontinuity), MNE_TEST(invalidEvidence), MNE_TEST(faultsBlankUntilRearmed), MNE_TEST(motorImagery), MNE_TEST(alphaGauge), MNE_TEST(operatorAndStop))

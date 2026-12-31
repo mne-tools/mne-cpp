@@ -85,6 +85,21 @@ public:
         Time decided = Time::min(); /**< When the decision was made, not the time of its source sample. */
     };
 
+    /** Horizontal motor imagery target in participant coordinates. @since 3.0.0 */
+    enum class Target : std::uint8_t
+    {
+        Left,
+        Right
+    };
+
+    /** Signed horizontal feedback with an optional independent target. @since 3.0.0 */
+    struct Cursor
+    {
+        double position = 0.0; /**< -1 left, 0 centre, +1 right, from the participant's perspective. */
+        Time decided = Time::min();
+        std::optional<Target> target{};
+    };
+
     /** A scheduled picture or fixation-only interval, distinct from a fault blank. @since 3.0.0 */
     struct Rsvp
     {
@@ -92,7 +107,7 @@ public:
         bool target = false;                /**< Fixation target, independent of image visibility. */
     };
 
-    using Visual = std::variant<std::monostate, Cue, Gauge, Rsvp>; /**< monostate is always blank. */
+    using Visual = std::variant<std::monostate, Cue, Gauge, Rsvp, Target, Cursor>; /**< monostate is always blank. */
 
     struct Request
     {
@@ -110,6 +125,7 @@ public:
         std::int64_t sample = -1;
         Status status = Status::Disarmed;
         Visual visual{};
+        std::optional<Time> responseEnd{}; /**< Exclusive deadline for this slot, absent for blanks. */
     };
 
     struct Response

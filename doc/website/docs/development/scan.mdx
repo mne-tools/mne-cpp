@@ -49,6 +49,13 @@ When the window is full, `add()` refuses the next frame: drain with `takeNext()`
 the oldest event even if evidence is missing. Later arrivals cannot reopen it or attach to a reused frame
 index. This replay path does not operate a display or a device.
 
+Run `test_scan_frames motorImagery` to replay left and right targets. The cursor moves from −1
+(participant left) through 0 (centre) to +1 (participant right). The optional target stays on the
+instructed side even when the prediction points the other way. Invalid positions or targets, stale
+decisions and repeated or decreasing event IDs blank and disarm the schedule. A response belongs to
+the interval from submission up to, but excluding, the next grid time. The correlator checks the
+original deadline even when a response arrives after later events.
+
 Run `test_scan_frames alphaGauge` to replay simulated EEG through Scan's `alpha_feedback` node and
 `ScanAlphaReplay`. After explicit `armByOperator()`, each event carries the original `alpha` summary
 in `data` and the inclusive last window sample. The operator gauge maps z-scores −2, 0 and +2 to

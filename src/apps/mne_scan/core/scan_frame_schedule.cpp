@@ -74,18 +74,40 @@ ScanFrameSchedule::Status ScanFrameSchedule::classify(Time now, Source source, c
     if (now >= *m_next + m_period) {
         return Status::Missed;
     }
+    const auto validTarget = [](Target target) {
+        return target == Target::Left || target == Target::Right;
+    };
+    std::optional<Time> decided;
     if (const auto* gauge = std::get_if<Gauge>(&request.visual)) {
-        if (gauge->decided < Time{} || gauge->decided > now || !std::isfinite(gauge->level) || gauge->level < 0 || gauge->level > 1) {
+        if (!std::isfinite(gauge->level) || gauge->level < 0 || gauge->level > 1) {
             return Status::Invalid;
         }
-        if (now - gauge->decided > m_maxAge) {
-            return Status::Stale;
+        decided = gauge->decided;
+    } else if (const auto* cursor = std::get_if<Cursor>(&request.visual)) {
+        if (!std::isfinite(cursor->position) || cursor->position < -1 || cursor->position > 1 || (cursor->target && !validTarget(*cursor->target))) {
+            return Status::Invalid;
+        }
+        decided = cursor->decided;
+    } else if (const auto* target = std::get_if<Target>(&request.visual)) {
+        if (!validTarget(*target)) {
+            return Status::Invalid;
         }
     } else if (const auto* cue = std::get_if<Cue>(&request.visual)) {
         if (cue->code == 0) {
             return Status::Invalid;
         }
     } else if (!std::holds_alternative<Rsvp>(request.visual)) {
+        return Status::Invalid;
+    }
+    if (decided) {
+        if (*decided < Time{} || *decided > now) {
+            return Status::Invalid;
+        }
+        if (now - *decided > m_maxAge) {
+            return Status::Stale;
+        }
+    }
+    if (request.event <= m_frame.event) {
         return Status::Invalid;
     }
     return now == *m_next ? Status::OnTime : Status::Late;
@@ -101,6 +123,7 @@ ScanFrameSchedule::Frame ScanFrameSchedule::submit(Time now, Source source, cons
     if (status == Status::OnTime || status == Status::Late) {
         m_frame.visual = request.visual;
         *m_next += m_period;
+        m_frame.responseEnd = m_next;
         m_responded = false;
     } else {
         m_next.reset();
@@ -123,7 +146,7 @@ ScanFrameSchedule::Frame ScanFrameSchedule::stop(Time now) noexcept
 
 std::optional<ScanFrameSchedule::Response> ScanFrameSchedule::captureResponse(Time now, std::uint32_t code, std::int64_t sample) noexcept
 {
-    if (!m_next || !m_frame.requested || m_responded || code == 0 || sample < m_frame.sample || now < m_frame.submitted || now >= *m_next) {
+    if (!m_next || !m_frame.responseEnd || m_responded || code == 0 || sample < m_frame.sample || now < m_frame.submitted || now >= *m_frame.responseEnd) {
         return std::nullopt;
     }
     m_responded = true;
