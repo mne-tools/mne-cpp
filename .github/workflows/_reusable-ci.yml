@@ -265,10 +265,10 @@ jobs:
     - name: Require measured lines in every report
       run: |
         for report in coverage_filtered.info coverage_sdl.info coverage_macos.info coverage_windows.info; do
-          grep -q '^SF:' "$report" && grep -q '^DA:' "$report" || {
+          if ! grep -q '^SF:' "$report" || ! grep -q '^DA:' "$report"; then
             echo "::error::Missing or empty LCOV report $report"
             exit 1
-          }
+          fi
         done
 
     # Preserve the line counts used by the local gate, including brace-only lines.
