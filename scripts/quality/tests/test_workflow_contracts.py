@@ -148,6 +148,16 @@ class WorkflowContracts(unittest.TestCase):
         triggers = text[text.index("\non:\n"):text.index("\nconcurrency:")]
         self.assertEqual(re.findall(r"^  ([a-z_]+):", triggers, re.MULTILINE), ["workflow_dispatch"])
 
+    def test_macos_ui_backends_share_one_runner_slot_per_run(self) -> None:
+        for workflow, backend in (("_reusable-tests.yml", "qt"), ("_reusable-ui-sdl.yml", "sdl")):
+            with self.subTest(workflow=workflow):
+                text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+                group = ("group: ui-${{ github.run_id }}-${{ matrix.os }}-"
+                         "${{ matrix.platform == 'macos' && 'shared' || '" + backend + "' }}")
+                self.assertIn(group + "\n      cancel-in-progress: false", text)
+                self.assertIn("platform: macos", text)
+                self.assertIn("fail-fast: false", text)
+
     def test_coverage_floor_is_the_release_minimum(self) -> None:
         policy = json.loads((REPO_ROOT / "scripts" / "quality" / "coverage_policy.json").read_text(encoding="utf-8"))
         # The floor is the release minimum, or until the release reaches it the pinned combined coverage

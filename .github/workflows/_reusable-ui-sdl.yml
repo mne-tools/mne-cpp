@@ -45,6 +45,11 @@ jobs:
   UISDL:
     name: UI build (SDL backend) (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
+    # Avoid requesting two scarce macOS ARM64 runners at once within the same CI run.
+    # Linux and Windows keep both backends in parallel, and separate workflow runs never share a slot.
+    concurrency:
+      group: ui-${{ github.run_id }}-${{ matrix.os }}-${{ matrix.platform == 'macos' && 'shared' || 'sdl' }}
+      cancel-in-progress: false
     env:
       SDL_COVERAGE: ${{ matrix.platform == 'linux' && inputs.coverage && 'ON' || 'OFF' }}
 
