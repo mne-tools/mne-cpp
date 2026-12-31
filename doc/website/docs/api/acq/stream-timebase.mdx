@@ -79,7 +79,7 @@ if (auto at = map_sample_exact(inClock, outClock, s, kStimDelayTicks)) {
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 525"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 531"
 const StreamTimebase inClock = reader.stream().timebase();
 const StreamTimebase outClock = stimulator.stream().timebase();
 bool above = false;

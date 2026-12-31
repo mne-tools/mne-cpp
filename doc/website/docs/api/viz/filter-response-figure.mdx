@@ -186,7 +186,7 @@ The view size changed; figures that are not zoomable lay themselves out to it.
 
 Filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 321"
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 325"
 FilterResponseFigure figure;
 figure.set_filters({&*bandPass, &*notch}, "FIR 1-40 Hz (firwin, Hamming, zero phase) and notch at 60, 120, 180 Hz");
 figure.resize(1000, 700);

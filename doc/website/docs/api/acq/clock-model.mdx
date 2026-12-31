@@ -36,7 +36,7 @@ physicalNs(s) = anchorHostNs + (s - anchorSample) * 1e9 / (sfreq * rateCorrectio
 
 **Returns:**
 
-- *std::int64_t* — steady_clock time in ns at which the sample was taken (input) or emitted (output).
+- *std::int64_t* — steady_clock time in ns at which the sample was taken (input) or emitted (output), clamped at the limits of the clock.
 
 ---
 
@@ -45,11 +45,11 @@ physicalNs(s) = anchorHostNs + (s - anchorSample) * 1e9 / (sfreq * rateCorrectio
 **Parameters:**
 
 - **ns** : *std::int64_t*
-  steady_clock time in ns.
+  steady_clock time in ns. Same preconditions as `physicalNs()`.
 
 **Returns:**
 
-- *std::uint64_t* — The sample taken or emitted closest to that time, clamped at 0.
+- *std::uint64_t* — The sample taken or emitted closest to that time, clamped to the sample range. Halfway cases select the later sample.
 
 ---
 

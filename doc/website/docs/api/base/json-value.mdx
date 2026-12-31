@@ -437,11 +437,11 @@ ok &= expect(cborError.error == CBORParseError::NoError && sfreq == 600 && decod
 
 Filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 314"
-Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings);
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 318"
+const auto designed = filter_raw_in_place(recording, sfreq, settings, picks);
 const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it; raw_filter_from_json reads it back
 ok &= expect(designed && designed->band && designed->notch && raw_filter_from_json(JSONValue(stored)) == settings,
-             "design_raw_filter designs the band filter and the notch; the JSON round trip keeps every parameter");
+             "filter_raw_in_place applies the band filter and notch to the selected channel and the JSON round trip keeps every parameter");
 ````
 
 Also used in [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx).

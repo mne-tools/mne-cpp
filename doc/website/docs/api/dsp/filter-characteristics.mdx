@@ -45,7 +45,7 @@ std::println("{}\n  -6 dB at {:.3f} and {:.3f} Hz, ripple {:.4f} dB, attenuation
 
 Filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 235"
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 236"
 FilterDesign fir; // MNE-Python's defaults: FIR window method, firwin, Hamming window, zero phase, automatic length and transitions
 Expected<DesignedFilter> bandPass = create_filter(sfreq, 1.0, 40.0, fir);
 const FilterCharacteristics firProperties = filter_characteristics(*bandPass);

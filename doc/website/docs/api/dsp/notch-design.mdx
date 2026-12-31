@@ -43,7 +43,7 @@ const std::vector<double> removed = filter_characteristics(*notch).notch_attenua
 
 Filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 270"
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 271"
 NotchDesign lines; // mne.filter.notch_filter's defaults: stop bands f / 200 wide, 1 Hz of transitions
 Expected<DesignedFilter> notch = create_notch_filter(sfreq, {60.0, 120.0, 180.0}, lines);
 const std::vector<double> removed = filter_characteristics(*notch).notch_attenuation; // dB at 60, 120 and 180 Hz

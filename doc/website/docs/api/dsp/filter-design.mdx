@@ -49,10 +49,10 @@ Expected<DesignedFilter> leastOrder = create_filter(sfreq, 0.0, 40.0, elliptic);
 
  
 ```cpp title="src/examples/ex_dsp_filter/main.cpp"
-const RowVectorXd hamming = firwin(101, 0.2, FilterWindow::Hamming);                                     // scipy.signal.firwin(101, 0.2)
-Expected<RowVectorXd> equiripple = remez(101, {0.0, 40.0, 60.0, 300.0}, {1.0, 0.0}, {1.0, 10.0}, sfreq); // scipy.signal.remez
-const RowVectorXd minimum = minimum_phase(hamming, false);                                               // scipy.signal.minimum_phase(h, half=False)
-const double beta = kaiser_beta(60.0);                                                                   // scipy.signal.kaiser_beta(60)
+const auto hamming = firwin(101, 0.2, FilterWindow::Hamming);                                 // scipy.signal.firwin(101, 0.2)
+const auto equiripple = remez(101, {0.0, 40.0, 60.0, 300.0}, {1.0, 0.0}, {1.0, 10.0}, sfreq); // scipy.signal.remez
+const auto minimum = minimum_phase(hamming, false);                                           // scipy.signal.minimum_phase(h, half=False)
+const double beta = kaiser_beta(60.0);                                                        // scipy.signal.kaiser_beta(60)
 ```
 
 ---
@@ -69,7 +69,7 @@ const double beta = kaiser_beta(60.0);                                          
 
 Filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 235"
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 236"
 FilterDesign fir; // MNE-Python's defaults: FIR window method, firwin, Hamming window, zero phase, automatic length and transitions
 Expected<DesignedFilter> bandPass = create_filter(sfreq, 1.0, 40.0, fir);
 const FilterCharacteristics firProperties = filter_characteristics(*bandPass);

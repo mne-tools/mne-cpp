@@ -475,9 +475,10 @@ declares types with `CommandLineValueInfo`, its effects with `set_effects()` (a 
 that declares none counts as one that writes files), `--json` with `add_json_option()`
 and its result schema, and `--progress` with `add_progress_option()`; `print_result()`,
 `fail()` (a JSON error with the code of the reader's `ErrorCode` or `usage`) and
-`progress()` write them. The current Windows build has 38 tools with structured results.
+`progress()` write them. The current Windows build has 44 tools with structured results.
 For example, forward averaging returns normalized weights and reports whether it combined
-gradients. Run the validator against your installation to discover the supported commands.
+gradients. The conversion checks also read back the exported MAT arrays to verify the
+samples, sampling frequency and epoch times. Run the validator against your installation to discover the supported commands.
 
 ```bash
 python scripts/validate_tool_descriptions.py out/Release/bin --list-json

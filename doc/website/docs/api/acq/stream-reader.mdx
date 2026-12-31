@@ -260,7 +260,7 @@ Copying convenience: waits for `out.cols` samples, decodes them into `out` and r
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 413"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 419"
 /** The card: writes the input ring in 1 ms blocks at the real-time rate and plays the output ring. */
 void runCard(StreamWriter& input, StreamReader& dac, const SignalGenerator& gen, ClosedLoopState& st, double seconds)
 {

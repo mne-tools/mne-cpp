@@ -27,7 +27,9 @@ settings.highpass = 1.0;
 settings.lowpass = 40.0;
 settings.notch = {60.0};
 settings.design.family = FilterFamily::Butterworth;
-Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings);
+auto recording = mixed;
+const std::vector<int> picks{0}; // select only signal channels, leaving triggers intact
+const auto designed = filter_raw_in_place(recording, sfreq, settings, picks);
 const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it; raw_filter_from_json reads it back
 ```
 
@@ -38,22 +40,6 @@ const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it;
 - Start here: [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx) — Filter design, application and storage with the dsp library.
 - Full source: [`src/examples/ex_dsp_filter/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_filter/main.cpp)
 - Build target: `ex_dsp_filter` (runs under CTest)
-
-## Used in examples
-
-### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
-
-Filter design, application and storage with the dsp library.
-
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 311"
-settings.lowpass = 40.0;
-settings.notch = {60.0};
-settings.design.family = FilterFamily::Butterworth;
-Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings);
-const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it; raw_filter_from_json reads it back
-ok &= expect(designed && designed->band && designed->notch && raw_filter_from_json(JSONValue(stored)) == settings,
-             "design_raw_filter designs the band filter and the notch; the JSON round trip keeps every parameter");
-````
 
 ## Authors of this file
 

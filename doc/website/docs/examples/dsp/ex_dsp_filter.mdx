@@ -39,8 +39,8 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`Expected`](../../api/base/expected.mdx) | Base |
 | [`FilterKernel`](../../api/dsp/filter-kernel.mdx) | Signal Processing |
+| [`Expected`](../../api/base/expected.mdx) | Base |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`DesignedFilter`](../../api/dsp/designed-filter.mdx) | Signal Processing |
@@ -122,6 +122,7 @@ The documented classes this example uses most:
 #include <cstdlib>
 #include <format>
 #include <algorithm>
+#include <numeric>
 #include <print>
 #include <string_view>
 
@@ -370,12 +371,12 @@ int main()
     ok &= expect(cleanError < 0.01, std::format("band-pass and notch keep 10 Hz and remove 60 Hz (max error {:g})", cleanError));
 
     //! [fir_design_usage]
-    const RowVectorXd hamming = firwin(101, 0.2, FilterWindow::Hamming);                                     // scipy.signal.firwin(101, 0.2)
-    Expected<RowVectorXd> equiripple = remez(101, {0.0, 40.0, 60.0, 300.0}, {1.0, 0.0}, {1.0, 10.0}, sfreq); // scipy.signal.remez
-    const RowVectorXd minimum = minimum_phase(hamming, false);                                               // scipy.signal.minimum_phase(h, half=False)
-    const double beta = kaiser_beta(60.0);                                                                   // scipy.signal.kaiser_beta(60)
+    const auto hamming = firwin(101, 0.2, FilterWindow::Hamming);                                 // scipy.signal.firwin(101, 0.2)
+    const auto equiripple = remez(101, {0.0, 40.0, 60.0, 300.0}, {1.0, 0.0}, {1.0, 10.0}, sfreq); // scipy.signal.remez
+    const auto minimum = minimum_phase(hamming, false);                                           // scipy.signal.minimum_phase(h, half=False)
+    const double beta = kaiser_beta(60.0);                                                        // scipy.signal.kaiser_beta(60)
     //! [fir_design_usage]
-    ok &= expect(std::fabs(hamming.sum() - 1.0) < 1e-12 && equiripple && std::fabs(beta - 0.1102 * (60.0 - 8.7)) < 1e-12 && minimum.size() == 101,
+    ok &= expect(std::fabs(std::accumulate(hamming.view().begin(), hamming.view().end(), 0.0) - 1.0) < 1e-12 && equiripple && std::fabs(beta - 0.1102 * (60.0 - 8.7)) < 1e-12 && minimum.size() == 101,
                  "firwin has unit gain at 0 Hz, remez converges, kaiser_beta(60) = 0.1102 (60 - 8.7)");
 
     //! [iir_design_usage]
@@ -393,11 +394,13 @@ int main()
     settings.lowpass = 40.0;
     settings.notch = {60.0};
     settings.design.family = FilterFamily::Butterworth;
-    Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings);
+    auto recording = mixed;
+    const std::vector<int> picks{0}; // select only signal channels, leaving triggers intact
+    const auto designed = filter_raw_in_place(recording, sfreq, settings, picks);
     const JSONObject stored = raw_filter_json(settings); // as MNE Browse stores it; raw_filter_from_json reads it back
     //! [raw_filter_usage]
     ok &= expect(designed && designed->band && designed->notch && raw_filter_from_json(JSONValue(stored)) == settings,
-                 "design_raw_filter designs the band filter and the notch; the JSON round trip keeps every parameter");
+                 "filter_raw_in_place applies the band filter and notch to the selected channel and the JSON round trip keeps every parameter");
 
     //! [filter_response_figure_usage]
     FilterResponseFigure figure;

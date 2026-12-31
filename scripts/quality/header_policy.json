@@ -116,7 +116,7 @@
       "mne_channels": 9,
       "mne_connectivity": 19,
       "mne_core": 13,
-      "mne_dsp": 48,
+      "mne_dsp": 47,
       "mne_engine": 24,
       "mne_fs": 8,
       "mne_fwd": 30,
@@ -129,7 +129,7 @@
       "src/apps": 59,
       "src/examples": 78,
       "src/tests": 282,
-      "src/tools": 74
+      "src/tools": 68
     },
     "eigen": {
       "$comment": "D73: installed headers directly exposing Eigen, per library. Lower on every migration; zero before the 3.0 ABI freeze.",
@@ -137,7 +137,7 @@
       "mne_channels": 8,
       "mne_connectivity": 20,
       "mne_core": 15,
-      "mne_dsp": 42,
+      "mne_dsp": 39,
       "mne_engine": 23,
       "mne_fs": 7,
       "mne_fwd": 27,
@@ -157,7 +157,7 @@
       "mne_acq_fiff": 14,
       "mne_connectivity": 72,
       "mne_inv": 33,
-      "mne_viz": 175
+      "mne_viz": 174
     }
   },
   "$consumers_comment": "Rule consumer (T11.4, decided 3 Dec 2026): examples, tools and applications include one access header per library they use (<mne/core/core.h>, not <mne/core/raw.h>), like import mne; tests keep specific includes and are not checked. ceilings: findings allowed per area. single_class_exceptions: file -> reason, for an application file that needs a single class of mne_viz and/or a single class of mne_viz_qt and keeps that class's header, because <mne/viz/viz.h> and <mne/viz/backends/qt/viz_qt.h> are the most expensive access headers; an exception that no longer applies fails. Listed on 3 Dec 2026 for MNE Analyze, MNE Inspect and MNE Scan, whose targets compiled in 144 s (Analyze and Inspect) and 236 s (Scan) before T11.4, in 197 s and 276 s with the viz access headers, and in 182 s and 249 s with these exceptions (sequential compile on an idle machine, precompiled headers on).",

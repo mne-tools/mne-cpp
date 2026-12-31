@@ -69,7 +69,7 @@ ecog.history.resize(ecog.capacity * ecog.frame);
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 697"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 703"
 StreamReaderOptions gating;
 gating.gating = true;
 auto dac = stimulator->stream().reader(StreamReader::ReadMode::Lossless, gating);
