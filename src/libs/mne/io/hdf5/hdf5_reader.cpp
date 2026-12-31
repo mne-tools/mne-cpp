@@ -470,16 +470,20 @@ Expected<std::string> HDF5FileData::localHeapString(std::span<const std::byte> h
 
 //=============================================================================================================
 
-Expected<std::vector<Link>> HDF5FileData::links(const HDF5ObjectData& object)
+Expected<std::span<const Link>> HDF5FileData::links(const HDF5ObjectData& object)
 {
     if (const auto it = linkCache.find(object.address); it != linkCache.end()) {
-        return it->second;
+        return std::span<const Link>(it->second);
     }
     auto read = readLinks(object);
-    if (read) {
-        linkCache.emplace(object.address, *read);
+    if (!read) {
+        return std::unexpected(read.error());
     }
-    return read;
+    // MATLAB object arrays can resolve thousands of references through the same /#refs# group.
+    // Keep the first occurrence of equal names first, as in the original sequential lookup.
+    std::stable_sort(read->begin(), read->end(), [](const Link& a, const Link& b) { return a.name < b.name; });
+    const auto entry = linkCache.emplace(object.address, std::move(*read)).first;
+    return std::span<const Link>(entry->second);
 }
 
 //=============================================================================================================
@@ -1244,8 +1248,8 @@ Expected<std::uint64_t> HDF5FileData::resolve(std::uint64_t groupAddress, std::s
         if (!all) {
             return std::unexpected(all.error());
         }
-        const auto link = std::find_if(all->begin(), all->end(), [&name](const Link& l) { return l.name == name; });
-        if (link == all->end()) {
+        const auto link = std::lower_bound(all->begin(), all->end(), name, [](const Link& item, std::string_view key) { return item.name < key; });
+        if (link == all->end() || link->name != name) {
             return std::unexpected(Error(ErrorCode::NotFound, std::format("HDF5: no object {} (at {})", path, name)));
         }
         const bool last = at >= path.size();
@@ -1289,7 +1293,6 @@ Expected<std::string> HDF5FileData::pathOf(std::uint64_t address)
             if (!all) {
                 return std::unexpected(all.error());
             }
-            std::sort(all->begin(), all->end(), [](const Link& a, const Link& b) { return a.name < b.name; });
             for (const Link& l : *all) {
                 if (!l.hard) {
                     continue;

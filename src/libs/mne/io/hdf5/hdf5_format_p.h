@@ -383,7 +383,8 @@ struct HDF5FileData : std::enable_shared_from_this<HDF5FileData>
     Expected<std::vector<std::byte>> readUpTo(std::uint64_t address, std::uint64_t size);
 
     Expected<std::shared_ptr<const HDF5ObjectData>> object(std::uint64_t address);
-    Expected<std::vector<hdf5_detail::Link>> links(const HDF5ObjectData& object);
+    /** Name-sorted links. The append-only file cache owns the storage for the lifetime of the file. */
+    Expected<std::span<const hdf5_detail::Link>> links(const HDF5ObjectData& object);
     Expected<std::vector<hdf5_detail::Link>> readLinks(const HDF5ObjectData& object);
     Expected<std::vector<HDF5Attribute>> attributes(const HDF5ObjectData& object);
     Expected<HDF5Attribute> decodeAttribute(std::span<const std::byte> message, int depth);

@@ -215,10 +215,10 @@ Expected<std::vector<std::string>> HDF5Group::linkNames() const
         return std::unexpected(all.error());
     }
     std::vector<std::string> names;
+    names.reserve(all->size());
     for (const Link& l : *all) {
         names.push_back(l.name);
     }
-    std::sort(names.begin(), names.end());
     return names;
 }
 
@@ -230,10 +230,17 @@ Expected<std::vector<std::string>> HDF5Group::linkNamesInCreationOrder() const
     if (!all) {
         return std::unexpected(all.error());
     }
-    std::stable_sort(all->begin(), all->end(), [](const Link& a, const Link& b) { return a.creationOrder != b.creationOrder ? a.creationOrder < b.creationOrder : a.name < b.name; });
+    // Keep the cached name order intact and use it to break ties in creation order.
+    std::vector<const Link*> ordered;
+    ordered.reserve(all->size());
+    for (const Link& link : *all) {
+        ordered.push_back(&link);
+    }
+    std::stable_sort(ordered.begin(), ordered.end(), [](const Link* a, const Link* b) { return a->creationOrder < b->creationOrder; });
     std::vector<std::string> names;
-    for (const Link& l : *all) {
-        names.push_back(l.name);
+    names.reserve(ordered.size());
+    for (const Link* link : ordered) {
+        names.push_back(link->name);
     }
     return names;
 }
