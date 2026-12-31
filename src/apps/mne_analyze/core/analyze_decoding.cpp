@@ -331,8 +331,67 @@ CommandOutcome score_attention(const JSONValue& evaluation, const detail::Speech
     return result;
 }
 
+CommandOutcome evaluate_transcripts(const JSONValue& input, const detail::SpeechRetrieval& scores, std::size_t candidateCount)
+{
+    const auto read = [](const JSONArray& rows, std::size_t count, bool reference) -> std::optional<std::vector<detail::SpeechTranscript>> {
+        if (rows.size() != count) {
+            return std::nullopt;
+        }
+        const auto tokens = [reference](const JSONValue& value, std::vector<std::uint32_t>& ids) {
+            const auto& sequence = value.to_array();
+            if (!value.is_array() || (reference && sequence.empty()) || sequence.size() > 2048) {
+                return false;
+            }
+            for (const auto& token : sequence) {
+                if (!token.is_integer() || !std::in_range<std::uint32_t>(token.to_integer())) {
+                    return false;
+                }
+                ids.push_back(static_cast<std::uint32_t>(token.to_integer()));
+            }
+            return true;
+        };
+        std::vector<detail::SpeechTranscript> result(rows.size());
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            if (rows[i].to_object().size() != 2 || !tokens(rows[i]["phonemes"], result[i].phonemes) || !tokens(rows[i]["words"], result[i].words)) {
+                return std::nullopt;
+            }
+        }
+        return result;
+    };
+    const auto gallery = read(input["gallery"].to_array(), candidateCount, true);
+    if (!gallery || (input.to_object().size() != 1 && input.to_object().size() != 4)) {
+        return invalid_data("Provide one transcript per gallery item with 1–2048 unsigned 32-bit phonemes and words. Include all three external comparisons or none.");
+    }
+    const auto group = [](const detail::SpeechErrors& values) -> JSONValue {
+        if (!values.words) {
+            return nullptr;
+        }
+        return JSONObject{{"phoneme_edits", values.phonemeEdits}, {"phonemes", values.phonemes}, {"word_edits", values.wordEdits}, {"words", values.words}, {"per", static_cast<double>(values.phonemeEdits) / static_cast<double>(values.phonemes)}, {"wer", static_cast<double>(values.wordEdits) / static_cast<double>(values.words)}};
+    };
+    JSONObject result;
+    for (const std::string name : {"retrieved", "neural_only", "language_only", "combined"}) {
+        std::vector<detail::SpeechTranscript> hypotheses;
+        if (name != "retrieved") {
+            if (input.to_object().size() == 1) {
+                break;
+            }
+            auto supplied = read(input[name].to_array(), scores.trials.size(), false);
+            if (!supplied) {
+                return invalid_data(std::format("Supply one {} transcript per query with up to 2048 unsigned 32-bit phonemes and words. Empty arrays represent silence.", name));
+            }
+            hypotheses = std::move(*supplied);
+        }
+        const auto counts = detail::score_speech_tokens(scores, *gallery, hypotheses, 16777216);
+        if (!counts) {
+            return invalid_data(counts.error().what());
+        }
+        result.insert(name, JSONObject{{"within_speaker", group((*counts)[0])}, {"cross_speaker", group((*counts)[1])}});
+    }
+    return result;
+}
+
 CommandOutcome rank_speech(const JSONValue& input, const JSONArray& candidates, const detail::SpeechEnvelopeDecoder::Prediction& decoded,
-                           const Block& test, JSONObject result)
+                           const Block& test, JSONObject result, const JSONValue& transcripts)
 {
     const auto& gallery = input["gallery"].to_array();
     const auto& trials = input["queries"].to_array();
@@ -385,9 +444,18 @@ CommandOutcome rank_speech(const JSONValue& input, const JSONArray& candidates, 
     }
     JSONArray ranks;
     JSONArray correlations;
-    for (std::size_t i = 0; i < queries.size(); ++i) {
-        ranks.append(scores->ranks[i]);
-        correlations.append(scores->targetCorrelations[i]);
+    JSONArray winners;
+    for (const auto& trial : scores->trials) {
+        ranks.append(trial.rank);
+        correlations.append(trial.targetCorrelation);
+        winners.append(trial.winner ? JSONValue(items[*trial.winner].utterance) : JSONValue(nullptr));
+    }
+    if (!transcripts.is_undefined()) {
+        const auto comparisons = evaluate_transcripts(transcripts, *scores, gallery.size());
+        if (!comparisons) {
+            return std::unexpected(comparisons.error());
+        }
+        result.insert("transcript_errors", *comparisons);
     }
     const auto group = [](const detail::SpeechRetrieval::Group& values) -> JSONValue {
         if (!values.trials) {
@@ -398,7 +466,7 @@ CommandOutcome rank_speech(const JSONValue& input, const JSONArray& candidates, 
     };
     const auto pool = static_cast<double>(gallery.size());
     const bool sameListener = input["training_listener"].to_integer() == input["test_listener"].to_integer();
-    result.insert("retrieval", JSONObject{{"manifest", input}, {"candidate_count", gallery.size()}, {"window_samples", length}, {"same_listener", sameListener}, {"ranks", ranks}, {"target_correlations", correlations}, {"chance_top1", 1.0 / pool}, {"chance_topK", static_cast<double>(k) / pool}, {"within_speaker", group(scores->speakers[0])}, {"cross_speaker", group(scores->speakers[1])}});
+    result.insert("retrieval", JSONObject{{"manifest", input}, {"candidate_count", gallery.size()}, {"window_samples", length}, {"same_listener", sameListener}, {"retrieved_utterances", winners}, {"ranks", ranks}, {"target_correlations", correlations}, {"chance_top1", 1.0 / pool}, {"chance_topK", static_cast<double>(k) / pool}, {"within_speaker", group(scores->speakers[0])}, {"cross_speaker", group(scores->speakers[1])}});
     result.insert("summary", std::format("Top-{} hits {}/{} across {} candidates", k, scores->speakers[0].topK + scores->speakers[1].topK, queries.size(), gallery.size()));
     return result;
 }
@@ -409,7 +477,7 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
     const auto& heldOut = input["held_out"];
     const auto unit = input["unit"].to_string();
     const bool retrieval = input.contains("retrieval");
-    const auto fields = 5u + input.contains("attention") + input.contains("audio_clock") + retrieval;
+    const auto fields = 5u + input.contains("attention") + input.contains("audio_clock") + retrieval + (retrieval && input.contains("transcripts"));
     if (retrieval && input.contains("attention")) {
         return invalid_data("Select either a retrieval gallery or attention intervals in one envelope job.");
     }
@@ -491,7 +559,7 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
         result.insert("audio_clock", clocks);
     }
     if (retrieval) {
-        return rank_speech(input["retrieval"], candidates, *decoded, *test, std::move(result));
+        return rank_speech(input["retrieval"], candidates, *decoded, *test, std::move(result), input["transcripts"]);
     }
     const auto firstCandidate = numbers(candidates[0].to_array());
     const auto secondCandidate = numbers(candidates[1].to_array());

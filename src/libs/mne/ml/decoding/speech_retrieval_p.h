@@ -24,9 +24,12 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <numeric>
+#include <optional>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -58,9 +61,18 @@ struct SpeechRetrieval
         std::size_t topK = 0;
     };
 
+    /** Gallery indices, one-based target rank and similarity for one held-out observation. @since 3.0.0 */
+    struct Trial
+    {
+        std::size_t target;
+        std::optional<std::size_t> winner;
+        std::size_t rank;
+        double targetCorrelation;
+        bool crossSpeaker;
+    };
+
     std::array<Group, 2> speakers;
-    std::vector<std::size_t> ranks;
-    std::vector<double> targetCorrelations;
+    std::vector<Trial> trials;
 };
 
 /**
@@ -91,8 +103,7 @@ struct SpeechRetrieval
     }
 
     SpeechRetrieval result;
-    result.ranks.reserve(queries.size());
-    result.targetCorrelations.reserve(queries.size());
+    result.trials.reserve(queries.size());
     std::vector<double> scores(gallery.size());
     std::size_t previousEnd = 0;
     for (const auto& query : queries) {
@@ -112,16 +123,101 @@ struct SpeechRetrieval
             scores[i] = *r;
         }
         const auto truth = scores[target->second];
+        const auto best = std::ranges::max(scores);
         std::size_t rank = 0;
-        for (double score : scores) {
-            rank += score >= truth - 1e-12;
+        std::optional<std::size_t> winner;
+        bool tied = false;
+        for (std::size_t i = 0; i < scores.size(); ++i) {
+            rank += scores[i] >= truth - 1e-12;
+            if (scores[i] >= best - 1e-12) {
+                tied = winner.has_value();
+                winner = i;
+            }
         }
-        result.ranks.push_back(rank);
-        result.targetCorrelations.push_back(truth);
-        auto& group = result.speakers[gallery[target->second].speaker != training.speaker ? 1 : 0];
+        const bool crossSpeaker = gallery[target->second].speaker != training.speaker;
+        result.trials.push_back({target->second, tied ? std::nullopt : winner, rank, truth, crossSpeaker});
+        auto& group = result.speakers[crossSpeaker ? 1 : 0];
         ++group.trials;
         group.top1 += rank == 1;
         group.topK += rank <= k;
+    }
+    return result;
+}
+
+/** Ordered token IDs using the same fixed vocabulary across references and predictions. @since 3.0.0 */
+struct SpeechTranscript
+{
+    std::vector<std::uint32_t> phonemes;
+    std::vector<std::uint32_t> words;
+};
+
+/** Edit counts and reference lengths, summed over utterances before division. @since 3.0.0 */
+struct SpeechErrors
+{
+    std::size_t phonemeEdits = 0;
+    std::size_t phonemes = 0;
+    std::size_t wordEdits = 0;
+    std::size_t words = 0;
+};
+
+/** Unit-cost Levenshtein distance. A missing prediction counts every reference token as deleted. @since 3.0.0 */
+[[nodiscard]] inline std::size_t speech_edits(std::span<const std::uint32_t> reference, std::span<const std::uint32_t> hypothesis)
+{
+    std::vector<std::size_t> row(hypothesis.size() + 1);
+    std::iota(row.begin(), row.end(), std::size_t{0});
+    for (const auto token : reference) {
+        auto diagonal = row[0];
+        ++row[0];
+        for (std::size_t j = 1; j < row.size(); ++j) {
+            const auto above = row[j];
+            row[j] = std::min({above + 1, row[j - 1] + 1, diagonal + (token != hypothesis[j - 1])});
+            diagonal = above;
+        }
+    }
+    return row.back();
+}
+
+/**
+ * Compare either the retrieved gallery transcripts or externally supplied hypotheses on the exact
+ * same queries. An ambiguous winner emits no tokens. Never concatenate across utterance boundaries.
+ * Returns separate within-speaker and cross-speaker counts. The optional work limit bounds the
+ * total dynamic programming cells for untrusted jobs.
+ * @since 3.0.0
+ */
+[[nodiscard]] inline Expected<std::array<SpeechErrors, 2>> score_speech_tokens(const SpeechRetrieval& retrieval, std::span<const SpeechTranscript> gallery,
+                                                                               std::span<const SpeechTranscript> hypotheses, std::size_t maxCells)
+{
+    if (retrieval.trials.empty() || (!hypotheses.empty() && hypotheses.size() != retrieval.trials.size())) {
+        return fail(ErrorCode::InvalidArgument, "Provide one hypothesis per speech query");
+    }
+    const SpeechTranscript silence;
+    std::array<SpeechErrors, 2> result{};
+    for (std::size_t i = 0; i < retrieval.trials.size(); ++i) {
+        const auto& trial = retrieval.trials[i];
+        if (trial.target >= gallery.size() || (trial.winner && *trial.winner >= gallery.size())) {
+            return fail(ErrorCode::InvalidArgument, "Missing speech gallery transcript");
+        }
+        const auto& reference = gallery[trial.target];
+        const auto& retrieved = trial.winner ? gallery[*trial.winner] : silence;
+        const auto& prediction = hypotheses.empty() ? retrieved : hypotheses[i];
+        if (reference.phonemes.empty() || reference.words.empty()) {
+            return fail(ErrorCode::InvalidArgument, "Reference transcripts require phonemes and words");
+        }
+        const auto consume = [&](std::size_t rows, std::size_t columns) {
+            if (columns > maxCells / rows) {
+                return false;
+            }
+            maxCells -= rows * columns;
+            return true;
+        };
+        if (!consume(reference.phonemes.size(), prediction.phonemes.size()) || !consume(reference.words.size(), prediction.words.size())) {
+            return fail(ErrorCode::InvalidArgument, "Token alignment exceeds the work limit. Split the experiment into smaller jobs");
+        }
+        auto& counts = result[trial.crossSpeaker ? 1 : 0];
+        counts.phonemeEdits += speech_edits(reference.phonemes, prediction.phonemes);
+        counts.phonemes += reference.phonemes.size();
+        counts.wordEdits += speech_edits(reference.words, prediction.words);
+        counts.words += reference.words.size();
     }
     return result;
 }

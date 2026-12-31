@@ -30,6 +30,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -229,9 +230,9 @@ public:
         };
         const auto result = evaluate();
         MNE_VERIFY(result);
-        MNE_COMPARE(result->ranks[0], 1u);
-        MNE_COMPARE(result->ranks[1], 2u);
-        MNE_COMPARE(result->ranks[2], 3u);
+        MNE_COMPARE(result->trials[0].rank, 1u);
+        MNE_COMPARE(result->trials[1].rank, 2u);
+        MNE_COMPARE(result->trials[2].rank, 3u);
         MNE_COMPARE(result->speakers[0].top1, 1u);
         MNE_COMPARE(result->speakers[1].trials, 2u);
         MNE_COMPARE(result->speakers[1].top1, 0u);
@@ -239,8 +240,10 @@ public:
         candidates[2] = a;
         const auto tie = evaluate();
         MNE_VERIFY(tie);
-        MNE_COMPARE(tie->ranks[0], 2u);
-        MNE_COMPARE(tie->ranks[2], 2u);
+        MNE_COMPARE(tie->trials[0].rank, 2u);
+        MNE_COMPARE(tie->trials[2].rank, 2u);
+        MNE_VERIFY(!tie->trials[0].winner && !tie->trials[2].winner);
+        MNE_VERIFY(result->trials[2].winner && *result->trials[2].winner == 0u);
         candidates[2] = flat;
         MNE_VERIFY(!evaluate());
         candidates[2] = candidates[0].first(5);
@@ -263,6 +266,38 @@ public:
         MNE_VERIFY(!evaluate());
         queries[2].begin = 12;
         MNE_VERIFY(!retrieve_speech(prediction, training, gallery, candidates, queries, 4));
+    }
+
+    void speechTranscriptErrors()
+    {
+        using mne::detail::score_speech_tokens;
+        using mne::detail::SpeechTranscript;
+        mne::detail::SpeechRetrieval scores;
+        // Correct, then no winner. The last trial retrieves the first transcript across speakers.
+        scores.trials = {{0, 0, 1, 1.0, false}, {1, std::nullopt, 2, 0.5, false}, {2, 0, 2, 0.0, true}};
+        const SpeechTranscript gallery[]{{{1, 2}, {7}}, {{1, 3, 4}, {8, 9}}, {{1, 2, 4}, {7, 9}}};
+        const auto retrieved = score_speech_tokens(scores, gallery, {}, 100);
+        MNE_VERIFY(retrieved);
+        MNE_COMPARE((*retrieved)[0].phonemeEdits, 3u);
+        MNE_COMPARE((*retrieved)[0].phonemes, 5u);
+        MNE_COMPARE((*retrieved)[0].wordEdits, 2u);
+        MNE_COMPARE((*retrieved)[0].words, 3u);
+        MNE_COMPARE((*retrieved)[1].phonemeEdits, 1u);
+        MNE_COMPARE((*retrieved)[1].wordEdits, 1u);
+        // A shifted sequence costs one insertion and one deletion across tokens. Excess output
+        // can exceed the reference length. Never clip an error rate at one.
+        const SpeechTranscript supplied[]{{{2, 1}, {7}}, {{4, 1, 3}, {8, 9}}, {{1, 2, 4}, {1, 2, 3, 4, 5}}};
+        const auto external = score_speech_tokens(scores, gallery, supplied, 100);
+        MNE_VERIFY(external);
+        MNE_COMPARE((*external)[0].phonemeEdits, 4u);
+        MNE_COMPARE((*external)[0].wordEdits, 0u);
+        MNE_COMPARE((*external)[1].phonemeEdits, 0u);
+        MNE_COMPARE((*external)[1].wordEdits, 5u);
+        MNE_VERIFY(!score_speech_tokens(scores, gallery, supplied, 4));
+        MNE_VERIFY(!score_speech_tokens(scores, gallery, std::span(supplied).first(2), 100));
+        MNE_VERIFY(!score_speech_tokens(scores, std::span(gallery).first(2), {}, 100));
+        const SpeechTranscript empty[3]{};
+        MNE_VERIFY(!score_speech_tokens(scores, empty, {}, 100));
     }
 
     void envelopeClockAlignment()
@@ -609,4 +644,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs), MNE_TEST(attentionWindows), MNE_TEST(envelopeClockAlignment), MNE_TEST(speechRetrieval))
+MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs), MNE_TEST(attentionWindows), MNE_TEST(envelopeClockAlignment), MNE_TEST(speechRetrieval), MNE_TEST(speechTranscriptErrors))

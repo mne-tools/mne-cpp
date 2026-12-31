@@ -131,6 +131,16 @@
         {"kind": "value", "pointer": "/retrieval/within_speaker/topK", "equals": 0.5},
         {"kind": "value", "pointer": "/retrieval/cross_speaker/top1", "equals": 0.5},
         {"kind": "value", "pointer": "/retrieval/cross_speaker/topK", "equals": 1},
+        {"kind": "value", "pointer": "/retrieval/retrieved_utterances/1", "equals": 22},
+        {"kind": "value", "pointer": "/transcript_errors/retrieved/within_speaker/per", "equals": 0.25},
+        {"kind": "value", "pointer": "/transcript_errors/retrieved/within_speaker/wer", "equals": 0.5},
+        {"kind": "value", "pointer": "/transcript_errors/retrieved/cross_speaker/word_edits", "equals": 2},
+        {"kind": "value", "pointer": "/transcript_errors/retrieved/cross_speaker/words", "equals": 4},
+        {"kind": "value", "pointer": "/transcript_errors/neural_only/within_speaker/wer", "equals": 0.5},
+        {"kind": "value", "pointer": "/transcript_errors/neural_only/cross_speaker/wer", "equals": 0.25},
+        {"kind": "value", "pointer": "/transcript_errors/language_only/cross_speaker/per", "equals": 0.5},
+        {"kind": "value", "pointer": "/transcript_errors/language_only/cross_speaker/wer", "equals": 0.75},
+        {"kind": "value", "pointer": "/transcript_errors/combined/cross_speaker/wer", "equals": 0},
         {"kind": "value", "pointer": "/retrieval/chance_topK", "equals": 0.6666666666666666, "abs_tol": 1e-12}
       ]
     },

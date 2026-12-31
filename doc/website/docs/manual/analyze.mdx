@@ -1150,6 +1150,30 @@ Here the four synthetic queries rank 1, 3, 2 and 1 among three candidates. The t
 are 1/2 for the calibration speaker and 2/2 for unseen speakers. These small synthetic counts
 test the arithmetic only.
 
+#### Score phoneme and word sequences
+
+The same fixture supplies an optional `transcripts` object. Its `gallery` contains one reference
+transcript per candidate in gallery order. Each transcript has `phonemes` and `words` arrays of
+unsigned 32-bit token IDs. Freeze both vocabularies, segmentation and text normalization before
+testing. References require at least one token of each kind. The limit is 2,048 tokens per array.
+
+The closed-set baseline returns the transcript of the highest-correlation utterance. When the best
+score is tied, the retrieved ID is null and both predicted sequences are empty. This measures
+selection among known utterances. It does not evaluate open-vocabulary recognition.
+
+For comparison, supply all three arrays `neural_only`, `language_only` and `combined` in query
+order. Use the same token format and give empty arrays for silence. These predictions come from
+external runs. Analyze scores them without training a language model or examining its inputs.
+Verify independently that the predictions respect the held-out split and use only their declared
+inputs. The fixture uses hand-written predictions.
+
+For each query, a substitution, insertion or deletion costs one edit. Sum edits over the speaker
+group and divide by its total reference token count. Under `transcript_errors`, `per` and `wer`
+report phoneme and word error rates as fractions. Insertions can push either rate above one.
+For example, the retrieved transcripts for the calibration speaker incur one phoneme edit over
+four phonemes and one word edit over two words, giving 25% and 50%. Each comparison allows
+16,777,216 alignment cells across both token types.
+
 ### Evaluate held-out image retrieval
 
 The job evaluates **supplied scores only**. It does not train a model, read neural signals or establish
