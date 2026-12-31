@@ -29,6 +29,7 @@
 #endif
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
+#include <mne/base/json.h>
 #include <mne/base/process.h>
 #include "../common/test_files.h"
 #include <mne/base/string_utils.h>
@@ -167,6 +168,7 @@ private:
 
     mne::TemporaryDirectory m_tempDir;
     std::string m_sLastOutput; /**< Standard output and error of the last run(). */
+    std::string m_sLastStdOut;
 };
 
 //=============================================================================================================
@@ -201,6 +203,7 @@ int TestToolForwardSurface::run(const std::string& name, const mne::StringList& 
         return -1;
     }
     m_sLastOutput = proc.std_out + proc.std_err;
+    m_sLastStdOut = proc.std_out;
     return proc.started && !proc.crashed ? proc.exit_code : -1;
 }
 
@@ -433,7 +436,19 @@ void TestToolForwardSurface::testEegLayout()
     MNE_COMPARE(run("mne_make_eeg_layout", args + mne::StringList{out + "/blocked.lout"}), 1);
     MNE_VERIFY2(m_sLastOutput.contains("Cannot open output file"), m_sLastOutput);
     MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
-    MNE_COMPARE(run("mne_make_eeg_layout", args + mne::StringList{out}), 0);
+    for (const auto& invalid : {mne::StringList{"--width", "0"}, mne::StringList{"--height", "nan"}}) {
+        MNE_COMPARE(run("mne_make_eeg_layout", mne::StringList{"--fif", dataFile("fwd_meas.fif"), "--out", out, "--json"} + invalid), 1);
+        MNE_VERIFY(m_sLastStdOut.empty());
+        MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
+    }
+    MNE_COMPARE(run("mne_make_eeg_layout", args + mne::StringList{out, "--json"}), 0);
+    const auto result = mne::JSONDocument::from_json(m_sLastStdOut).object();
+    MNE_COMPARE(result.value("unit").to_string(), std::string("layout"));
+    MNE_COMPARE(result.value("output").to_string(), out);
+    MNE_COMPARE(result.value("width").to_double(), 6.5);
+    MNE_COMPARE(result.value("height").to_double(), 3.5);
+    const auto channels = result.value("channels").to_array();
+    MNE_COMPARE(channels.size(), 6);
     // MNE-Python 1.13.2 read_info: centre only EEG positions, scale the horizontal unit
     // directions by the polar angles, then map each axis independently onto [5, 95].
     std::ifstream layout(fsPath(out));
@@ -447,6 +462,10 @@ void TestToolForwardSurface::testEegLayout()
         MNE_COMPARE(number, index + 1);
         MNE_COMPARE(kind, std::string("EEG"));
         MNE_COMPARE(channel, 10 * index + 1);
+        const auto& row = channels.at(index);
+        MNE_COMPARE(row["index"].to_int(), number);
+        MNE_VERIFY(std::abs(row["x"].to_double() - expectedX) < 0.0001);
+        MNE_VERIFY(std::abs(row["y"].to_double() - expectedY) < 0.0001);
         // The layout stores hundredths; allow half a step plus float projection error.
         MNE_VERIFY(std::abs(x - expectedX) < 0.0051);
         MNE_VERIFY(std::abs(y - expectedY) < 0.0051);

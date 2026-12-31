@@ -26,6 +26,8 @@ mne_make_eeg_layout [options]
 | `--out <name>` | Output layout file (.lout) **(required)** |
 | `--width <val>` | Channel box width (default: 5.0) |
 | `--height <val>` | Channel box height (default: 4.0) |
+| `--json` | Write the layout and print its unrounded coordinates as JSON |
+| `--describe-json` | Print the option and result schemas without reading a recording |
 | `--help` | Print help |
 | `--version` | Print version |
 
@@ -33,7 +35,9 @@ mne_make_eeg_layout [options]
 
 This utility extracts EEG electrode positions from a FIFF file and projects them to a 2D plane using azimuthal equidistant projection. The resulting layout file (.lout) can be used by visualization tools to display topographical maps of EEG data.
 
-The width and height parameters control the size of the rectangular box drawn around each channel marker in the layout.
+The tool centres EEG electrodes on their mean position and scales each projected axis independently from 5 to 95. An axis without any spread is centred at 50. Width and height use the same layout units and must be finite and at least 0.01.
+
+With `--json`, the `channels` array follows EEG channel order in the recording. Each entry contains the one-based layout row `index`, channel `name`, and projected `x` and `y`. The layout file rounds values to two decimals. If an electrode position is missing, check the montage with `mne_check_eeg_locations` before retrying.
 
 ### Example
 
@@ -41,5 +45,5 @@ The width and height parameters control the size of the rectangular box drawn ar
 mne_make_eeg_layout --fif raw.fif --out eeg_layout.lout
 
 # With custom box dimensions
-mne_make_eeg_layout --fif raw.fif --out eeg_layout.lout --width 3.0 --height 2.5
+mne_make_eeg_layout --fif raw.fif --out eeg_layout.lout --width 3.0 --height 2.5 --json
 ```
