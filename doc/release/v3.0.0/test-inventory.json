@@ -12183,6 +12183,7 @@
       ],
       "labels": [
         "integration",
+        "parity",
         "requires-data",
         "slow"
       ],

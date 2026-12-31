@@ -20,7 +20,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Eigen3::Eigen)
 
 mne_add_test(${PROJECT_NAME}
-    LABELS integration slow
+    LABELS integration slow parity
     TIMEOUT 900
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample
