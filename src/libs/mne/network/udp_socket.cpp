@@ -120,7 +120,9 @@ std::expected<UDPSocket, std::error_code> UDPSocket::bind(const std::string& add
     int size = 4 << 20; // a burst of datagrams must not overflow while the reader waits
     ::setsockopt(s, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char*>(&size), sizeof(size));
     const int on = 1;
-    ::setsockopt(s, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&on), sizeof(on));
+    if (::setsockopt(s, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&on), sizeof(on)) != 0) {
+        return std::unexpected(last_error());
+    }
     ip_mreq membership{};
     const bool group = is_multicast(local.sin_addr);
     if (group || shared) {

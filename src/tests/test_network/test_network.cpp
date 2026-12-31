@@ -492,11 +492,15 @@ void TestNetwork::udpSharesAPortAndBroadcasts()
         const auto got = member->receive_from(buffer, 1s);
         MNE_VERIFY2(got, got ? "" : got.error().message().c_str());
         MNE_COMPARE(got->size, datagram.size());
+        MNE_VERIFY(std::equal(datagram.begin(), datagram.end(), buffer.begin()));
         MNE_VERIFY(!got->address.empty()); // the port may differ where a network filter relays multicast
     }
 
-    // Broadcasting is allowed
-    MNE_VERIFY(!sender->send_to(datagram, "255.255.255.255", first->port()));
+    // Check limited broadcast independently of the multicast sender pinned to loopback.
+    auto broadcaster = UDPSocket::bind("0.0.0.0", 0);
+    MNE_VERIFY2(broadcaster, broadcaster ? "" : broadcaster.error().message().c_str());
+    const auto broadcast = broadcaster->send_to(datagram, "255.255.255.255", first->port());
+    MNE_VERIFY2(!broadcast, std::format("IPv4 broadcast failed ({}): {}", broadcast.value(), broadcast.message()).c_str());
 }
 
 //=============================================================================================================
