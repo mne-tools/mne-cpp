@@ -1006,7 +1006,19 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     check_control("parallel/sub-02_task-test_meg/result_raw.fif", -3.97162278e-6, 6.73003658e-6);
     const auto derivatives = dir / "derivatives";
     const auto events = inputA.parent_path() / "sub-01_task-test_events.tsv";
-    std::ofstream(events, std::ios::binary) << "onset\tduration\ttrial_type\tsample\tcondition\n0.125\t0.010\tleft\t38\tA\n0.375\t0\tright\t113\tB\n";
+    // On resume, timing still needs validation when there is no optional sample column.
+    for (const auto& [timing, column] : {std::pair{"nan\t0", "onset"}, std::pair{"0.1\t-0.01", "duration"}}) {
+        std::ofstream(events, std::ios::binary) << "onset\tduration\n0\t0\n"
+                                                << timing << '\n';
+        const auto rejected = invoke_batch({"--output", utf8_from_path(parallelFolder), "--derivatives", utf8_from_path(derivatives)}, 1);
+        CHECK(rejected["state"].to_string() == "failed" && rejected["error"]["code"].to_string() == "invalid_params");
+        CHECK(rejected["error"]["message"].to_string().contains(std::format("event 2 has an invalid {}", column)));
+        CHECK(!std::filesystem::exists(derivatives));
+    }
+    // At 100 Hz, -3 ms rounds to zero but precedes the first recorded sample. Only the event at 0 s belongs there.
+    std::ofstream(events, std::ios::binary) << "onset\tduration\ttrial_type\tsample\tcondition\n"
+                                            << "-0.003\tn/a\tbefore\t-1\tA\n0\t0\tstart\t0\tA\n"
+                                            << "0.125\t0.010\tleft\t38\tA\n0.375\t0\tright\t113\tB\n";
     const auto serialResume = invoke_batch({"--output", utf8_from_path(parallelFolder), "--derivatives", utf8_from_path(derivatives)}, 0);
     CHECK(serialResume["result"]["reused"].to_integer() == 2);
     const auto description = read_json(derivatives / "dataset_description.json");
@@ -1023,6 +1035,7 @@ void check_processing_history(ControlClient& client, const std::filesystem::path
     check_control("derivatives/sub-01/meg/sub-01_task-test_desc-preproc_meg.fif", -8.03415303e-6, -8.14509330e-6);
     std::ifstream eventTable(derivativeFolder / "sub-01_task-test_desc-preproc_events.tsv");
     const std::string eventText((std::istreambuf_iterator<char>(eventTable)), std::istreambuf_iterator<char>());
+    CHECK(eventText.contains("-0.003\tn/a\tbefore\tn/a\tA") && eventText.contains("0\t0\tstart\t0\tA"));
     CHECK(eventText.contains("0.125\t0.010\tleft\t12\tA") && eventText.contains("0.375\t0\tright\t38\tB"));
     CHECK(invoke_batch({"--output", utf8_from_path(parallelFolder), "--derivatives", utf8_from_path(derivatives)}, 1)["state"].to_string() == "failed");
     // Keep both FIFF files intact and change only the channel sidecar. A cached result must

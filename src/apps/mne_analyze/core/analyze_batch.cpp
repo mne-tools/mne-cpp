@@ -38,6 +38,7 @@
 #include <fstream>
 #include <map>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -338,19 +339,30 @@ std::expected<void, CommandError> export_events(const BIDSRecording& source, con
     }
     // BIDS onsets are relative to the first stored sample, not the acquisition clock. Only the
     // optional sample column changes grid. Do not round the onset or invent an event at a boundary.
-    if (std::ranges::contains(headers, "sample")) {
-        const double last = static_cast<double>(raw.last_samp) - raw.first_samp;
-        for (auto& row : rows) {
-            const auto onset = BIDSTSVFile::value(row, "onset");
-            if (onset == "n/a") {
-                row["sample"] = "n/a";
-                continue;
+    const bool hasSample = std::ranges::contains(headers, "sample");
+    const double last = static_cast<double>(raw.last_samp) - raw.first_samp;
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        auto& row = rows[i];
+        const auto invalid = [&](std::string_view column) {
+            return std::unexpected(CommandError{"invalid_params",
+                                                std::format("{}: event {} has an invalid {}.", utf8_from_path(source.events_file.filename()), i + 1, column),
+                                                "Use finite seconds or n/a for onset and duration in events.tsv. Duration cannot be negative. Then resume the batch."});
+        };
+        const auto duration = BIDSTSVFile::value(row, "duration");
+        if (duration != "n/a") {
+            const auto length = to_double(duration);
+            if (!length || !std::isfinite(*length) || *length < 0.0) {
+                return invalid("duration");
             }
-            const auto seconds = to_double(onset);
-            if (!seconds || !std::isfinite(*seconds)) {
-                return batch_error("Cannot convert a nonnumeric event onset to the derivative sample clock.");
-            }
-            const auto sample = std::nearbyint(*seconds * raw.info.sfreq);
+        }
+        const auto onset = BIDSTSVFile::value(row, "onset");
+        const auto seconds = to_double(onset);
+        if (onset != "n/a" && (!seconds || !std::isfinite(*seconds))) {
+            return invalid("onset");
+        }
+        if (hasSample) {
+            // A pre-recording event less than half a sample before zero rounds to negative zero.
+            const auto sample = seconds && *seconds >= 0.0 ? std::nearbyint(*seconds * raw.info.sfreq) : -1.0;
             row["sample"] = sample >= 0 && sample <= last ? std::to_string(static_cast<std::int64_t>(sample)) : "n/a";
         }
     }
