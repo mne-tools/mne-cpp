@@ -48,6 +48,16 @@
 #include "../detail/synthetic_backend.h"
 #include "../detail/device_uri_params.h"
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
@@ -58,6 +68,7 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstring>
+#include <memory>
 #include <mutex>
 #include <numeric>
 #include <thread>
@@ -73,6 +84,58 @@ namespace
 {
 
 using Clock = std::chrono::steady_clock;
+
+#if defined(_WIN32) && defined(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION)
+/** Pace short synthetic blocks without changing the system timer resolution or spinning between blocks. */
+class WindowsBlockTimer
+{
+public:
+    void start()
+    {
+        m_stop.reset(CreateEventW(nullptr, TRUE, FALSE, nullptr));
+        m_timer.reset(CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_MODIFY_STATE | SYNCHRONIZE));
+    }
+
+    void stop() const
+    {
+        if (m_stop) {
+            SetEvent(m_stop.get());
+        }
+    }
+
+    /** @return True on deadline or stop. On failure the caller waits on its condition variable. */
+    bool wait_until(Clock::time_point deadline) const
+    {
+        if (!m_timer || !m_stop) {
+            return false;
+        }
+        const HANDLE handles[]{m_stop.get(), m_timer.get()};
+        using Tick = std::chrono::duration<LONGLONG, std::ratio<1, 10000000>>;
+        const auto remaining = std::chrono::ceil<Tick>(deadline - Clock::now());
+        if (remaining <= Tick::zero()) {
+            return true;
+        }
+        LARGE_INTEGER due{};
+        due.QuadPart = -remaining.count(); // negative for a relative interval in 100 ns units
+        if (!SetWaitableTimer(m_timer.get(), &due, 0, nullptr, nullptr, FALSE)) {
+            return false;
+        }
+        const DWORD result = WaitForMultipleObjects(2, handles, FALSE, INFINITE);
+        return result == WAIT_OBJECT_0 || result == WAIT_OBJECT_0 + 1;
+    }
+
+private:
+    struct Close
+    {
+        void operator()(HANDLE handle) const noexcept
+        {
+            CloseHandle(handle);
+        }
+    };
+    std::unique_ptr<void, Close> m_timer;
+    std::unique_ptr<void, Close> m_stop;
+};
+#endif
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kEegUnit = 1e-6;   // V per model unit
@@ -1119,6 +1182,11 @@ public:
     StreamError start() override
     {
         m_stop.store(false, std::memory_order_relaxed);
+#if defined(_WIN32) && defined(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION)
+        if (m_config.realtime) {
+            m_blockTimer.start();
+        }
+#endif
         const auto now = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count();
         ClockModel clock;
         clock.sfreq = m_config.sfreq;
@@ -1264,6 +1332,9 @@ public:
             m_stop.store(true, std::memory_order_release);
         }
         m_wake.notify_all();
+#if defined(_WIN32) && defined(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION)
+        m_blockTimer.stop();
+#endif
         if (m_thread.joinable()) {
             m_thread.join();
         }
@@ -1612,8 +1683,7 @@ private:
                 const std::chrono::duration<double> due(static_cast<double>(m_next + n - startSample) /
                                                         (m_config.sfreq * m_config.speed));
                 const auto deadline = start + std::chrono::duration_cast<Clock::duration>(due);
-                std::unique_lock<std::mutex> lock(m_mutex);
-                m_wake.wait_until(lock, deadline, [this] { return m_stop.load(std::memory_order_acquire); });
+                wait_for_block(deadline);
             }
             if (m_stop.load(std::memory_order_acquire)) {
                 return; // the block is dropped in every stream; a restart regenerates it
@@ -1652,6 +1722,17 @@ private:
         }
     }
 
+    void wait_for_block(Clock::time_point deadline)
+    {
+#if defined(_WIN32) && defined(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION)
+        if (m_blockTimer.wait_until(deadline)) {
+            return;
+        }
+#endif
+        std::unique_lock<std::mutex> lock(m_mutex);
+        m_wake.wait_until(lock, deadline, [this] { return m_stop.load(std::memory_order_acquire); });
+    }
+
     Config m_config;
     Model m_model;
     std::string m_uri;
@@ -1659,6 +1740,9 @@ private:
     OutputCapture* m_output = nullptr; // trigger_out=1: played and recorded back by the producer thread
     std::uint64_t m_next = 0;          // next sample index; owned by the producer thread while it runs
     std::vector<ModalityStream> m_streams;
+#if defined(_WIN32) && defined(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION)
+    WindowsBlockTimer m_blockTimer;
+#endif
     std::thread m_thread;
     std::mutex m_mutex;
     std::condition_variable m_wake;
