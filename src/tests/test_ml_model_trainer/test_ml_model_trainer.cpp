@@ -73,7 +73,7 @@ private:
 void TestMLModelTrainer::initTestCase()
 {
 #ifndef WASMBUILD
-    ModelTrainer trainer;
+    ModelTrainer trainer(PythonTestHelper::interpreter_config());
     m_pythonAvailable = trainer.runner().is_python_available();
     Log::debug("Python detection: available= {} MNE_REQUIRE_PYTHON= {}", m_pythonAvailable, PythonTestHelper::is_python_required());
 #endif
@@ -102,7 +102,7 @@ void TestMLModelTrainer::testCheckPrerequisitesStdlib()
 #ifndef WASMBUILD
     GUARD_PYTHON(m_pythonAvailable, "Python not available for ModelTrainer");
 
-    ModelTrainer trainer;
+    ModelTrainer trainer(PythonTestHelper::interpreter_config());
 
     // "os" is always available in Python standard library
     const mne::StringList missing = trainer.check_prerequisites({"os"});
@@ -117,7 +117,7 @@ void TestMLModelTrainer::testCheckPrerequisitesNonexistent()
 #ifndef WASMBUILD
     GUARD_PYTHON(m_pythonAvailable, "Python not available for ModelTrainer");
 
-    ModelTrainer trainer;
+    ModelTrainer trainer(PythonTestHelper::interpreter_config());
 
     // A nonexistent package should appear in the missing list
     const mne::StringList missing = trainer.check_prerequisites({"os", "nonexistent_xyz_package_12345"});
@@ -140,7 +140,7 @@ void TestMLModelTrainer::testRunTrivialScript()
     file << "print('hello from trainer')\n";
     file.close();
 
-    ModelTrainer trainer;
+    ModelTrainer trainer(PythonTestHelper::interpreter_config());
     const PythonRunnerResult result = trainer.run(scriptPath, {});
 
     MNE_VERIFY2(result.success, std::format("Script failed: exit={}, stderr={}", result.exit_code, result.std_err).c_str());

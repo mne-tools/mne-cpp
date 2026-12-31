@@ -76,7 +76,7 @@ class PythonTestHelper
 {
 public:
     /** Use the selected test interpreter for both dependency checks and reference calculations. */
-    PythonTestHelper();
+    [[nodiscard]] static PythonRunnerConfig interpreter_config();
 
     //=========================================================================================================
     /**
@@ -187,22 +187,20 @@ public:
 private:
     PythonRunner runner(std::chrono::milliseconds timeout) const;
 
-    PythonRunner m_runner; /**< Probes availability; copied with a timeout for each run. */
+    PythonRunner m_runner{interpreter_config()}; /**< Probes availability; copied with a timeout for each run. */
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline PythonTestHelper::PythonTestHelper()
-: m_runner([] {
+inline PythonRunnerConfig PythonTestHelper::interpreter_config()
+{
     PythonRunnerConfig config;
     if (const char* chosen = std::getenv("MNE_CPP_TEST_PYTHON"); chosen && *chosen) {
         config.python_exe = chosen;
     }
     return config;
-}())
-{
 }
 
 //=============================================================================================================
