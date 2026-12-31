@@ -256,7 +256,7 @@ std::int64_t original_sample(const JSONValue& value)
 }
 
 std::expected<JSONArray, CommandError> encode_events(UniversalBrainEncoder& encoder, const UniversalBrainRecording& recording,
-                                                     const JSONValue& interval, double rate)
+                                                     const JSONValue& interval, double rate, int feature = -1, JSONArray* maps = nullptr)
 {
     const auto start = original_sample(interval["begin"]);
     const auto stop = original_sample(interval["end"]);
@@ -275,9 +275,26 @@ std::expected<JSONArray, CommandError> encode_events(UniversalBrainEncoder& enco
         }
         previousEnd = end;
         const double onset = static_cast<double>(sample - start) / rate;
-        const auto pooled = mne::detail::encode_ubm_event(encoder, recording, positions, onset);
+        const auto tokens = mne::detail::ubm_event_tokens(encoder, recording, positions, onset);
+        if (!tokens) {
+            return std::unexpected(analyze_error_of(tokens.error()));
+        }
+        const auto pooled = mne::detail::pool_ubm_event(*tokens);
         if (!pooled) {
             return std::unexpected(analyze_error_of(pooled.error()));
+        }
+        if (maps) {
+            constexpr auto patches = 1600 / UniversalBrainEncoder::tokenSamples;
+            const auto width = tokens->shape(2);
+            if (feature < 0 || feature >= width || tokens->shape(1) != std::ssize(recording.channelNames) * patches) {
+                return std::unexpected(invalid_decode("Encoder output and sensor map dimensions disagree."));
+            }
+            JSONArray values;
+            for (std::int64_t channel = 0; channel < std::ssize(recording.channelNames); ++channel) {
+                const auto offset = (channel * patches + 4) * width + feature;
+                values.append((static_cast<double>(tokens->data()[offset]) + tokens->data()[offset + width]) * 0.5);
+            }
+            maps->append(JSONObject{{"sample", sample}, {"values", std::move(values)}});
         }
         JSONArray embedding;
         for (const double value : *pooled) {
@@ -315,6 +332,11 @@ CommandOutcome decode_recording(const JSONObject& params)
     if (!encoder) {
         return std::unexpected(analyze_error_of(encoder.error(), "Use an Analyze build with ONNX Runtime and an encoder exported by scripts/ml/export_ubm_onnx.py."));
     }
+    const bool mapRequested = params.contains("map_feature");
+    const auto feature = params["map_feature"].to_int(-1);
+    if (mapRequested && (!params["map_feature"].is_integer() || feature < 0 || feature >= encoder->width())) {
+        return std::unexpected(invalid_decode(std::format("Choose map_feature from 0 to {} for this encoder.", encoder->width() - 1)));
+    }
     const auto modality = encoder->metadata("mne_cpp.device");
     const auto raw = read_raw(path_from_utf8(path));
     if (!raw) {
@@ -326,12 +348,29 @@ CommandOutcome decode_recording(const JSONObject& params)
     }
     const UniversalBrainPreprocessor processor(modality == "eeg" ? UniversalBrainDevice::Eeg : UniversalBrainDevice::Meg);
     const auto count = std::ssize(processor.picks(raw->info));
-    if (!count || count > encoder->channels() || std::max(boundary - begin, end - testBegin) > 40000000 / count) {
-        return std::unexpected(invalid_decode("Check modality and channel capacity. Each interval is limited to 40 million selected channel samples."));
+    const auto longest = std::max(boundary - begin, end - testBegin);
+    if (!count || count > encoder->channels() || longest > 40000000 / count ||
+        static_cast<double>(longest) * 200.0 / rate > static_cast<double>(40000000 / count) ||
+        static_cast<double>(std::min(boundary - begin, end - testBegin)) < 8 * rate) {
+        return std::unexpected(invalid_decode("Check modality and channel capacity. Each interval needs at least 8 s and at most 40 million channel samples at both recording and encoder rates."));
     }
     auto train = processor.prepareSegment(*raw, begin, boundary);
     if (!train) {
         return std::unexpected(analyze_error_of(train.error()));
+    }
+    JSONArray sensors;
+    if (mapRequested) {
+        const auto& locations = train->positions;
+        if (locations.frame() != FIFFV_MNE_COORD_MNI_TAL || locations.size() != count) {
+            return std::unexpected(invalid_decode("The map requires a position for each sensor in MNI305."));
+        }
+        for (int i = 0; i < count; ++i) {
+            const auto& xyz = locations.rr();
+            if (!std::isfinite(xyz(i, 0)) || !std::isfinite(xyz(i, 1)) || !std::isfinite(xyz(i, 2))) {
+                return std::unexpected(invalid_decode(std::format("Missing MNI305 position for {}. Check the recording geometry and device-to-head transform.", train->channelNames[i])));
+            }
+            sensors.append(JSONObject{{"name", train->channelNames[i]}, {"position_m", JSONArray{xyz(i, 0), xyz(i, 1), xyz(i, 2)}}});
+        }
     }
     const auto trainRows = encode_events(*encoder, *train, training, rate);
     if (!trainRows) {
@@ -341,7 +380,8 @@ CommandOutcome decode_recording(const JSONObject& params)
     if (!test) {
         return std::unexpected(analyze_error_of(test.error()));
     }
-    const auto heldRows = encode_events(*encoder, *test, held, rate);
+    JSONArray maps;
+    const auto heldRows = encode_events(*encoder, *test, held, rate, feature, mapRequested ? &maps : nullptr);
     if (!heldRows) {
         return std::unexpected(heldRows.error());
     }
@@ -369,6 +409,9 @@ CommandOutcome decode_recording(const JSONObject& params)
     report.insert("held_out", held);
     report.insert("training_embeddings", *trainRows);
     report.insert("held_out_embeddings", *heldRows);
+    if (mapRequested) {
+        report.insert("sensor_map", JSONObject{{"feature", feature}, {"frame", "MNI305"}, {"sensors", std::move(sensors)}, {"events", std::move(maps)}});
+    }
     return report;
 }
 } // namespace
@@ -380,7 +423,7 @@ CommandEntry mne::analyze_ubm_decode_command()
     auto entry = analyze_ubm_probe_command();
     entry.id = "analyze.ubm.decode";
     entry.label = "Decode events from a recording";
-    entry.description = "Encodes disjoint 8 s EEG or MEG contexts with a local ONNX encoder, pools the first second after each event, fits on training only and exports the frozen probe. Original sample clock; interval ends are exclusive.";
+    entry.description = "Encodes disjoint 8 s EEG or MEG contexts with a local ONNX encoder, pools the first second after each event, fits on training only and exports the frozen probe. Set map_feature to a zero-based embedding index for held-out sensor maps in MNI305 metres. Original sample clock with exclusive interval ends.";
     const JSONObject sample{{"type", "integer"}, {"minimum", 0}, {"maximum", std::int64_t{2147483648}}};
     const JSONObject condition{{"type", "integer"}, {"minimum", 0}, {"maximum", std::numeric_limits<int>::max()}};
     const auto event = required_object(JSONObject{{"sample", sample}, {"condition_id", condition}});
@@ -389,7 +432,8 @@ CommandEntry mne::analyze_ubm_decode_command()
     const JSONObject text{{"type", "string"}};
     const JSONObject number{{"type", "number"}};
     const auto vectors = properties["training"]["properties"]["events"];
-    entry.params = analyze_object_schema(JSONObject{{"raw", text}, {"model", text}, {"training", interval}, {"held_out", interval}, {"condition_ids", properties["condition_ids"]}, {"shrinkage", properties["shrinkage"]}, {"file", properties["file"]}, {"overwrite", properties["overwrite"]}},
+    const JSONObject mapFeature{{"type", "integer"}, {"minimum", 0}, {"maximum", 767}};
+    entry.params = analyze_object_schema(JSONObject{{"map_feature", mapFeature}, {"raw", text}, {"model", text}, {"training", interval}, {"held_out", interval}, {"condition_ids", properties["condition_ids"]}, {"shrinkage", properties["shrinkage"]}, {"file", properties["file"]}, {"overwrite", properties["overwrite"]}},
                                          {"raw", "model", "training", "held_out", "condition_ids", "file"});
     auto result = entry.result["properties"].to_object();
     result.insert("channels", array_schema(required_object(JSONObject{{"name", text}, {"median", number}, {"iqr_scale", number}}), 1, 306));
@@ -400,7 +444,11 @@ CommandEntry mne::analyze_ubm_decode_command()
     result.insert("held_out", interval);
     result.insert("training_embeddings", vectors);
     result.insert("held_out_embeddings", vectors);
-    entry.result = required_object(result);
+    const auto required = result.keys();
+    const auto sensor = required_object(JSONObject{{"name", text}, {"position_m", array_schema(number, 3, 3)}});
+    const auto mapEvent = required_object(JSONObject{{"sample", sample}, {"values", array_schema(number, 1, 306)}});
+    result.insert("sensor_map", required_object(JSONObject{{"feature", mapFeature}, {"frame", JSONObject{{"type", "string"}, {"enum", JSONArray{"MNI305"}}}}, {"sensors", array_schema(sensor, 1, 306)}, {"events", array_schema(mapEvent, 1, 256)}}));
+    entry.result = analyze_object_schema(result, required);
     const auto events = [](std::initializer_list<int> samples) {
         JSONArray rows;
         int index = 0;

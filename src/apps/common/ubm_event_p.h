@@ -77,14 +77,21 @@ inline JSONObject ubm_event_features(const UniversalBrainEncoder& encoder, const
 }
 
 /** Cut [-2, 6) s relative to an event whose onset is in seconds from the prepared segment start. @since 3.0.0 */
-inline Expected<std::vector<double>> encode_ubm_event(UniversalBrainEncoder& encoder, const UniversalBrainRecording& recording,
-                                                      const InferenceTensor& positions, double onset)
+inline Expected<InferenceTensor> ubm_event_tokens(UniversalBrainEncoder& encoder, const UniversalBrainRecording& recording,
+                                                  const InferenceTensor& positions, double onset)
 {
     const auto window = recording.windows({onset - 2.0}, 8.0);
     if (!window) {
         return std::unexpected(window.error());
     }
-    const auto tokens = encoder.encode(*window, positions);
+    return encoder.encode(*window, positions);
+}
+
+/** Encode and pool one event in the recording's original channel order. @since 3.0.0 */
+inline Expected<std::vector<double>> encode_ubm_event(UniversalBrainEncoder& encoder, const UniversalBrainRecording& recording,
+                                                      const InferenceTensor& positions, double onset)
+{
+    const auto tokens = ubm_event_tokens(encoder, recording, positions, onset);
     if (!tokens) {
         return std::unexpected(tokens.error());
     }

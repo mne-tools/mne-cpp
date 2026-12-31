@@ -1241,6 +1241,26 @@ The `-seed33.onnx` export exercises the pipeline, not pretrained decoding accura
    encoder sees the full context, so this is not causal one-second decoding. The frozen probe records
    the full training boundary and a feature identifier tied to the channel calibration.
 
+### Inspect a sensor map
+
+Set `map_feature` to a zero-based embedding index before decoding. The returned `sensor_map.sensors`
+lists the ordered channel names and their `position_m` coordinates in MNI305 metres, using the encoder’s
+fsaverage alignment. The map requires valid positions for every channel. Each held-out event contains
+its original `sample` and one dimensionless value per sensor. The value averages the two half-second
+tokens that start at the trigger and 0.5 s later. Its mean across sensors is the selected pooled feature.
+
+```python
+sensor_map = report["sensor_map"]
+for event in sensor_map["events"]:
+    values = event["values"]
+    peak = max(range(len(values)), key=values.__getitem__)
+    sensor = sensor_map["sensors"][peak]
+    print(event["sample"], sensor["name"], sensor["position_m"], values[peak])
+```
+
+The encoder mixes information across channels and the full eight seconds. A peak identifies the
+sensor token with the largest feature value. It cannot establish a cortical source or causal contribution.
+
 ## Train a probe on event embeddings
 
 Call `analyze.ubm.probe` through the control channel or [`mne_app_analyze`](tools-mcp.mdx). For a complete synthetic

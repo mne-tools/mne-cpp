@@ -245,6 +245,11 @@ public:
         params["model"] = model;
         const auto probe = m_dir.file_path(closedForm ? "moments-probe.json" : "sample-probe.json");
         params["file"] = utf8_from_path(probe);
+        if (closedForm) {
+            params["map_feature"] = 2;
+            MNE_VERIFY(!m_registry.invoke(entry->id, params) && !std::filesystem::exists(probe));
+            params["map_feature"] = 0;
+        }
         const auto decoded = m_registry.invoke(entry->id, params);
         MNE_VERIFY2(decoded, decoded.error().message);
         MNE_VERIFY(check_json_schema(*decoded, entry->result).empty());
@@ -258,11 +263,40 @@ public:
             // the first 200 post-event samples across 60 channels, independent of token layout.
             constexpr std::array means{0.6631492635, -0.2138441909, 0.5033817115, -0.2035570132};
             constexpr std::array powers{2.3232117357, 0.4974086843, 0.9530836292, 0.4522057001};
+            const auto& map = (*decoded)["sensor_map"];
+            MNE_VERIFY(map["frame"].to_string() == "MNI305" && map["feature"].to_int(-1) == 0);
+            MNE_COMPARE(map["sensors"].to_array().size(), 60U);
+            MNE_COMPARE(map["events"].to_array().size(), 4U);
+            // MNE-Python: transform the EEG locations through fsaverage-trans.fif. Average the
+            // training-scaled 200 post-event samples at each sensor before taking the maximum.
+            constexpr std::array peakNames{"EEG 002", "EEG 053", "EEG 025", "EEG 036"};
+            constexpr std::array peaks{1.544085600, 0.372581206, 1.504326342, 0.648867635};
+            constexpr double xyz[4][3]{{-0.01343359, 0.07743862, 0.04135503}, {-0.05299708, -0.09402924, 0.01998671}, {-0.08568200, -0.04182114, -0.00551960}, {-0.07650749, -0.06647100, -0.01329056}};
             for (std::size_t i = 0; i < means.size(); ++i) {
+                const auto& event = map["events"][i];
+                MNE_VERIFY(event["sample"] == rows[i]["sample"]);
+                const auto& values = event["values"].to_array();
+                MNE_COMPARE(values.size(), 60U);
+                std::size_t peak = 0;
+                double sum = 0;
+                for (std::size_t j = 0; j < values.size(); ++j) {
+                    MNE_VERIFY(map["sensors"][j]["name"] == (*decoded)["channels"][j]["name"]);
+                    sum += values[j].to_double();
+                    if (values[j].to_double() > values[peak].to_double()) {
+                        peak = j;
+                    }
+                }
+                MNE_VERIFY(std::abs(sum / 60 - means[i]) < 1e-6);
+                MNE_VERIFY(map["sensors"][peak]["name"].to_string() == peakNames[i]);
+                MNE_VERIFY(std::abs(values[peak].to_double() - peaks[i]) < 1e-6);
+                for (std::size_t axis = 0; axis < 3; ++axis) {
+                    MNE_VERIFY(std::abs(map["sensors"][peak]["position_m"][axis].to_double() - xyz[i][axis]) < 1e-7);
+                }
                 MNE_VERIFY(std::abs(rows[i]["embedding"][0].to_double() - means[i]) < 1e-6);
                 MNE_VERIFY(std::abs(rows[i]["embedding"][1].to_double() - powers[i]) < 1e-6);
             }
         } else {
+            MNE_VERIFY(!decoded->to_object().contains("sensor_map"));
             // PyTorch xtiny seed 33, float64 mean over tokens 4 and 5, all EEG channels.
             MNE_VERIFY(std::abs(rows[0]["embedding"][0].to_double() + 0.01763166) < 1e-5);
         }

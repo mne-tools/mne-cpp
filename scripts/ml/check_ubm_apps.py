@@ -50,10 +50,23 @@ def reference(report, device, size, weights, sliding, stride):
     # Use only the reference processor's spatial features; never scale held-out samples with its whole-file statistics.
     positions = load_processor(weights, device=device)(path, starts=[0.0], duration=8.0)['channel_positions']
     encoder = export.build_encoder(size, device, weights)
-    def encode(signal, first):
+    sensor_map = report['sensor_map']
+    require(sensor_map['frame'] == 'MNI305' and sensor_map['feature'] == 0, 'Wrong sensor frame or feature')
+    require([s['name'] for s in sensor_map['sensors']] == raw.ch_names, 'Sensor map order differs')
+    np.testing.assert_allclose([s['position_m'] for s in sensor_map['sensors']], positions.numpy()[0, :, :3],
+                               atol=2e-7, rtol=0)
+    mapped = iter(sensor_map['events'])
+
+    def encode(signal, first, sample=None):
         window = torch.from_numpy(signal[:, first:first + 1600][None])
         with torch.no_grad():
             tokens = encoder(window, positions).numpy().reshape(len(raw.ch_names), 16, -1)
+        if sample is not None:
+            event = next(mapped)
+            require(event['sample'] == sample, 'Sensor map anchor differs')
+            expected = tokens[:, 4:6, 0].mean(axis=1, dtype='float64')
+            np.testing.assert_allclose(event['values'], expected, atol=1e-5, rtol=0)
+            require(np.argmax(event['values']) == np.argmax(expected), 'Sensor map peak differs')
         return tokens[:, 4:6].mean(axis=(0, 1), dtype='float64')
 
     scaler = RobustScaler()
@@ -81,7 +94,7 @@ def reference(report, device, size, weights, sliding, stride):
             require(sample == observed['sample'] and labels[sample] == event['condition_id'] == observed['condition_id'],
                     f'Wrong event at {sample}')
             first = round(((sample - start) / rate - 2) * 200)
-            row = encode(scaled, first)
+            row = encode(scaled, first, sample if split == 'held_out' else None)
             if split == 'held_out':
                 event_windows[first] = sample, row
             np.testing.assert_allclose(row, observed['embedding'], atol=1e-5, rtol=0)
@@ -89,6 +102,7 @@ def reference(report, device, size, weights, sliding, stride):
             rows.append(row)
         embeddings.append(np.stack(rows))
 
+    require(next(mapped, None) is None, 'Extra sensor map event')
     train, test = embeddings
     ids = np.array(report['condition_ids'])
     y = np.array([e['condition_id'] for e in report['training']['events']])
@@ -198,7 +212,7 @@ def check(args, device, work):
     entry = next(c for c in registry['commands'] if c['id'] == 'analyze.ubm.decode')
     model = args.models / export.file_name(args.size, device, args.weights)
     probe = work / 'probe.json'
-    params = dict(entry['examples'][0], raw=str(RAW), model=str(model), file=str(probe))
+    params = dict(entry['examples'][0], raw=str(RAW), model=str(model), file=str(probe), map_feature=0)
     with closing_app(HeadlessApp(program('analyze'), work / 'analyze')) as analyze:
         report = analyze.call(entry['id'], params)
     features = report['features']
@@ -214,7 +228,7 @@ def check(args, device, work):
             replay['accuracy'] == report['accuracy'], 'Scan identity or accuracy mismatch')
     # No cached embeddings, labels predicted by Analyze or accuracy are available to the raw replay.
     inputs = {key: value for key, value in report.items()
-              if key not in ('training_embeddings', 'held_out_embeddings', 'decisions', 'accuracy')}
+              if key not in ('training_embeddings', 'held_out_embeddings', 'decisions', 'accuracy', 'sensor_map')}
     raw_file = work / 'raw-replay.json'
     raw_file.write_text(json.dumps(inputs), encoding='utf-8')
     command = [program('scan'), '--headless', '--ubm-replay', raw_file, '--probe', probe,
