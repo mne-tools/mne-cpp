@@ -355,9 +355,7 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
     for (double sample : decoded->envelope.view()) {
         envelope.append(sample);
     }
-    const bool tied = std::abs(*a - *b) < 1e-12;
-    return JSONObject{{"summary", std::format("{} · r(A) {:.3f}, r(B) {:.3f}", tied ? "Tie" : (*a > *b ? "A" : "B"), *a, *b)},
-                      {"training_end", train->end()},
+    JSONObject result{{"training_end", train->end()},
                       {"begin", begin},
                       {"end", end},
                       {"sfreq", rate},
