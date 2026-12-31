@@ -36,6 +36,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/engine/command_registry.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/io/bids/bids_dataset.h>
 #include <mne/io/bids/bids_path.h>
 #include <mne/viz/app/application.h>
@@ -801,10 +802,13 @@ void TestInspectLibrary::previewsInBackgroundAndCached()
         MNE_VERIFY(volume.has_value());
         kept(volume, "volume_h5.png");
         MNE_COMPARE(hot_fraction(*volume), 0.0);
-        // Sources beyond the cortex it would be drawn on are drawn as a course, not on the wrong vertices
-        const std::filesystem::path foreign = m_dir.path() / "MEG" / "sample" / "x-lh.stc";
-        std::filesystem::create_directories(foreign.parent_path());
-        std::filesystem::copy_file(test_data("mne-cpp-test-data/Result/parity/compute_raw_inverse/ref-lh.stc"), foreign);
+        // Use the same local cortex as the HDF5 preview, independent of SUBJECTS_DIR. One source
+        // beyond that cortex must force the course view even when all other vertices fit.
+        const std::filesystem::path foreign = h5.parent_path() / "sample-foreign-lh.stc";
+        Expected<SourceEstimate> outside = SourceEstimate::read(dspm);
+        MNE_VERIFY(outside && !outside->vertices.empty());
+        outside->vertices.back() = VertexIndex(1'000'000);
+        MNE_VERIFY(outside->write(foreign).has_value());
         estimate.path = foreign;
         const Expected<RasterImage> course = inspect_render_preview(estimate);
         MNE_VERIFY(course.has_value());
