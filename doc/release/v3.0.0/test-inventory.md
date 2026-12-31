@@ -29,7 +29,7 @@ CI evidence: https://github.com/chdinh/mne-cpp/actions/runs/52242053008 (commit 
 | freesurfer | 6 |
 | python | 18 |
 | sample-data | 60 |
-| test-data | 136 |
+| test-data | 135 |
 | GUI (`QTEST_MAIN`) | 3 |
 | Contains `QSKIP` | 117 |
 

@@ -25,7 +25,7 @@
       "freesurfer": 6,
       "python": 18,
       "sample-data": 60,
-      "test-data": 136
+      "test-data": 135
     },
     "gui": 3,
     "with_qskip": 117,
@@ -12291,7 +12291,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 226,
+      "qskip_sites": 223,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -12351,9 +12351,7 @@
         "unit"
       ],
       "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
+      "requirements": [],
       "gui": false,
       "qskip_sites": 0,
       "spawns_processes": false,

@@ -4,7 +4,7 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 637,
-    "exported_free_functions": 595,
+    "exported_free_functions": 594,
     "registered_classes": 954,
     "exported_not_registered": 0,
     "registered_function_modules": 13,
@@ -1221,11 +1221,6 @@
     },
     {
       "name": "create_notch_filter",
-      "header": "dsp/filter/filter_design.h",
-      "library": "dsp"
-    },
-    {
-      "name": "apply_filter",
       "header": "dsp/filter/filter_design.h",
       "library": "dsp"
     },
