@@ -23,6 +23,7 @@
 #include <mne/math/math.h>
 #include <mne/ml/decoding/image_retrieval_p.h>
 #include <mne/ml/decoding/speech_envelope_p.h>
+#include <mne/ml/decoding/speech_retrieval_p.h>
 #include <mne/ml/decoding/ssvep_p.h>
 
 //=============================================================================================================
@@ -35,6 +36,7 @@
 #include <filesystem>
 #include <format>
 #include <limits>
+#include <optional>
 #include <set>
 #include <span>
 #include <string>
@@ -329,12 +331,88 @@ CommandOutcome score_attention(const JSONValue& evaluation, const detail::Speech
     return result;
 }
 
+CommandOutcome rank_speech(const JSONValue& input, const JSONArray& candidates, const detail::SpeechEnvelopeDecoder::Prediction& decoded,
+                           const Block& test, JSONObject result)
+{
+    const auto& gallery = input["gallery"].to_array();
+    const auto& trials = input["queries"].to_array();
+    const auto k = input["k"].to_integer();
+    if (input.to_object().size() != 6 || !input["k"].is_integer() || k < 1 || !std::in_range<std::size_t>(k) ||
+        gallery.size() < 2 || gallery.size() != candidates.size() || trials.empty()) {
+        return invalid_data("Provide retrieval training, training_listener, test_listener, gallery, queries and positive integer k. Match each candidate to one gallery item.");
+    }
+    const auto id = [](const JSONValue& value) {
+        return value.is_integer() && std::in_range<std::uint32_t>(value.to_integer());
+    };
+    const auto item = [&](const JSONValue& value) -> std::optional<detail::SpeechItem> {
+        if (value.to_object().size() != 3 || !id(value["utterance"]) || !id(value["source_audio"]) || !id(value["speaker"])) {
+            return std::nullopt;
+        }
+        return detail::SpeechItem{static_cast<std::uint32_t>(value["utterance"].to_integer()), static_cast<std::uint32_t>(value["source_audio"].to_integer()), static_cast<std::uint32_t>(value["speaker"].to_integer())};
+    };
+    const auto training = item(input["training"]);
+    if (!training || !id(input["training_listener"]) || !id(input["test_listener"])) {
+        return invalid_data("Use unsigned 32-bit listener, utterance, source_audio and speaker IDs for speech retrieval.");
+    }
+    const auto length = candidates[0].to_array().size();
+    if (length < 3 || length > decoded.blockSamples || trials.size() > decoded.blockSamples / length || gallery.size() > 16777216 / decoded.blockSamples) {
+        return invalid_data("Use non-overlapping queries with at least three samples each and at most 16777216 candidate-by-held-out samples.");
+    }
+    std::vector<detail::SpeechItem> items;
+    std::vector<std::vector<double>> storage;
+    std::vector<std::span<const double>> envelopes;
+    storage.reserve(gallery.size());
+    for (std::size_t i = 0; i < gallery.size(); ++i) {
+        const auto candidate = item(gallery[i]);
+        if (!candidate || !valid_samples(candidates[i].to_array(), length)) {
+            return invalid_data("Provide equal-length finite candidate rows and one utterance, source_audio and speaker ID per gallery item.");
+        }
+        items.push_back(*candidate);
+        storage.push_back(numbers(candidates[i].to_array()));
+        envelopes.emplace_back(storage.back());
+    }
+    std::vector<detail::SpeechQuery> queries;
+    for (const auto& trial : trials) {
+        const auto first = trial["begin"].to_integer();
+        if (trial.to_object().size() != 2 || !trial["begin"].is_integer() || first < test.begin || first >= test.end() || !id(trial["utterance"])) {
+            return invalid_data("Provide a held-out sample begin and target utterance ID for every retrieval query.");
+        }
+        queries.push_back({static_cast<std::size_t>(first - test.begin), static_cast<std::uint32_t>(trial["utterance"].to_integer())});
+    }
+    const auto scores = detail::retrieve_speech(decoded, *training, items, envelopes, queries, static_cast<std::size_t>(k));
+    if (!scores) {
+        return invalid_data(scores.error().what());
+    }
+    JSONArray ranks;
+    JSONArray correlations;
+    for (std::size_t i = 0; i < queries.size(); ++i) {
+        ranks.append(scores->ranks[i]);
+        correlations.append(scores->targetCorrelations[i]);
+    }
+    const auto group = [](const detail::SpeechRetrieval::Group& values) -> JSONValue {
+        if (!values.trials) {
+            return nullptr;
+        }
+        const auto n = static_cast<double>(values.trials);
+        return JSONObject{{"trials", values.trials}, {"top1", static_cast<double>(values.top1) / n}, {"topK", static_cast<double>(values.topK) / n}};
+    };
+    const auto pool = static_cast<double>(gallery.size());
+    const bool sameListener = input["training_listener"].to_integer() == input["test_listener"].to_integer();
+    result.insert("retrieval", JSONObject{{"manifest", input}, {"candidate_count", gallery.size()}, {"window_samples", length}, {"same_listener", sameListener}, {"ranks", ranks}, {"target_correlations", correlations}, {"chance_top1", 1.0 / pool}, {"chance_topK", static_cast<double>(k) / pool}, {"within_speaker", group(scores->speakers[0])}, {"cross_speaker", group(scores->speakers[1])}});
+    result.insert("summary", std::format("Top-{} hits {}/{} across {} candidates", k, scores->speakers[0].topK + scores->speakers[1].topK, queries.size(), gallery.size()));
+    return result;
+}
+
 CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, const viz::JobContext& job)
 {
     const auto& training = input["training"];
     const auto& heldOut = input["held_out"];
     const auto unit = input["unit"].to_string();
-    const auto fields = 5u + input.contains("attention") + input.contains("audio_clock");
+    const bool retrieval = input.contains("retrieval");
+    const auto fields = 5u + input.contains("attention") + input.contains("audio_clock") + retrieval;
+    if (retrieval && input.contains("attention")) {
+        return invalid_data("Select either a retrieval gallery or attention intervals in one envelope job.");
+    }
     if (input.size() != fields || input["schema"].to_string() != "mne-analyze/speech-envelope-1" || (unit != "V" && unit != "T" && unit != "T/m") ||
         training.to_object().size() != 4 || heldOut.to_object().size() != 4) {
         return invalid_data("Expected mne-analyze/speech-envelope-1 with one common sensor unit (V, T or T/m).");
@@ -350,9 +428,11 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
     }
     const auto& target = training["envelope"].to_array();
     const auto& candidates = heldOut["candidates"].to_array();
-    if (test->begin < train->end() || !valid_samples(target, train->data.extent(1)) || candidates.size() != 2 ||
-        !valid_samples(candidates[0].to_array(), test->data.extent(1)) || !valid_samples(candidates[1].to_array(), test->data.extent(1))) {
-        return invalid_data("Use strictly separate chronological blocks, one aligned training envelope and two aligned test candidates.");
+    if (test->begin < train->end() || !valid_samples(target, train->data.extent(1))) {
+        return invalid_data("Use strictly separate chronological blocks and one aligned training envelope.");
+    }
+    if (!retrieval && (candidates.size() != 2 || !valid_samples(candidates[0].to_array(), test->data.extent(1)) || !valid_samples(candidates[1].to_array(), test->data.extent(1)))) {
+        return invalid_data("Supply two aligned test candidate envelopes.");
     }
     const double rate = input["sfreq"].to_double();
     JSONObject clocks;
@@ -410,6 +490,9 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
     if (input.contains("audio_clock")) {
         result.insert("audio_clock", clocks);
     }
+    if (retrieval) {
+        return rank_speech(input["retrieval"], candidates, *decoded, *test, std::move(result));
+    }
     const auto firstCandidate = numbers(candidates[0].to_array());
     const auto secondCandidate = numbers(candidates[1].to_array());
     if (input.contains("attention")) {
@@ -454,7 +537,7 @@ void AnalyzeCommands::register_decoding_commands()
             entry.id = "analyze.decode.speech_envelope";
             entry.label = "Reconstruct speech envelope";
             entry.description = "Offline backward ridge model on separate training and held-out sensor blocks. Compare against two aligned envelopes. Positive lags use future samples.";
-            entry.result = analyze_result_schema("{job, label}; result: reconstructed envelope, original [begin, end), lookahead_s, correlations and candidate A, B or null. Optional audio_clock checks alignment and drift. Optional attention intervals replace the global choice with balanced accuracy, counts and control correlations by duration.");
+            entry.result = analyze_result_schema("{job, label}; result: reconstructed envelope, original [begin, end), lookahead_s, correlations and candidate A, B or null. Optional audio_clock checks alignment and drift. Optional attention intervals replace the global choice with balanced accuracy, counts and control correlations by duration. Alternatively retrieval ranks candidate utterances by envelope correlation, separating seen and unseen speakers.");
             entry.params = analyze_object_schema(JSONObject{{"file", file}, {"first_lag", integer("First lag", -16383, 16383)}, {"last_lag", integer("Last lag", -16383, 16383)}, {"warmup", integer("Warmup", 0, 16383)}, {"ridge", JSONObject{{"type", "number"}, {"title", "Ridge penalty"}, {"description", "Positive penalty in squared sensor units."}, {"exclusiveMinimum", 0}}}},
                                                  {"file", "first_lag", "last_lag", "ridge"});
             entry.examples = {JSONObject{{"file", "speech.json"}, {"first_lag", -1}, {"last_lag", 1}, {"warmup", 2}, {"ridge", 2.0}}};

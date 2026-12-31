@@ -18,6 +18,7 @@
 #include "../common/mne_test.h"
 #include <mne/ml/decoding/adaptive_lda_p.h>
 #include <mne/ml/decoding/speech_envelope_p.h>
+#include <mne/ml/decoding/speech_retrieval_p.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -29,6 +30,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <vector>
 
 namespace
@@ -200,6 +202,67 @@ public:
         MNE_VERIFY(score && std::abs(*score + 1.0) < 1e-14);
         prediction.envelope[1] = std::numeric_limits<double>::infinity();
         MNE_VERIFY(!prediction.correlation(inverted));
+    }
+
+    void speechRetrieval()
+    {
+        using mne::detail::retrieve_speech;
+        using mne::detail::SpeechItem;
+        using mne::detail::SpeechQuery;
+        // Two orthogonal centred shapes and the negative of the first give exact ranks 1, 2 and 3.
+        // The large unscored values must not enter the Pearson correlations.
+        const double a[]{-200, 1, 0, -1, 0, 100};
+        const double b[]{-200, 0, 1, 0, -1, 100};
+        const double c[]{-200, -1, 0, 1, 0, 100};
+        const double flat[]{0, 1, 1, 1, 1, 0};
+        std::span<const double> candidates[]{a, b, c};
+        SpeechEnvelopeDecoder::Prediction prediction{1, 18, mne::Vector<double>(16)};
+        std::ranges::fill(prediction.envelope.view(), 100.0);
+        for (const auto offset : {0u, 6u, 12u}) {
+            std::ranges::copy(candidates[0].subspan(1, 4), prediction.envelope.view().begin() + offset);
+        }
+        const SpeechItem training{10, 4, 0};
+        SpeechItem gallery[]{{20, 7, 0}, {21, 7, 1}, {22, 8, 1}};
+        SpeechQuery queries[]{{0, 20}, {6, 21}, {12, 22}};
+        const auto evaluate = [&] {
+            return retrieve_speech(prediction, training, gallery, candidates, queries, 2);
+        };
+        const auto result = evaluate();
+        MNE_VERIFY(result);
+        MNE_COMPARE(result->ranks[0], 1u);
+        MNE_COMPARE(result->ranks[1], 2u);
+        MNE_COMPARE(result->ranks[2], 3u);
+        MNE_COMPARE(result->speakers[0].top1, 1u);
+        MNE_COMPARE(result->speakers[1].trials, 2u);
+        MNE_COMPARE(result->speakers[1].top1, 0u);
+        MNE_COMPARE(result->speakers[1].topK, 1u);
+        candidates[2] = a;
+        const auto tie = evaluate();
+        MNE_VERIFY(tie);
+        MNE_COMPARE(tie->ranks[0], 2u);
+        MNE_COMPARE(tie->ranks[2], 2u);
+        candidates[2] = flat;
+        MNE_VERIFY(!evaluate());
+        candidates[2] = candidates[0].first(5);
+        MNE_VERIFY(!evaluate());
+        candidates[2] = c;
+        gallery[0].sourceAudio = 4;
+        MNE_VERIFY(!evaluate());
+        gallery[0].sourceAudio = 7;
+        gallery[0].utterance = 10;
+        MNE_VERIFY(!evaluate());
+        gallery[0].utterance = 21;
+        MNE_VERIFY(!evaluate());
+        gallery[0].utterance = 20;
+        queries[2].utterance = 30;
+        MNE_VERIFY(!evaluate());
+        queries[2].utterance = 22;
+        queries[2].begin = 11;
+        MNE_VERIFY(!evaluate());
+        queries[2].begin = 13;
+        MNE_VERIFY(!evaluate());
+        queries[2].begin = 12;
+        MNE_VERIFY(!retrieve_speech(prediction, training, gallery, candidates, queries, 4));
     }
 
     void envelopeClockAlignment()
@@ -546,4 +609,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs), MNE_TEST(attentionWindows), MNE_TEST(envelopeClockAlignment))
+MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs), MNE_TEST(attentionWindows), MNE_TEST(envelopeClockAlignment), MNE_TEST(speechRetrieval))

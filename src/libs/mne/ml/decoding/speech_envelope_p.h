@@ -151,6 +151,24 @@ public:
         }
 
         /**
+         * Pearson correlation on one complete observation within this block. Trim warmup and lag
+         * context inside the observation so no sensor sample comes from an adjacent utterance.
+         * @since 3.0.0
+         */
+        [[nodiscard]] std::optional<double> windowCorrelation(std::size_t begin, std::span<const double> candidate) const
+        {
+            if (begin > blockSamples || candidate.size() > blockSamples - begin || firstSample > blockSamples || envelope.size() > blockSamples - firstSample) {
+                return std::nullopt;
+            }
+            const auto trim = blockSamples - envelope.size();
+            if (candidate.size() <= trim || candidate.size() - trim < 3) {
+                return std::nullopt;
+            }
+            const auto count = candidate.size() - trim;
+            return pearson(envelope.view().subspan(begin, count), candidate.subspan(firstSample, count));
+        }
+
+        /**
          * Score frozen predictions on ordered, disjoint labelled intervals. Each observation contains
          * windowSamples sensor samples, including warmup and all lag context. Drop incomplete tails.
          * The control pairs each prediction with the next window's attended audio, wrapping at the end.

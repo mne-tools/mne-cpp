@@ -1117,6 +1117,39 @@ the end. All three means use the same `paired_windows` with defined correlations
 the means are null. This fixed cyclic shift checks sensitivity to alignment. It cannot establish
 statistical significance. The fixture uses simulated data only.
 
+### Retrieve speech clips from reconstructed envelopes
+
+Choose **Envelope** with the [synthetic retrieval fixture](https://github.com/chdinh/mne-cpp/blob/staging/src/tests/workflows/mne-analyze/speech-retrieval.json).
+Set both lags to 1, warmup to 1 and ridge to `2e-12`. The fitted decoder reconstructs the held-out
+envelope before any comparison with candidate audio. Each query ranks the correlations against
+the same gallery of short envelopes. This classical baseline requires candidate audio at scoring
+time and cannot synthesize speech.
+
+Use the top-level `retrieval` object instead of `attention`. Use stable unsigned 32-bit identifiers
+across the experiment. Keep recordings, stimuli and identifying information private.
+
+- `training` identifies the single calibration utterance, its `source_audio` recording and its
+  `speaker`. Use `training_listener` and `test_listener` for the two listener IDs. Run a separate
+  job for each pair of listeners.
+- `gallery` gives one such utterance, source and speaker record per row of `held_out.candidates`.
+  Include at least two unique utterances. No candidate may reuse the calibration utterance or any
+  part of its source recording.
+- `queries` pairs each absolute sensor `begin` with its true `utterance` ID. The common candidate
+  length sets the sensor window duration. Supply ordered, disjoint intervals within the held-out
+  block. Each must retain at least three samples after warmup and lag trimming. A flat signal
+  invalidates the comparison. The candidate count times the held-out sample count is capped at
+  16,777,216.
+- Choose `k` between one and the candidate count before evaluation. Ranks start at one. Scores
+  within 1e-12 of the target count against it, assigning the worst tied rank. The reported chance
+  fractions assume a uniformly random ranking.
+
+The result includes the manifest, target correlations and ranks in query order. Each repetition
+counts once. Group top-1 and top-k fractions by `within_speaker` and `cross_speaker`. An absent
+group is null. Keep jobs with `same_listener` true separate from those testing a new listener.
+Here the four synthetic queries rank 1, 3, 2 and 1 among three candidates. The top-2 fractions
+are 1/2 for the calibration speaker and 2/2 for unseen speakers. These small synthetic counts
+test the arithmetic only.
+
 ### Evaluate held-out image retrieval
 
 The job evaluates **supplied scores only**. It does not train a model, read neural signals or establish
