@@ -350,6 +350,12 @@ void TestToolForwardSurface::testMorphLabels()
     badLabel[9] = mne::utf8_from_path(m_tempDir.file_path("missing-lh.label"));
     MNE_VERIFY(run("mne_morph_labels", badLabel) != 0);
     MNE_VERIFY(m_sLastOutput.contains("Cannot read label"));
+    // Reject a label from a different mesh before opening the existing output.
+    MNE_VERIFY(mne::test::write_file(badLabel[9], "# invalid vertex\n1\n999999 0 0 0 1\n"));
+    const auto saved = mne::test::read_file(out);
+    MNE_COMPARE(run("mne_morph_labels", badLabel + mne::StringList{"--json"}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("outside the source sphere"), m_sLastOutput);
+    MNE_COMPARE(mne::test::read_file(out), saved);
     mne::StringList badOut = full;
     badOut[11] = mne::utf8_from_path(m_tempDir.file_path("no/dir/out-lh.label"));
     MNE_VERIFY(run("mne_morph_labels", badOut) != 0);
@@ -401,6 +407,13 @@ void TestToolForwardSurface::testVolumeWriteFailures()
         MNE_VERIFY2(m_sLastOutput.contains(grid == "1e-50" ? "--grid is too small" : "--grid must be a finite, positive spacing"), m_sLastOutput);
         MNE_VERIFY(!m_sLastOutput.contains("Written volume source space"));
         MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
+    }
+    for (const std::string& flag : mne::StringList{"--exclude", "--mindist"}) {
+        for (const std::string& value : mne::StringList{"-1", "nan", "invalid"}) {
+            MNE_COMPARE(run("mne_volume_source_space", args + mne::StringList{"--json", flag, value}), 1);
+            MNE_VERIFY2(m_sLastOutput.contains("nonnegative distances"), m_sLastOutput);
+            MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
+        }
     }
     MNE_VERIFY(mne::test::write_file(out, "original"));
     for (const std::string& grid : mne::StringList{"-95", "1e-10", "0.01"}) {

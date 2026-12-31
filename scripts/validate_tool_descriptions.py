@@ -202,6 +202,7 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
         "mne_collect_transforms": ["--meas", raw, "--out", "collected-trans.fif"],
         "mne_compare_fif_files": ["--file1", raw, "--file2", "compare-raw.fif"],
         "mne_evoked_data_summary": ["--meas", evoked],
+        "mne_fit_sphere_to_surf": ["--surf", str(forward / "sphere_fit.surf"), "--out", "fit.txt"],
         "mne_list_bem": ["--bem", str(tests / "test_fwd_python/data/one-layer-bem.fif"), "--id", "1", "--out", "bem.txt"],
         "mne_list_coil_def": ["--coildef", str(root / "resources/general/coilDefinitions/coil_def.dat")],
         "mne_list_proj": ["--meas", raw],
@@ -210,13 +211,54 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
         "mne_make_morph_maps": ["--subjects_dir", str(forward / "subjects"), "--from", "from", "--to", "to",
                                 "--out", "from-to-morph.fif"],
         "mne_mark_bad_channels": ["--fif", "mark-raw.fif", "--bad", "bad.txt"],
+        "mne_morph_labels": ["--subjects_dir", str(forward / "subjects"), "--from", "from", "--to", "to",
+                             "--hemi", "lh", "--label", str(forward / "lh.input.label"), "--out", "mapped-lh.label"],
+        "mne_prepare_bem_model": ["--bem", str(forward / "vol_bem.fif"), "--method", "constant", "--sol", "inner-sol.fif"],
         "mne_rename_channels": ["--fif", "rename-raw.fif", "--alias", "aliases.txt"],
         "mne_sensor_locations": ["--meas", raw, "--out", "sensors.txt"],
         "mne_show_fiff": ["--in", raw],
         "mne_show_mna": ["empty.mna"],
         "mne_transform_points": ["--trans", raw, "--from", "head", "--to", "device", "--in", "points.txt",
                                  "--out", "device.txt"],
+        "mne_volume_source_space": ["--bem", str(forward / "vol_bem.fif"), "--grid", "20", "--mindist", "5",
+                                    "--exclude", "11", "--out", "volume-src.fif"],
     }
+
+
+def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Optional[str]:
+    """Cross-check reported quantities against test_tool_forward_surface's MNE-Python and analytic fixtures."""
+    forward = Path(__file__).resolve().parents[1] / "src/tests/test_tool_forward_surface/data"
+    expected = {
+        "mne_fit_sphere_to_surf": {"file": "fit.txt", "vertices": 642},
+        "mne_morph_labels": {"file": "mapped-lh.label", "from": "from", "to": "to", "hemisphere": "lh",
+                             "input_vertices": 40, "output_vertices": 40},
+        "mne_prepare_bem_model": {"file": "inner-sol.fif", "surfaces": 1, "method": "constant", "unknowns": 320},
+        "mne_volume_source_space": {"file": "volume-src.fif", "grid_mm": 20, "mindist_mm": 5, "exclude_mm": 11,
+                                    "boundary_id": 1, "fiff_coord_frame": 5, "points": 810, "active_points": 169},
+    }
+    if name not in expected:
+        return None
+    for key, value in expected[name].items():
+        if result[key] != value:
+            return f"{key}: expected {value!r}, got {result[key]!r}"
+    output = work / result["file"]
+    if not output.is_file() or not output.stat().st_size:
+        return f"missing or empty output: {output.name}"
+    if name == "mne_fit_sphere_to_surf":
+        fit = [*result["center_m"], result["radius_m"]]
+        for line in (forward / "sphere_fit_reference.txt").read_text(encoding="utf-8").splitlines()[1:]:
+            if any(abs(x - float(y)) >= 2e-4 for x, y in zip(fit, line.split())):
+                return "sphere center or radius differs from the reference by at least 0.2 mm"
+    if name == "mne_morph_labels":
+        reference = (forward / "morphed-lh.label").read_text(encoding="utf-8").splitlines()[2:]
+        mapped = output.read_text(encoding="utf-8").splitlines()[2:]
+        if len(mapped) != result["output_vertices"] or len(reference) != len(mapped):
+            return "incorrect label size"
+        for actual, oracle in zip(mapped, reference):
+            a, b = actual.split(), oracle.split()
+            if a[0] != b[0] or any(abs(float(a[i]) - float(b[i])) >= 1e-4 for i in range(1, 4)):
+                return "wrong destination vertex or white-surface location in mm"
+    return None
 
 
 def reject_nonfinite(value: str) -> NoReturn:
@@ -249,6 +291,13 @@ def check_results(tools: StructuredTools, meta: Any) -> Dict[str, List[str]]:
             error = next(meta(schema).iter_errors(result), None)
             if error is not None:
                 failures[name] = [f"result_schema mismatch at {error.json_path}: {error.message[:300]}"]
+                continue
+            try:
+                issue = check_scientific_result(name, result, work)
+                if issue:
+                    failures[name] = [issue]
+            except (OSError, ValueError, IndexError, KeyError) as error:
+                failures[name] = [f"cannot check result: {error}"]
     return failures
 
 

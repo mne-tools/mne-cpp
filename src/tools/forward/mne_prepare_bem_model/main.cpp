@@ -24,7 +24,7 @@
 //=============================================================================================================
 
 #include <memory>
-#include <print>
+#include <format>
 #include <string>
 
 //=============================================================================================================
@@ -47,9 +47,18 @@ int main(int argc, char* argv[])
     parser.add_help_option();
     parser.add_version_option();
 
-    parser.add_option({{"bem"}, "Input BEM model FIFF file.", "file", ""});
-    parser.add_option({{"sol"}, "Output solution FIFF file (default: derived from --bem).", "file", ""});
+    parser.add_option({{"bem"}, "Input BEM model FIFF file.", "file", "", CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"sol"}, "Output solution FIFF file (default: derived from --bem).", "file", "", CommandLineValueInfo::output_file()});
     parser.add_option({{"method"}, "BEM method: linear or constant.", "name", "linear"});
+
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"surfaces", JSONObject{{"type", "integer"}}},
+                                                  {"method", JSONObject{{"type", "string"}}},
+                                                  {"unknowns", JSONObject{{"type", "integer"}}}}},
+                                      {"required", JSONArray{"file", "surfaces", "method", "unknowns"}}});
+    parser.set_effects({"write_file"});
 
     parser.process(argc, argv, "mne_prepare_bem_model", PROGRAM_VERSION);
 
@@ -58,9 +67,7 @@ int main(int argc, char* argv[])
     const std::string methodStr = to_lower(parser.value("method"));
 
     if (bemFile.empty()) {
-        Log::critical("--bem is required.");
-        std::print("{}", parser.help_text("mne_prepare_bem_model"));
-        return 1;
+        return parser.fail("usage", "--bem is required.");
     }
 
     int bemMethod;
@@ -69,8 +76,7 @@ int main(int argc, char* argv[])
     else if (methodStr == "constant")
         bemMethod = FWD_BEM_CONSTANT_COLL;
     else {
-        Log::critical("Unknown method: {} (use 'linear' or 'constant')", methodStr);
-        return 1;
+        return parser.fail("usage", std::format("Unknown method: {} (use 'linear' or 'constant')", methodStr));
     }
 
     // Derive solution filename  if not specified
@@ -91,8 +97,7 @@ int main(int argc, char* argv[])
     }
 
     if (!bemModel) {
-        Log::critical("Cannot load BEM surfaces from: {}", bemFile);
-        return 1;
+        return parser.fail("format", std::format("Cannot load BEM surfaces from: {}", bemFile));
     }
 
     Log::info("Loaded {} BEM surface(s)", bemModel->nsurf);
@@ -103,8 +108,7 @@ int main(int argc, char* argv[])
     // Compute the BEM solution
     Log::info("\nComputing BEM solution...");
     if (bemModel->fwd_bem_compute_solution(bemMethod) != 0) {
-        Log::critical("BEM solution computation failed.");
-        return 1;
+        return parser.fail("computation", "BEM solution computation failed.");
     }
     Log::info("BEM solution computed successfully.");
 
@@ -112,10 +116,13 @@ int main(int argc, char* argv[])
     Log::info("Writing solution to: {}", solFile);
 
     if (bemModel->fwd_bem_save_model(path_from_utf8(solFile)) != 0) {
-        Log::critical("Cannot write output file: {}", solFile);
-        return 1;
+        return parser.fail("io", std::format("Cannot write output file: {}", solFile));
     }
 
     Log::info("BEM solution saved.");
+    parser.print_result(JSONObject{{"file", solFile},
+                                   {"surfaces", bemModel->nsurf},
+                                   {"method", methodStr},
+                                   {"unknowns", bemModel->nsol}});
     return 0;
 }

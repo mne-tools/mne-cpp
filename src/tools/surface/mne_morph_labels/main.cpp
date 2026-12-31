@@ -28,12 +28,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <cmath>
 #include <cstdlib>
 #include <format>
 #include <fstream>
-#include <limits>
-#include <print>
 #include <set>
 #include <string>
 
@@ -51,32 +48,6 @@ using namespace Eigen;
 #define PROGRAM_VERSION MNE_CPP_VERSION
 
 //=============================================================================================================
-/**
- * For each vertex on the source sphere, find the nearest vertex on the destination sphere.
- * This is the core of the morphing: vertices are matched by proximity on the sphere registration.
- */
-static VectorXi buildNearestMap(const MatrixX3f& srcSphere, const MatrixX3f& dstSphere)
-{
-    int nSrc = srcSphere.rows();
-    int nDst = dstSphere.rows();
-    VectorXi mapping(nSrc);
-
-    for (int s = 0; s < nSrc; ++s) {
-        float minDist = std::numeric_limits<float>::max();
-        int nearest = 0;
-        for (int d = 0; d < nDst; ++d) {
-            float dist = (srcSphere.row(s) - dstSphere.row(d)).squaredNorm();
-            if (dist < minDist) {
-                minDist = dist;
-                nearest = d;
-            }
-        }
-        mapping(s) = nearest;
-    }
-    return mapping;
-}
-
-//=============================================================================================================
 
 int main(int argc, char* argv[])
 {
@@ -87,10 +58,21 @@ int main(int argc, char* argv[])
     parser.add_version_option();
     parser.add_option({{"from"}, "Source subject name.", "subject", {}});
     parser.add_option({{"to"}, "Destination subject name.", "subject", {}});
-    parser.add_option({{"subjects_dir"}, "Subjects directory.", "dir", subjectsDirEnv ? subjectsDirEnv : ""});
+    parser.add_option({{"subjects_dir"}, "Subjects directory.", "dir", subjectsDirEnv ? subjectsDirEnv : "", CommandLineValueInfo::input_file()});
     parser.add_option({{"hemi"}, "Hemisphere: lh or rh.", "hemi", {}});
-    parser.add_option({{"label"}, "Input label file.", "file", {}});
-    parser.add_option({{"out"}, "Output morphed label file.", "file", {}});
+    parser.add_option({{"label"}, "Input label file.", "file", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"out"}, "Output morphed label file.", "file", {}, CommandLineValueInfo::output_file(true)});
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"from", JSONObject{{"type", "string"}}},
+                                                  {"to", JSONObject{{"type", "string"}}},
+                                                  {"hemisphere", JSONObject{{"type", "string"}}},
+                                                  {"input_vertices", JSONObject{{"type", "integer"}}},
+                                                  {"output_vertices", JSONObject{{"type", "integer"}}}}},
+                                      {"required", JSONArray{"file", "from", "to", "hemisphere", "input_vertices", "output_vertices"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_morph_labels", PROGRAM_VERSION);
 
     const std::string fromSubject = parser.value("from");
@@ -101,28 +83,22 @@ int main(int argc, char* argv[])
     const std::string outFile = parser.value("out");
 
     if (fromSubject.empty() || toSubject.empty()) {
-        Log::critical("--from and --to are required.");
-        std::print("{}", parser.help_text("mne_morph_labels"));
-        return 1;
+        return parser.fail("usage", "--from and --to are required.");
     }
     if (hemi.empty()) {
-        Log::critical("--hemi is required.");
-        std::print("{}", parser.help_text("mne_morph_labels"));
-        return 1;
+        return parser.fail("usage", "--hemi is required.");
+    }
+    if (hemi != "lh" && hemi != "rh") {
+        return parser.fail("usage", "--hemi must be lh or rh.");
     }
     if (labelFile.empty()) {
-        Log::critical("--label is required.");
-        std::print("{}", parser.help_text("mne_morph_labels"));
-        return 1;
+        return parser.fail("usage", "--label is required.");
     }
     if (outFile.empty()) {
-        Log::critical("--out is required.");
-        std::print("{}", parser.help_text("mne_morph_labels"));
-        return 1;
+        return parser.fail("usage", "--out is required.");
     }
     if (subjectsDir.empty()) {
-        Log::critical("$SUBJECTS_DIR not set.");
-        return 1;
+        return parser.fail("usage", "$SUBJECTS_DIR not set.");
     }
 
     // Load sphere-registered surfaces
@@ -132,62 +108,70 @@ int main(int argc, char* argv[])
 
     FreeSurferSurface srcSphere, dstSphere, dstWhite;
     if (!FreeSurferSurface::read(path_from_utf8(srcSpherePath), srcSphere)) {
-        Log::critical("Cannot read source sphere: {}", srcSpherePath);
-        return 1;
+        return parser.fail("format", std::format("Cannot read source sphere: {}", srcSpherePath));
     }
     if (!FreeSurferSurface::read(path_from_utf8(dstSpherePath), dstSphere)) {
-        Log::critical("Cannot read dest sphere: {}", dstSpherePath);
-        return 1;
+        return parser.fail("format", std::format("Cannot read dest sphere: {}", dstSpherePath));
     }
     if (!FreeSurferSurface::read(path_from_utf8(dstWhitePath), dstWhite)) {
-        Log::critical("Cannot read dest white surface: {}", dstWhitePath);
-        return 1;
+        return parser.fail("format", std::format("Cannot read dest white surface: {}", dstWhitePath));
     }
 
+    if (srcSphere.rr().rows() == 0 || dstSphere.rr().rows() == 0 || dstSphere.rr().rows() != dstWhite.rr().rows() || !srcSphere.rr().allFinite() || !dstSphere.rr().allFinite() || !dstWhite.rr().allFinite()) {
+        return parser.fail("format", "Check sphere and white surface coordinates and matching destination vertex counts.");
+    }
     Log::info("Source sphere: {} vertices", static_cast<int>(srcSphere.rr().rows()));
     Log::info("Dest sphere:   {} vertices", static_cast<int>(dstSphere.rr().rows()));
-
-    // Build nearest-neighbor mapping on sphere
-    Log::info("Building nearest-neighbor mapping on sphere...");
-    VectorXi mapping = buildNearestMap(srcSphere.rr(), dstSphere.rr());
 
     // Read input label
     Label label;
     if (!Label::read(path_from_utf8(labelFile), label)) {
-        Log::critical("Cannot read label: {}", labelFile);
-        return 1;
+        return parser.fail("format", std::format("Cannot read label: {}", labelFile));
     }
     Log::info("Input label: {} vertices", static_cast<int>(label.vertices.size()));
 
-    // Morph label vertices
+    if (label.vertices.size() == 0) {
+        return parser.fail("format", "The input label is empty.");
+    }
+
+    // Map only the vertices in the label. Never discard an out-of-range vertex silently.
     std::set<int> morphedSet;
     for (int i = 0; i < label.vertices.size(); ++i) {
-        int srcVert = label.vertices(i);
-        if (srcVert >= 0 && srcVert < mapping.size()) {
-            morphedSet.insert(mapping(srcVert));
+        const int vertex = label.vertices(i);
+        if (vertex < 0 || vertex >= srcSphere.rr().rows()) {
+            return parser.fail("format", std::format("Label vertex {} is outside the source sphere.", vertex));
         }
+        Eigen::Index nearest = 0;
+        (dstSphere.rr().rowwise() - srcSphere.rr().row(vertex)).rowwise().squaredNorm().minCoeff(&nearest);
+        morphedSet.insert(static_cast<int>(nearest));
     }
 
     // Write morphed label
     std::ofstream out(path_from_utf8(outFile));
     if (!out) {
-        Log::critical("Cannot write: {}", outFile);
-        return 1;
+        return parser.fail("io", std::format("Cannot write: {}", outFile));
     }
     out << "#Morphed from " << fromSubject << " to " << toSubject << "\n";
     out << morphedSet.size() << "\n";
     // Label files hold the positions in millimetres; FreeSurferSurface holds them in meters
     for (int v : morphedSet) {
-        if (v < dstWhite.rr().rows()) {
-            const Vector3f posMm = 1000.0f * dstWhite.rr().row(v).transpose();
-            out << std::format("{}  {:8.4f}  {:8.4f}  {:8.4f}  {:10.6f}\n",
-                               v,
-                               mne::tie_away_from_zero(posMm(0), 4), mne::tie_away_from_zero(posMm(1), 4), mne::tie_away_from_zero(posMm(2), 4),
-                               0.0);
-        }
+        const Vector3f posMm = 1000.0f * dstWhite.rr().row(v).transpose();
+        out << std::format("{}  {:8.4f}  {:8.4f}  {:8.4f}  {:10.6f}\n",
+                           v,
+                           mne::tie_away_from_zero(posMm(0), 4), mne::tie_away_from_zero(posMm(1), 4), mne::tie_away_from_zero(posMm(2), 4),
+                           0.0);
     }
     out.close();
+    if (!out) {
+        return parser.fail("io", std::format("Cannot write: {}", outFile));
+    }
 
     Log::info("Morphed label: {} vertices -> {}", static_cast<int>(morphedSet.size()), outFile);
+    parser.print_result(JSONObject{{"file", outFile},
+                                   {"from", fromSubject},
+                                   {"to", toSubject},
+                                   {"hemisphere", hemi},
+                                   {"input_vertices", static_cast<int>(label.vertices.size())},
+                                   {"output_vertices", static_cast<int>(morphedSet.size())}});
     return 0;
 }

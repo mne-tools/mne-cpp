@@ -32,7 +32,7 @@
 #include <cmath>
 #include <filesystem>
 #include <limits>
-#include <print>
+#include <format>
 #include <string>
 #include <system_error>
 
@@ -78,41 +78,53 @@ int main(int argc, char* argv[])
     CommandLineParser parser("Create a volumetric source space inside a BEM surface.");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"bem"}, "BEM FIFF file (inner skull surface used as boundary).", "file", {}});
-    parser.add_option({{"grid"}, "Grid spacing in mm.", "mm", "7.0"});
-    parser.add_option({{"exclude"}, "Exclude points closer to CM than this (mm).", "mm", "0"});
-    parser.add_option({{"mindist"}, "Minimum distance from surface in mm.", "mm", "5.0"});
-    parser.add_option({{"out"}, "Output source space FIFF file.", "file", {}});
+    parser.add_option({{"bem"}, "BEM FIFF file with the inner skull boundary in MRI coordinates.", "file", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"grid"}, "Grid spacing in mm.", "mm", "7.0", CommandLineValueInfo::number(0)});
+    parser.add_option({{"exclude"}, "Exclude points closer to CM than this (mm).", "mm", "0", CommandLineValueInfo::number(0)});
+    parser.add_option({{"mindist"}, "Minimum distance from surface in mm.", "mm", "5.0", CommandLineValueInfo::number(0)});
+    parser.add_option({{"out"}, "Output source space FIFF file.", "file", {}, CommandLineValueInfo::output_file(true)});
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"grid_mm", JSONObject{{"type", "number"}, {"x-unit", "mm"}}},
+                                                  {"exclude_mm", JSONObject{{"type", "number"}, {"x-unit", "mm"}}},
+                                                  {"mindist_mm", JSONObject{{"type", "number"}, {"x-unit", "mm"}}},
+                                                  {"boundary_id", JSONObject{{"type", "integer"}}},
+                                                  {"fiff_coord_frame", JSONObject{{"type", "integer"}}},
+                                                  {"points", JSONObject{{"type", "integer"}}},
+                                                  {"active_points", JSONObject{{"type", "integer"}}}}},
+                                      {"required", JSONArray{"file", "grid_mm", "exclude_mm", "mindist_mm", "boundary_id", "fiff_coord_frame", "points", "active_points"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_volume_source_space", PROGRAM_VERSION);
 
     const std::string bemFile = parser.value("bem");
     const std::string outFile = parser.value("out");
     const auto spacing = to_double(parser.value("grid"));
-    float excludeMm = static_cast<float>(to_double(parser.value("exclude")).value_or(0.0));
-    float mindistMm = static_cast<float>(to_double(parser.value("mindist")).value_or(0.0));
+    const auto exclusion = to_double(parser.value("exclude"));
+    const auto distance = to_double(parser.value("mindist"));
+    if (!exclusion || !distance || !std::isfinite(*exclusion) || !std::isfinite(*distance) || *exclusion < 0 || *distance < 0 || *exclusion > std::numeric_limits<float>::max() || *distance > std::numeric_limits<float>::max()) {
+        return parser.fail("usage", "--exclude and --mindist must be finite, nonnegative distances in mm.");
+    }
+    const float excludeMm = static_cast<float>(*exclusion);
+    const float mindistMm = static_cast<float>(*distance);
 
     if (bemFile.empty()) {
-        Log::critical("--bem is required.");
-        std::print("{}", parser.help_text("mne_volume_source_space"));
-        return 1;
+        return parser.fail("usage", "--bem is required.");
     }
     if (outFile.empty()) {
-        Log::critical("--out is required.");
-        std::print("{}", parser.help_text("mne_volume_source_space"));
-        return 1;
+        return parser.fail("usage", "--out is required.");
     }
 
     if (!spacing || !std::isfinite(*spacing) || *spacing <= 0 || *spacing > std::numeric_limits<float>::max()) {
-        Log::critical("--grid must be a finite, positive spacing in mm.");
-        return 1;
+        return parser.fail("usage", "--grid must be a finite, positive spacing in mm.");
     }
 
     // Check the actual divisor as well: a positive spacing can underflow when converted to meters.
     const float gridMm = static_cast<float>(*spacing);
     const float grid = gridMm / 1000.0f;
     if (grid == 0.0f) {
-        Log::critical("--grid is too small to represent in meters.");
-        return 1;
+        return parser.fail("usage", "--grid is too small to represent in meters.");
     }
     float exclude = excludeMm / 1000.0f;
     float mindist = mindistMm / 1000.0f;
@@ -120,21 +132,27 @@ int main(int argc, char* argv[])
     // Read BEM file - find innermost surface
     auto bemRead = BEMSurfaceSet::read(path_from_utf8(bemFile));
     if (!bemRead || bemRead->size() == 0) {
-        Log::critical("Cannot read BEM from: {}", bemFile);
-        return 1;
+        return parser.fail("format", std::format("Cannot read BEM from: {}", bemFile));
     }
     BEMSurfaceSet& bem = *bemRead;
 
-    // Find inner skull surface (smallest = innermost)
-    int innerIdx = 0;
-    for (int i = 1; i < std::ssize(bem); ++i) {
+    // Identify the inner skull by FIFF id, independent of file order.
+    int innerIdx = -1;
+    for (int i = 0; i < std::ssize(bem); ++i) {
         if (bem[i].id == FIFFV_BEM_SURF_ID_BRAIN) {
             innerIdx = i;
             break;
         }
     }
 
+    if (innerIdx < 0) {
+        return parser.fail("format", "No inner skull surface (BEM id 1) found.");
+    }
     const BEMSurface& innerSurf = bem[innerIdx];
+    // The volume writer stores voxel-to-surface-RAS coordinates. Never relabel head coordinates as MRI.
+    if (innerSurf.coord_frame != FIFFV_COORD_MRI) {
+        return parser.fail("format", "The inner skull must be in MRI coordinates. Transform it to surface RAS first.");
+    }
     Log::info("Using surface: {} ({} vertices, {} triangles)", BEMSurface::id_name(innerSurf.id), innerSurf.np, innerSurf.ntri);
 
     // Create Surface from BEM surface for the library function
@@ -152,16 +170,25 @@ int main(int argc, char* argv[])
     // Use the existing library function
     const auto sp = SourceSpace::make_volume_source_space(surf, grid, exclude, mindist);
     if (!sp || sp->np <= 0) {
-        Log::critical("Volume source space creation failed.");
-        return 1;
+        return parser.fail("computation", "Volume source space creation failed.");
     }
 
+    if (sp->nuse <= 0) {
+        return parser.fail("computation", "No active source points. Check the grid and exclusion distances in mm.");
+    }
     Log::info("Volume source space: {} total points, {} active", sp->np, sp->nuse);
 
     if (!write_volume(path_from_utf8(outFile), *sp)) {
-        Log::critical("Cannot write output file: {}", outFile);
-        return 1;
+        return parser.fail("io", std::format("Cannot write output file: {}", outFile));
     }
     Log::info("Written volume source space to: {}", outFile);
+    parser.print_result(JSONObject{{"file", outFile},
+                                   {"grid_mm", gridMm},
+                                   {"exclude_mm", excludeMm},
+                                   {"mindist_mm", mindistMm},
+                                   {"boundary_id", innerSurf.id},
+                                   {"fiff_coord_frame", sp->coord_frame},
+                                   {"points", sp->np},
+                                   {"active_points", sp->nuse}});
     return 0;
 }

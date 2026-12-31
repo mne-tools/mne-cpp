@@ -31,9 +31,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cmath>
 #include <format>
 #include <fstream>
-#include <print>
 #include <string>
 
 //=============================================================================================================
@@ -57,8 +57,17 @@ int main(int argc, char* argv[])
     parser.add_help_option();
     parser.add_version_option();
 
-    parser.add_option({{"surf"}, "Surface file (FreeSurfer format or FIFF BEM).", "name", ""});
-    parser.add_option({{"out"}, "Output text file with sphere parameters.", "name", ""});
+    parser.add_option({{"surf"}, "Surface file (FreeSurfer format or FIFF BEM).", "name", "", CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"out"}, "Output text file with sphere parameters.", "name", "", CommandLineValueInfo::output_file(true)});
+
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"vertices", JSONObject{{"type", "integer"}}},
+                                                  {"center_m", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "number"}}}, {"minItems", 3}, {"maxItems", 3}, {"x-unit", "m"}}},
+                                                  {"radius_m", JSONObject{{"type", "number"}, {"x-unit", "m"}}}}},
+                                      {"required", JSONArray{"file", "vertices", "center_m", "radius_m"}}});
+    parser.set_effects({"write_file"});
 
     parser.process(argc, argv, "mne_fit_sphere_to_surf", PROGRAM_VERSION);
 
@@ -66,9 +75,7 @@ int main(int argc, char* argv[])
     const std::string outName = parser.value("out");
 
     if (surfName.empty() || outName.empty()) {
-        Log::critical("Both --surf and --out are required.");
-        std::print("{}", parser.help_text("mne_fit_sphere_to_surf"));
-        return 1;
+        return parser.fail("usage", "Both --surf and --out are required.");
     }
 
     // Materialize contiguous coordinate columns even for row-major BEM vertices.
@@ -78,7 +85,7 @@ int main(int argc, char* argv[])
     bool loaded = false;
 
     // Attempt FIFF BEM
-    if (auto bem = BEMSurfaceSet::read(path_from_utf8(surfName))) {
+    if (auto bem = BEMSurfaceSet::read(path_from_utf8(surfName)); bem && bem->size() > 0) {
         vertices = (*bem)[0].rr;
         Log::info("Read FIFF BEM surface: {} vertices", static_cast<int>(vertices.rows()));
         loaded = true;
@@ -94,13 +101,15 @@ int main(int argc, char* argv[])
     }
 
     if (!loaded) {
-        Log::critical("Cannot read surface from: {}", surfName);
-        return 1;
+        return parser.fail("format", std::format("Cannot read surface from: {}", surfName));
     }
 
     if (vertices.rows() < 4) {
-        Log::critical("Need at least 4 vertices to fit a sphere, got {}.", static_cast<int>(vertices.rows()));
-        return 1;
+        return parser.fail("format", std::format("Need at least 4 vertices to fit a sphere, got {}.", static_cast<int>(vertices.rows())));
+    }
+
+    if (!vertices.allFinite()) {
+        return parser.fail("format", "The surface contains non-finite vertex coordinates.");
     }
 
     // Fit sphere using simplex method
@@ -110,20 +119,30 @@ int main(int argc, char* argv[])
     const auto& center = sphere.center();
     const float radius = sphere.radius();
 
+    if (!std::isfinite(radius) || radius <= 0 || !std::isfinite(center[0]) || !std::isfinite(center[1]) || !std::isfinite(center[2])) {
+        return parser.fail("computation", "Sphere fitting did not produce a finite center and positive radius.");
+    }
+
     Log::info("Sphere center : {:10.6f} {:10.6f} {:10.6f} m", center[0], center[1], center[2]);
     Log::info("Sphere radius : {:10.6f} m", radius);
 
     // Write output
     std::ofstream outFile(path_from_utf8(outName));
     if (!outFile) {
-        Log::critical("Cannot open output file: {}", outName);
-        return 1;
+        return parser.fail("io", std::format("Cannot open output file: {}", outName));
     }
 
     outFile << std::format("{:.8f} {:.8f} {:.8f} {:.8f}\n", center[0], center[1], center[2], radius);
     outFile.close();
+    if (!outFile) {
+        return parser.fail("io", std::format("Cannot write sphere parameters to: {}", outName));
+    }
 
     Log::info("Wrote sphere parameters to {}", outName);
 
+    parser.print_result(JSONObject{{"file", outName},
+                                   {"vertices", static_cast<int>(vertices.rows())},
+                                   {"center_m", JSONArray{center[0], center[1], center[2]}},
+                                   {"radius_m", radius}});
     return 0;
 }
