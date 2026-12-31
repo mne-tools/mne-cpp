@@ -181,6 +181,7 @@
         "test_stats_covariance_estimation",
         "test_stats_erp_measures",
         "test_surface_laplacian",
+        "test_tool_compute_pipeline",
         "test_tool_conversion_extended",
         "test_tool_data_pipeline",
         "test_tool_forward_surface",
