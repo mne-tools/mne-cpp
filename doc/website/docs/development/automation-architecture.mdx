@@ -465,24 +465,27 @@ interface, so every device has a simulated twin with the same control surface.
 
 
 :::note In place
-`CommandLineParser` (`mne_base`), which 83 of the 86 tools parse their command line
-with, answers `--describe-json` for every tool: a document `mne-cpp.tool-description/1`
+All 87 tools answer `--describe-json` with a `mne-cpp.tool-description/1` document
 with the tool's name, version, description, `effects`, whether it writes a `--json`
 result or `--progress json` lines, and its options and positional arguments as a JSON
 Schema 2020-12 object (types, defaults, choices, ranges, required ones; `x-option` or
 `x-positional` say how each is spelled, `x-path` whether a path is read or written).
-The three tools with a command line of their own describe it the same way. A tool
+A tool
 declares types with `CommandLineValueInfo`, its effects with `set_effects()` (a tool
 that declares none counts as one that writes files), `--json` with `add_json_option()`
 and its result schema, and `--progress` with `add_progress_option()`; `print_result()`,
 `fail()` (a JSON error with the code of the reader's `ErrorCode` or `usage`) and
-`progress()` write them. The information tools (`mne_show_fiff`, `mne_list_proj`,
-`mne_evoked_data_summary`, `mne_compare_fif_files`, `mne_check_eeg_locations`,
-`mne_list_coil_def`, `mne_check_surface`, `mne_show_mna`, `mne_collect_transforms`) and
-`mne_change_nave` have `--json` results;
-`mne_make_morph_maps` reports progress. `test_tool_smoke` checks every description and
-`scripts/validate_tool_descriptions.py` validates them against the JSON Schema
-meta-schema in CI. Not yet: `run_standalone`, the `mne` dispatcher, `--control` and
+`progress()` write them. The current Windows build has 38 tools with structured results.
+For example, forward averaging returns normalized weights and reports whether it combined
+gradients. Run the validator against your installation to discover the supported commands.
+
+```bash
+python scripts/validate_tool_descriptions.py out/Release/bin --list-json
+```
+
+`mne_make_morph_maps` reports progress. `test_tool_smoke` checks every description.
+CI runs the validator with `--check-results` and the Python `jsonschema` package to
+check actual fixture outputs against each tool's declared result schema. Not yet: `run_standalone`, the `mne` dispatcher, `--control` and
 `--mcp` per tool, `--overwrite` everywhere.
 :::
 
