@@ -58,6 +58,32 @@ constexpr int kTooltipDelayMs = 550;
 constexpr double kArrangeRoom = 40.0; // The layout button of the top bar with its gap
 constexpr double kTogglesRoom = 40.0; // The toggle of the dock with its gap
 
+#ifdef __APPLE__
+constexpr bool kPaletteCommandKey = true;
+#else
+constexpr bool kPaletteCommandKey = false;
+#endif
+constexpr std::string_view kPaletteShortcut = kPaletteCommandKey ? "Cmd+K" : "Ctrl+K";
+
+/** @return The width of the platform's palette shortcut in the title bar and on the welcome screen. */
+double palette_shortcut_width(const ChromePainter& painter, const Theme& theme)
+{
+    return kPaletteCommandKey ? 43.0 : std::ceil(painter.text_width(theme.font(theme.caption_font_size, true), kPaletteShortcut)) + 12.0;
+}
+
+/** Draw the complete palette shortcut, using the Command symbol on macOS. */
+void draw_palette_shortcut(const ChromePainter& painter, const Theme& theme, const Rect& keys)
+{
+    if constexpr (kPaletteCommandKey) {
+        const Rect modifier{keys.x, keys.y, 20.0, keys.height};
+        painter.keycap(modifier, "");
+        painter.icon(Icon::Command, modifier.adjusted(4.0, 4.0, -4.0, -4.0), theme.muted_text);
+        painter.keycap(Rect{keys.x + 23.0, keys.y, 20.0, keys.height}, "K");
+    } else {
+        painter.keycap(keys, kPaletteShortcut);
+    }
+}
+
 constexpr std::array<std::string_view, 10> kLayers = {"top", "context", "banner", "rail", "dock", "side", "inspector", "strip", "status", "welcome"};
 
 /** @return @p c in UTF-8. */
@@ -2542,40 +2568,28 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
     // Command search: a field when there is room, otherwise a button with the shortcut that, like the layout button,
     // gives way only when the current step would lose its place (the stepper compacts first)
     {
-        const double w = right - 212.0 - 18.0 > needed ? 212.0 : 66.0;
-        if (w < 100.0 && right - w - 18.0 > currentEnd) {
+        const double keyWidth = palette_shortcut_width(painter, t);
+        const double compactWidth = 34.0 + keyWidth + 8.0;
+        const bool full = right - 212.0 - 18.0 > needed;
+        const bool showKeys = full || right - compactWidth - 18.0 > currentEnd;
+        const double w = full ? 212.0 : (showKeys ? compactWidth : 36.0);
+        if (full || right - w - 18.0 > currentEnd) {
             const Rect field{right - w - 6.0, cy - 16.0, w, 32.0};
             const ControlState s = control_state("palette.open");
             canvas.set_pen(Pen{s.hovered ? t.border_strong : t.border, 1.0});
             canvas.set_brush(Brush::solid(s.hovered ? blend_over(t.surface_sunken, t.hover) : t.surface_sunken));
             canvas.draw_rounded_rect(field.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_medium + 2.0, t.radius_medium + 2.0);
             painter.icon(Icon::Search, Rect{field.x + 10.0, cy - 7.5, 15.0, 15.0}, t.muted_text);
-            const Rect k1{field.right() - 8.0 - 20.0, cy - 10.0, 20.0, 20.0};
-            painter.keycap(k1, "");
-            painter.icon(Icon::Command, k1.adjusted(4.0, 4.0, -4.0, -4.0), t.muted_text);
+            if (full) {
+                painter.text(Rect{field.x + 32.0, field.y, w - keyWidth - 48.0, field.height}, "Search commands", t.font(t.font_size), t.subtle_text);
+            }
+            if (showKeys) {
+                draw_palette_shortcut(painter, t, Rect{field.right() - 8.0 - keyWidth, cy - 10.0, keyWidth, 20.0});
+            }
             if (s.focused) {
                 painter.focus_ring(field, t.radius_medium + 2.0);
             }
-            regions.add(HitRegion{field, "palette.open", "Search commands (Ctrl+K)", true});
-            right = field.x - 12.0;
-        } else if (w > 100.0) {
-            const Rect field{right - w - 6.0, cy - 16.0, w, 32.0};
-            const ControlState s = control_state("palette.open");
-            canvas.set_pen(Pen{s.hovered ? t.border_strong : t.border, 1.0});
-            canvas.set_brush(Brush::solid(s.hovered ? blend_over(t.surface_sunken, t.hover) : t.surface_sunken));
-            canvas.draw_rounded_rect(field.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_medium + 2.0, t.radius_medium + 2.0);
-            painter.icon(Icon::Search, Rect{field.x + 10.0, cy - 7.5, 15.0, 15.0}, t.muted_text);
-            painter.text(Rect{field.x + 32.0, field.y, w - 90.0, field.height}, "Search commands", t.font(t.font_size), t.subtle_text);
-            const double kw = 20.0;
-            const Rect k1{field.right() - 8.0 - 2.0 * kw - 3.0, cy - 10.0, kw, 20.0};
-            const Rect k2{field.right() - 8.0 - kw, cy - 10.0, kw, 20.0};
-            painter.keycap(k1, "");
-            painter.icon(Icon::Command, k1.adjusted(4.0, 4.0, -4.0, -4.0), t.muted_text);
-            painter.keycap(k2, "K");
-            if (s.focused) {
-                painter.focus_ring(field, t.radius_medium + 2.0);
-            }
-            regions.add(HitRegion{field, "palette.open", "Command palette (Ctrl+K)", true});
+            regions.add(HitRegion{field, "palette.open", std::format("{} ({})", full ? "Command palette" : "Search commands", kPaletteShortcut), true});
             right = field.x - 12.0;
         }
     }
@@ -3866,16 +3880,13 @@ DisplayList WorkbenchShell::draw_welcome(const Rect& r)
     if (!w.footer.empty()) {
         const double fy = std::max(y + rows * (cardHeight + cardGap) + 18.0, list.bottom() + 34.0);
         const Font footerFont = t.font(t.font_size);
-        const double kw = 20.0;
+        const double kw = palette_shortcut_width(painter, t);
         const double tw = painter.text_width(footerFont, w.footer);
-        const double total = tw + 2.0 * kw + 16.0;
+        const double total = tw + kw + 10.0;
         double fx = x0 + (columnWidth - total) / 2.0;
         painter.text(Rect{fx, fy, tw + 1.0, 22.0}, w.footer, footerFont, t.muted_text);
         fx += tw + 10.0;
-        const Rect k1{fx, fy + 1.0, kw, 20.0};
-        painter.keycap(k1, "");
-        painter.icon(Icon::Command, k1.adjusted(4.0, 4.0, -4.0, -4.0), t.muted_text);
-        painter.keycap(Rect{fx + kw + 4.0, fy + 1.0, kw, 20.0}, "K");
+        draw_palette_shortcut(painter, t, Rect{fx, fy + 1.0, kw, 20.0});
     }
     return canvas.take();
 }

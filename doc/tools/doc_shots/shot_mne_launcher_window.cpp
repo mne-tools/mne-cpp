@@ -102,9 +102,20 @@ bool renderMneLauncherWindow(const ShotSpec& spec, const QString& outPath, bool&
         return false;
     }
     // The local catalog: every component with its real name and description, signed with a throwaway key
-    QString python = QStandardPaths::findExecutable(QStringLiteral("python3"));
+    QString python = qEnvironmentVariable("MNE_CPP_TEST_PYTHON");
     if (python.isEmpty()) {
-        python = QStandardPaths::findExecutable(QStringLiteral("python"));
+        // A Windows virtual environment supplies python.exe, while python3 can be a Store alias.
+#ifdef Q_OS_WIN
+        const QStringList interpreters{QStringLiteral("python"), QStringLiteral("python3")};
+#else
+        const QStringList interpreters{QStringLiteral("python3"), QStringLiteral("python")};
+#endif
+        for (const QString& name : interpreters) {
+            python = QStandardPaths::findExecutable(name);
+            if (!python.isEmpty()) {
+                break;
+            }
+        }
     }
     if (python.isEmpty()) {
         skipped = true;

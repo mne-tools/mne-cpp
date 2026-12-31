@@ -2160,9 +2160,9 @@ void ScanWindow::update_welcome()
         c.action_label = std::move(action);
         return c;
     };
-    welcome.presets = {card("replay", "Replay sample data", "Stream the MNE sample recording (MEG and EEG, auditory and visual stimuli) through the full pipeline.", Icon::Play, true,
+    welcome.presets = {card("replay", "Replay sample data", "Replay MEG and EEG responses to sounds and images.", Icon::Play, true,
                             "Start replay"),
-                       card("connect", "Connect device", "Choose an amplifier, a MEG system, a stream or a simulator. Scan opens it in the acquisition service.", Icon::Plug, false,
+                       card("connect", "Connect device", "Choose an amplifier, MEG system, stream or simulator.", Icon::Plug, false,
                             "Choose device"),
                        card("megin", "MEGIN TRIUX / Vectorview", "Connect to the DACQ of the acquisition workstation, with HPI and MaxShield.", Icon::Head, false, "Connect"),
                        card("project", "Open project", "Open an MNA project with its setups, presets and workspace.", Icon::Folder, false, "Open\xE2\x80\xA6")};

@@ -1617,6 +1617,25 @@ void test_shell()
     };
     shell.set_callbacks(callbacks);
     build_shell(shell, workspace, view);
+    // Both the full and compact palette controls advertise the platform shortcut.
+#ifdef __APPLE__
+    constexpr auto shortcut = "Cmd+K";
+#else
+    constexpr auto shortcut = "Ctrl+K";
+#endif
+    bool compactPalette = false;
+    bool fullPalette = false;
+    for (double width : {720.0, 800.0, 880.0, 960.0, 1040.0, 1280.0}) {
+        shell.set_view_size(width, 800.0);
+        if (const auto palette = shell.region_rect("palette.open")) {
+            CHECK(shell.tooltip(palette->center().x, palette->center().y).contains(shortcut));
+            const auto currentStep = shell.region_rect("step.devices");
+            CHECK(currentStep && currentStep->right() <= palette->x);
+            compactPalette |= palette->width < 100.0;
+            fullPalette |= palette->width >= 100.0;
+        }
+    }
+    CHECK(compactPalette && fullPalette);
     InspectorSection section;
     section.id = "device";
     section.title = "Device";
