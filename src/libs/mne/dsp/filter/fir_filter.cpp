@@ -369,5 +369,9 @@ MatrixXd FIRFilter::overlapAddZeroPhase(const MatrixXd& matData, const RowVector
     if (nTimes == 0 || nH == 1) {
         return matData * (nH == 1 ? h(0) : 1.0);
     }
-    return mne::detail::convolve_fir(matData, std::span<const double>(h.data(), static_cast<std::size_t>(nH)), nEdge, (nH - 1) / 2);
+    MatrixXd out(matData.rows(), nTimes);
+    mne::detail::convolve_fir(MatrixView<const double>(matData.data(), matData.rows(), nTimes),
+                              MatrixView<double>(out.data(), out.rows(), nTimes),
+                              std::span<const double>(h.data(), static_cast<std::size_t>(nH)), nEdge, (nH - 1) / 2);
+    return out;
 }

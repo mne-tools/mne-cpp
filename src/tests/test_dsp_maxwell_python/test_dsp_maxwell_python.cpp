@@ -31,6 +31,7 @@
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
+#include <mne/core/constants.h>
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
 #include <mne/dsp/sss/bad_channels_maxwell.h>

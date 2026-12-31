@@ -875,12 +875,14 @@ Expected<DesignedFilter> mne::create_notch_filter(double sfreq, const std::vecto
 
 //=============================================================================================================
 
-MatrixXd mne::detail::convolve_fir(const MatrixXd& data, std::span<const double> taps, Index edge, Index delay)
+void mne::detail::convolve_fir(MatrixView<const double> data, MatrixView<double> out, std::span<const double> taps,
+                               std::ptrdiff_t edge, std::ptrdiff_t delay)
 {
-    const Index n = data.cols();
     if (taps.empty()) {
-        return MatrixXd::Zero(data.rows(), n);
+        std::fill_n(out.data_handle(), out.size(), 0.0);
+        return;
     }
+    const Index n = static_cast<Index>(data.extent(1));
     const Index history = std::ssize(taps) - 1;
     // Overlap-save: output [first, first + count) needs just count + history inputs starting
     // at first + delay - history. Circular wrap affects only the discarded history samples.
@@ -893,7 +895,6 @@ MatrixXd mne::detail::convolve_fir(const MatrixXd& data, std::span<const double>
     std::ranges::copy(taps, input.data());
     Eigen::RowVectorXcd kernel;
     fft.fwd(kernel, input);
-    MatrixXd out(data.rows(), n);
     Eigen::RowVectorXcd spectrum;
     RowVectorXd filtered;
     for (Index first = 0; first < n; first += size - history) {
@@ -902,24 +903,27 @@ MatrixXd mne::detail::convolve_fir(const MatrixXd& data, std::span<const double>
         const Index to = first + delay + count;
         const Index begin = std::max<Index>(0, from);
         const Index end = std::min(n, to);
-        for (Index r = 0; r < data.rows(); ++r) {
+        for (std::size_t r = 0; r < data.extent(0); ++r) {
             // MNE-Python reflect_limited: reflect only available samples, then pad with zeros.
             input.head(begin - from).setZero();
-            input.segment(begin - from, end - begin) = data.row(r).segment(begin, end - begin);
+            for (Index i = begin; i < end; ++i) {
+                input(i - from) = data[r, static_cast<std::size_t>(i)];
+            }
             input.tail(size - (end - from)).setZero();
             for (Index i = std::max(-edge, from); i < 0; ++i) {
-                input(i - from) = 2.0 * data(r, 0) - data(r, -i);
+                input(i - from) = 2.0 * data[r, 0] - data[r, static_cast<std::size_t>(-i)];
             }
             for (Index i = n; i < std::min(n + edge, to); ++i) {
-                input(i - from) = 2.0 * data(r, n - 1) - data(r, 2 * n - 2 - i);
+                input(i - from) = 2.0 * data[r, data.extent(1) - 1] - data[r, static_cast<std::size_t>(2 * n - 2 - i)];
             }
             fft.fwd(spectrum, input);
             spectrum.array() *= kernel.array();
             fft.inv(filtered, spectrum, size);
-            out.row(r).segment(first, count) = filtered.segment(history, count);
+            for (Index i = 0; i < count; ++i) {
+                out[r, static_cast<std::size_t>(first + i)] = filtered(history + i);
+            }
         }
     }
-    return out;
 }
 
 //=============================================================================================================
@@ -953,11 +957,16 @@ MatrixXd mne::apply_filter(const DesignedFilter& filter, const MatrixXd& data)
     }
     const Index nEdge = std::max<Index>(std::min<Index>(h.size(), data.cols()) - 1, 0);
     const std::span<const double> taps(h.data(), static_cast<std::size_t>(h.size()));
+    MatrixXd out(data.rows(), data.cols());
+    const MatrixView<const double> input(data.data(), data.rows(), data.cols());
+    const MatrixView<double> output(out.data(), out.rows(), out.cols());
     if (filter.phase == FilterPhase::ZeroDouble) {
         const auto kernel = zero_double_kernel(taps);
-        return detail::convolve_fir(data, kernel, nEdge, h.size() - 1);
+        detail::convolve_fir(input, output, kernel, nEdge, h.size() - 1);
+    } else {
+        detail::convolve_fir(input, output, taps, nEdge, filter.phase == FilterPhase::Zero ? (h.size() - 1) / 2 : 0);
     }
-    return detail::convolve_fir(data, taps, nEdge, filter.phase == FilterPhase::Zero ? (h.size() - 1) / 2 : 0);
+    return out;
 }
 
 //=============================================================================================================
