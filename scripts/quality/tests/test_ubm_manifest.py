@@ -41,10 +41,36 @@ class UbmManifestTests(unittest.TestCase):
         args = parse(["--out", str(cache)])
         self.assertEqual(args.oracle_out, cache / "generated-ubm-encoder-oracle.json")
         self.assertNotEqual(args.oracle_out.resolve(), module["PINNED"])
-        for target in (module["PINNED"], cache / "ubm_parity.json"):
+        for target in (module["PINNED"], module["WINDOWS_CPU"], cache / "ubm_parity.json"):
             with self.subTest(target=target), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
                 parse(["--out", str(cache), "--sizes", "xtiny", "--oracle-out", str(target)])
             self.assertEqual(error.exception.code, 2)
+
+    def test_windows_cpu_exports_cover_the_same_experiment(self) -> None:
+        data = _REPO_ROOT / "src/tests/test_ml_ubm_encoder_python/data"
+        original, windows = [json.loads((data / name).read_text(encoding="utf-8"))
+                             for name in ("ubm_encoder_oracle.json", "ubm_encoder_windows_cpu.json")]
+        self.assertEqual({k: v for k, v in original.items() if k != "devices"},
+                         {k: v for k, v in windows.items() if k != "devices"})
+        for device in ("eeg", "meg"):
+            expected = original["devices"][device]
+            measured = windows["devices"][device]
+            for key in ("channels", "capacity"):
+                self.assertEqual(measured[key], expected[key])
+            for size in ("xtiny", "tiny", "small", "base"):
+                with self.subTest(device=device, size=size):
+                    a, b = [record["sizes"][size] for record in (expected, measured)]
+                    for key in ("model", "parameters", "tokens_shape"):
+                        self.assertEqual(a[key], b[key])
+                    self.assertRegex(b["model_sha256"], r"^[a-f0-9]{64}$")
+                    self.assertEqual(len(b["excerpt"]), len(original["starts"]))
+                    for window in b["excerpt"]:
+                        self.assertEqual(len(window), len(original["excerpt_tokens"]))
+                        for token in window:
+                            self.assertEqual(len(token), original["excerpt_dims"])
+                    self.assertLess(b["onnxruntime_python"]["max_abs"], 2e-5)
+                    self.assertGreater(b["onnxruntime_python"]["min_cosine"], 0.99999)
+                    self.assertEqual(b["probe"]["padding_tokens_max_abs"], 0)
 
     def test_local_weights_need_the_pinned_config_for_the_requested_size(self) -> None:
         spec = importlib.util.spec_from_file_location("export_ubm_onnx", _SCRIPT.with_name("export_ubm_onnx.py"))

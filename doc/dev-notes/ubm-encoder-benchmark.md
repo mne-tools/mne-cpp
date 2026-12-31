@@ -166,8 +166,10 @@ EEG and 1.72e-6 or less for MEG. Querying each of the five windows against the o
 reproduced all 40 match positions, original samples and times, and cosine scores within 1e-5. For the first
 query in each modality, native ranking with `query_sample` returned identical query and match records to
 extracting and searching separately. It preserved the clock and model provenance without returning the
-embedding vectors. Browse still uses supplied predictions to create annotations; extracting a window does
-not predict its label.
+embedding vectors. This run used supplied predictions to create annotations. On 31 December, a separate
+weight-free graph check verified direct Browse predictions on held-out sensor windows. A known 10 Hz
+burst and two silent windows produced the expected labels in chronological order despite shuffled input.
+The pretrained check must be rerun for this path and for the new Analyze sensor maps.
 
 These are integration results, not evidence of useful classification accuracy. Only one second of tokens was
 pooled but the encoder saw eight seconds. This does not establish tutorial parity, live sliding-window latency,
@@ -179,6 +181,39 @@ outside the checkout. The processor reads the local configuration; no Hub cache 
 ```bash
 python scripts/ml/check_ubm_apps.py --bin out/Release/bin --size xtiny \
     --weights /path/to/xtiny --models /path/to/onnx/xtiny --out /path/to/new-results
+```
+
+## Supplemental Windows CPU comparison, 31 December 2026
+
+On Windows x64 (Intel Core i7-8700K, MSVC 19.52 Release, ONNX Runtime 1.31.0 CPU, two inference
+threads), two seed-33 exports from the locked environment produced identical ONNX bytes for all eight
+models. The second run supplied `ubm_encoder_windows_cpu.json`. The native test read the **first** cache
+and compared every token against PyTorch. As in the original experiment, each row covers four eight-second
+windows. These are maximum absolute errors across all windows, with minimum cosine taken over all tokens.
+
+| Encoder | EEG, same input | EEG, C++ input | MEG, same input | MEG, C++ input |
+|---|---:|---:|---:|---:|
+| xtiny | 1.73e-6 | 1.14e-5 | 1.91e-6 | 2.40e-5 |
+| tiny | 1.79e-6 | 1.57e-5 | 2.18e-6 | 2.26e-5 |
+| small | 2.15e-6 | 1.52e-5 | 2.38e-6 | 2.21e-5 |
+| base | 2.62e-6 | 1.53e-5 | 2.26e-6 | 2.28e-5 |
+
+Worst 1 − cosine was 1.4e-13 with the same inputs and 9.7e-12 after C++ preprocessing. Signals matched
+exactly. Maximum position/feature differences were 1.49e-8 for EEG and 1.19e-7 for MEG.
+
+**Cross-platform mismatch remains open.** The original test rejects all eight Windows export hashes.
+The Windows PyTorch build writes `+cpu` in two metadata fields, but removing those suffixes alone did
+not recover the original xtiny EEG hash. MEG tiny and small PyTorch excerpts differed from the original
+by 1.07267e-6 and 1.06804e-6 respectively, above the 1e-6 limit. Keep the default test for this comparison.
+The explicit Windows check uses the separate pinned export hashes and PyTorch excerpts, retaining the original
+window times, input and token sums, shapes, excerpt tolerance and full inference thresholds. Neither run
+establishes pretrained application performance.
+
+After generating the cache as below, run the additional comparison from the repository root in PowerShell.
+
+```powershell
+$env:MNE_CPP_UBM_PARITY_DIR = (Resolve-Path build/dev/ubm_parity).Path
+out/Release/bin/test_ml_ubm_encoder_python.exe --windows-cpu
 ```
 
 ## Reproduce

@@ -19,6 +19,10 @@
  * The committed data/ubm_encoder_oracle.json holds the SHA-256 of every ONNX file, the sums of the
  * inputs and tokens and an excerpt, so the cache is checked to be the one of the oracle.
  *
+ * The separate --windows-cpu check also requires the Windows CPU export and compares to its independently
+ * generated PyTorch excerpts. It retains the common input, shape, token sum and numerical checks. It is
+ * supplemental evidence and does not qualify a cache against the original cross-platform reference.
+ *
  * Two comparisons per size and device, on the four 8-s windows of the preprocessing oracle:
  *
  * - same inputs: ONNX Runtime (CPU) on the reference inputs against PyTorch. Tolerance 2e-5 absolute and a cosine
@@ -76,6 +80,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <vector>
 
@@ -257,6 +262,7 @@ double max_abs_difference(const InferenceTensor& got, const InferenceTensor& wan
 void compare_device(const std::string& device,
                     UniversalBrainDevice which,
                     const JSONDocument& oracle,
+                    const JSONDocument& exportReference,
                     const JSONDocument& cache,
                     const std::filesystem::path& dir,
                     const Raw& raw,
@@ -312,6 +318,13 @@ void compare_device(const std::string& device,
         const std::string size(name);
         const JSONValue& wantSize = want["sizes"][size];
         const JSONValue& fileSize = files["sizes"][size];
+        const JSONValue& exported = exportReference["devices"][device]["sizes"][size];
+        if (exported["model"] != wantSize["model"] || exported["parameters"] != wantSize["parameters"] ||
+            exported["tokens_shape"] != wantSize["tokens_shape"] || !exported["excerpt"].is_array()) {
+            std::fprintf(stderr, "%s %s: incompatible encoder reference\n", device.c_str(), name);
+            ++g_failures;
+            continue;
+        }
         if (!wantSize.is_object() || !fileSize.is_object() || fileSize["model"] != wantSize["model"]) {
             std::fprintf(stderr, "%s %s: missing or incorrect model entry. Generate the complete cache without --sizes.\n", device.c_str(), name);
             ++g_failures;
@@ -320,7 +333,7 @@ void compare_device(const std::string& device,
         const auto model = dir / path_from_utf8(wantSize["model"].to_string());
         const int before = g_failures;
         const auto actualHash = file_sha256(model);
-        const std::string pinnedHash(wantSize["model_sha256"].to_string());
+        const std::string pinnedHash(exported["model_sha256"].to_string());
         if (actualHash != pinnedHash) {
             std::fprintf(stderr, "%s %s: model SHA-256 mismatch (expected %s, got %s)\n", device.c_str(), name,
                          pinnedHash.c_str(), actualHash.c_str());
@@ -337,14 +350,31 @@ void compare_device(const std::string& device,
             ++g_failures;
         }
         // The excerpt: windows x tokens 0, 1, 15, 16 x the first dimensions
-        const JSONArray excerpt = wantSize["excerpt"].to_array(JSONArray());
+        const JSONArray excerpt = exported["excerpt"].to_array(JSONArray());
         const JSONArray excerptTokens = oracle["excerpt_tokens"].to_array(JSONArray());
+        if (excerpt.size() != starts.size() || excerptTokens.empty()) {
+            ++g_failures;
+            continue;
+        }
         double excerptError = 0.0;
         for (std::size_t w = 0; w < excerpt.size(); ++w) {
+            if (excerpt.at(w).to_array().size() != excerptTokens.size()) {
+                ++g_failures;
+                continue;
+            }
             for (std::size_t t = 0; t < excerptTokens.size(); ++t) {
                 const JSONArray values = excerpt.at(w).to_array(JSONArray()).at(t).to_array(JSONArray());
                 const std::int64_t token = excerptTokens.at(t).to_integer();
+                if (token < 0 || token >= refTokens.shape(1) || values.empty() ||
+                    std::ssize(values) != oracle["excerpt_dims"].to_integer() || std::ssize(values) > refTokens.shape(2)) {
+                    ++g_failures;
+                    continue;
+                }
                 for (std::size_t d = 0; d < values.size(); ++d) {
+                    if (!values.at(d).is_number()) {
+                        ++g_failures;
+                        continue;
+                    }
                     const float got = refTokens.data()[(static_cast<std::int64_t>(w) * refTokens.shape(1) + token) * refTokens.shape(2) + static_cast<std::int64_t>(d)];
                     excerptError = std::max(excerptError, std::abs(static_cast<double>(got) - values.at(d).to_double()));
                 }
@@ -430,14 +460,19 @@ void compare_device(const std::string& device,
 // MAIN
 //=============================================================================================================
 
-int main()
+int main(int argc, char** argv)
 {
+    const bool windowsCpu = argc == 2 && std::string_view(argv[1]) == "--windows-cpu";
+    if (argc != 1 && !windowsCpu) {
+        std::fprintf(stderr, "Usage: test_ml_ubm_encoder_python [--windows-cpu]\n");
+        return 1;
+    }
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     const char* fromEnvironment = std::getenv("MNE_CPP_UBM_PARITY_DIR");
     const bool requested = fromEnvironment != nullptr && *fromEnvironment != '\0';
     const std::filesystem::path dir = path_from_utf8(requested ? fromEnvironment : UBM_PARITY_DIR);
     if (!std::filesystem::is_regular_file(dir / "ubm_parity.json")) {
-        if (requested) {
+        if (requested || windowsCpu) {
             std::fprintf(stderr, "MNE_CPP_UBM_PARITY_DIR does not contain ubm_parity.json: %s\n", utf8_from_path(dir).c_str());
             return 1;
         }
@@ -454,6 +489,16 @@ int main()
         return 1;
     }
 
+    const auto reference = windowsCpu ? read_json(std::filesystem::path(DATA_DIR) / "ubm_encoder_windows_cpu.json") : oracle;
+    for (const auto* key : {"generator", "versions", "recording", "starts", "window", "seed", "opset", "excerpt_tokens", "excerpt_dims"}) {
+        if (!reference.is_object() || reference[key] != oracle[key]) {
+            std::fprintf(stderr, "Inconsistent UBM export reference: %s\n", key);
+            return 1;
+        }
+    }
+    if (windowsCpu) {
+        std::printf("Supplemental Windows CPU export check. Cross-platform reference parity is a separate test.\n");
+    }
     auto raw = read_raw(resource_path("data") / "MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
     CHECK(raw.has_value());
     if (!raw) {
@@ -466,8 +511,8 @@ int main()
         return 1;
     }
 
-    compare_device("eeg", UniversalBrainDevice::Eeg, oracle, cache, dir, *raw, all);
-    compare_device("meg", UniversalBrainDevice::Meg, oracle, cache, dir, *raw, all);
+    compare_device("eeg", UniversalBrainDevice::Eeg, oracle, reference, cache, dir, *raw, all);
+    compare_device("meg", UniversalBrainDevice::Meg, oracle, reference, cache, dir, *raw, all);
 
     if (g_failures > 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);

@@ -43,6 +43,7 @@ import export_ubm_onnx as export  # noqa: E402
 RAW = REPO / "resources" / "data" / "MNE-sample-data" / "MEG" / "sample" / "sample_audvis_raw.fif"
 PREPROCESSING = REPO / "src" / "tests" / "test_dsp_universal_brain_python" / "data" / "ubm_preprocessing_oracle.json"
 PINNED = HERE / "ubm_encoder_oracle.json"
+WINDOWS_CPU = HERE / "ubm_encoder_windows_cpu.json"
 WINDOW = 8.0
 EXCERPT_TOKENS = (0, 1, 15, 16)
 EXCERPT_DIMS = 8
@@ -84,7 +85,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         args.oracle_out = args.out / "generated-ubm-encoder-oracle.json"
     if args.oracle_out.resolve() == (args.out / "ubm_parity.json").resolve():
         parser.error("--oracle-out must differ from the cache manifest ubm_parity.json")
-    if args.oracle_out.resolve() == PINNED.resolve() and set(args.sizes) != set(export.SIZES):
+    if args.oracle_out.resolve() in (PINNED.resolve(), WINDOWS_CPU.resolve()) and set(args.sizes) != set(export.SIZES):
         parser.error("a subset of encoder sizes cannot replace the pinned reference")
     return args
 
