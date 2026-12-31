@@ -17,6 +17,7 @@
 
 #include "../common/mne_test.h"
 #include "../common/test_files.h"
+#include <mne/base/json.h>
 #include <mne/base/process.h>
 #include <mne/base/raster_image.h>
 #include <mne/inv/source_estimate.h>
@@ -126,7 +127,7 @@ private:
     bool m_lastExitNormal{false}; // QProcess::NormalExit
     int m_lastExitCode{-1};
 
-    std::string runTool(const std::string& toolName, const mne::StringList& args, int timeoutMs = 60000)
+    mne::ProcessResult invokeTool(const std::string& toolName, const mne::StringList& args, int timeoutMs = 60000)
     {
         std::string path = m_sBinDir + "/" + toolName;
 #ifdef _WIN32
@@ -135,7 +136,12 @@ private:
         mne::ProcessOptions options;
         options.environment = {{"QT_QPA_PLATFORM", "offscreen"}};
         options.timeout = std::chrono::milliseconds(timeoutMs);
-        const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(path), args, options);
+        return mne::run_process(mne::path_from_utf8(path), args, options);
+    }
+
+    std::string runTool(const std::string& toolName, const mne::StringList& args, int timeoutMs = 60000)
+    {
+        const auto proc = invokeTool(toolName, args, timeoutMs);
         m_lastProcessFinished = proc.started && !proc.timed_out;
         m_lastExitNormal = proc.started && !proc.timed_out && !proc.crashed;
         m_lastExitCode = proc.exit_code;
@@ -144,14 +150,7 @@ private:
 
     int runToolExitCode(const std::string& toolName, const mne::StringList& args, int timeoutMs = 60000)
     {
-        std::string path = m_sBinDir + "/" + toolName;
-#ifdef _WIN32
-        path += ".exe";
-#endif
-        mne::ProcessOptions options;
-        options.environment = {{"QT_QPA_PLATFORM", "offscreen"}};
-        options.timeout = std::chrono::milliseconds(timeoutMs);
-        return mne::run_process(mne::path_from_utf8(path), args, options).exit_code;
+        return invokeTool(toolName, args, timeoutMs).exit_code;
     }
 
     bool toolExists(const std::string& toolName)
@@ -165,7 +164,7 @@ private:
 
     /** Writes @p data (channels x samples) as two raw buffers of @p type, @p skip buffers apart; stim channels get range @p stimRange. */
     static bool writeTriggerRaw(const std::string& path, mne::fiff_int_t type, const mne::StringList& names, const Eigen::MatrixXd& data,
-                                float stimRange, mne::fiff_int_t skip = 0)
+                                float stimRange, mne::fiff_int_t skip = 0, float eegX = 0.0f)
     {
         mne::Info info;
         for (const std::string& name : names) {
@@ -173,6 +172,9 @@ private:
             ch.ch_name = name;
             ch.scanNo = ch.logNo = static_cast<int>(info.chs.size()) + 1;
             ch.kind = name.starts_with("STI") ? FIFFV_STIM_CH : FIFFV_EEG_CH;
+            if (ch.kind == FIFFV_EEG_CH) {
+                ch.chpos.r0[0] = eegX;
+            }
             ch.unit = ch.kind == FIFFV_STIM_CH ? FIFF_UNIT_NONE : FIFF_UNIT_V;
             ch.cal = 1.0f;
             ch.range = ch.kind == FIFFV_STIM_CH ? stimRange : 1.0f;
@@ -455,20 +457,57 @@ public:
         if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
             MNE_SKIP("Raw data not available");
 
+        const auto description = invokeTool("mne_sensor_locations", {"--describe-json"});
+        MNE_COMPARE(description.exit_code, 0);
+        const auto schema = mne::JSONDocument::from_json(description.std_out)["result_schema"];
+        MNE_VERIFY(schema["properties"]["sensors"]["items"]["properties"]["x"]["x-unit"].to_string() == "m");
         for (const std::string& frame : {std::string("head"), std::string("device")}) {
             const std::string outFile = mne::utf8_from_path(m_tempDir.file_path("sensors-" + frame + ".txt"));
-            const std::string output = runTool("mne_sensor_locations", {"--meas", rawFile, "--out", outFile, "--frame", frame});
-            MNE_VERIFY2(m_lastProcessFinished, output);
-            MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
-            MNE_COMPARE(m_lastExitCode, 0);
+            const auto result = invokeTool("mne_sensor_locations", {"--meas", rawFile, "--out", outFile, "--frame", frame, "--json"});
+            MNE_VERIFY2(result.started && !result.timed_out && !result.crashed && result.exit_code == 0, result.std_err);
+            const auto json = mne::JSONDocument::from_json(result.std_out);
+            MNE_VERIFY(json["file"].to_string() == rawFile && json["output"].to_string() == outFile);
+            MNE_VERIFY(json["frame"].to_string() == frame && json["unit"].to_string() == "m");
+            const auto locations = json["sensors"].to_array();
+            MNE_COMPARE(locations.size(), 366u);
+            // MNE-Python read_info and apply_trans(dev_head_t) or its inverse, in metres.
+            const auto& meg = locations.at(0);
+            const auto& eeg = locations.at(306);
+            MNE_VERIFY(meg["name"].to_string() == "MEG 0113" && meg["kind"].to_string() == "meg");
+            MNE_VERIFY(eeg["name"].to_string() == "EEG 001" && eeg["kind"].to_string() == "eeg");
+            MNE_VERIFY(std::abs(meg["x"].to_double() - (frame == "head" ? -0.10614990 : -0.10660000)) < 1e-7);
+            MNE_VERIFY(std::abs(eeg["z"].to_double() - (frame == "head" ? 0.07333875 : 0.02998260)) < 1e-7);
 
             const std::optional<std::string> sensors = mne::test::read_file(outFile);
             MNE_VERIFY(sensors.has_value());
             const std::string& contents = *sensors;
             MNE_VERIFY(contents.contains("MEG"));
             MNE_VERIFY(contents.contains("EEG"));
-            MNE_VERIFY(std::ranges::count(contents, '\n') > 300);
+            MNE_COMPARE(std::ranges::count(contents, '\n'), 366);
         }
+
+        // A missing transform must not turn a head position into a device position or truncate the output.
+        const auto eegFile = mne::utf8_from_path(m_tempDir.file_path("eeg-only-raw.fif"));
+        MNE_VERIFY(writeTriggerRaw(eegFile, FIFFT_FLOAT, {"EEG 001"}, Eigen::MatrixXd::Zero(1, 8), 1.0f, 0, 0.08f));
+        const auto outFile = mne::utf8_from_path(m_tempDir.file_path("eeg-only.txt"));
+        MNE_COMPARE(runToolExitCode("mne_sensor_locations", {"--meas", eegFile, "--out", outFile}), 0);
+        const auto original = mne::test::read_file(outFile);
+        MNE_VERIFY(original && original->contains("EEG 001"));
+        const auto reject = [&](mne::StringList args, std::string_view code) {
+            args.emplace_back("--json");
+            const auto result = invokeTool("mne_sensor_locations", args);
+            MNE_VERIFY(result.started && !result.crashed && !result.timed_out && result.exit_code != 0 && result.std_out.empty());
+            // FIFF warnings can precede the final error object.
+            const auto lines = mne::split(mne::trimmed(result.std_err), '\n');
+            MNE_VERIFY2(!lines.empty() && mne::JSONDocument::from_json(lines.back())["code"].to_string() == code, result.std_err);
+        };
+        reject({"--meas", eegFile, "--out", outFile, "--frame", "device"}, "invalid_transform");
+        reject({"--meas", eegFile, "--out", eegFile}, "usage");
+        reject({"--meas", eegFile}, "usage");
+        const auto undefined = mne::utf8_from_path(m_tempDir.file_path("no-montage-raw.fif"));
+        MNE_VERIFY(writeTriggerRaw(undefined, FIFFT_FLOAT, {"EEG 001"}, Eigen::MatrixXd::Zero(1, 8), 1.0f));
+        reject({"--meas", undefined, "--out", outFile}, "invalid_position");
+        MNE_VERIFY(mne::test::read_file(outFile) == original);
     }
 
     //=========================================================================================================
@@ -1201,6 +1240,21 @@ public:
     // mne_list_bem with real data (extended)
     //=========================================================================================================
 
+    void checkBemExport(const std::string& file, const std::string& name, int id, int vertices, int triangles)
+    {
+        const auto output = m_tempDir.file_path(name);
+        const auto result = invokeTool("mne_list_bem", {"--bem", file, "--out", mne::utf8_from_path(output), "--id", std::to_string(id), "--json"});
+        MNE_VERIFY2(result.exit_code == 0 && !result.crashed && !result.timed_out, result.std_err);
+        const auto json = mne::JSONDocument::from_json(result.std_out);
+        MNE_COMPARE(json["surface_id"].to_integer(), id);
+        MNE_COMPARE(json["coord_frame"].to_integer(), FIFFV_COORD_MRI);
+        MNE_VERIFY(json["unit"].to_string() == "mm" && json["format"].to_string() == "vertices");
+        MNE_COMPARE(json["vertices"].to_integer(), vertices);
+        MNE_COMPARE(json["triangles"].to_integer(), triangles);
+        const auto text = mne::test::read_file(mne::utf8_from_path(output));
+        MNE_VERIFY(text && std::ranges::count(*text, '\n') == vertices);
+    }
+
     void testListBemExtended()
     {
         if (!toolExists("mne_list_bem"))
@@ -1209,10 +1263,13 @@ public:
         if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
             MNE_SKIP("BEM file not available");
 
-        std::string output = runTool("mne_list_bem", {"--bem", bemFile});
-        MNE_VERIFY(!output.empty());
-        MNE_VERIFY(output.contains("5120") || output.contains("surface") ||
-                   output.contains("tri") || output.contains("bem"));
+        checkBemExport(bemFile, "single.txt", 1, 2562, 5120);
+        const auto copy = m_tempDir.file_path("input-bem.fif");
+        MNE_VERIFY(std::filesystem::copy_file(mne::path_from_utf8(bemFile), copy));
+        const auto file = mne::utf8_from_path(copy);
+        const auto same = invokeTool("mne_list_bem", {"--bem", file, "--out", file, "--id", "1", "--json"});
+        MNE_VERIFY(same.exit_code == 1 && same.std_out.empty() && same.std_err.contains("overwrite"));
+        MNE_VERIFY(mne::test::read_file(bemFile) == mne::test::read_file(file));
     }
 
     //=========================================================================================================
@@ -2815,8 +2872,7 @@ public:
         if (!std::filesystem::exists(mne::path_from_utf8(bemSolFile)))
             MNE_SKIP("BEM solution file not available");
 
-        std::string output = runTool("mne_list_bem", {"--bem", bemSolFile});
-        MNE_VERIFY(!output.empty());
+        checkBemExport(bemSolFile, "solution.txt", 1, 2562, 5120);
     }
 
     //=========================================================================================================
@@ -2831,8 +2887,7 @@ public:
         if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
             MNE_SKIP("3-layer BEM file not available");
 
-        std::string output = runTool("mne_list_bem", {"--bem", bemFile});
-        MNE_VERIFY(!output.empty());
+        checkBemExport(bemFile, "scalp.txt", 4, 642, 1280);
     }
 
     //=========================================================================================================

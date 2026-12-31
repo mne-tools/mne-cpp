@@ -7,14 +7,16 @@ sidebar_label: mne_sensor_locations
 
 ## Overview
 
-`mne_sensor_locations` exports sensor locations from a measurement FIFF file to a text file. It writes one line per MEG and EEG channel with the channel name and x, y, z coordinates. Positions can be reported in either the head or device coordinate frame.
+`mne_sensor_locations` exports MEG and reference MEG coil origins and EEG electrode positions in **metres**. Each line contains a channel name and its x, y and z coordinates in the requested frame. Channels appear in recording order.
+
+FIFF stores MEG locations in device coordinates and EEG locations in head coordinates. Converting between them requires a valid device-to-head transform in the recording. The tool checks the locations before opening the output file.
 
 This is a C++ port of the original MNE-C tool by Matti Hämäläinen.
 
 ## Usage
 
 ```bash
-mne_sensor_locations [options]
+mne_sensor_locations --meas <recording.fif> --out <locations.txt> [--frame head|device] [--json]
 ```
 
 ## Options
@@ -24,6 +26,8 @@ mne_sensor_locations [options]
 | `--meas <file>` | Measurement FIFF file |
 | `--out <file>` | Output text file |
 | `--frame <frame>` | Coordinate frame: `head` (default) or `device` |
+| `--json` | Also write the positions and frame to standard output as one JSON object. |
+| `--describe-json` | Print the input and result schemas and exit. |
 | `--help` | Print help |
 | `--version` | Print version |
 
@@ -31,19 +35,27 @@ mne_sensor_locations [options]
 
 ```bash
 # Export sensor locations in head coordinates
-mne_sensor_locations --meas sam-raw.fif --out sensors_head.txt
+mne_sensor_locations --meas sample_audvis_trunc_raw.fif --out sensors_head.txt --json
 
 # Export in device coordinates
-mne_sensor_locations --meas sam-raw.fif --out sensors_dev.txt --frame device
+mne_sensor_locations --meas sample_audvis_trunc_raw.fif --out sensors_dev.txt --frame device
 ```
 
-Output format (one channel per line):
+Selected lines from `sensors_head.txt` (metres, rounded to six decimal places)
 
 ```
-MEG 0113               0.061300     0.047200     0.089100
-MEG 0112               0.062100     0.048000     0.088500
-EEG 001                0.083400     0.012300     0.067800
+MEG 0113                -0.106150     0.029141    -0.014726
+MEG 0112                -0.106150     0.029141    -0.014726
+EEG 001                 -0.037370     0.105680     0.073339
 ```
+
+The JSON result contains `file`, `output`, `frame`, `unit` (`"m"`) and an ordered `sensors` array.
+Each sensor has a `name`, a `kind` (`meg`, `ref_meg` or `eeg`) and numeric `x`, `y`, `z` coordinates
+before text rounding. Use the channel name to distinguish coils that share a position.
+
+With `--json`, check the exit code before reading results. On failure, the last line of standard error
+contains the error object. For `invalid_transform`, check that the recording has the correct device-to-head
+transform. For `invalid_position`, check the reported channel and montage.
 
 ## See Also
 

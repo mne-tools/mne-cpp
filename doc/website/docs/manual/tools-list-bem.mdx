@@ -29,12 +29,20 @@ mne_list_bem [options]
 | `--xfit` | xfit format (same as `--gdipoli --meters`) |
 | `--old` | Old stream format |
 | `--meters` | Output in meters (default: millimeters) |
+| `--json` | Print a structured export summary on standard output. |
+| `--describe-json` | Print the input and result schemas and exit. |
 | `--help` | Print help |
 | `--version` | Print version |
 
 ## Description
 
-This utility reads BEM surface data from a FIFF file and exports vertex coordinates and triangle lists to ASCII text. Surface IDs follow the FIFF convention: 4 = scalp, 3 = outer skull, 1 = inner skull (brain).
+This utility reads BEM surface data from a FIFF file and exports one surface to ASCII text. Choose
+the FIFF surface ID with `--id`. A single-layer model usually contains only the inner skull (`1`).
+A three-layer model also contains the outer skull (`3`) and scalp (`4`, the default).
+
+With `--json`, the summary reports `file`, `output`, `surface_id`, the numeric FIFF `coord_frame`,
+`unit` (`mm` or `m`), `format`, `vertices` and `triangles`. The counts describe the selected mesh,
+including when the text file contains only vertices. Both numbered formats use one-based indices.
 
 ### Output Formats
 
@@ -49,6 +57,6 @@ This utility reads BEM surface data from a FIFF file and exports vertex coordina
 # List head surface in default format
 mne_list_bem --bem sam-bem.fif --out head.txt
 
-# Export in Oostendorp format for external BEM solvers
-mne_list_bem --bem sam-bem.fif --out inner_skull.txt --id 1 --gdipoli
+# Export the inner skull in Oostendorp format and check the mesh size
+mne_list_bem --bem sample-5120-bem.fif --out inner_skull.txt --id 1 --gdipoli --json
 ```

@@ -18,6 +18,7 @@
 #include "../common/mne_test.h"
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -88,14 +89,10 @@ public:
         if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
             MNE_SKIP("BEM file not available");
 
-        std::string output = runTool("mne_list_bem", {"--bem", bemFile});
-        MNE_VERIFY(!output.empty());
-        // Should list BEM surface information
-        MNE_VERIFY(mne::to_lower(output).contains("surface") ||
-                   mne::to_lower(output).contains("tri") ||
-                   mne::to_lower(output).contains("5120") ||
-                   mne::to_lower(output).contains("vert") ||
-                   mne::to_lower(output).contains("bem"));
+        mne::TemporaryDirectory scratch;
+        const auto path = scratch.file_path("bem-surface.txt");
+        runTool("mne_list_bem", {"--bem", bemFile, "--id", "1", "--out", mne::utf8_from_path(path)});
+        MNE_VERIFY(std::filesystem::is_regular_file(path) && std::filesystem::file_size(path) > 0);
     }
 
     //=========================================================================================================

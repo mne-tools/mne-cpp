@@ -368,12 +368,9 @@ public:
         if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
             MNE_SKIP("Multi-layer BEM not available");
 
-        std::string output = runTool("mne_list_bem", {"--bem", bemFile});
-        MNE_VERIFY(!output.empty());
-        // Multi-layer BEM should list multiple surfaces
-        MNE_VERIFY(mne::to_lower(output).contains("surface") ||
-                   mne::to_lower(output).contains("layer") ||
-                   mne::to_lower(output).contains("1280"));
+        const auto path = m_scratch.file_path("bem-surface.txt");
+        runTool("mne_list_bem", {"--bem", bemFile, "--id", "3", "--out", mne::utf8_from_path(path)});
+        MNE_VERIFY(std::filesystem::is_regular_file(path) && std::filesystem::file_size(path) > 0);
     }
 
     //=========================================================================================================

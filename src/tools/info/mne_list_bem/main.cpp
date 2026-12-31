@@ -20,28 +20,21 @@
 #include <mne/io/io.h>
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <cmath>
+#include <filesystem>
 #include <format>
 #include <fstream>
-#include <limits>
-#include <print>
+#include <iterator>
 #include <string>
+#include <system_error>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // STATIC DEFINITIONS
@@ -63,36 +56,27 @@ int main(int argc, char* argv[])
     parser.add_option({{"xfit"}, "xfit format (same as --gdipoli --meters).", {}, {}});
     parser.add_option({{"old"}, "Old stream format.", {}, {}});
     parser.add_option({{"meters"}, "Output in meters (default: millimeters).", {}, {}});
+    const JSONObject count{{"type", "integer"}, {"minimum", 0}};
+    parser.add_json_option(JSONObject{
+        {"type", "object"},
+        {"properties", JSONObject{{"file", JSONObject{{"type", "string"}}}, {"output", JSONObject{{"type", "string"}}}, {"surface_id", JSONObject{{"type", "integer"}, {"description", "FIFF BEM surface identifier."}}}, {"coord_frame", JSONObject{{"type", "integer"}, {"description", "FIFF coordinate frame of the mesh."}}}, {"unit", JSONObject{{"type", "string"}, {"enum", JSONArray{"m", "mm"}}}}, {"format", JSONObject{{"type", "string"}, {"enum", JSONArray{"vertices", "gdipoli", "old"}}}}, {"vertices", count}, {"triangles", count}}},
+        {"required", JSONArray{"file", "output", "surface_id", "coord_frame", "unit", "format", "vertices", "triangles"}}});
     parser.process(argc, argv, "mne_list_bem", PROGRAM_VERSION);
 
     const std::string bemName = parser.value("bem");
     const std::string outName = parser.value("out");
-    int surfId = to_int(parser.value("id")).value_or(0);
-    bool thomOutput = false;
-    bool oldOutput = false;
-    float lengthMult = 1000.0f;
-
-    if (parser.is_set("gdipoli")) {
-        thomOutput = true;
-        oldOutput = false;
-    }
-    if (parser.is_set("xfit")) {
-        thomOutput = true;
-        oldOutput = false;
-        lengthMult = 1.0f;
-    }
-    if (parser.is_set("old")) {
-        thomOutput = false;
-        oldOutput = true;
-    }
-    if (parser.is_set("meters")) {
-        lengthMult = 1.0f;
-    }
-
+    const int surfId = to_int(parser.value("id")).value_or(0);
+    const bool oldOutput = parser.is_set("old");
+    const bool thomOutput = !oldOutput && (parser.is_set("gdipoli") || parser.is_set("xfit"));
+    const float lengthMult = parser.is_set("meters") || parser.is_set("xfit") ? 1.0f : 1000.0f;
     if (bemName.empty() || outName.empty()) {
-        Log::critical("Both --bem and --out are required.");
-        std::print("{}", parser.help_text("mne_list_bem"));
-        return 1;
+        return parser.fail("usage", "Both --bem and --out are required.", "mne_list_bem --help lists the options.");
+    }
+    const auto input = path_from_utf8(bemName);
+    const auto output = path_from_utf8(outName);
+    std::error_code error;
+    if (std::filesystem::equivalent(input, output, error)) {
+        return parser.fail("usage", "The output would overwrite the BEM file.", "Choose a separate text file for --out.");
     }
 
     Log::info("input  file : {}", bemName);
@@ -110,10 +94,9 @@ int main(int argc, char* argv[])
         Log::info("output the vertex coordinates only.");
 
     // Read BEM surfaces
-    auto read = BEMSurfaceSet::read(path_from_utf8(bemName));
+    auto read = BEMSurfaceSet::read(input);
     if (!read) {
-        Log::critical("{}", read.error().what());
-        return 1;
+        return parser.fail(read.error());
     }
     const BEMSurfaceSet& bem = *read;
 
@@ -126,8 +109,8 @@ int main(int argc, char* argv[])
         }
     }
     if (surfIdx < 0) {
-        Log::critical("Surface id {} not found in {}", surfId, bemName);
-        return 1;
+        return parser.fail("not_found", std::format("Surface id {} not found in {}", surfId, bemName),
+                           "Choose an ID present in the model. A single-layer inner skull model usually needs --id 1.");
     }
 
     const BEMSurface& surf = bem[surfIdx];
@@ -137,10 +120,9 @@ int main(int argc, char* argv[])
     };
 
     // Write output
-    std::ofstream out(path_from_utf8(outName));
+    std::ofstream out(output);
     if (!out) {
-        Log::critical("Cannot open output file: {}", outName);
-        return 1;
+        return parser.fail("io", "Cannot open output file: " + outName);
     }
 
     if (oldOutput) {
@@ -184,6 +166,10 @@ int main(int argc, char* argv[])
     }
 
     out.close();
+    if (!out) {
+        return parser.fail("io", "Cannot write output file: " + outName);
+    }
+    parser.print_result(JSONObject{{"file", bemName}, {"output", outName}, {"surface_id", surf.id}, {"coord_frame", surf.coord_frame}, {"unit", lengthMult == 1.0f ? "m" : "mm"}, {"format", oldOutput ? "old" : (thomOutput ? "gdipoli" : "vertices")}, {"vertices", surf.np}, {"triangles", surf.ntri}});
     Log::info("done.");
 
     return 0;
