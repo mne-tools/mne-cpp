@@ -23,9 +23,6 @@ name: Reusable UI build (SDL backend)
 
 on:
   workflow_call:
-    secrets:
-      CODECOV_TOKEN:
-        required: false
     inputs:
       coverage:
         description: "Supplement Qt coverage with SDL, the browser service bridge, Metal, AppKit and Windows bindings"
@@ -50,7 +47,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       SDL_COVERAGE: ${{ matrix.platform == 'linux' && inputs.coverage && 'ON' || 'OFF' }}
-      HAS_CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN != '' }}
 
     strategy:
       fail-fast: false
@@ -286,17 +282,6 @@ jobs:
         if-no-files-found: error
         retention-days: 30
 
-    - name: Upload native SDL coverage to Codecov
-      if: env.SDL_COVERAGE == 'ON'
-      uses: codecov/codecov-action@v7
-      with:
-        token: ${{ secrets.CODECOV_TOKEN }}
-        use_oidc: ${{ env.HAS_CODECOV_TOKEN != 'true' }}
-        files: coverage_sdl.info
-        disable_search: true
-        disable_file_fixes: true
-        fail_ci_if_error: true
-
     # Where the runner has an adapter, the GPU tests must have drawn on it, not skipped
     - name: Check that the GPU tests drew on Metal (macOS) and WARP (Windows)
       if: runner.os != 'Linux'
@@ -354,17 +339,6 @@ jobs:
         path: coverage_${{ matrix.platform }}.info
         if-no-files-found: error
         retention-days: 30
-
-    - name: Upload platform coverage to Codecov
-      if: runner.os != 'Linux' && inputs.coverage
-      uses: codecov/codecov-action@v7
-      with:
-        token: ${{ secrets.CODECOV_TOKEN }}
-        use_oidc: ${{ env.HAS_CODECOV_TOKEN != 'true' }}
-        files: coverage_${{ matrix.platform }}.info
-        disable_search: true
-        disable_file_fixes: true
-        fail_ci_if_error: true
 
     # Every not-run test and every skip must carry a reason (gate G1).
     - name: Summarize test run

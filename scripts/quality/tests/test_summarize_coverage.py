@@ -283,8 +283,27 @@ class TestRepositoryConfiguration(unittest.TestCase):
         text = (_REPO_ROOT / ".github" / "workflows" / "_reusable-tests.yml").read_text(encoding="utf-8")
         self.assertIn("fastcov --gcov gcov-16 --process-gcno --branch-coverage", text)
         self.assertRegex(text, r"summarize_coverage\.py coverage_raw\.info\s+\\\s+--repo-root \. --lcov-out coverage_filtered\.info")
-        self.assertIn("disable_file_fixes: true", text)
         self.assertIn("check_coverage_gate.py coverage_filtered.info", text)
+
+    def test_publish_only_complete_coverage(self) -> None:
+        """Cancellation must never leave the platform supplement as the project total."""
+        workflows = _REPO_ROOT / ".github" / "workflows"
+        qt = (workflows / "_reusable-tests.yml").read_text(encoding="utf-8")
+        sdl = (workflows / "_reusable-ui-sdl.yml").read_text(encoding="utf-8")
+        ci = (workflows / "_reusable-ci.yml").read_text(encoding="utf-8")
+        self.assertNotIn("codecov/codecov-action", qt + sdl)
+        self.assertEqual(ci.count("codecov/codecov-action"), 1)
+        job = ci.split("  Coverage:", 1)[1].split("\n  # ──", 1)[0]
+        self.assertIn("needs: [UIQt, UISDL]", job)
+        self.assertIn("!cancelled() && inputs.coverage", job)
+        before, upload = job.split("uses: codecov/codecov-action")
+        for artifact in ("coverage-report", "sdl-coverage-report", "platform-coverage-macos", "platform-coverage-windows"):
+            self.assertIn("name: " + artifact + "\n", before)
+        reports = ["coverage_" + name + ".info" for name in ("filtered", "sdl", "macos", "windows")]
+        self.assertIn("for report in " + " ".join(reports), before)
+        self.assertIn("files: " + ",".join(reports), upload)
+        for setting in ("disable_file_fixes", "disable_search", "fail_ci_if_error"):
+            self.assertIn(setting + ": true", upload)
 
     def test_tests_compiling_measured_sources_are_instrumented(self) -> None:
         # An uninstrumented copy of a measured source makes its tests count as 0 % covered.

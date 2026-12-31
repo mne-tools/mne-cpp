@@ -229,8 +229,58 @@ jobs:
     with:
       coverage: ${{ inputs.coverage }}
       save_ccache: ${{ inputs.save_ccache }}
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  # A cancelled matrix used to publish only the first platform reports, sometimes
+  # just the seven Windows and macOS files. Keep each producer's evidence, then
+  # submit the complete set from this run in one Codecov upload. A failed gate
+  # still publishes its measured coverage if all four reports are present.
+  Coverage:
+    name: Publish combined coverage
+    needs: [UIQt, UISDL]
+    if: ${{ !cancelled() && inputs.coverage }}
+    runs-on: ubuntu-24.04
+    env:
+      HAS_CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN != '' }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: coverage-report
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: sdl-coverage-report
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: platform-coverage-macos
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: platform-coverage-windows
+
+    - name: Require measured lines in every report
+      run: |
+        for report in coverage_filtered.info coverage_sdl.info coverage_macos.info coverage_windows.info; do
+          grep -q '^SF:' "$report" && grep -q '^DA:' "$report" || {
+            echo "::error::Missing or empty LCOV report $report"
+            exit 1
+          }
+        done
+
+    # Preserve the line counts used by the local gate, including brace-only lines.
+    - name: Upload combined coverage to Codecov
+      uses: codecov/codecov-action@v7
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
+        use_oidc: ${{ env.HAS_CODECOV_TOKEN != 'true' }}
+        files: coverage_filtered.info,coverage_sdl.info,coverage_macos.info,coverage_windows.info
+        disable_search: true
+        disable_file_fixes: true
+        fail_ci_if_error: true
 
   # ── 4. No UI (linux): embedded, Qt-free SDK, static build, real-time standard, AcqBench ──
   NoUI:
