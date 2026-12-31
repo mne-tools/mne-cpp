@@ -100,7 +100,7 @@ def content_problems(build: Path) -> list[str]:
         for kind, pattern in _UNRENDERED.items():
             hits = len(pattern.findall(text if kind != "KaTeX error" else article))
             if hits:
-                problems.append(f"{page.relative_to(build)}: {hits} x {kind}")
+                problems.append(f"{page.relative_to(build).as_posix()}: {hits} x {kind}")
     return problems
 
 

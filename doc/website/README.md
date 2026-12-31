@@ -5,34 +5,34 @@ This folder hosts the static documentation site that ships with MNE-CPP.
 ## Quick start
 
 ```bash
-npm install        # one-time
-make screenshots   # regenerate auto PNGs (see below)
-make start         # local dev server (http://localhost:3000)
-make build         # production build under build/
+npm ci             # install the locked dependencies
+node scripts/check-diagrams.mjs
+npm start          # local dev server
+npm run build      # production build under build/
 ```
 
 ## Dependency advisories
 
-Dependabot alerts on this `package-lock.json` are fixed by bumping the
-offending package within the range its dependent accepts (`npm update <pkg>`),
-or with an npm `override` when the dependent pins an older release. Check the
-result with `npm audit` and a site build.
+Use Node.js 22.13 or newer. Run `npm ci`, `npm audit` and `npm run build` after
+updating the lockfile. The documentation build uses local packages in
+`vendor/` for four compatibility constraints.
 
-Two advisories have no fixed release yet (both published 18 Sep 2026); they
-are reached only through Docusaurus' own tooling, never from the published
-site:
+- `braces` limits nesting depth. Run `node --stack-size=400 vendor/braces/test/depth.js`
+  to check the limit.
+- `minimatch` preserves the CommonJS call signature expected by
+  `serve-handler` while delegating to the maintained minimatch package.
+- `domutils` supplies the node predicates used by the search index's
+  CSS selectors. Version 4 moved those exports to `domhandler`.
+- Docusaurus and html-webpack-plugin load `html-minifier-terser` with
+  `require()`. The local entry point forwards their asynchronous calls to
+  [HTML Minifier](https://github.com/j9t/html-minifier), which ships
+  as an ES module. The affected [html-minifier-terser releases](https://github.com/advisories/GHSA-fqqw-8w82-9whr)
+  are excluded from the build. Remove the entry point when both callers
+  support a maintained minifier directly.
 
-- **`braces` <= 3.0.3 / GHSA-vfj7-8cjw-p6xm** - stack exhaustion on deeply
-  nested brace patterns. Reached through `@docusaurus/utils -> micromatch`
-  and `chokidar`, which match the repository's own file globs at build time.
-  No attacker-supplied pattern reaches them.
-- **`http-cache-semantics` <= 4.2.0 / GHSA-ch52-4w7c-c8xp** - a shared HTTP
-  cache can serve one user's response to another. Reached only through
-  `@docusaurus/core -> update-notifier -> got`, the CLI's "new version
-  available" check, which caches nothing across users.
-
-Re-check both when a patched release appears; until then they stay open with
-this rationale rather than being force-resolved.
+The `domutils` and `parse5` overrides keep the site and search index on
+patched parser versions. Verify local search as well as static HTML when
+changing these overrides.
 
 ## Auto-generated screenshots
 

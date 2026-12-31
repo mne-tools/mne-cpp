@@ -1,0 +1,12 @@
+{
+  "name": "html-minifier-terser",
+  "version": "0.0.0-mne.1",
+  "private": true,
+  "description": "CommonJS entry point for the ESM HTML Minifier used by the documentation build",
+  "author": "Christoph Dinh <christoph.dinh@mne-cpp.org>",
+  "license": "BSD-3-Clause",
+  "main": "index.js",
+  "dependencies": {
+    "html-minifier": "^5.8.4"
+  }
+}

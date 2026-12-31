@@ -8,6 +8,6 @@
     "index.js"
   ],
   "dependencies": {
-    "minimatch-upstream": "npm:minimatch@^11.0.3"
+    "minimatch-upstream": "npm:minimatch@^11.0.25"
   }
 }

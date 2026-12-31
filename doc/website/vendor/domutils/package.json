@@ -1,0 +1,14 @@
+{
+  "name": "domutils",
+  "version": "0.0.0-mne.1",
+  "private": true,
+  "description": "DOM utilities for the Docusaurus search index with the legacy node predicates",
+  "author": "Christoph Dinh <christoph.dinh@mne-cpp.org>",
+  "license": "BSD-3-Clause",
+  "main": "index.js",
+  "type": "module",
+  "dependencies": {
+    "domhandler": "^6.0.1",
+    "domutils-upstream": "npm:domutils@^4.1.2"
+  }
+}

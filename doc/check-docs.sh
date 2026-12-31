@@ -113,7 +113,7 @@ else
   export MNECPP_SITE_ENV=stable
 fi
 ( cd doc/website && npm ci && node --stack-size=400 vendor/braces/test/depth.js \
-    && node scripts/check-diagrams.mjs && npm run build )
+    && node scripts/check-dependencies.mjs && node scripts/check-diagrams.mjs && npm run build )
 
 step "Version routing"
 python3 scripts/quality/check_website_build.py doc/website/build --channel "$CHANNEL"
