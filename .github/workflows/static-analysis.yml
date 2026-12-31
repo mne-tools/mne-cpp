@@ -99,8 +99,12 @@ jobs:
 
     - name: Configure and compile MNE-CPP
       run: |
-        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+        # Per-target GCC precompiled headers filled the hosted runner's disk alongside
+        # the CodeQL database. Keep the full build and leave space for analysis.
+        df -h . "$RUNNER_TEMP"
+        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DMNE_PRECOMPILED_HEADERS=OFF
         cmake --build build --parallel "$(nproc)"
+        df -h . "$RUNNER_TEMP"
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4
