@@ -798,7 +798,8 @@
         "src/tests/test_ml_ubm_encoder_python/data/make_ubm_encoder_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_ml_ubm_encoder_python/data/ubm_encoder_oracle.json": "3d27077f8e65971ebe53c4105ce9fdf45b6ab46cc043a54ebbec56b5b0f471e9"
+        "src/tests/test_ml_ubm_encoder_python/data/ubm_encoder_oracle.json": "3d27077f8e65971ebe53c4105ce9fdf45b6ab46cc043a54ebbec56b5b0f471e9",
+        "src/tests/test_ml_ubm_encoder_python/data/ubm_encoder_windows_cpu.json": "b1b7ebdca98a8459e4b1c678ee113fccc75846dcbc27b39f6f3839c9439819e8"
       }
     },
     "test_mne_acq_tool_oracle": {
