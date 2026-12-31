@@ -75,6 +75,9 @@ namespace mne
 class PythonTestHelper
 {
 public:
+    /** Use the selected test interpreter for both dependency checks and reference calculations. */
+    PythonTestHelper();
+
     //=========================================================================================================
     /**
      * @return True if Python is available and MNE-Python can be imported.
@@ -189,6 +192,19 @@ private:
 
 //=============================================================================================================
 // INLINE DEFINITIONS
+//=============================================================================================================
+
+inline PythonTestHelper::PythonTestHelper()
+: m_runner([] {
+    PythonRunnerConfig config;
+    if (const char* chosen = std::getenv("MNE_CPP_TEST_PYTHON"); chosen && *chosen) {
+        config.python_exe = chosen;
+    }
+    return config;
+}())
+{
+}
+
 //=============================================================================================================
 
 inline bool PythonTestHelper::is_available() const

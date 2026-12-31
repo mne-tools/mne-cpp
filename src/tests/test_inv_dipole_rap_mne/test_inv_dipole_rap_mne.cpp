@@ -188,14 +188,19 @@ void TestInvDipoleRapMne::initTestCase()
     MNE_VERIFY2(std::filesystem::exists(mne::path_from_utf8(rawPath())),
                 std::format("Test data not found: {}", rawPath()));
 
-    m_sMneSamplePath = mne::test::home_path() + "/mne_data/MNE-sample-data";
-    std::string invPath = m_sMneSamplePath + "/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif";
-    if (std::filesystem::exists(mne::path_from_utf8(invPath))) {
+    // Prefer the sample data linked beside the other test resources, including on Windows.
+    auto sample = mne::executable_dir() / ".." / "resources" / "data" / "MNE-sample-data";
+    constexpr auto inverse = "MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif";
+    if (!std::filesystem::is_regular_file(sample / inverse)) {
+        sample = mne::path_from_utf8(mne::test::home_path()) / "mne_data" / "MNE-sample-data";
+    }
+    m_sMneSamplePath = mne::utf8_from_path(sample);
+    if (std::filesystem::is_regular_file(sample / inverse)) {
         m_bMneSampleAvailable = true;
-        m_invOp = InverseOperator(invPath);
+        m_invOp = InverseOperator(mne::utf8_from_path(sample / inverse));
         MNE_VERIFY2(m_invOp.nsource > 0, "Failed to load inverse operator");
     } else {
-        Log::debug("MNE sample data not found at {} — inverse operator tests will be skipped", m_sMneSamplePath);
+        Log::debug("Missing sample inverse operator: {}", mne::utf8_from_path(sample / inverse));
     }
 
     // Load forward solution from submodule test data
