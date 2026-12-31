@@ -1020,7 +1020,17 @@ void BrowseCommands::add_recording_commands()
     const JSONObject exampleIdentity{{"model_id", "universal-brain-xtiny-eeg"}, {"mne_cpp.device", "eeg"}, {"mne_cpp.weights", "random initialisation, seed 0"}, {"mne_cpp.weights_licence", "none (random initialisation)"}, {"mne_cpp.weights_sha256", ""}, {"mne_cpp.attribution", ""}, {"feature_id", "mne-cpp.ubm-event-mean/1:7676616393111d80f45a35b09704771bf59a1d3ef927c822057b8f8062aabae4"}, {"dimensions", 2}};
     const JSONObject exampleDecode{{"recording_id", "synthetic_raw.fif"}, {"first_sample", 500}, {"last_sample", 40499}, {"sfreq", 500}, {"training", JSONObject{{"begin", 500}, {"end", 20500}}}, {"training_end", 20500}, {"held_out", JSONObject{{"begin", 20500}, {"end", 40500}}}, {"features", exampleIdentity}, {"channels", JSONArray{JSONObject{{"name", "Cz"}, {"median", 6}, {"iqr_scale", 3}}}}};
     auto matchLimit = JSONObject{{"type", "integer"}, {"minimum", 1}, {"maximum", 255}, {"description", "Maximum matches for query_sample (default 5)."}};
-    auto extraction = params_of({{"file", stringField}, {"first_sample", sampleNumber}, {"last_sample", sampleNumber}, {"sfreq", numeric}, {"features", identity}, {"model_sha256", stringField}, {"windows", JSONObject{{"type", "array"}, {"items", window}, {"minItems", 2}, {"maxItems", 64}}}, {"query", query}, {"matches", JSONObject{{"type", "array"}, {"items", match}, {"minItems", 1}, {"maxItems", 63}}}},
+    const auto array = [](const JSONObject& items, int minimum, int maximum) {
+        return JSONObject{{"type", "array"}, {"items", items}, {"minItems", minimum}, {"maxItems", maximum}};
+    };
+    const JSONObject condition{{"type", "integer"}, {"minimum", 0}, {"maximum", std::numeric_limits<int>::max()}};
+    const auto classes = array(condition, 2, 16);
+    const auto probe = params_of({{"schema", stringField}, {"features", identity}, {"condition_ids", classes}, {"training_end", sampleNumber}, {"shrinkage", numeric}, {"origin", embedding}, {"weights", array(numeric, 1, 768 * 15)}, {"bias", array(numeric, 2, 16)}},
+                                 {"schema", "features", "condition_ids", "training_end", "shrinkage", "origin", "weights", "bias"});
+    const auto decision = params_of({{"sample", sampleNumber}, {"predicted", condition}, {"scores", array(numeric, 2, 16)}}, {"sample", "predicted", "scores"});
+    const auto predictions = params_of({{"recording_id", stringField}, {"first_sample", sampleNumber}, {"last_sample", sampleNumber}, {"sfreq", numeric}, {"features", identity}, {"condition_ids", classes}, {"decisions", array(decision, 2, 64)}},
+                                       {"recording_id", "first_sample", "last_sample", "sfreq", "features", "condition_ids", "decisions"});
+    auto extraction = params_of({{"predictions", predictions}, {"file", stringField}, {"first_sample", sampleNumber}, {"last_sample", sampleNumber}, {"sfreq", numeric}, {"features", identity}, {"model_sha256", stringField}, {"windows", JSONObject{{"type", "array"}, {"items", window}, {"minItems", 2}, {"maxItems", 64}}}, {"query", query}, {"matches", JSONObject{{"type", "array"}, {"items", match}, {"minItems", 1}, {"maxItems", 63}}}},
                                 {"file", "first_sample", "last_sample", "sfreq", "features", "model_sha256"});
     const auto& fields = extraction["properties"].to_object();
     const JSONObject vectors{{"properties", fields.without({"query", "matches"})}, {"additionalProperties", false}, {"required", JSONArray{"windows"}}};
@@ -1030,11 +1040,13 @@ void BrowseCommands::add_recording_commands()
                                  .label = "Extract UBM Embeddings",
                                  .group = "Search",
                                  .description = "Encode offline [-2, 6) s windows from the original recording with a trusted local ONNX export and Analyze's training calibration. "
-                                                "Return pooled [0, 1) s windows or set query_sample to return browse.ubm.search rankings instead, with provenance. No download or fitting. The example uses a weight-free test graph.",
+                                                "Return pooled [0, 1) s windows or set query_sample to return browse.ubm.search rankings instead, with provenance. Pass the frozen probe and include condition_ids and shrinkage in decode for chronological predictions with scores in condition order. "
+                                                "Review predictions before passing them as decode to browse.ubm.annotate. No download, fitting or annotation edit.",
                                  .kind = CommandKind::Command,
                                  .params = params_of({{"model", file("Local EEG or MEG .onnx encoder used in Analyze.")},
                                                       {"model_sha256", text("Encoder SHA-256", "Lowercase sha256 from the trusted ONNX export record, not the weights digest.")},
                                                       {"decode", decode},
+                                                      {"probe", probe},
                                                       {"samples", JSONObject{{"type", "array"}, {"items", sampleNumber}, {"minItems", 2}, {"maxItems", 64}}},
                                                       {"query_sample", integer("Query sample", "Absolute anchor from samples to rank the other windows by cosine similarity.", 0)},
                                                       {"limit", matchLimit}},
@@ -1952,7 +1964,7 @@ void BrowseCommands::add_annotation_commands()
     add(CommandEntry{.id = "browse.ubm.annotate",
                      .label = "Annotate UBM Predictions",
                      .group = "Annotations",
-                     .description = "Appends one point labelled UBM/ followed by the predicted condition ID per analyze.ubm.decode decision in a single undoable edit. "
+                     .description = "Appends one point labelled UBM/ followed by the predicted condition ID per analyze.ubm.decode or browse.ubm.extract prediction in a single undoable edit. "
                                     "Uses absolute samples and the original recording clock, never the actual labels. Returns only the new annotations.",
                      .kind = CommandKind::Command,
                      .params = params_of({{"decode", decode}}, {"decode"}),

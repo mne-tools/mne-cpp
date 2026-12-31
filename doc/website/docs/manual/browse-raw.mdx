@@ -424,6 +424,31 @@ Both modes preserve the requested anchors and round context bounds outwards on t
 Each vector averages the first second after the anchor over all selected channels using the frozen training
 medians and IQR scales. Existing embeddings, predictions and labels in `decode` are not used.
 
+#### Predict labels with the Analyze probe
+
+Use the frozen probe exported alongside the Analyze result. Add the class order and shrinkage to the
+calibration above. Browse checks them against the probe together with the training boundary and feature
+identity. Both extraction modes can score windows, including overlapping ones.
+
+```python
+import json
+
+calibration.update(condition_ids=decode["condition_ids"], shrinkage=decode["shrinkage"])
+with open(probe_path, encoding="utf-8") as source:
+    probe = json.load(source)
+predictions = call("browse.ubm.extract", dict(params, probe=probe))["predictions"]
+for row in predictions["decisions"]:
+    print(row["sample"], row["predicted"], row["scores"])
+```
+
+Decisions follow chronological sample order. Scores are log odds relative to the first condition, in
+`condition_ids` order. Each window gets a prediction even when the stimulus is unknown. Review the
+predictions before adding them to the recording. The following call creates one undoable edit.
+
+```python
+added = call("browse.ubm.annotate", {"decode": predictions})
+```
+
 #### Compare embeddings
 
 Use the exact `file`, `first_sample`, `last_sample` (inclusive) and `sfreq` (Hz) from `browse.info`. The search

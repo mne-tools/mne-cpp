@@ -21,6 +21,7 @@
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
 #include <mne/ml/backends/onnx/ml_onnx.h>
+#include <mne/ml/decoding/universal_brain_probe_p.h>
 #include <mne/ml/model_store.h>
 #endif
 
@@ -33,10 +34,12 @@
 #include <cstdint>
 #include <filesystem>
 #include <iterator>
+#include <optional>
 #include <set>
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 using namespace mne;
 
@@ -69,6 +72,25 @@ Expected<JSONObject> BrowseSession::extract_ubm_windows(const JSONObject& params
     const auto& channels = decode["channels"].to_array();
     if (channels.empty() || channels.size() > 306 || !features["dimensions"].is_integer() || features["feature_id"].to_string() != detail::ubm_event_recipe(channels)) {
         return fail(ErrorCode::InvalidArgument, "The ordered training calibration does not match the UBM feature recipe.");
+    }
+    std::optional<detail::UniversalBrainProbe> probe;
+    std::vector<double> scores;
+    if (params.contains("probe")) {
+        const auto& frozen = params["probe"];
+        if (sample(frozen["training_end"]) != boundary || frozen["features"] != decode["features"] ||
+            frozen["condition_ids"] != decode["condition_ids"] || frozen["shrinkage"] != decode["shrinkage"]) {
+            return fail(ErrorCode::InvalidArgument, "Probe and Analyze report must agree on features, condition order, shrinkage and training end.");
+        }
+        const detail::UniversalBrainProbe::Features expected{
+            features["model_id"].to_std_string(), features["mne_cpp.device"].to_std_string(), features["mne_cpp.weights"].to_std_string(),
+            features["mne_cpp.weights_licence"].to_std_string(), features["mne_cpp.weights_sha256"].to_std_string(),
+            features["mne_cpp.attribution"].to_std_string(), features["feature_id"].to_std_string(), static_cast<std::size_t>(features["dimensions"].to_int())};
+        auto loaded = detail::UniversalBrainProbe::fromJson(JSONDocument(frozen.to_object()).to_json(JSONDocument::Compact), expected);
+        if (!loaded) {
+            return std::unexpected(loaded.error());
+        }
+        probe.emplace(std::move(*loaded));
+        scores.resize(probe->conditionIds().size());
     }
     UniversalBrainRecording calibration;
     calibration.device = features["mne_cpp.device"].to_string() == "eeg" ? UniversalBrainDevice::Eeg : UniversalBrainDevice::Meg;
@@ -153,6 +175,7 @@ Expected<JSONObject> BrowseSession::extract_ubm_windows(const JSONObject& params
     }
     const auto positions = segment->channelPositions(1);
     JSONArray windows;
+    JSONArray decisions;
     for (const auto& anchor : anchors) {
         const auto at = sample(anchor);
         const auto pooled = detail::encode_ubm_event(*encoder, *segment, positions, static_cast<double>(at - begin) / rate);
@@ -161,6 +184,17 @@ Expected<JSONObject> BrowseSession::extract_ubm_windows(const JSONObject& params
         }
         if (std::ranges::all_of(*pooled, [](double value) { return value == 0; })) {
             return fail(ErrorCode::InvalidArgument, "Zero embedding at sample {} has no cosine similarity.", at);
+        }
+        if (probe) {
+            const auto predicted = probe->predict(probe->features(), {at, *pooled}, scores);
+            if (!predicted) {
+                return fail(ErrorCode::InvalidArgument, "Probe cannot score the embedding at sample {}.", at);
+            }
+            JSONArray odds;
+            for (const double score : scores) {
+                odds.append(score);
+            }
+            decisions.append(JSONObject{{"sample", at}, {"predicted", *predicted}, {"scores", std::move(odds)}});
         }
         JSONArray embedding;
         for (const double value : *pooled) {
@@ -171,6 +205,12 @@ Expected<JSONObject> BrowseSession::extract_ubm_windows(const JSONObject& params
             m_epochListener();
         }
     }
-    return JSONObject{{"file", utf8_from_path(file())}, {"first_sample", first_sample()}, {"last_sample", last_sample()}, {"sfreq", rate}, {"features", identity}, {"model_sha256", *digest}, {"windows", std::move(windows)}};
+    JSONObject result{{"file", utf8_from_path(file())}, {"first_sample", first_sample()}, {"last_sample", last_sample()}, {"sfreq", rate}, {"features", identity}, {"model_sha256", *digest}, {"windows", std::move(windows)}};
+    if (probe) {
+        // Preserve request order in windows, but the annotation command requires chronological decisions.
+        std::ranges::sort(decisions, {}, [](const JSONValue& row) { return row["sample"].to_integer(); });
+        result.insert("predictions", JSONObject{{"recording_id", decode["recording_id"]}, {"first_sample", first_sample()}, {"last_sample", last_sample()}, {"sfreq", rate}, {"features", identity}, {"condition_ids", params["probe"]["condition_ids"]}, {"decisions", std::move(decisions)}});
+    }
+    return result;
 #endif
 }

@@ -246,7 +246,19 @@ def check(args, device, work):
         order = np.argsort(-cosine[1:], kind='stable') + 1
         np.testing.assert_array_equal([m['sample'] for m in matches], [windows[i]['sample'] for i in order])
         np.testing.assert_allclose([m['similarity'] for m in matches], cosine[order], atol=1e-13, rtol=0)
-        added = browse.call('browse.ubm.annotate', {'decode': report})['annotations']
+        # Give Browse only the calibration, local encoder, frozen probe and event times.
+        # It must reproduce the independently checked Analyze scores without labels or embeddings.
+        calibration = {key: inputs[key] for key in ('recording_id', 'first_sample', 'last_sample', 'sfreq',
+                                                    'channels', 'features', 'training_end', 'condition_ids', 'shrinkage')}
+        for split in ('training', 'held_out'):
+            calibration[split] = {key: inputs[split][key] for key in ('begin', 'end')}
+        scored = browse.call('browse.ubm.extract', dict(model=str(model), model_sha256=export.sha256(model),
+                             decode=calibration, samples=[w['sample'] for w in reversed(windows)],
+                             probe=json.loads(probe.read_text(encoding='utf-8'))))['predictions']
+        require(scored['condition_ids'] == report['condition_ids'] and scored['features'] == features, 'Browse probe mismatch')
+        for actual, expected in zip(scored['decisions'], report['decisions'], strict=True):
+            require(all(actual[k] == expected[k] for k in ('sample', 'predicted', 'scores')), 'Browse decision differs')
+        added = browse.call('browse.ubm.annotate', {'decode': scored})['annotations']
         output = work / 'predictions-annot.fif'
         browse.call('browse.annotations.save', {'file': str(output)})
         saved = mne.read_annotations(output)

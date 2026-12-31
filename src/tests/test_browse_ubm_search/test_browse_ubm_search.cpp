@@ -331,6 +331,41 @@ public:
         MNE_COMPARE(matches[1]["sample"].to_int(), 25500);
         MNE_VERIFY(std::abs(matches[0]["similarity"].to_double() - 1) < 1e-6);
         MNE_VERIFY(std::abs(matches[1]["similarity"].to_double() - 52 / std::sqrt(20.0 * 148)) < 0.001);
+
+        // Independent threshold on the second moment. Silent windows are below 8, the burst is above.
+        decode["condition_ids"] = JSONArray{41, 7};
+        decode["shrinkage"] = 0.1;
+        decode["decisions"] = JSONArray{JSONObject{{"sample", 25500}, {"predicted", 41}}};
+        params["decode"] = decode;
+        const JSONObject probe{{"schema", "mne-cpp.ubm-linear-probe/1"}, {"features", decode["features"]}, {"condition_ids", decode["condition_ids"]}, {"training_end", 20500}, {"shrinkage", 0.1}, {"origin", JSONArray{0, 0}}, {"weights", JSONArray{0, 1}}, {"bias", JSONArray{0, -8}}};
+        for (const auto& [key, value] : JSONObject{{"training_end", 20499}, {"condition_ids", JSONArray{7, 41}}, {"shrinkage", 0.2}, {"weights", JSONArray{1}}}) {
+            auto bad = probe;
+            bad[key] = value;
+            params["probe"] = bad;
+            MNE_VERIFY2(!app.run(entry->id, params), key);
+        }
+        params["probe"] = probe;
+        const auto scored = app.run(entry->id, params);
+        MNE_VERIFY2(scored, scored.error().message);
+        MNE_VERIFY(check_json_schema(*scored, entry->result).empty());
+        MNE_VERIFY((*scored)["matches"] == (*ranked)["matches"] && session.annotations().empty());
+        const auto& predictions = (*scored)["predictions"];
+        const auto& rows = predictions["decisions"].to_array();
+        MNE_COMPARE(rows.size(), 3U);
+        const std::array samples{25500, 36000, 37500};
+        for (std::size_t i = 0; i < samples.size(); ++i) {
+            MNE_COMPARE(rows[i]["sample"].to_int(), samples[i]);
+            MNE_COMPARE(rows[i]["predicted"].to_int(), i == 0 ? 7 : 41);
+            MNE_COMPARE(rows[i]["scores"][0].to_double(), 0.0);
+            MNE_VERIFY(std::abs(rows[i]["scores"][1].to_double() - (i == 0 ? 4.0 : -4.0)) < 0.1);
+        }
+        params.remove("query_sample");
+        const auto vectors = app.run(entry->id, params);
+        MNE_VERIFY(vectors && (*vectors)["predictions"] == predictions && check_json_schema(*vectors, entry->result).empty());
+        MNE_VERIFY(app.run(annotate, JSONObject{{"decode", predictions}}));
+        MNE_COMPARE(session.annotations().size(), 3U);
+        MNE_VERIFY(session.annotations()[0].description == "UBM/7" && session.annotations()[0].onset == 50.0);
+        MNE_VERIFY(session.annotations()[1].description == "UBM/41" && session.annotations()[1].onset == 71.0);
 #else
         const auto unavailable = app.run(entry->id, params);
         MNE_VERIFY(!unavailable && unavailable.error().message.contains("ONNX Runtime"));

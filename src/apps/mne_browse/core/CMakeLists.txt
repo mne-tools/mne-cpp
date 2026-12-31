@@ -27,6 +27,10 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_base
     Eigen3::Eigen)
 if(TARGET mne_ml_onnx)
+    # As in Analyze and Scan, the shared SDK keeps the frozen probe private.
+    if(BUILD_SHARED_LIBS)
+        target_sources(${PROJECT_NAME} PRIVATE ../../../libs/mne/ml/decoding/universal_brain_probe.cpp)
+    endif()
     target_link_libraries(${PROJECT_NAME} PRIVATE mne_ml mne_ml_onnx)
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_BROWSE_HAS_ONNX)
 endif()
