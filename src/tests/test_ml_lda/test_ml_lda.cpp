@@ -17,6 +17,7 @@
 #include "../common/allocation_counter.h"
 #include "../common/mne_test.h"
 #include <mne/ml/decoding/adaptive_lda_p.h>
+#include <mne/ml/decoding/eeg_image_retrieval_p.h>
 #include <mne/ml/decoding/speech_envelope_p.h>
 #include <mne/ml/decoding/speech_retrieval_p.h>
 
@@ -118,6 +119,56 @@ void check_prediction(const AdaptiveLDA& model, const std::vector<Point>& points
 class TestMLLDA
 {
 public:
+    void eegImageRetrieval()
+    {
+        // Four cardinal training directions have zero mean, population SD 1/sqrt(2) and
+        // standardized Gram matrix 4I. Unit ridge gives a total gain 4/5. The third EEG
+        // coordinate is constant in training and must stay ignored on every test trial.
+        mne::detail::ImageIdentity images[]{{0, 0}, {1, 1}, {2, 2}, {3, 3}, {4, 4}, {5, 5}, {6, 6}};
+        double features[]{1, 0, -1, 0, 0, 1, 0, -1, 2, 0, 0, 3, -1, 0};
+        mne::detail::ImageTrial trials[]{{10, 0, false}, {13, 1, false}, {16, 2, false}, {19, 3, false}, {22, 4, true}, {25, 4, true}, {28, 5, true}};
+        double eeg[]{1, 0, 0.1, -1, 0, 0.1, 0, 1, 0.1, 0, -1, 0.1, 3, 4, 1e6, -1, 0, -2e6, 0, 2, 3e6};
+        const auto evaluate = [&](bool strict = true, double ridge = 1.0) {
+            return mne::detail::retrieve_eeg_images(images, mne::MatrixView<const double>(features, 2, 7), trials, mne::MatrixView<const double>(eeg, 3, 7), 3, strict, ridge, 2);
+        };
+        const auto result = evaluate();
+        MNE_VERIFY(result);
+        MNE_COMPARE(result->sharedConcepts, 0u);
+        MNE_VERIFY(std::abs(result->targetCosines[0] - 0.6) < 1e-12);
+        MNE_VERIFY(std::abs(result->targetCosines[1] + 1.0) < 1e-12);
+        MNE_COMPARE(result->single.ranks, (std::vector<std::size_t>{2, 3, 1}));
+        MNE_COMPARE(result->single.topK, 2.0 / 3.0);
+        MNE_COMPARE(result->averaged.ranks, (std::vector<std::size_t>{2, 1}));
+        MNE_COMPARE(result->averaged.medianRank, 1.5);
+        MNE_COMPARE(result->repetitions, (std::vector<std::size_t>{2, 1}));
+        MNE_VERIFY(!evaluate(true, 0));
+        images[6].conceptId = 0; // Even an unused distractor must respect the concept split.
+        MNE_VERIFY(!evaluate());
+        const auto shared = evaluate(false);
+        MNE_VERIFY(shared);
+        MNE_COMPARE(shared->sharedConcepts, 1u);
+        images[6].conceptId = 6;
+        trials[4].heldOut = false;
+        MNE_VERIFY(!evaluate(false)); // Repetitions cannot cross the split.
+        trials[4].heldOut = true;
+        trials[4].begin = 21;
+        MNE_VERIFY(!evaluate());
+        trials[4].begin = 22;
+        trials[4].image = 77;
+        MNE_VERIFY(!evaluate());
+        trials[4].image = 4;
+        images[6].image = 4;
+        MNE_VERIFY(!evaluate());
+        images[6].image = 6;
+        features[12] = 0;
+        MNE_VERIFY(!evaluate());
+        features[12] = -1;
+        eeg[20] = std::numeric_limits<double>::quiet_NaN();
+        MNE_VERIFY(!evaluate());
+        std::ranges::fill(eeg, 0.1);
+        MNE_VERIFY(!evaluate());
+    }
+
     void envelopeHeldOutBlock()
     {
         // Interleaved channels. NumPy oracle: sliding_window_view over each channel after the
@@ -644,4 +695,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs), MNE_TEST(attentionWindows), MNE_TEST(envelopeClockAlignment), MNE_TEST(speechRetrieval), MNE_TEST(speechTranscriptErrors))
+MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs), MNE_TEST(attentionWindows), MNE_TEST(envelopeClockAlignment), MNE_TEST(speechRetrieval), MNE_TEST(speechTranscriptErrors), MNE_TEST(eegImageRetrieval))

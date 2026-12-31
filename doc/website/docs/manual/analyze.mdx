@@ -1176,8 +1176,56 @@ four phonemes and one word edit over two words, giving 25% and 50%. Each compari
 
 ### Evaluate held-out image retrieval
 
-The job evaluates **supplied scores only**. It does not train a model, read neural signals or establish
-decoding performance on people. Save this synthetic example as `image-retrieval.json`:
+#### Fit a ridge decoder from EEG trials
+
+Choose **Image ranks**, set **Top k** to `5` and run each of these synthetic examples with
+**Evaluate image retrieval**. The first uses an [image-disjoint split](https://github.com/chdinh/mne-cpp/blob/staging/src/tests/workflows/mne-analyze/eeg-retrieval-image.json)
+and the second uses a [concept-disjoint split](https://github.com/chdinh/mne-cpp/blob/staging/src/tests/workflows/mne-analyze/eeg-retrieval-concept.json).
+Both rank the same six candidate images for nine held-out EEG epochs. The first fit uses eight
+training images, including two concepts in the gallery. The second removes both shared concepts
+and fits only six training images.
+
+| Synthetic split | Shared concepts | Median trial rank | Median rank after averaging | Top-5 by trial | Top-5 by image |
+|---|---:|---:|---:|---:|---:|
+| Image | 2 | 3 | 2.5 | 8/9 | 6/6 |
+| Concept | 0 | 2 | 2 | 8/9 | 6/6 |
+
+These are arithmetic checks against NumPy. They establish no performance on human EEG. For a
+recorded experiment, fix the candidate pool, timing, training split, penalty and descriptors before
+scoring. Run one job per participant and split. Estimate uncertainty across independent participants.
+Repetitions of one image are dependent observations.
+
+The `mne-analyze/eeg-image-retrieval-1` document has these fields beside `schema`.
+
+- `participant`, `unit` (`V`), `sfreq` in Hz, ordered `channels` and `first_lag` in samples relative
+  to stimulus onset. For example, 8 at 100 Hz places the first EEG sample 80 ms after onset.
+- `split` is `image` or `concept`. Both require all presentations of an image to stay in one split.
+  The second also rejects training concepts anywhere in the gallery, including distractors.
+- `images` lists each stable image `id`, its `concept` and its fixed nonzero `features` vector.
+  Use unsigned 32-bit identifiers for participants, images and concepts. Keep feature extraction
+  independent of test EEG. Every non-training image enters the gallery in manifest order.
+- `trials` lists each epoch's absolute first sample `begin`, `image` ID, Boolean `held_out` and
+  `data` as one row per channel. All epochs must be ordered, equal in length and disjoint, with
+  consistent preprocessing and sensor order. Include the support of any temporal preprocessing
+  when separating epochs. A list of stimulus onsets alone cannot provide these measurements.
+- `ridge` is a positive penalty added to the sum of squared residuals. The fit standardizes each
+  channel-time coordinate using its training mean and population standard deviation. Constant
+  training coordinates contribute zero. The decoder predicts unit-normalized image descriptors
+  with an unpenalized intercept and ranks candidates by cosine similarity.
+
+The result reports single-trial ranks, target cosines and the number of shared concepts.
+`averaged` groups repetitions of each test image in first-appearance order, predicts one rank
+from their mean prediction before cosine normalization and counts each image once. Exact score
+ties favour the smaller image ID. Uniform chance is 1/6 at top-1 and 5/6 at top-5 in both examples.
+
+The local JSON limit is 16 MiB. Use up to 128 channels, 1,024 channel-time coordinates per trial,
+2–1,024 descriptor entries per image and up to 8,192 images and 8,192 trials. The product of
+image and trial counts may not exceed 16,777,216.
+
+#### Rank supplied scores
+
+The `mne-analyze/image-retrieval-1` format evaluates **supplied scores only**. It does not train
+a model or read neural signals. Save this synthetic example as `image-retrieval.json`:
 
 ```json
 {

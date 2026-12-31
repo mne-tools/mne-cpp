@@ -21,6 +21,7 @@
 #include <mne/dsp/filter/filter_design.h>
 #include <mne/engine/engine.h>
 #include <mne/math/math.h>
+#include <mne/ml/decoding/eeg_image_retrieval_p.h>
 #include <mne/ml/decoding/image_retrieval_p.h>
 #include <mne/ml/decoding/speech_envelope_p.h>
 #include <mne/ml/decoding/speech_retrieval_p.h>
@@ -104,11 +105,118 @@ std::vector<double> numbers(const JSONArray& samples)
 
 constexpr int maxImageIds = 100000;
 
+CommandOutcome evaluate_eeg_retrieval(const JSONObject& input, const JSONObject& params, const viz::JobContext& job)
+{
+    const auto id = [](const JSONValue& value) {
+        return value.is_integer() && std::in_range<std::uint32_t>(value.to_integer());
+    };
+    const auto& channels = input["channels"].to_array();
+    const auto& images = input["images"].to_array();
+    const auto& trials = input["trials"].to_array();
+    const auto split = input["split"].to_string();
+    const auto rate = input["sfreq"].to_double();
+    const auto lag = input["first_lag"].to_integer();
+    if (input.size() != 10 || !id(input["participant"]) || input["unit"].to_string() != "V" || !std::isfinite(rate) || rate <= 0 ||
+        !input["first_lag"].is_integer() || !std::in_range<int>(lag) || (split != "image" && split != "concept") || channels.empty() || channels.size() > 128) {
+        return invalid_data("Provide one participant ID, EEG in volts, sfreq in Hz, first_lag in samples, 1–128 channels and split image or concept.");
+    }
+    std::set<std::string> names;
+    for (const auto& channel : channels) {
+        if (channel.to_string().empty() || !names.insert(channel.to_std_string()).second) {
+            return invalid_data("Use distinct nonempty EEG channel names in acquisition order.");
+        }
+    }
+    const auto dimensions = images[0]["features"].to_array().size();
+    const auto samples = trials[0]["data"].to_array()[0].to_array().size();
+    if (dimensions < 2 || dimensions > 1024 || images.size() > 8192 || !samples || samples > 1024 / channels.size() || trials.size() > 8192 ||
+        images.size() * trials.size() > 16777216) {
+        return invalid_data("Use 2–1024 features per image, up to 1024 channel-time values per trial and at most 8192 images and trials with product at most 16777216.");
+    }
+    std::vector<detail::ImageIdentity> identities;
+    for (const auto& image : images) {
+        if (image.to_object().size() != 3 || !id(image["id"]) || !id(image["concept"]) || !valid_samples(image["features"].to_array(), dimensions)) {
+            return invalid_data("Give every image unsigned 32-bit id and concept values and a finite fixed-length feature vector.");
+        }
+        identities.push_back({static_cast<std::uint32_t>(image["id"].to_integer()), static_cast<std::uint32_t>(image["concept"].to_integer())});
+    }
+    std::vector<detail::ImageTrial> epochs;
+    for (const auto& trial : trials) {
+        const auto& rows = trial["data"].to_array();
+        const auto begin = trial["begin"].to_integer();
+        if (trial.to_object().size() != 4 || !trial["begin"].is_integer() || begin < lag || (lag < 0 && begin > std::numeric_limits<std::int64_t>::max() + lag) ||
+            !id(trial["image"]) || !trial["held_out"].is_bool() || rows.size() != channels.size() ||
+            !std::ranges::all_of(rows, [&](const JSONValue& row) { return valid_samples(row.to_array(), samples); })) {
+            return invalid_data("Each trial needs an original begin sample, image ID, held_out flag and equal finite EEG rows in channels order.");
+        }
+        epochs.push_back({begin, static_cast<std::uint32_t>(trial["image"].to_integer()), trial["held_out"].to_bool()});
+    }
+    Matrix<double> features(dimensions, images.size()), eeg(channels.size() * samples, trials.size());
+    for (std::size_t i = 0; i < images.size(); ++i) {
+        const auto& values = images[i]["features"].to_array();
+        for (std::size_t j = 0; j < dimensions; ++j) {
+            features[j, i] = values[j].to_double();
+        }
+    }
+    for (std::size_t i = 0; i < trials.size(); ++i) {
+        const auto& rows = trials[i]["data"].to_array();
+        for (std::size_t c = 0; c < channels.size(); ++c) {
+            const auto& values = rows[c].to_array();
+            for (std::size_t j = 0; j < samples; ++j) {
+                eeg[c * samples + j, i] = values[j].to_double();
+            }
+        }
+    }
+    job.progress(0.35, "Fitting the EEG decoder on training presentations");
+    const auto scores = detail::retrieve_eeg_images(identities, features.view(), epochs, eeg.view(), samples, split == "concept", input["ridge"].to_double(), static_cast<std::size_t>(params["k"].to_int()));
+    if (!scores) {
+        return invalid_data(scores.error().what());
+    }
+    if (job.cancelled()) {
+        return std::unexpected(CommandError{"cancelled", "Cancelled", {}});
+    }
+    const auto array = [](const auto& values) {
+        JSONArray result;
+        for (const auto value : values) {
+            result.append(value);
+        }
+        return result;
+    };
+    const auto& single = scores->single;
+    const auto& averaged = scores->averaged;
+    JSONObject means{{"test_ids", array(scores->averagedImages)}, {"repetitions", array(scores->repetitions)}, {"ranks", array(averaged.ranks)}, {"median_rank", averaged.medianRank}, {"top1", averaged.top1}, {"topK", averaged.topK}};
+    return JSONObject{{"summary", std::format("Top-{} {:.1f}% · averaged {:.1f}%", single.k, 100 * single.topK, 100 * averaged.topK)},
+                      {"participant", input["participant"]},
+                      {"split", input["split"]},
+                      {"shared_concepts", scores->sharedConcepts},
+                      {"sfreq", rate},
+                      {"unit", "V"},
+                      {"channels", channels},
+                      {"first_lag", lag},
+                      {"samples", samples},
+                      {"ridge", input["ridge"]},
+                      {"training_ids", array(scores->training)},
+                      {"test_ids", array(scores->test)},
+                      {"candidate_ids", array(scores->candidates)},
+                      {"candidate_count", single.candidateCount},
+                      {"k", single.k},
+                      {"ranks", array(single.ranks)},
+                      {"target_cosines", array(scores->targetCosines)},
+                      {"median_rank", single.medianRank},
+                      {"top1", single.top1},
+                      {"topK", single.topK},
+                      {"chance_top1", single.chanceTop1},
+                      {"chance_topK", single.chanceTopK},
+                      {"averaged", means}};
+}
+
 CommandOutcome evaluate_retrieval(const JSONObject& input, const JSONObject& params, const viz::JobContext& job)
 {
     const auto invalid = [](std::string message) {
         return std::unexpected(CommandError{"invalid_params", std::move(message), "Check the original image IDs, held-out split and trial-by-candidate scores in the Analyze decoding guide."});
     };
+    if (input["schema"].to_string() == "mne-analyze/eeg-image-retrieval-1") {
+        return evaluate_eeg_retrieval(input, params, job);
+    }
     if (input.size() != 5 || input["schema"].to_string() != "mne-analyze/image-retrieval-1") {
         return invalid("Expected mne-analyze/image-retrieval-1 with training_ids, test_ids, candidate_ids and scores.");
     }
@@ -593,14 +701,14 @@ void AnalyzeCommands::register_decoding_commands()
     for (const auto task : {Task::Ssvep, Task::Speech, Task::Retrieval}) {
         CommandEntry entry;
         entry.group = "Decoding";
-        const auto file = analyze_file_property(task == Task::Retrieval ? "Scores JSON" : "Aligned JSON", task == Task::Retrieval ? "Local image IDs and supplied scores, at most 16 MiB." : "Local aligned sensor data, at most 16 MiB.").without({"default"});
+        const auto file = analyze_file_property(task == Task::Retrieval ? "Retrieval JSON" : "Aligned JSON", task == Task::Retrieval ? "Local EEG trials with fixed image features or supplied scores, at most 16 MiB." : "Local aligned sensor data, at most 16 MiB.").without({"default"});
         if (task == Task::Retrieval) {
             entry.id = "analyze.decode.image_retrieval";
             entry.label = "Evaluate image retrieval";
-            entry.description = "Rank supplied scores for held-out images. Higher scores win; ties favour the smaller image ID. No model fitting or neural decoding.";
+            entry.description = "Fit an EEG ridge decoder or rank supplied scores for held-out images. Higher scores win. Exact ties favour the smaller image ID.";
             entry.params = analyze_object_schema(JSONObject{{"file", file}, {"k", integer("Top k", 1, maxImageIds)}}, {"file", "k"});
             entry.examples = {JSONObject{{"file", "image-retrieval.json"}, {"k", 5}}};
-            entry.result = analyze_result_schema("{job, label}; result: training_ids, test_ids, candidate_ids, candidate_count, k, one-based ranks, median_rank, top1, topK, chance_top1 and chance_topK as fractions.");
+            entry.result = analyze_result_schema("{job, label}; result: training_ids, test_ids, candidate_ids, candidate_count, k, one-based ranks, median_rank, top1, topK, chance_top1 and chance_topK as fractions. EEG jobs add participant, split, shared_concepts, target_cosines and averaged metrics.");
         } else if (task == Task::Speech) {
             entry.id = "analyze.decode.speech_envelope";
             entry.label = "Reconstruct speech envelope";
@@ -628,7 +736,7 @@ void AnalyzeCommands::register_decoding_commands()
             std::error_code error;
             if (!std::filesystem::is_regular_file(path, error)) {
                 if (task == Task::Retrieval) {
-                    return std::unexpected(CommandError{"not_found", "Image scores not found.", "Choose a local JSON file containing image IDs and aligned scores."});
+                    return std::unexpected(CommandError{"not_found", "Image retrieval file not found.", "Choose local JSON with EEG and image features or image IDs with aligned scores."});
                 }
                 return std::unexpected(CommandError{"not_found", "Aligned recording not found.", "Choose a local JSON file containing the named sensor rows and sample indices."});
             }

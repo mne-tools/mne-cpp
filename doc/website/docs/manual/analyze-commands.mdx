@@ -71,7 +71,7 @@ A *job* runs in the background with progress and can be cancelled (`app.jobs`, `
 
 | Command | Menu | Kind | Parameters | Does |
 |---|---|---|---|---|
-| `analyze.decode.image_retrieval` | - | job, configures | `file` (string, required)<br/>`k` (integer, required) | Rank supplied scores for held-out images. Higher scores win; ties favour the smaller image ID. No model fitting or neural decoding. |
+| `analyze.decode.image_retrieval` | - | job, configures | `file` (string, required)<br/>`k` (integer, required) | Fit an EEG ridge decoder or rank supplied scores for held-out images. Higher scores win. Exact ties favour the smaller image ID. |
 | `analyze.decode.speech_envelope` | - | job, configures | `file` (string, required)<br/>`first_lag` (integer, required)<br/>`last_lag` (integer, required)<br/>`ridge` (number, required)<br/>`warmup` (integer) | Offline backward ridge model on separate training and held-out sensor blocks. Compare against two aligned envelopes. Positive lags use future samples. |
 | `analyze.decode.ssvep` | - | job, configures | `file` (string, required)<br/>`filter_bank` (array)<br/>`frequencies` (array, required)<br/>`harmonics` (integer, default `1`)<br/>`threshold` (number, required) | Offline harmonic CCA on one EEG window. Optional filter_bank adds zero-phase subband scores and a weighted RMS decision. Abstains below threshold or on a tie. No presentation. |
 
