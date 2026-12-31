@@ -83,7 +83,7 @@ private:
 
 PythonRunner TestPythonRunner::runner()
 {
-    PythonRunnerConfig config;
+    PythonRunnerConfig config = PythonTestHelper::interpreter_config();
     config.timeout = 10s;
     return PythonRunner(config);
 }
@@ -92,7 +92,7 @@ PythonRunner TestPythonRunner::runner()
 
 void TestPythonRunner::initTestCase()
 {
-    m_bPythonAvailable = PythonRunner().is_python_available();
+    m_bPythonAvailable = runner().is_python_available();
     Log::debug("Python detection: available= {} MNE_REQUIRE_PYTHON= {}", m_bPythonAvailable, PythonTestHelper::is_python_required());
 }
 
@@ -124,7 +124,7 @@ void TestPythonRunner::testPythonVersion()
 {
     GUARD_PYTHON(m_bPythonAvailable, "Python not available");
 
-    const std::string version = PythonRunner().python_version();
+    const std::string version = runner().python_version();
     MNE_VERIFY(!version.empty());
     MNE_VERIFY(std::isdigit(static_cast<unsigned char>(version.front()))); // e.g. "3.12.4"
 }
@@ -169,7 +169,7 @@ void TestPythonRunner::testRunCodeTimeout()
 {
     GUARD_PYTHON(m_bPythonAvailable, "Python not available");
 
-    PythonRunnerConfig config;
+    PythonRunnerConfig config = PythonTestHelper::interpreter_config();
     config.timeout = 500ms;
     const PythonRunnerResult result = PythonRunner(config).run_code("import time; time.sleep(30)");
     MNE_VERIFY(!result.success);
@@ -218,7 +218,7 @@ void TestPythonRunner::testRunCodeEnvironmentVars()
 {
     GUARD_PYTHON(m_bPythonAvailable, "Python not available");
 
-    PythonRunnerConfig config;
+    PythonRunnerConfig config = PythonTestHelper::interpreter_config();
     config.timeout = 10s;
     config.extra_env["MNE_CPP_TEST_VAR"] = "test_value_42";
     const PythonRunnerResult result = PythonRunner(config).run_code("import os; print(os.environ.get('MNE_CPP_TEST_VAR', 'missing'))");
@@ -232,7 +232,7 @@ void TestPythonRunner::testIsPackageAvailable()
 {
     GUARD_PYTHON(m_bPythonAvailable, "Python not available");
 
-    const PythonRunner python;
+    const PythonRunner python = runner();
     MNE_VERIFY(python.is_package_available("sys"));
     MNE_VERIFY(python.is_package_available("importlib.util"));
     MNE_VERIFY(!python.is_package_available("nonexistent_package_xyz_12345"));
@@ -311,7 +311,7 @@ void TestPythonRunner::testEnsureVenvCreateInstallAndRun()
     const TemporaryDirectory dir("test_pybridge_python_runner");
     MNE_VERIFY(dir.is_valid());
     const std::filesystem::path& root = dir.path();
-    PythonRunnerConfig config;
+    PythonRunnerConfig config = PythonTestHelper::interpreter_config();
     config.timeout = 60s;
     config.venv_dir = root / "venv";
     config.package_dir = root;                       // no pyproject.toml: skipped with a warning
@@ -346,7 +346,7 @@ void TestPythonRunner::testEnsureVenvCreateInstallAndRun()
 void TestPythonRunner::testHelperIsAvailable()
 {
     // The test helper finds an interpreter exactly when the runner does
-    MNE_COMPARE(PythonTestHelper().is_python_available(), PythonRunner().is_python_available());
+    MNE_COMPARE(PythonTestHelper().is_python_available(), runner().is_python_available());
 }
 
 //=============================================================================================================

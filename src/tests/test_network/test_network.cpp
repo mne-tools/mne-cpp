@@ -466,8 +466,12 @@ void TestNetwork::udpSharesAPortAndBroadcasts()
     auto second = UDPSocket::bind("0.0.0.0", first->port(), true);
     MNE_VERIFY2(second, second ? "" : second.error().message().c_str());
     MNE_VERIFY(UDPSocket::bind("0.0.0.0", first->port()).error() == std::errc::address_in_use);
+    // The default unicast and multicast routes can select different adapters on a multihomed host.
+    // Exercise automatic membership too, then use one explicit interface for local delivery.
+    const std::string loopback = "127.0.0.1";
     for (UDPSocket* member : {&*first, &*second}) {
-        MNE_VERIFY(!member->join_group(group));
+        MNE_VERIFY(!member->join_group("239.255.43.23"));
+        MNE_VERIFY(!member->join_group(group, loopback));
     }
     MNE_VERIFY(first->join_group("10.0.0.1") == std::errc::invalid_argument); // no group
     MNE_VERIFY(first->join_group(group, "nowhere") == std::errc::invalid_argument);
@@ -476,6 +480,7 @@ void TestNetwork::udpSharesAPortAndBroadcasts()
     MNE_VERIFY(sender);
     MNE_VERIFY(!sender->set_multicast_interface());
     MNE_VERIFY(sender->set_multicast_interface("nowhere") == std::errc::invalid_argument);
+    MNE_VERIFY(!sender->set_multicast_interface(loopback));
     const std::array datagram = {std::byte{4}, std::byte{2}};
     const std::error_code sent = sender->send_to(datagram, group, first->port());
     if (sent == std::errc::network_unreachable || sent == std::errc::host_unreachable || sent == std::errc::address_not_available) {
