@@ -23,10 +23,12 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cmath>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <string>
 #include <system_error>
 
@@ -68,7 +70,7 @@ int main(int argc, char* argv[])
     const int surfId = to_int(parser.value("id")).value_or(0);
     const bool oldOutput = parser.is_set("old");
     const bool thomOutput = !oldOutput && (parser.is_set("gdipoli") || parser.is_set("xfit"));
-    const float lengthMult = parser.is_set("meters") || parser.is_set("xfit") ? 1.0f : 1000.0f;
+    const double lengthMult = parser.is_set("meters") || parser.is_set("xfit") ? 1.0 : 1000.0;
     if (bemName.empty() || outName.empty()) {
         return parser.fail("usage", "Both --bem and --out are required.", "mne_list_bem --help lists the options.");
     }
@@ -82,7 +84,7 @@ int main(int argc, char* argv[])
     Log::info("input  file : {}", bemName);
     Log::info("output file : {}", outName);
     Log::info("surface id  : {}", surfId);
-    if (lengthMult == 1.0f)
+    if (lengthMult == 1.0)
         Log::info("output in meters.");
     else
         Log::info("output in millimeters.");
@@ -114,9 +116,18 @@ int main(int argc, char* argv[])
     }
 
     const BEMSurface& surf = bem[surfIdx];
-    // The scaled coordinate in single precision, as MNE-C computes it before printing
-    const auto scaled = [&](int k, int axis) -> float {
-        return lengthMult * surf.rr(k, axis);
+    // Validate before opening the destination. A finite FIFF float in metres can overflow in millimetres.
+    const double limitMetres = std::numeric_limits<float>::max() / lengthMult;
+    for (int k = 0; k < surf.np; ++k) {
+        for (int axis = 0; axis < 3; ++axis) {
+            if (!(std::abs(surf.rr(k, axis)) <= limitMetres)) {
+                return parser.fail("invalid_position", std::format("Vertex {} has a nonfinite or out-of-range coordinate.", k + 1));
+            }
+        }
+    }
+    // Multiply in double, then round once to MNE-C's single precision before decimal formatting.
+    const auto scaled = [&](int k, int axis) {
+        return static_cast<float>(lengthMult * surf.rr(k, axis));
     };
 
     // Write output
@@ -169,7 +180,7 @@ int main(int argc, char* argv[])
     if (!out) {
         return parser.fail("io", "Cannot write output file: " + outName);
     }
-    parser.print_result(JSONObject{{"file", bemName}, {"output", outName}, {"surface_id", surf.id}, {"coord_frame", surf.coord_frame}, {"unit", lengthMult == 1.0f ? "m" : "mm"}, {"format", oldOutput ? "old" : (thomOutput ? "gdipoli" : "vertices")}, {"vertices", surf.np}, {"triangles", surf.ntri}});
+    parser.print_result(JSONObject{{"file", bemName}, {"output", outName}, {"surface_id", surf.id}, {"coord_frame", surf.coord_frame}, {"unit", lengthMult == 1.0 ? "m" : "mm"}, {"format", oldOutput ? "old" : (thomOutput ? "gdipoli" : "vertices")}, {"vertices", surf.np}, {"triangles", surf.ntri}});
     Log::info("done.");
 
     return 0;
