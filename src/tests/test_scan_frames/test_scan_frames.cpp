@@ -26,6 +26,8 @@
 #include <mne/base/string_utils.h>
 #include <mne/core/constants.h>
 #include <mne/core/info.h>
+#include <mne/engine/command_registry.h>
+#include <mne/engine/command_schema.h>
 #include <mne/engine/node_registry.h>
 
 //=============================================================================================================
@@ -514,6 +516,90 @@ public:
         check(bad, Status::Lost, 0ms);
     }
 
+    void alphaTiming()
+    {
+        CommandRegistry registry;
+        auto command = scan_alpha_replay_command();
+        MNE_VERIFY(command.effects == EffectObserve && registry.add(command));
+        auto params = command.examples.front();
+        const auto example = registry.invoke(command.id, params);
+        MNE_VERIFY(example && check_json_schema(*example, command.result).empty());
+        MNE_VERIFY((*example)["offline"].to_bool() && (*example)["frames"][0]["level"].to_double() == 0.25);
+        MNE_COMPARE((*example)["window_span_ns"].to_integer(), 990000000);
+        MNE_COMPARE((*example)["processing_ns"]["p50"].to_integer(), 1000000);
+        MNE_COMPARE((*example)["decision_to_submission_ns"]["p50"].to_integer(), 5000000);
+        MNE_VERIFY(!example->to_object().contains("filter_delay_ns"));
+        MNE_COMPARE((*example)["measurement_minus_trigger_ns"]["count"].to_integer(), 0);
+        MNE_VERIFY(!(*example)["measurement_minus_trigger_ns"].to_object().contains("p50"));
+
+        auto slot = params["slots"][0].to_object();
+        auto alpha = slot["alpha"].to_object();
+        const auto start = first.time_since_epoch().count();
+        params["first_ns"] = start;
+        params["filter_delay_ns"] = 2345;
+        JSONArray slots;
+        // Delays 1000..1 ns, deliberately descending. Nearest ranks are 500, 990 and 999 ns.
+        for (int i = 0; i < 1000; ++i) {
+            const auto sent = start + i * 250000000LL;
+            const auto decided = sent - (1000 - i);
+            slot["event"] = 9 + i;
+            slot["sample"] = 274 + 25 * i;
+            alpha["sample"] = 274 + 25 * i;
+            alpha["version"] = 8 + i;
+            slot["alpha"] = alpha;
+            slot["processing_start_ns"] = decided - 22;
+            slot["decided_ns"] = decided;
+            slot["submitted_ns"] = sent;
+            if (i == 998) {
+                slot["presented"] = JSONObject{{"domain", "simulation"}, {"ns", sent + 3}};
+                slot["measured"] = JSONObject{{"domain", "simulation"}, {"ns", sent + 7}, {"uncertainty_ns", 1.25}};
+                slot["trigger"] = JSONObject{{"domain", "probe"}, {"ns", 9}};
+            }
+            if (i == 999) {
+                slot["presented"] = JSONObject{{"domain", "swap"}, {"ns", 18}};
+                slot["measured"] = JSONObject{{"domain", "probe"}, {"ns", 8}};
+            }
+            slots.append(slot);
+        }
+        params["slots"] = slots;
+        const auto report = registry.invoke(command.id, params);
+        MNE_VERIFY(report && check_json_schema(*report, command.result).empty());
+        const auto& delays = (*report)["decision_to_submission_ns"];
+        MNE_COMPARE(delays["count"].to_integer(), 1000);
+        MNE_COMPARE(delays["p50"].to_integer(), 500);
+        MNE_COMPARE(delays["p99"].to_integer(), 990);
+        MNE_COMPARE(delays["p999"].to_integer(), 999);
+        MNE_COMPARE((*report)["filter_delay_ns"].to_integer(), 2345);
+        MNE_COMPARE((*report)["frames"][998]["measured"]["uncertainty_ns"].to_double(), 1.25);
+        MNE_COMPARE((*report)["submission_to_presentation_ns"]["count"].to_integer(), 1);
+        MNE_COMPARE((*report)["submission_to_presentation_ns"]["p50"].to_integer(), 3);
+        MNE_COMPARE((*report)["presentation_to_measurement_ns"]["count"].to_integer(), 1);
+        MNE_COMPARE((*report)["presentation_to_measurement_ns"]["p50"].to_integer(), 4);
+        MNE_COMPARE((*report)["measurement_minus_trigger_ns"]["count"].to_integer(), 1);
+        MNE_COMPARE((*report)["measurement_minus_trigger_ns"]["p50"].to_integer(), -1);
+
+        params["slots"] = JSONArray{slots[0], slots[0]};
+        MNE_VERIFY(!registry.invoke(command.id, params));
+        slot = slots[0].to_object();
+        slot["measured"] = JSONObject{{"domain", ""}, {"ns", 3}};
+        params["slots"] = JSONArray{slot};
+        MNE_VERIFY(!registry.invoke(command.id, params));
+        slot = slots[0].to_object();
+        slot["submitted_ns"] = start + 250000000;
+        params["slots"] = JSONArray{slot};
+        const auto missed = registry.invoke(command.id, params);
+        MNE_VERIFY(missed && check_json_schema(*missed, command.result).empty());
+        MNE_VERIFY((*missed)["missed"].to_integer() == 1 && (*missed)["blank"].to_integer() == 1 && (*missed)["frames"][0]["level"].is_null());
+        MNE_COMPARE((*missed)["processing_ns"]["count"].to_integer(), 0);
+        slot = slots[0].to_object();
+        slot["alpha"] = JSONObject{};
+        params["slots"] = JSONArray{slot};
+        const auto lost = registry.invoke(command.id, params);
+        MNE_VERIFY(lost && (*lost)["source_faults"].to_integer() == 1 && (*lost)["frames"][0]["status"].to_string() == "lost");
+        params["slots"] = JSONArray{slot, slots[1]};
+        MNE_VERIFY(!registry.invoke(command.id, params));
+    }
+
     void operatorAndStop()
     {
         Schedule schedule;
@@ -535,4 +621,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestScanFrames, MNE_TEST(replay), MNE_TEST(responses), MNE_TEST(correlateOnce), MNE_TEST(sampleClockDiscontinuity), MNE_TEST(invalidEvidence), MNE_TEST(faultsBlankUntilRearmed), MNE_TEST(motorImagery), MNE_TEST(alphaGauge), MNE_TEST(operatorAndStop))
+MNE_TEST_MAIN(TestScanFrames, MNE_TEST(replay), MNE_TEST(responses), MNE_TEST(correlateOnce), MNE_TEST(sampleClockDiscontinuity), MNE_TEST(invalidEvidence), MNE_TEST(faultsBlankUntilRearmed), MNE_TEST(motorImagery), MNE_TEST(alphaGauge), MNE_TEST(alphaTiming), MNE_TEST(operatorAndStop))

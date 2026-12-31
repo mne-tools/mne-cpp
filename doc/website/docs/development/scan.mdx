@@ -63,6 +63,29 @@ in `data` and the inclusive last window sample. The operator gauge maps z-scores
 stale results, missing updates, source loss (empty `data`) and stop blank and disarm the simulation.
 Decision, submission and response times are replay inputs, not measurements of participant display timing.
 
+### Replay alpha feedback from the command registry
+
+Invoke `scan.alpha.replay` with the example in its registry entry to simulate a quarter-scale gauge
+on channel Oz. To replay your own run, give one uninterrupted interval of up to 4096 slots. Set
+`host_domain` to the recorded host clock ID and `channel` to the selected EEG channel. Supply the
+first grid time, frame period and maximum decision age in `first_ns`, `period_ns` and `max_age_ns`.
+For each slot, pass the increasing event ID, original last sample, `alpha` summary from
+`observe.result`, and the host times `decided_ns` and `submitted_ns`. Use integer nanoseconds.
+An empty summary signals loss. Each blank ends the interval and a later restart needs its own replay.
+The command has no access to the display or acquisition devices.
+
+The returned `frames` pair each requested time with its outcome and gauge level. Blank levels are null.
+A one-second, 100 Hz window spans 990 ms from first to last sample. The report keeps this span
+separate from any supplied `filter_delay_ns`. Include `processing_start_ns` to measure time up to
+the decision. Decision to submission is a separate interval.
+
+Each optional `presented`, `measured` or `trigger` observation carries a clock `domain`, timestamp
+`ns` and optional `uncertainty_ns`. Use the same ID only for a common time base. Give a new ID after
+a clock reset. An observed swap and a photodiode onset belong in separate fields. A negative
+`measurement_minus_trigger_ns` means the trigger came after the measurement. Each distribution
+counts only nonblank frames with both endpoints on the same clock. A zero count omits the nearest-rank
+p50, p99 and p999 (99.9th percentile). Replay cannot establish physical latency without measured inputs.
+
 ## THINGS-EEG replay
 
 `test_scan_frames_things_eeg` runs automatically in CTest whenever Scan core is built. It uses the original

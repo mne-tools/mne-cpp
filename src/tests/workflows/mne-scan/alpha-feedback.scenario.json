@@ -50,6 +50,34 @@
         {"kind": "value", "pointer": "/summary/power_v2", "equals": null},
         {"kind": "value", "pointer": "/summary/z_score", "equals": null}
       ]
+    },
+    {
+      "id": "replay",
+      "goal": "Replay two synthetic scores and a source loss on a 250 ms frame grid without activating a display",
+      "command": "scan.alpha.replay",
+      "params": {
+        "host_domain": "simulation", "channel": "EEG 002", "first_ns": 10000000, "period_ns": 250000000, "max_age_ns": 10000000,
+        "slots": [
+          {
+            "event": 9, "sample": 274, "decided_ns": 5000000, "submitted_ns": 10000000,
+            "alpha": {"name": "alpha", "kind": "other", "channel": "EEG 002", "sfreq": 100, "window": 100, "hop": 25, "sample": 274, "version": 8, "status": "feedback", "power_v2": 3e-12, "z_score": -1}
+          },
+          {
+            "event": 10, "sample": 299, "decided_ns": 255000000, "submitted_ns": 262000000,
+            "alpha": {"name": "alpha", "kind": "other", "channel": "EEG 002", "sfreq": 100, "window": 100, "hop": 25, "sample": 299, "version": 9, "status": "feedback", "power_v2": 5e-12, "z_score": 1}
+          },
+          {"event": 11, "sample": -1, "decided_ns": 505000000, "submitted_ns": 510000000, "alpha": {}}
+        ]
+      },
+      "expect": [
+        {"kind": "value", "pointer": "/frames/0/level", "equals": 0.25},
+        {"kind": "value", "pointer": "/frames/1/level", "equals": 0.75},
+        {"kind": "value", "pointer": "/frames/2/level", "equals": null},
+        {"kind": "value", "pointer": "/source_faults", "equals": 1},
+        {"kind": "value", "pointer": "/late", "equals": 1},
+        {"kind": "value", "pointer": "/decision_to_submission_ns/p99", "equals": 7000000},
+        {"kind": "value", "pointer": "/measurement_minus_trigger_ns/count", "equals": 0}
+      ]
     }
   ]
 }

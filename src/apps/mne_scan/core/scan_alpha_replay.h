@@ -19,6 +19,7 @@
 
 #include "scan_frame_correlation.h"
 #include "scan_frame_schedule.h"
+#include <mne/engine/engine.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -67,6 +68,9 @@ private:
     std::int64_t m_lastSample = -1;
     std::int64_t m_lastVersion = 0;
 };
+
+/** Offline alpha feedback simulation and timing report, with no access to devices or displays. @since 3.0.0 */
+[[nodiscard]] CommandEntry scan_alpha_replay_command();
 
 } // namespace mne
 
