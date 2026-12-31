@@ -35,6 +35,7 @@
 #include <format>
 #include <numbers>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -117,8 +118,9 @@ static bool isCompleteSurface(const BEMSurface& surf, JSONObject& report)
     double totAngle = sumSolids(cm, surf) / (4.0 * std::numbers::pi);
     report.insert("center_mm", JSONArray{1000.0 * cm(0), 1000.0 * cm(1), 1000.0 * cm(2)});
     report.insert("solid_angle", totAngle);
-    report.insert("complete", fabs(totAngle - 1.0) <= 1e-5);
-    if (fabs(totAngle - 1.0) > 1e-5) {
+    const bool complete = std::abs(totAngle - 1.0) <= 1e-5;
+    report.insert("complete", complete);
+    if (!complete) {
         Log::info("Surface {} is NOT complete (solid angle = {:g} * 4*PI instead of 1.0)", nameOf(surf.id), totAngle);
         return false;
     }
@@ -246,27 +248,30 @@ int main(int argc, char* argv[])
         for (int i = 0; i < std::ssize(bem); ++i)
             surfs.push_back(bem[i]);
     } else {
-        // Read single FreeSurfer surface
-        FreeSurferSurface surface;
-        if (!FreeSurferSurface::read(path_from_utf8(surfFile), surface)) {
+        // BEM surfaces such as inner_skull.surf have no hemisphere prefix or curvature file.
+        auto surface = FreeSurferSurface::read_geometry(path_from_utf8(surfFile));
+        if (!surface) {
             return parser.fail("format", std::format("Cannot read surface: {}", surfFile));
         }
         BEMSurface bemSurf;
         bemSurf.id = surfId;
-        bemSurf.np = static_cast<int>(surface.rr().rows());
-        bemSurf.ntri = static_cast<int>(surface.tris().rows());
-        bemSurf.rr = surface.rr();
-        bemSurf.itris = surface.tris();
-        bemSurf.nn = surface.nn();
+        bemSurf.np = static_cast<int>(surface->rr.rows());
+        bemSurf.ntri = static_cast<int>(surface->tris.rows());
+        bemSurf.rr = std::move(surface->rr);
+        bemSurf.itris = std::move(surface->tris);
         bemSurf.coord_frame = FIFFV_COORD_MRI;
-        surfs.push_back(bemSurf);
         Log::info("Read surface: {} ({} vertices, {} triangles)\n", surfFile, bemSurf.np, bemSurf.ntri);
+        surfs.push_back(std::move(bemSurf));
     }
 
     // Check completeness
     bool allOk = true;
     JSONArray surfaces;
     for (std::size_t k = 0; k < surfs.size(); ++k) {
+        const auto& surface = surfs[k];
+        if (surface.np <= 0 || surface.ntri <= 0 || !surface.rr.allFinite() || surface.itris.minCoeff() < 0 || surface.itris.maxCoeff() >= surface.np) {
+            return parser.fail("format", std::format("Invalid surface {}. Check vertices and triangle indices.", surface.id));
+        }
         JSONObject report{{"id", surfs[k].id}, {"name", std::string(trimmed(nameOf(surfs[k].id)))}, {"vertices", surfs[k].np}, {"triangles", surfs[k].ntri}};
         if (!isCompleteSurface(surfs[k], report))
             allOk = false;

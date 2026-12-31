@@ -17,6 +17,7 @@
 
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
+#include <mne/base/json.h>
 #include <mne/base/process.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/projection.h>
@@ -36,6 +37,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <vector>
 #include <string>
@@ -56,7 +58,7 @@ private:
     std::string m_sInvFile;
     mne::TemporaryDirectory m_scratch;
 
-    std::string runTool(const std::string& toolName, const mne::StringList& args, int timeoutMs = 60000)
+    mne::ProcessResult invokeTool(const std::string& toolName, const mne::StringList& args, int timeoutMs = 60000)
     {
         std::string path = m_sBinDir + "/" + toolName;
 #ifdef _WIN32
@@ -64,7 +66,12 @@ private:
 #endif
         mne::ProcessOptions options;
         options.timeout = std::chrono::milliseconds(timeoutMs);
-        const mne::ProcessResult result = mne::run_process(mne::path_from_utf8(path), args, options);
+        return mne::run_process(mne::path_from_utf8(path), args, options);
+    }
+
+    std::string runTool(const std::string& toolName, const mne::StringList& args, int timeoutMs = 60000)
+    {
+        const auto result = invokeTool(toolName, args, timeoutMs);
         return result.std_out + result.std_err;
     }
 
@@ -350,9 +357,22 @@ public:
         if (!std::filesystem::exists(mne::path_from_utf8(surfFile)))
             MNE_SKIP("Surface file not available");
 
-        std::string output = runTool("mne_check_surface", {"--surf", surfFile});
-        // Should produce surface check output
-        MNE_VERIFY(!output.empty());
+        const auto result = invokeTool("mne_check_surface", {"--surf", surfFile, "--json"});
+        MNE_VERIFY2(result.exit_code == 0, result.std_err);
+        const auto report = mne::JSONDocument::from_json(result.std_out);
+        MNE_VERIFY(report["passed"].to_bool());
+        const auto surface = report["surfaces"][0];
+        MNE_VERIFY(surface["complete"].to_bool());
+        MNE_VERIFY(std::abs(surface["solid_angle"].to_double() - 1.0) < 1e-6);
+        // MNE-Python read_surface returns millimetres. Average the vertices and sum half the
+        // cross-product norms of the triangle edges, allowing for float coordinates in metres.
+        MNE_COMPARE(surface["vertices"].to_int(), 2562);
+        MNE_COMPARE(surface["triangles"].to_int(), 5120);
+        const auto center = surface["center_mm"];
+        MNE_VERIFY(std::abs(center[0].to_double() - 0.673388) < 0.0001);
+        MNE_VERIFY(std::abs(center[1].to_double() + 10.013557) < 0.0001);
+        MNE_VERIFY(std::abs(center[2].to_double() - 44.262733) < 0.0001);
+        MNE_VERIFY(std::abs(surface["area_total_mm2"].to_double() - 71307.44784) < 0.05);
     }
 
     //=========================================================================================================
