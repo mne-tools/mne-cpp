@@ -195,6 +195,18 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
     };
     const double lastLabel = xTicks.empty() ? 0.0 : metrics.advance(font, tick_label(xTicks.back()) + " Hz") / 2.0;
     const double mRight = std::max(16.0, lastLabel + 4);
+    // Put the level labels outside the data rectangle. Near 0 dB the gap between
+    // references can be much smaller than one line of text.
+    std::vector<double> levels;
+    double levelMargin = mRight;
+    for (double db : m_levels) {
+        if (db > m_floorDb && db < top) {
+            levels.push_back(db);
+            levelMargin = std::max(levelMargin, metrics.advance(font, tick_label(db) + " dB") + 22.0);
+        }
+    }
+    std::ranges::sort(levels);
+    levels.erase(std::unique(levels.begin(), levels.end()), levels.end());
     const double mTitle = m_title.empty() ? line : 2 * line + 8;
     const double heading = line + 6;
     const double mBottom = line + 14;
@@ -230,13 +242,40 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
         canvas.set_pen(m_foreground);
         canvas.draw_text(Rect{0, 4, width, mTitle - 4}, Align::Center, title == m_title ? title : title + "\xE2\x80\xA6");
     }
+    const auto drawLevels = [&](const Rect& area) {
+        if (levels.empty()) {
+            return;
+        }
+        const double spacing = line + 2.0;
+        const bool fit = area.height >= spacing * static_cast<double>(levels.size());
+        double next = area.top() + spacing / 2.0;
+        Color reference = m_foreground;
+        reference.a = 170;
+        for (auto i = levels.size(); i > 0; --i) {
+            const double db = levels[i - 1];
+            const double y = area.top() + (top - db) / (top - m_floorDb) * area.height;
+            canvas.set_pen(Pen{reference, 1, LineStyle::Dash, LineCap::Flat});
+            canvas.draw_line({area.left(), y}, {area.right(), y});
+            if (fit) {
+                const double bottom = area.bottom() - (static_cast<double>(i) - 0.5) * spacing;
+                const double middle = std::max(next, std::min(y, bottom));
+                canvas.set_pen(Pen{reference, 1, LineStyle::Solid, LineCap::Flat});
+                canvas.draw_line({area.right(), y}, {area.right() + 10, middle});
+                canvas.set_pen(m_foreground);
+                canvas.draw_text(Rect{area.right() + 14, middle - line / 2.0, levelMargin - 18, line},
+                                 Align::Left | Align::VCenter, tick_label(db) + " dB");
+                next = middle + spacing;
+            }
+        }
+    };
     if (!stacked) {
         const double mTop = withPhase ? mTitle + heading : mTitle;
         const double panelWidth = withPhase ? width / 2.0 : width;
         const auto panelArea = [&](double left, double margin) {
             return Rect{left + margin, mTop, panelWidth - margin - mRight, height - mTop - mBottom};
         };
-        const Rect magnitudeArea = panelArea(0.0, leftMargin(dbTicks, " dB"));
+        auto magnitudeArea = panelArea(0.0, leftMargin(dbTicks, " dB"));
+        magnitudeArea.width -= levelMargin - mRight;
         const Rect phaseArea = panelArea(panelWidth, leftMargin(degreeTicks, "°"));
         if (magnitudeArea.empty() || (withPhase && phaseArea.empty())) {
             canvas.restore();
@@ -247,6 +286,7 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
             headingOver(phaseArea, "Phase");
         }
         drawPanel(canvas, 0.0, magnitudeArea, magnitude, m_floorDb, top, dbTicks, " dB", m_foreground, metrics, font);
+        drawLevels(magnitudeArea);
         if (withPhase) {
             drawPanel(canvas, panelWidth, phaseArea, m_phase, -180.0, 180.0, degreeTicks, "°", m_phaseColor, metrics, font);
         }
@@ -258,7 +298,7 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
     const double rowHeight = (height - mTitle - 2 * heading - 2 * mBottom) / 2.0;
     const double magnitudeHeight = rowHeight * 1.25;
     const double bottomHeight = rowHeight * 0.75;
-    const Rect magnitudeArea{leftMargin(dbTicks, " dB"), mTitle + heading, width - leftMargin(dbTicks, " dB") - mRight, magnitudeHeight};
+    const Rect magnitudeArea{leftMargin(dbTicks, " dB"), mTitle + heading, width - leftMargin(dbTicks, " dB") - levelMargin, magnitudeHeight};
     const double rowTop = magnitudeArea.bottom() + mBottom + heading;
     const double half = lower && withImpulse ? width / 2.0 : width;
     const Rect lowerArea = lower ? Rect{leftMargin(withDelay ? delayTicks : degreeTicks, withDelay ? " ms" : "°"), rowTop,
@@ -273,6 +313,7 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
     }
     headingOver(magnitudeArea, m_normalized ? "Magnitude (dB re maximum)" : "Magnitude (dB re 1)");
     drawPanel(canvas, 0.0, magnitudeArea, magnitude, m_floorDb, top, dbTicks, " dB", m_foreground, metrics, font);
+    drawLevels(magnitudeArea);
     if (withDelay) {
         headingOver(lowerArea, "Group delay");
         drawPanel(canvas, 0.0, lowerArea, m_delay, delayLow, delayHigh, delayTicks, " ms", m_phaseColor, metrics, font);
@@ -383,27 +424,6 @@ void FilterResponsePlot::drawPanel(Canvas& canvas, double frameLeft, const Rect&
     for (double hz : m_stopEdges) {
         if (hz >= 0.0 && hz <= nyquist) {
             canvas.draw_line({toPixelX(hz), area.top()}, {toPixelX(hz), area.bottom()});
-        }
-    }
-    // Reference levels of the magnitude panel (its unit is dB)
-    if (unit == " dB") {
-        Color reference = m_foreground;
-        reference.a = 170;
-        // Labels at the right end, side by side where levels lie closer than a line
-        double labelRight = area.right() - 4.0;
-        double previousY = -1e9;
-        for (double db : m_levels) {
-            if (db > low && db < high) {
-                const double py = toPixelY(db);
-                canvas.set_pen(Pen{reference, 1, LineStyle::Dash, LineCap::Flat});
-                canvas.draw_line({area.left(), py}, {area.right(), py});
-                canvas.set_pen(reference);
-                const std::string label = tick_label(db) + " dB";
-                const double levelWidth = metrics.advance(font, label);
-                labelRight = std::abs(py - previousY) < lineHeight ? labelRight - levelWidth - 8.0 : area.right() - 4.0;
-                canvas.draw_text(Rect{labelRight - levelWidth, py - lineHeight - 1.0, levelWidth, lineHeight}, Align::Right | Align::Bottom, label);
-                previousY = py;
-            }
         }
     }
     canvas.restore();

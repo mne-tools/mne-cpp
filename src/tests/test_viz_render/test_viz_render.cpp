@@ -827,7 +827,7 @@ void TestVizRender::filterResponseDrawsDelayAndImpulseBelow()
     plot.set_response({1.0, 1.0, 0.5, 0.01, 0.0001}, 50.0);
     plot.set_cutoffs({10.0});
     plot.set_stop_edges({20.0});
-    plot.set_reference_levels({-3.0, -6.0});
+    plot.set_reference_levels({-6.0, -3.0, -6.0, std::numeric_limits<double>::quiet_NaN()});
     plot.set_normalized(false);
     // The delay is undefined where the gain vanishes: NaN, not drawn
     plot.set_group_delay({2.0, 2.5, 4.0, 6.0, std::numeric_limits<double>::quiet_NaN()});
@@ -837,6 +837,25 @@ void TestVizRender::filterResponseDrawsDelayAndImpulseBelow()
     const std::vector<std::string> labels = textsOf(list);
     MNE_VERIFY(has(labels, "Magnitude (dB re 1)") && has(labels, "Group delay") && has(labels, "Impulse response"));
     MNE_VERIFY(has(labels, "-3 dB") && has(labels, "-6 dB") && has(labels, "0 ms"));
+    // Reference labels must be legible even when the two guides are closer than a line of type.
+    for (const auto& frame : {list, plot.render(420, 400, metrics, font)}) {
+        std::vector<Rect> boxes;
+        std::vector<LineShape> guides;
+        for (const auto& command : frame.commands) {
+            if (const auto* text = std::get_if<TextShape>(&command.shape); text && (text->text == "-3 dB" || text->text == "-6 dB")) {
+                boxes.push_back(text->box);
+            }
+            if (const auto* stroke = std::get_if<LineShape>(&command.shape); stroke && stroke->pen.style == LineStyle::Dash && stroke->from.y == stroke->to.y) {
+                guides.push_back(*stroke);
+            }
+        }
+        MNE_COMPARE(boxes.size(), std::size_t{2});
+        MNE_COMPARE(guides.size(), std::size_t{2});
+        MNE_VERIFY(boxes[0].bottom() < boxes[1].top());
+        for (const Rect& box : boxes) {
+            MNE_VERIFY(box.left() > guides[0].to.x && box.left() > guides[1].to.x);
+        }
+    }
     int solid = 0;
     int dashed = 0;
     int delayLines = 0;
