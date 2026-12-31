@@ -101,7 +101,7 @@ public:
     void testDijkstraDistances();
     void testDijkstraAllVertices();
 
-    // --- buildNearestMap tests ---
+    // --- Nearest label vertex tests ---
     void testBuildNearestMapIdentity();
     void testBuildNearestMapScaled();
     void testBuildNearestMapOffset();
@@ -303,7 +303,7 @@ void TestToolSurfaceMath::testDijkstraAllVertices()
 }
 
 //=============================================================================================================
-// buildNearestMap tests
+// Nearest label vertex tests
 //=============================================================================================================
 
 void TestToolSurfaceMath::testBuildNearestMapIdentity()
@@ -312,10 +312,8 @@ void TestToolSurfaceMath::testBuildNearestMapIdentity()
     MatrixX3f sphere(4, 3);
     sphere << 1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 0;
 
-    VectorXi nearestMap = buildNearestMap(sphere, sphere);
-    MNE_COMPARE(nearestMap.size(), (Eigen::Index)4);
     for (int i = 0; i < 4; i++) {
-        MNE_COMPARE(nearestMap(i), i);
+        MNE_COMPARE(nearest_label_vertex(sphere, i, sphere), i);
     }
 }
 
@@ -328,10 +326,8 @@ void TestToolSurfaceMath::testBuildNearestMapScaled()
     MatrixX3f dst(3, 3);
     dst << 2, 0, 0, 0, 2, 0, 0, 0, 2; // Same directions, different magnitudes
 
-    VectorXi nearestMap = buildNearestMap(src, dst);
-    MNE_COMPARE(nearestMap.size(), (Eigen::Index)3);
     for (int i = 0; i < 3; i++) {
-        MNE_COMPARE(nearestMap(i), i);
+        MNE_COMPARE(nearest_label_vertex(src, i, dst), i);
     }
 }
 
@@ -343,10 +339,12 @@ void TestToolSurfaceMath::testBuildNearestMapOffset()
     MatrixX3f dst(3, 3);
     dst << 0.9f, 0.1f, 0, -0.8f, 0.2f, 0, 0, 0, 1; // 3 destinations
 
-    VectorXi nearestMap = buildNearestMap(src, dst);
-    // dst[0] is closest to src[0], dst[1] to src[1]
-    MNE_COMPARE(nearestMap(0), 0);
-    MNE_COMPARE(nearestMap(1), 1);
+    MNE_COMPARE(nearest_label_vertex(src, 0, dst), 0);
+    MNE_COMPARE(nearest_label_vertex(src, 1, dst), 1);
+    // A non-identity order and unequal sizes catch reversed source and destination indices.
+    dst.row(0).swap(dst.row(2));
+    MNE_COMPARE(nearest_label_vertex(src, 0, dst), 2);
+    MNE_COMPARE(nearest_label_vertex(dst, 2, src), 0);
 }
 
 //=============================================================================================================

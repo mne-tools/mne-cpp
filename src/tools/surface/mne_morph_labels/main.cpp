@@ -49,6 +49,16 @@ using namespace Eigen;
 
 //=============================================================================================================
 
+// Map one selected source vertex at a time, keeping the index in the destination mesh.
+static int nearest_label_vertex(const MatrixX3f& source, int vertex, const MatrixX3f& destination)
+{
+    Eigen::Index nearest = 0;
+    (destination.rowwise() - source.row(vertex)).rowwise().squaredNorm().minCoeff(&nearest);
+    return static_cast<int>(nearest);
+}
+
+//=============================================================================================================
+
 int main(int argc, char* argv[])
 {
     const char* subjectsDirEnv = std::getenv("SUBJECTS_DIR");
@@ -141,9 +151,7 @@ int main(int argc, char* argv[])
         if (vertex < 0 || vertex >= srcSphere.rr().rows()) {
             return parser.fail("format", std::format("Label vertex {} is outside the source sphere.", vertex));
         }
-        Eigen::Index nearest = 0;
-        (dstSphere.rr().rowwise() - srcSphere.rr().row(vertex)).rowwise().squaredNorm().minCoeff(&nearest);
-        morphedSet.insert(static_cast<int>(nearest));
+        morphedSet.insert(nearest_label_vertex(srcSphere.rr(), vertex, dstSphere.rr()));
     }
 
     // Write morphed label
