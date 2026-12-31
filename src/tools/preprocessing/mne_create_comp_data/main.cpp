@@ -31,7 +31,7 @@
 
 #include <cmath>
 #include <cstddef>
-#include <cstdlib>
+#include <limits>
 #include <format>
 #include <fstream>
 #include <optional>
@@ -51,21 +51,6 @@ using namespace Eigen;
 //=============================================================================================================
 
 #define PROGRAM_VERSION MNE_CPP_VERSION
-
-//=============================================================================================================
-
-// Parses a matrix entry as QString::toDouble: an infinity when it overflows, 0 when it is no number
-static double matrixValue(std::string_view text)
-{
-    if (const std::optional<double> value = to_double(text)) {
-        return *value;
-    }
-    // to_double rejects a number beyond the double range, for which QString returns an infinity
-    const std::string number(trimmed(text));
-    char* end = nullptr;
-    const double parsed = std::strtod(number.c_str(), &end);
-    return !number.empty() && end == number.c_str() + number.size() && std::isinf(parsed) ? parsed : 0.0;
-}
 
 //=============================================================================================================
 
@@ -120,13 +105,15 @@ static bool readAsciiMatrix(const std::string& filename,
 
     // Second line: column names
     colNames = splitFields(readLine());
-    while (std::ssize(colNames) < ncol) {
-        colNames.push_back(std::format("col{}", colNames.size() + 1));
+    if (std::ssize(colNames) != ncol) {
+        Log::critical("Expected {} channel names, got {}.", ncol, colNames.size());
+        return false;
     }
-    if (std::ssize(colNames) > ncol)
-        colNames.resize(static_cast<std::size_t>(ncol));
-
     // Data lines: row_name val1 val2 ...
+    if (static_cast<std::size_t>(nrow) > lines.size() - next) {
+        Log::critical("Unexpected end of matrix file.");
+        return false;
+    }
     data.resize(nrow, ncol);
     rowNames.clear();
     for (int r = 0; r < nrow; r++) {
@@ -136,20 +123,19 @@ static bool readAsciiMatrix(const std::string& filename,
             return false;
         }
         const StringList parts = splitFields(line);
-        if (std::ssize(parts) >= ncol + 1) {
-            rowNames.push_back(parts[0]);
-            for (int c = 0; c < ncol; c++) {
-                data(r, c) = matrixValue(parts[c + 1]);
-            }
-        } else if (std::ssize(parts) >= ncol) {
-            // No row name, just values
-            rowNames.push_back(std::format("row{}", r + 1));
-            for (int c = 0; c < ncol; c++) {
-                data(r, c) = matrixValue(parts[c]);
-            }
-        } else {
+        const bool named = std::ssize(parts) == static_cast<std::ptrdiff_t>(ncol) + 1;
+        if (!named && std::ssize(parts) != ncol) {
             Log::critical("Row {} of the matrix file has {} values instead of {}", r + 1, parts.size(), ncol);
             return false;
+        }
+        rowNames.push_back(named ? parts.front() : std::format("row{}", r + 1));
+        for (int c = 0; c < ncol; ++c) {
+            const auto value = to_double(parts[static_cast<std::size_t>(c) + named]);
+            if (!value || !std::isfinite(*value) || std::abs(*value) > std::numeric_limits<float>::max()) {
+                Log::critical("Invalid compensation coefficient at row {}, column {}.", r + 1, c + 1);
+                return false;
+            }
+            data(r, c) = *value;
         }
     }
 
@@ -164,10 +150,20 @@ int main(int argc, char* argv[])
     CommandLineParser parser("Create CTF compensation data from ASCII matrix files.");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"in"}, "Input ASCII matrix file.", "file", {}});
-    parser.add_option({{"kind"}, "CTF compensation kind (e.g. 101, 201, 301).", "kind", {}});
-    parser.add_option({{"out"}, "Output FIFF file.", "file", {}});
+    parser.add_option({{"in"}, "Input ASCII matrix file.", "file", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"kind"}, "CTF compensation kind (e.g. 101, 201, 301).", "kind", {}, CommandLineValueInfo::integer(1)});
+    parser.add_option({{"out"}, "Output FIFF file.", "file", {}, CommandLineValueInfo::output_file(true)});
     parser.add_option({{"calibrated"}, "Accepted for compatibility: the matrix is always marked calibrated, as MNE-C does.", {}, {}});
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"kind", JSONObject{{"type", "integer"}}},
+                                                  {"calibrated", JSONObject{{"type", "boolean"}}},
+                                                  {"rows", JSONObject{{"type", "integer"}}},
+                                                  {"columns", JSONObject{{"type", "integer"}}}}},
+                                      {"required", JSONArray{"file", "kind", "calibrated", "rows", "columns"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_create_comp_data", PROGRAM_VERSION);
 
     const std::string inFile = parser.value("in");
@@ -175,20 +171,16 @@ int main(int argc, char* argv[])
     int ctfKind = to_int(parser.value("kind")).value_or(0);
 
     if (inFile.empty()) {
-        Log::critical("Input matrix file (--in) is required.");
-        return 1;
+        return parser.fail("usage", "Input matrix file (--in) is required.");
     }
     if (!parser.is_set("kind")) {
-        Log::critical("Compensation kind (--kind) is required.");
-        return 1;
+        return parser.fail("usage", "Compensation kind (--kind) is required.");
     }
     if (ctfKind <= 0) {
-        Log::critical("--kind: argument should be a positive number.");
-        return 1;
+        return parser.fail("usage", "--kind: argument should be a positive number.");
     }
     if (outFile.empty()) {
-        Log::critical("Output file (--out) is required.");
-        return 1;
+        return parser.fail("usage", "Output file (--out) is required.");
     }
 
     //
@@ -197,7 +189,7 @@ int main(int argc, char* argv[])
     MatrixXd data;
     StringList rowNames, colNames;
     if (!readAsciiMatrix(inFile, data, rowNames, colNames))
-        return 1;
+        return parser.fail("format", std::format("Cannot read compensation matrix: {}", inFile));
 
     int nrow = static_cast<int>(data.rows());
     int ncol = static_cast<int>(data.cols());
@@ -210,8 +202,7 @@ int main(int argc, char* argv[])
     //
     auto stream = FIFFStream::start_file(path_from_utf8(outFile));
     if (!stream) {
-        Log::critical("Cannot create output FIFF file.");
-        return 1;
+        return parser.fail("io", std::format("Cannot create output FIFF file: {}", outFile));
     }
 
     // CTF compensation block
@@ -236,5 +227,10 @@ int main(int argc, char* argv[])
 
     Log::info("Wrote CTF compensation data (kind={}, {}x{}) to {}", ctfKind, nrow, ncol, outFile);
 
+    parser.print_result(JSONObject{{"file", outFile},
+                                   {"kind", ctfKind},
+                                   {"calibrated", true},
+                                   {"rows", nrow},
+                                   {"columns", ncol}});
     return 0;
 }

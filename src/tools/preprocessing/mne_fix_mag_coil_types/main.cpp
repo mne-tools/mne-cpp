@@ -24,7 +24,8 @@
 //=============================================================================================================
 
 #include <format>
-#include <print>
+#include <cstring>
+#include <optional>
 #include <string>
 
 //=============================================================================================================
@@ -41,7 +42,7 @@ using namespace mne;
 
 //=============================================================================================================
 
-static int processFile(const std::string& name, bool doMagnes, std::string& summary)
+static int process_file(const std::string& name, bool doMagnes, std::string& summary, JSONArray& reports)
 {
     auto stream = FIFFStream::open_update(path_from_utf8(name));
     if (!stream) {
@@ -57,22 +58,25 @@ static int processFile(const std::string& name, bool doMagnes, std::string& summ
         if (stream->dir()[k].kind == FIFF_CH_INFO) {
             std::optional<FIFFTag> tag;
             tag = stream->read_tag(stream->dir()[k].pos);
+            // Preserve all bytes except coil_type, including the original channel name and next pointer.
+            constexpr std::size_t coilOffset = 5 * sizeof(fiff_int_t);
+            if (!tag || tag->type != FIFFT_CH_INFO_STRUCT || tag->size() != 96) {
+                Log::critical("Cannot read channel info: {}", name);
+                return -1;
+            }
             ChannelInfo ch = tag->to_ch_info();
 
             bool modified = false;
 
             // Fix Vectorview magnetometer coil type
-            if (ch.chpos.coil_type == FIFFV_COIL_VV_MAG_T1) {
+            if (ch.kind == FIFFV_MEG_CH && (ch.chpos.coil_type == FIFFV_COIL_VV_MAG_T1 || ch.chpos.coil_type == FIFFV_COIL_VV_MAG_T2)) {
                 ch.chpos.coil_type = FIFFV_COIL_VV_MAG_T3;
                 found++;
                 modified = true;
             }
 
-            // Set COIL_NONE for non-MEG/EEG channels
-            if (ch.kind != FIFFV_MEG_CH &&
-                ch.kind != FIFFV_EEG_CH &&
-                ch.kind != FIFFV_MCG_CH &&
-                ch.kind != FIFFV_REF_MEG_CH) {
+            // Optical, intracranial and other sensor types have their own valid coil ids.
+            if (ch.kind == FIFFV_STIM_CH || ch.kind == FIFFV_EOG_CH || ch.kind == FIFFV_ECG_CH || ch.kind == FIFFV_EMG_CH || ch.kind == FIFFV_MISC_CH) {
                 if (ch.chpos.coil_type != FIFFV_COIL_NONE) {
                     ch.chpos.coil_type = FIFFV_COIL_NONE;
                     nCoilNone++;
@@ -81,7 +85,7 @@ static int processFile(const std::string& name, bool doMagnes, std::string& summ
             }
 
             // Fix Magnes coil types
-            if (doMagnes) {
+            if (doMagnes && (ch.kind == FIFFV_MEG_CH || ch.kind == FIFFV_REF_MEG_CH)) {
                 if (ch.chpos.coil_type == FIFFV_COIL_MAGNES_MAG) {
                     ch.chpos.coil_type = FIFFV_COIL_MAGNES_GRAD;
                     found++;
@@ -91,8 +95,10 @@ static int processFile(const std::string& name, bool doMagnes, std::string& summ
             }
 
             if (modified) {
-                stream->byte_stream().seek(stream->dir()[k].pos);
-                stream->write_ch_info(ch);
+                const fiff_int_t coil = ch.chpos.coil_type;
+                std::memcpy(tag->data() + coilOffset, &coil, sizeof(coil));
+                if (stream->write_tag(*tag, stream->dir()[k].pos) != stream->dir()[k].pos)
+                    return -1;
             }
         }
     }
@@ -104,6 +110,7 @@ static int processFile(const std::string& name, bool doMagnes, std::string& summ
     if (doMagnes)
         summary += std::format(" / {} Magnes fixes", nMagnes);
 
+    reports.append(JSONObject{{"file", name}, {"magnetometers", found}, {"magnes", nMagnes}, {"cleared", nCoilNone}});
     stream->close();
     return 0;
 }
@@ -114,27 +121,38 @@ int main(int argc, char* argv[])
 {
     CommandLineParser parser(
         "Fix magnetometer coil types in FIFF files.\n\n"
-        "Replaces FIFFV_COIL_VV_MAG_T1 with FIFFV_COIL_VV_MAG_T3.\n"
-        "Sets FIFFV_COIL_NONE for non-MEG/EEG channels.");
+        "Replaces Vectorview T1 and T2 magnetometer coil types with T3.\n"
+        "Clears stray coil types on stimulus, EOG, ECG, EMG and miscellaneous channels.");
     parser.add_help_option();
     parser.add_version_option();
     parser.add_option({{"magnes"}, "Also fix Magnes WH magnetometer coil types.", {}, {}});
-    parser.add_positional_argument("files", "FIFF file(s) to process.");
+    auto paths = CommandLineValueInfo::output_file(true);
+    paths.repeatable = true;
+    parser.add_positional_argument("files", "FIFF files to process in place.", paths);
+    const JSONObject fileSchema{{"type", "object"},
+                                {"properties",
+                                 JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                            {"magnetometers", JSONObject{{"type", "integer"}, {"minimum", 0}}},
+                                            {"magnes", JSONObject{{"type", "integer"}, {"minimum", 0}}},
+                                            {"cleared", JSONObject{{"type", "integer"}, {"minimum", 0}}}}},
+                                {"required", JSONArray{"file", "magnetometers", "magnes", "cleared"}}};
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties", JSONObject{{"files", JSONObject{{"type", "array"}, {"minItems", 1}, {"items", fileSchema}}}}},
+                                      {"required", JSONArray{"files"}}});
+    parser.set_effects({"write_file"});
     parser.process(argc, argv, "mne_fix_mag_coil_types", PROGRAM_VERSION);
 
     bool doMagnes = parser.is_set("magnes");
     const StringList& files = parser.positional_arguments();
 
     if (files.empty()) {
-        Log::critical("No input files specified.");
-        std::print("{}", parser.help_text("mne_fix_mag_coil_types"));
-        return 1;
+        return parser.fail("usage", "No input files specified.");
     }
-
+    JSONArray reports;
     int failed = 0;
     for (const std::string& fname : files) {
         std::string summary;
-        if (processFile(fname, doMagnes, summary) != 0) {
+        if (process_file(fname, doMagnes, summary, reports) != 0) {
             Log::critical("{} ... [failed]", fname);
             ++failed;
         } else {
@@ -146,9 +164,9 @@ int main(int argc, char* argv[])
     // passing. Reporting success here made the tool unusable from a script: a
     // batch in which every single file failed still exited zero.
     if (failed) {
-        Log::critical("{} of {} file(s) could not be updated.", failed, static_cast<long long>(files.size()));
-        return 1;
+        return parser.fail("io", std::format("{} of {} file(s) could not be updated.", failed, files.size()));
     }
 
+    parser.print_result(JSONObject{{"files", reports}});
     return 0;
 }

@@ -29,7 +29,6 @@
 
 #include <cstdint>
 #include <cstring>
-#include <print>
 #include <span>
 #include <string>
 #include <vector>
@@ -72,7 +71,7 @@ int fixSamples(FIFFTag& tag, int channel, int nchan, Fix fix)
 }
 
 /** Fixes @p path in place; @return the error, empty on success. */
-std::string fixFile(const std::string& path, bool fix32)
+std::string fix_file(const std::string& path, bool fix32, JSONArray& reports)
 {
     auto stream = FIFFStream::open_update(path_from_utf8(path));
     if (!stream) {
@@ -102,6 +101,7 @@ std::string fixFile(const std::string& path, bool fix32)
         buffers.push_back(entry);
     }
 
+    int rangesFixed = 0;
     if (!fix32) {
         for (const FIFFDirEntry& entry : stream->dir()) {
             if (entry.kind != FIFF_CH_INFO) {
@@ -114,11 +114,12 @@ std::string fixFile(const std::string& path, bool fix32)
             const float range = 1.0f;
             std::memcpy(tag->data() + kRangeOffset, &range, sizeof(range));
             stream->write_tag(*tag, entry.pos);
+            ++rangesFixed;
             Log::info("  STI 014 range set to 1");
         }
     }
 
-    int changed = 0;
+    std::int64_t changed = 0;
     for (const FIFFDirEntry& entry : buffers) {
         std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
         if (!tag) {
@@ -142,6 +143,7 @@ std::string fixFile(const std::string& path, bool fix32)
             changed += inTag;
         }
     }
+    reports.append(JSONObject{{"file", path}, {"samples_fixed", static_cast<double>(changed)}, {"ranges_fixed", rangesFixed}, {"bits_kept", fix32 ? 16 : 8}});
     Log::info("  {} samples fixed", changed);
     stream->close();
     return {};
@@ -159,22 +161,37 @@ int main(int argc, char* argv[])
     parser.add_help_option();
     parser.add_version_option();
     parser.add_option({{"32"}, "Keep only the two lowest bytes of STI101 and STI201 (32-bit integer and float data).", {}, {}});
-    parser.add_positional_argument("files", "Raw FIFF files, fixed in place.");
+    auto paths = CommandLineValueInfo::output_file(true);
+    paths.repeatable = true;
+    parser.add_positional_argument("files", "Raw FIFF files, fixed in place.", paths);
+    const JSONObject fileSchema{{"type", "object"},
+                                {"properties",
+                                 JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                            {"samples_fixed", JSONObject{{"type", "integer"}, {"minimum", 0}}},
+                                            {"ranges_fixed", JSONObject{{"type", "integer"}, {"minimum", 0}}},
+                                            {"bits_kept", JSONObject{{"type", "integer"}, {"minimum", 0}}}}},
+                                {"required", JSONArray{"file", "samples_fixed", "ranges_fixed", "bits_kept"}}};
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties", JSONObject{{"files", JSONObject{{"type", "array"}, {"minItems", 1}, {"items", fileSchema}}}}},
+                                      {"required", JSONArray{"files"}}});
+    parser.set_effects({"write_file"});
     parser.process(argc, argv, "mne_fix_stim14", PROGRAM_VERSION);
 
     const StringList& files = parser.positional_arguments();
     if (files.empty()) {
-        Log::critical("No input files specified.");
-        std::print("{}", parser.help_text("mne_fix_stim14"));
-        return 1;
+        return parser.fail("usage", "No input files specified.");
     }
-    int failed = 0;
+    JSONArray reports;
+    StringList errors;
     for (const std::string& path : files) {
         Log::info("{}", path);
-        if (const std::string error = fixFile(path, parser.is_set("32")); !error.empty()) {
-            Log::critical("  {}: {}", path, error);
-            ++failed;
+        if (const std::string error = fix_file(path, parser.is_set("32"), reports); !error.empty()) {
+            errors.push_back(path + ": " + error);
         }
     }
-    return failed == 0 ? 0 : 1;
+    if (!errors.empty()) {
+        return parser.fail("io", join(errors, "\n"));
+    }
+    parser.print_result(JSONObject{{"files", reports}});
+    return 0;
 }

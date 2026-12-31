@@ -126,7 +126,8 @@ static bool writeEventFile(const std::string& fileName, const std::vector<EventE
         }
         out << "\n";
     }
-    return true;
+    out.close();
+    return static_cast<bool>(out);
 }
 
 //=============================================================================================================
@@ -143,38 +144,64 @@ int main(int argc, char* argv[])
         "the same annotation management as a scriptable command-line tool.");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"meas"}, "Input FIFF measurement file.", "file", {}});
-    parser.add_option({{"events"}, "Text event file to read/edit (default: <meas>.eve).", "file", {}});
-    parser.add_option({{"add"}, "Add event: sample:before:after[:comment] (repeatable).", "spec", {}});
-    parser.add_option({{"remove"}, "Remove events at sample number (repeatable).", "sample", {}});
+    parser.add_option({{"meas"}, "Input FIFF measurement file.", "file", {}, CommandLineValueInfo::input_file()});
+    parser.add_option({{"events"}, "Text event file to read/edit (default: <meas>.eve).", "file", {}, CommandLineValueInfo::output_file()});
+    CommandLineValueInfo add;
+    add.repeatable = true;
+    auto removeSampleInfo = CommandLineValueInfo::integer();
+    removeSampleInfo.repeatable = true;
+    parser.add_option({{"add"}, "Add event: sample:before:after[:comment] (repeatable).", "spec", {}, add});
+    parser.add_option({{"remove"}, "Remove events at sample number (repeatable).", "sample", {}, removeSampleInfo});
     parser.add_option({{"list"}, "List all events.", {}, {}});
-    parser.add_option({{"out"}, "Output event file (default: overwrite --events).", "file", {}});
+    parser.add_option({{"out"}, "Output event file (default: overwrite --events).", "file", {}, CommandLineValueInfo::output_file()});
     parser.add_option({{"stim-ch"}, "Extract events from stimulus channel.", "name", {}});
-    parser.add_option({{"thresh"}, "Threshold for stimulus channel extraction.", "value", "1.0"});
+    parser.add_option({{"thresh"}, "Threshold for stimulus channel extraction.", "value", "1.0", CommandLineValueInfo::number()});
+    const JSONObject eventSchema{{"type", "object"},
+                                 {"properties",
+                                  JSONObject{{"sample", JSONObject{{"type", "integer"}}},
+                                             {"before", JSONObject{{"type", "integer"}}},
+                                             {"after", JSONObject{{"type", "integer"}}},
+                                             {"comment", JSONObject{{"type", "string"}}}}},
+                                 {"required", JSONArray{"sample", "before", "after", "comment"}}};
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"written", JSONObject{{"type", "boolean"}}},
+                                                  {"events", JSONObject{{"type", "array"}, {"items", eventSchema}}}}},
+                                      {"required", JSONArray{"file", "written", "events"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_dacq_annotator", PROGRAM_VERSION);
 
     const std::string measFile = parser.value("meas");
     std::string eventsFile = parser.value("events");
     std::string outFile = parser.value("out");
     bool doList = parser.is_set("list");
+    const auto report = [&](const std::vector<EventEntry>& list, bool written) {
+        if (!parser.json_output())
+            return;
+        JSONArray reported;
+        for (const auto& event : list)
+            reported.append(JSONObject{{"sample", event.sample}, {"before", event.before}, {"after", event.after}, {"comment", event.comment}});
+        parser.print_result(JSONObject{{"file", written ? outFile : eventsFile}, {"written", written}, {"events", reported}});
+    };
 
     if (measFile.empty() && eventsFile.empty() && !parser.is_set("add")) {
-        Log::critical("Give --meas or --events, or --add with --out.");
-        return 1;
+        return parser.fail("usage", "Give --meas or --events, or --add with --out.");
     }
 
     //=========================================================================
     // Read measurement info
     //=========================================================================
     float sfreq = 0.0f;
+    std::optional<Raw> measurement;
 
     if (!measFile.empty()) {
         auto rawRead = read_raw_fif(path_from_utf8(measFile));
         if (!rawRead || rawRead->info.empty()) {
-            Log::critical("Cannot read measurement info from: {}", measFile);
-            return 1;
+            return parser.fail("format", std::format("Cannot read measurement info from: {}", measFile));
         }
-        Raw& rawData = *rawRead;
+        Raw& rawData = measurement.emplace(std::move(*rawRead));
         sfreq = rawData.info.sfreq;
         Log::info("Measurement: {} channels, sfreq = {:.1f} Hz", rawData.info.nchan, sfreq);
 
@@ -191,14 +218,13 @@ int main(int argc, char* argv[])
     //=========================================================================
     if (parser.is_set("stim-ch")) {
         if (measFile.empty()) {
-            Log::critical("--meas is required with --stim-ch.");
-            return 1;
+            return parser.fail("usage", "--meas is required with --stim-ch.");
         }
 
         const std::string stimName = parser.value("stim-ch");
         double thresh = toDouble(parser.value("thresh"));
 
-        Raw raw = read_raw_fif(path_from_utf8(measFile)).value();
+        Raw& raw = *measurement;
 
         // Find stimulus channel
         int stimIdx = -1;
@@ -209,8 +235,7 @@ int main(int argc, char* argv[])
             }
         }
         if (stimIdx < 0) {
-            Log::critical("Stimulus channel '{}' not found.", stimName);
-            return 1;
+            return parser.fail("not_found", std::format("Stimulus channel '{}' not found.", stimName));
         }
 
         // Read all data for stimulus channel
@@ -220,8 +245,7 @@ int main(int argc, char* argv[])
         sel(0) = stimIdx;
 
         if (!raw.read_raw_segment(data, times, raw.first_samp, raw.last_samp, sel)) {
-            Log::critical("Cannot read stimulus channel data.");
-            return 1;
+            return parser.fail("format", "Cannot read stimulus channel data.");
         }
 
         // Find threshold crossings (rising edges)
@@ -244,13 +268,13 @@ int main(int argc, char* argv[])
         if (outFile.empty())
             outFile = eventsFile;
         if (outFile.empty()) {
-            Log::critical("Specify --out for output event file.");
-            return 1;
+            return parser.fail("usage", "Specify --out for output event file.");
         }
 
         if (!writeEventFile(outFile, events))
-            return 1;
+            return parser.fail("io", std::format("Cannot write events to: {}", outFile));
         Log::info("Written events to: {}", outFile);
+        report(events, true);
         return 0;
     }
 
@@ -269,9 +293,8 @@ int main(int argc, char* argv[])
     //=========================================================================
     for (const std::string& spec : parser.values("add")) {
         const StringList parts = split(spec, ':');
-        if (parts.size() < 3) {
-            Log::critical("Invalid event spec '{}'. Use sample:before:after[:comment].", spec);
-            return 1;
+        if (parts.size() < 3 || !to_int(parts[0]) || !to_int(parts[1]) || !to_int(parts[2])) {
+            return parser.fail("usage", std::format("Invalid event spec '{}'. Use sample:before:after[:comment].", spec));
         }
 
         EventEntry ev;
@@ -293,7 +316,11 @@ int main(int argc, char* argv[])
     // Remove events
     //=========================================================================
     for (const std::string& sample : parser.values("remove")) {
-        int removeSample = to_int(sample).value_or(0);
+        const auto requested = to_int(sample);
+        if (!requested) {
+            return parser.fail("usage", std::format("Invalid sample to remove: {}", sample));
+        }
+        const int removeSample = *requested;
         int removed = 0;
         for (int i = static_cast<int>(events.size()) - 1; i >= 0; --i) {
             if (events[i].sample == removeSample) {
@@ -330,14 +357,14 @@ int main(int argc, char* argv[])
         if (outFile.empty())
             outFile = eventsFile;
         if (outFile.empty()) {
-            Log::critical("Specify --out for output event file.");
-            return 1;
+            return parser.fail("usage", "Specify --out for output event file.");
         }
 
         if (!writeEventFile(outFile, events))
-            return 1;
+            return parser.fail("io", std::format("Cannot write events to: {}", outFile));
         Log::info("Written {} events to: {}", static_cast<long long>(events.size()), outFile);
     }
 
+    report(events, parser.is_set("add") || parser.is_set("remove"));
     return 0;
 }

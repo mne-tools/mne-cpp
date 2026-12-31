@@ -26,6 +26,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 # The tool tests run the built preprocessing tools
 foreach(CLI_TOOL IN ITEMS
     mne_add_to_meas_info
+    mne_add_triggers
+    mne_fix_mag_coil_types
     mne_change_baselines
     mne_compensate_data
     mne_cov2proj

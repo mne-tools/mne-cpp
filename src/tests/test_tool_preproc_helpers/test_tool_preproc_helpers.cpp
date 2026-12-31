@@ -146,6 +146,8 @@ public:
     void testMarkAndClearBadChannels();
     void testMarkBadChannelsJson();
     void testRenameChannelsReversedAndInvalidAliases();
+    void testTriggerPlacement();
+    void testCoilKinds();
     void testCovarianceProjectors();
     void testChangeBaselinesMatchesApplyBaseline();
     void testDacqAnnotatorStimChannelMatchesFindEvents();
@@ -1302,6 +1304,63 @@ void TestToolPreprocHelpers::testRenameChannelsReversedAndInvalidAliases()
 
 //=============================================================================================================
 
+void TestToolPreprocHelpers::testTriggerPlacement()
+{
+    const auto triggers = mne::utf8_from_path(m_tmpDir.file_path("triggers.txt"));
+    const auto out = mne::utf8_from_path(m_tmpDir.file_path("triggers_raw.fif"));
+    const StringList args{"--raw", dataPath("run1_raw.fif"), "--trg", triggers, "--out", out};
+    MNE_VERIFY(writeText(triggers, "50 42\n1649 99\n"));
+    MNE_COMPARE(runTool("mne_add_triggers", args), 0);
+    const auto raw = read_raw_fif(out);
+    MNE_VERIFY(raw);
+    MNE_COMPARE(raw->first_samp, 50);
+    MNE_COMPARE(raw->last_samp, 1649);
+    const auto data = rawSamples(*raw);
+    const int row = channel_index(raw->info.ch_names, "STI 014");
+    MNE_VERIFY(row >= 0);
+    MNE_COMPARE(data(row, 0), 42.0);
+    MNE_COMPARE(data(row, 1599), 99.0);
+    const auto before = fileBytes(out);
+    for (const auto& invalid : StringList{"50 1\n49 2\n", "1650 2\n", "50 bad\n", "invalid 1\n", "50 1\n50 2\n", "50 16777217\n"}) {
+        MNE_VERIFY(writeText(triggers, invalid));
+        MNE_COMPARE(runTool("mne_add_triggers", args), 1);
+        MNE_COMPARE(fileBytes(out), before);
+    }
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testCoilKinds()
+{
+    const auto path = m_tmpDir.file_path("coil-kinds.fif");
+    auto writer = FIFFStream::start_file(path);
+    MNE_VERIFY(writer);
+    for (const auto& [kind, coil] : std::array{std::pair{FIFFV_MEG_CH, FIFFV_COIL_VV_MAG_T1}, std::pair{FIFFV_MEG_CH, FIFFV_COIL_VV_MAG_T2}, std::pair{FIFFV_FNIRS_CH, FIFFV_COIL_FNIRS_HBO}}) {
+        ChannelInfo channel;
+        channel.kind = kind;
+        channel.chpos.coil_type = coil;
+        channel.ch_name = std::format("channel {}", coil);
+        writer->write_ch_info(channel);
+    }
+    writer->end_file();
+    writer->close();
+    MNE_COMPARE(runTool("mne_fix_mag_coil_types", {mne::utf8_from_path(path)}), 0);
+    auto stream = FIFFStream::open(path);
+    MNE_VERIFY(stream);
+    std::vector<int> kinds;
+    for (const auto& entry : stream->dir()) {
+        if (entry.kind != FIFF_CH_INFO)
+            continue;
+        const auto tag = stream->read_tag(entry.pos);
+        MNE_VERIFY(tag);
+        kinds.push_back(tag->to_ch_info().chpos.coil_type);
+    }
+    const std::vector<int> expected{FIFFV_COIL_VV_MAG_T3, FIFFV_COIL_VV_MAG_T3, FIFFV_COIL_FNIRS_HBO};
+    MNE_VERIFY(kinds == expected);
+}
+
+//=============================================================================================================
+
 void TestToolPreprocHelpers::testCovarianceProjectors()
 {
     const std::string input = dataPath("expected_run1-cov.fif");
@@ -1674,6 +1733,11 @@ void TestToolPreprocHelpers::testCreateCompDataErrors()
     MNE_VERIFY(writeText(bad, "2 3\nA B C\nR1 1 2 3\nR2 1\n"));
     MNE_COMPARE(runTool("mne_create_comp_data", {"--in", bad, "--kind", "101", "--out", out}, &output), 1);
     MNE_VERIFY(output.contains("instead of 3"));
+    for (const auto& coefficient : StringList{"nan", "inf", "invalid"}) {
+        MNE_VERIFY(writeText(bad, "1 1\nA\nR1 " + coefficient + "\n"));
+        MNE_COMPARE(runTool("mne_create_comp_data", {"--in", bad, "--kind", "101", "--out", out}, &output), 1);
+        MNE_VERIFY(output.contains("Invalid compensation coefficient"));
+    }
 }
 
 //=============================================================================================================
@@ -1684,4 +1748,4 @@ void TestToolPreprocHelpers::cleanupTestCase()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolPreprocHelpers, MNE_TEST(testReadSensorPositionsBasic), MNE_TEST(testReadSensorPositionsComments), MNE_TEST(testReadSensorPositionsMmToMeters), MNE_TEST(testProcrustesIdentity), MNE_TEST(testProcrustesTranslation), MNE_TEST(testProcrustesRotation), MNE_TEST(testProcrustesOrthogonal), MNE_TEST(testReadRefDataBasic), MNE_TEST(testReadRefDataDimensions), MNE_TEST(testReadRefDataComments), MNE_TEST(testExplainKindMEG), MNE_TEST(testExplainKindEEG), MNE_TEST(testExplainKindEOG), MNE_TEST(testExplainKindEMG), MNE_TEST(testExplainKindECG), MNE_TEST(testExplainKindMISC), MNE_TEST(testExplainKindSTIM), MNE_TEST(testExplainKindUnknown), MNE_TEST(testReadAliasesBasic), MNE_TEST(testReadAliasesReverse), MNE_TEST(testReadAliasesWithKind), MNE_TEST(testReadAliasesTruncation), MNE_TEST(testReadAliasesComments), MNE_TEST(testReadBadChannelListBasic), MNE_TEST(testReadBadChannelListComments), MNE_TEST(testReadBadChannelListEmpty), MNE_TEST(testReadAsciiMatrixBasic), MNE_TEST(testReadAsciiMatrixNames), MNE_TEST(testReadAsciiMatrixValues), MNE_TEST(testProcessRawAveragesCovAndEvents), MNE_TEST(testProcessRawEventFilesAndDecimation), MNE_TEST(testProcessRawProjections), MNE_TEST(testProcessRawOptionsAndErrors), MNE_TEST(testProcessRawCompensation), MNE_TEST(testCompensateDataMatchesMnePython), MNE_TEST(testCompensateDataErrors), MNE_TEST(testInsert4DCompInvalidReference), MNE_TEST(testMarkAndClearBadChannels), MNE_TEST(testMarkBadChannelsJson), MNE_TEST(testRenameChannelsReversedAndInvalidAliases), MNE_TEST(testCovarianceProjectors), MNE_TEST(testChangeBaselinesMatchesApplyBaseline), MNE_TEST(testDacqAnnotatorStimChannelMatchesFindEvents), MNE_TEST(testDacqAnnotatorEditsEvents), MNE_TEST(testDacqAnnotatorErrors), MNE_TEST(testFixStim14KeepsLowBits), MNE_TEST(testFixStim14Errors), MNE_TEST(testToggleSkipsMatchesMnePython), MNE_TEST(testAddToMeasInfoInsertsIntoMeasInfo), MNE_TEST(testAddToMeasInfoErrors), MNE_TEST(testMakeDerivationsMatchesMneC), MNE_TEST(testCreateCompDataMatchesMneC), MNE_TEST(testCreateCompDataErrors))
+MNE_TEST_MAIN(TestToolPreprocHelpers, MNE_TEST(testReadSensorPositionsBasic), MNE_TEST(testReadSensorPositionsComments), MNE_TEST(testReadSensorPositionsMmToMeters), MNE_TEST(testProcrustesIdentity), MNE_TEST(testProcrustesTranslation), MNE_TEST(testProcrustesRotation), MNE_TEST(testProcrustesOrthogonal), MNE_TEST(testReadRefDataBasic), MNE_TEST(testReadRefDataDimensions), MNE_TEST(testReadRefDataComments), MNE_TEST(testExplainKindMEG), MNE_TEST(testExplainKindEEG), MNE_TEST(testExplainKindEOG), MNE_TEST(testExplainKindEMG), MNE_TEST(testExplainKindECG), MNE_TEST(testExplainKindMISC), MNE_TEST(testExplainKindSTIM), MNE_TEST(testExplainKindUnknown), MNE_TEST(testReadAliasesBasic), MNE_TEST(testReadAliasesReverse), MNE_TEST(testReadAliasesWithKind), MNE_TEST(testReadAliasesTruncation), MNE_TEST(testReadAliasesComments), MNE_TEST(testReadBadChannelListBasic), MNE_TEST(testReadBadChannelListComments), MNE_TEST(testReadBadChannelListEmpty), MNE_TEST(testReadAsciiMatrixBasic), MNE_TEST(testReadAsciiMatrixNames), MNE_TEST(testReadAsciiMatrixValues), MNE_TEST(testProcessRawAveragesCovAndEvents), MNE_TEST(testProcessRawEventFilesAndDecimation), MNE_TEST(testProcessRawProjections), MNE_TEST(testProcessRawOptionsAndErrors), MNE_TEST(testProcessRawCompensation), MNE_TEST(testCompensateDataMatchesMnePython), MNE_TEST(testCompensateDataErrors), MNE_TEST(testInsert4DCompInvalidReference), MNE_TEST(testMarkAndClearBadChannels), MNE_TEST(testMarkBadChannelsJson), MNE_TEST(testRenameChannelsReversedAndInvalidAliases), MNE_TEST(testTriggerPlacement), MNE_TEST(testCoilKinds), MNE_TEST(testCovarianceProjectors), MNE_TEST(testChangeBaselinesMatchesApplyBaseline), MNE_TEST(testDacqAnnotatorStimChannelMatchesFindEvents), MNE_TEST(testDacqAnnotatorEditsEvents), MNE_TEST(testDacqAnnotatorErrors), MNE_TEST(testFixStim14KeepsLowBits), MNE_TEST(testFixStim14Errors), MNE_TEST(testToggleSkipsMatchesMnePython), MNE_TEST(testAddToMeasInfoInsertsIntoMeasInfo), MNE_TEST(testAddToMeasInfoErrors), MNE_TEST(testMakeDerivationsMatchesMneC), MNE_TEST(testCreateCompDataMatchesMneC), MNE_TEST(testCreateCompDataErrors))

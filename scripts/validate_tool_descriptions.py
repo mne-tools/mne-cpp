@@ -190,6 +190,10 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
     preproc = tests / "test_tool_preproc_helpers/data"
     evoked = str(preproc / "evoked_nobase-ave.fif")
     shutil.copyfile(preproc / "run1_raw.fif", work / "add-raw.fif")
+    shutil.copyfile(preproc / "run1_raw.fif", work / "history-raw.fif")
+    shutil.copyfile(preproc / "stim16_raw.fif", work / "fix-raw.fif")
+    shutil.copyfile(raw, work / "coil-raw.fif")
+    (work / "triggers.txt").write_text("50 42\n1649 99\n", encoding="utf-8")
     shutil.copyfile(preproc / "skip_raw.fif", work / "skip-raw.fif")
     surfaces = work / "subjects/tiny/surf"
     surfaces.mkdir(parents=True)
@@ -206,6 +210,7 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
     (work / "empty.mna").write_text('{"mna_version":"1.0","name":"empty","pipeline":[]}', encoding="utf-8")
     return {
         "mne_add_to_meas_info": ["--add", str(preproc / "meas_add.fif"), "--dest", "add-raw.fif"],
+        "mne_add_triggers": ["--raw", str(preproc / "run1_raw.fif"), "--trg", "triggers.txt", "--out", "trigger-raw.fif"],
         "mne_average_forward_solutions": ["--fwd", str(forward / "fwd_a-fwd.fif"), "--fwd", str(forward / "fwd_b-fwd.fif"),
                                           "--weights", "1,3", "--out", "weighted-fwd.fif"],
         "mne_change_baselines": ["--meas", evoked, "--bmin", "-0.05", "--bmax", "0", "--out", "baseline-ave.fif"],
@@ -216,9 +221,16 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
         "mne_compare_fif_files": ["--file1", raw, "--file2", "compare-raw.fif"],
         "mne_compensate_data": ["--in", str(tests / "test_fwd_ctf_comp_python/data/ctf_grade3_raw.fif"),
                                 "--grade", "0", "--out", "ctf-raw.fif"],
+        "mne_copy_processing_history": ["--from", str(tests / "test_fiff_stream_python/data/sss_history_raw.fif"),
+                                        "--to", "history-raw.fif"],
         "mne_cov2proj": ["--cov", str(preproc / "expected_run1-cov.fif"), "--nproj", "2", "--out", "cov-proj.fif"],
+        "mne_create_comp_data": ["--in", str(preproc / "comp_matrix.txt"), "--kind", "101", "--out", "ctf-comp.fif"],
+        "mne_dacq_annotator": ["--meas", str(preproc / "run1_raw.fif"), "--stim-ch", "STI 014", "--thresh", "0.5",
+                               "--out", "events.eve"],
         "mne_evoked_data_summary": ["--meas", evoked],
         "mne_fit_sphere_to_surf": ["--surf", str(forward / "sphere_fit.surf"), "--out", "fit.txt"],
+        "mne_fix_mag_coil_types": ["coil-raw.fif"],
+        "mne_fix_stim14": ["fix-raw.fif"],
         "mne_forward_solution": ["--meg", "--eeg", "--accurate", "--src", str(forward / "fwd-src.fif"), "--meas", raw,
                                  "--notrans", "--origin", "0:0:40", "--eegrad", "90", "--mindist", "0", "--fwd", "sphere-fwd.fif"],
         "mne_list_bem": ["--bem", str(tests / "test_fwd_python/data/one-layer-bem.fif"), "--id", "1", "--out", "bem.txt"],
@@ -256,6 +268,13 @@ def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Op
                   "fixed_orientation": False, "gradients": False}
     expected = {
         "mne_add_to_meas_info": {"file": "add-raw.fif", "tags_added": 6},
+        "mne_add_triggers": {"file": "trigger-raw.fif", "channel": "STI 014", "first_sample": 50, "last_sample": 1649,
+                             "triggers_added": 2},
+        "mne_copy_processing_history": {"file": "history-raw.fif"},
+        "mne_create_comp_data": {"file": "ctf-comp.fif", "kind": 101, "calibrated": True, "rows": 2, "columns": 3},
+        "mne_dacq_annotator": {"file": "events.eve", "written": True},
+        "mne_fix_mag_coil_types": {"files": [{"file": "coil-raw.fif", "magnetometers": 0, "magnes": 0, "cleared": 0}]},
+        "mne_fix_stim14": {"files": [{"file": "fix-raw.fif", "bits_kept": 8, "ranges_fixed": 1, "samples_fixed": 20}]},
         "mne_change_baselines": {"file": "baseline-ave.fif", "start_s": -0.05, "end_s": 0, "samples_per_set": [11, 11]},
         "mne_compensate_data": {"file": "ctf-raw.fif", "input_grade": 3, "output_grade": 0, "channels": 36,
                                 "first_sample": 0, "last_sample": 20},
@@ -282,7 +301,12 @@ def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Op
     for key, value in expected[name].items():
         if result[key] != value:
             return f"{key}: expected {value!r}, got {result[key]!r}"
-    output = work / result["file"]
+    if name == "mne_dacq_annotator":
+        oracle_path = forward.parents[1] / "test_tool_preproc_helpers/data/preproc_oracle.json"
+        oracle = json.loads(oracle_path.read_text(encoding="utf-8"))["run1_events"]
+        if [[event["sample"], event["before"], event["after"]] for event in result["events"]] != oracle:
+            return "trigger positions or codes differ from MNE-Python find_events"
+    output = work / (result["files"][0]["file"] if "files" in result else result["file"])
     if not output.is_file() or not output.stat().st_size:
         return f"missing or empty output: {output.name}"
     if name == "mne_cov2proj":
