@@ -23,11 +23,13 @@
 #endif
 #ifdef MNE_CONSUMER_DSP
 #include <mne/dsp/dsp.h>
+#include <mne/math/math.h>
 #endif
 #ifdef MNE_CONSUMER_INV
 #include <mne/inv/inv.h>
 #endif
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -128,13 +130,32 @@ int main()
 #ifdef MNE_CONSUMER_DSP
     // Away from the edges a zero-phase filter scales each sine by its gain: 0.99989 at 10 Hz, 0.00100 at 60 Hz
     const auto sos = mne::IIRFilter::designButterworth(4, mne::IIRFilter::LowPass, 30.0, 0.0, sfreq);
-    const Eigen::MatrixXd filtered = mne::IIRFilter::applyZeroPhaseMatrix(two_sines(1.0, 1.0), sos);
+    const auto filter = [&sos](const Eigen::MatrixXd& input) {
+        const mne::MatrixView<const double> channelsByTime(input.data(), static_cast<std::size_t>(input.rows()), static_cast<std::size_t>(input.cols()));
+        return mne::IIRFilter::applyZeroPhaseMatrix(channelsByTime, sos);
+    };
+    const auto filtered = filter(two_sines(1.0, 1.0));
     const Eigen::MatrixXd expected =
         two_sines(zero_phase_butterworth_gain(10.0, 30.0, 4, kSfreq), zero_phase_butterworth_gain(60.0, 30.0, 4, kSfreq));
-    const double filterError = (filtered - expected).middleCols(kSamples / 4, kSamples / 2).cwiseAbs().maxCoeff();
+    if (filtered.extent(0) != static_cast<std::size_t>(expected.rows()) || filtered.extent(1) != kSamples) {
+        std::fprintf(stderr, "Unexpected filtered signal dimensions\n");
+        return EXIT_FAILURE;
+    }
+    double filterError = 0.0;
+    for (Eigen::Index s = kSamples / 4; s < kSamples / 4 + kSamples / 2; ++s) {
+        for (Eigen::Index c = 0; c < expected.rows(); ++c) {
+            const double error = std::abs(filtered[c, s] - expected(c, s));
+            if (!std::isfinite(error)) {
+                return EXIT_FAILURE;
+            }
+            filterError = std::max(filterError, error);
+        }
+    }
     ok &= check(filterError < 1e-5, "dsp", "30 Hz low-pass of 10 and 60 Hz sines against the closed form, error " + number(filterError));
-    const Eigen::MatrixXd filteredData = mne::IIRFilter::applyZeroPhaseMatrix(data, sos);
-    ok &= check(filteredData.allFinite() && filteredData.rows() == data.rows(), "dsp", "every channel filtered");
+    const auto filteredData = filter(data);
+    ok &= check(filteredData.extent(0) == static_cast<std::size_t>(data.rows()) && filteredData.extent(1) == static_cast<std::size_t>(data.cols()) &&
+                    std::all_of(filteredData.data_handle(), filteredData.data_handle() + filteredData.size(), [](double value) { return std::isfinite(value); }),
+                "dsp", "every channel filtered");
 #endif
 
 #ifdef MNE_CONSUMER_INV
