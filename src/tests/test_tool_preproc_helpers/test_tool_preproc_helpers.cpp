@@ -144,6 +144,7 @@ public:
     void testCompensateDataErrors();
     void testInsert4DCompInvalidReference();
     void testMarkAndClearBadChannels();
+    void testMarkBadChannelsJson();
     void testRenameChannelsReversedAndInvalidAliases();
     void testChangeBaselinesMatchesApplyBaseline();
     void testDacqAnnotatorStimChannelMatchesFindEvents();
@@ -534,7 +535,7 @@ void TestToolPreprocHelpers::testReadBadChannelListBasic()
     out << "MEG 0131\n";
     out.close();
 
-    std::vector<std::string> bads = readBadChannelList(fname);
+    const auto bads = readBadChannelList(fname).value();
     MNE_COMPARE(static_cast<int>(bads.size()), 3);
     MNE_COMPARE(bads[0], std::string("MEG 0111"));
     MNE_COMPARE(bads[1], std::string("MEG 0121"));
@@ -553,7 +554,7 @@ void TestToolPreprocHelpers::testReadBadChannelListComments()
     out << "MEG 0121\n";
     out.close();
 
-    std::vector<std::string> bads = readBadChannelList(fname);
+    const auto bads = readBadChannelList(fname).value();
     MNE_COMPARE(static_cast<int>(bads.size()), 2);
 }
 
@@ -566,7 +567,7 @@ void TestToolPreprocHelpers::testReadBadChannelListEmpty()
     out << "\n";
     out.close();
 
-    std::vector<std::string> bads = readBadChannelList(fname);
+    const auto bads = readBadChannelList(fname).value();
     MNE_COMPARE(static_cast<int>(bads.size()), 0);
 }
 
@@ -1212,6 +1213,64 @@ void TestToolPreprocHelpers::testMarkAndClearBadChannels()
 
 //=============================================================================================================
 
+void TestToolPreprocHelpers::testMarkBadChannelsJson()
+{
+    const std::string raw = copyFixture("run1_raw.fif", "marked_json_raw.fif");
+    const std::string list = mne::utf8_from_path(m_tmpDir.file_path("json.bad"));
+    std::string program = m_binDir + "/mne_mark_bad_channels";
+#ifdef _WIN32
+    program += ".exe";
+#endif
+    const auto invoke = [&](const StringList& args) {
+        ProcessOptions options;
+        options.timeout = std::chrono::seconds(30);
+        return run_process(path_from_utf8(program), args, options);
+    };
+    const auto description = invoke({"--describe-json"});
+    MNE_COMPARE(description.exit_code, 0);
+    const auto schema = JSONDocument::from_json(description.std_out)["result_schema"];
+    MNE_VERIFY(schema["properties"]["bad_channels"]["items"]["type"].to_string() == "string");
+    MNE_VERIFY((schema["required"].to_array() == JSONArray{"file", "bad_file", "bad_channels", "count"}));
+
+    const StringList args{"--json", "--fif", raw, "--bad", list};
+    MNE_VERIFY(writeText(list, "# Reviewed channels\n  EEG 003  \n\nEEG 002\n"));
+    const auto marked = invoke(args);
+    MNE_COMPARE(marked.exit_code, 0);
+    const auto result = JSONDocument::from_json(marked.std_out);
+    MNE_VERIFY(result["file"].to_string() == raw && result["bad_file"].to_string() == list);
+    MNE_COMPARE(result["count"].to_integer(-1), 2);
+    MNE_VERIFY((result["bad_channels"].to_array() == JSONArray{"EEG 003", "EEG 002"}));
+    const auto reopened = read_raw_fif(raw);
+    MNE_VERIFY((reopened && reopened->info.bads == StringList{"EEG 003", "EEG 002"}));
+
+    const auto before = fileBytes(raw);
+    const auto reject = [&](const StringList& input, std::string_view code) {
+        const auto error = invoke(input);
+        MNE_VERIFY(error.started && !error.crashed && !error.timed_out && error.exit_code == 1 && error.std_out.empty());
+        const auto lines = split(trimmed(error.std_err), '\n');
+        MNE_VERIFY2(!lines.empty() && JSONDocument::from_json(lines.back())["code"].to_string() == code, error.std_err);
+        MNE_COMPARE(fileBytes(raw), before);
+    };
+    reject({"--json", "--fif", raw}, "usage");
+    reject({"--json", "--fif", raw, "--bad", raw}, "usage");
+    reject({"--json", "--fif", raw, "--bad", list + ".missing"}, "io");
+    reject({"--json", "--fif", raw, "--bad", utf8_from_path(path_from_utf8(list).parent_path())}, "io");
+    MNE_VERIFY(writeText(list, "EEG 999\n"));
+    reject(args, "invalid_argument");
+
+    MNE_VERIFY(writeText(list, "# All channels recovered\n"));
+    const auto cleared = invoke(args);
+    MNE_COMPARE(cleared.exit_code, 0);
+    const auto empty = JSONDocument::from_json(cleared.std_out);
+    MNE_COMPARE(empty["count"].to_integer(-1), 0);
+    MNE_VERIFY(empty["bad_channels"].is_array() && empty["bad_channels"].to_array().empty());
+    const auto recovered = read_raw_fif(raw);
+    MNE_VERIFY(recovered && recovered->info.bads.empty());
+    MNE_COMPARE(rawSamples(*recovered), rawSamples(read_raw_fif(dataPath("run1_raw.fif")).value()));
+}
+
+//=============================================================================================================
+
 void TestToolPreprocHelpers::testRenameChannelsReversedAndInvalidAliases()
 {
     const std::string raw = copyFixture("run1_raw.fif", "renamed_raw.fif");
@@ -1590,4 +1649,4 @@ void TestToolPreprocHelpers::cleanupTestCase()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolPreprocHelpers, MNE_TEST(testReadSensorPositionsBasic), MNE_TEST(testReadSensorPositionsComments), MNE_TEST(testReadSensorPositionsMmToMeters), MNE_TEST(testProcrustesIdentity), MNE_TEST(testProcrustesTranslation), MNE_TEST(testProcrustesRotation), MNE_TEST(testProcrustesOrthogonal), MNE_TEST(testReadRefDataBasic), MNE_TEST(testReadRefDataDimensions), MNE_TEST(testReadRefDataComments), MNE_TEST(testExplainKindMEG), MNE_TEST(testExplainKindEEG), MNE_TEST(testExplainKindEOG), MNE_TEST(testExplainKindEMG), MNE_TEST(testExplainKindECG), MNE_TEST(testExplainKindMISC), MNE_TEST(testExplainKindSTIM), MNE_TEST(testExplainKindUnknown), MNE_TEST(testReadAliasesBasic), MNE_TEST(testReadAliasesReverse), MNE_TEST(testReadAliasesWithKind), MNE_TEST(testReadAliasesTruncation), MNE_TEST(testReadAliasesComments), MNE_TEST(testReadBadChannelListBasic), MNE_TEST(testReadBadChannelListComments), MNE_TEST(testReadBadChannelListEmpty), MNE_TEST(testReadAsciiMatrixBasic), MNE_TEST(testReadAsciiMatrixNames), MNE_TEST(testReadAsciiMatrixValues), MNE_TEST(testProcessRawAveragesCovAndEvents), MNE_TEST(testProcessRawEventFilesAndDecimation), MNE_TEST(testProcessRawProjections), MNE_TEST(testProcessRawOptionsAndErrors), MNE_TEST(testProcessRawCompensation), MNE_TEST(testCompensateDataMatchesMnePython), MNE_TEST(testCompensateDataErrors), MNE_TEST(testInsert4DCompInvalidReference), MNE_TEST(testMarkAndClearBadChannels), MNE_TEST(testRenameChannelsReversedAndInvalidAliases), MNE_TEST(testChangeBaselinesMatchesApplyBaseline), MNE_TEST(testDacqAnnotatorStimChannelMatchesFindEvents), MNE_TEST(testDacqAnnotatorEditsEvents), MNE_TEST(testDacqAnnotatorErrors), MNE_TEST(testFixStim14KeepsLowBits), MNE_TEST(testFixStim14Errors), MNE_TEST(testToggleSkipsMatchesMnePython), MNE_TEST(testAddToMeasInfoInsertsIntoMeasInfo), MNE_TEST(testAddToMeasInfoErrors), MNE_TEST(testMakeDerivationsMatchesMneC), MNE_TEST(testCreateCompDataMatchesMneC), MNE_TEST(testCreateCompDataErrors))
+MNE_TEST_MAIN(TestToolPreprocHelpers, MNE_TEST(testReadSensorPositionsBasic), MNE_TEST(testReadSensorPositionsComments), MNE_TEST(testReadSensorPositionsMmToMeters), MNE_TEST(testProcrustesIdentity), MNE_TEST(testProcrustesTranslation), MNE_TEST(testProcrustesRotation), MNE_TEST(testProcrustesOrthogonal), MNE_TEST(testReadRefDataBasic), MNE_TEST(testReadRefDataDimensions), MNE_TEST(testReadRefDataComments), MNE_TEST(testExplainKindMEG), MNE_TEST(testExplainKindEEG), MNE_TEST(testExplainKindEOG), MNE_TEST(testExplainKindEMG), MNE_TEST(testExplainKindECG), MNE_TEST(testExplainKindMISC), MNE_TEST(testExplainKindSTIM), MNE_TEST(testExplainKindUnknown), MNE_TEST(testReadAliasesBasic), MNE_TEST(testReadAliasesReverse), MNE_TEST(testReadAliasesWithKind), MNE_TEST(testReadAliasesTruncation), MNE_TEST(testReadAliasesComments), MNE_TEST(testReadBadChannelListBasic), MNE_TEST(testReadBadChannelListComments), MNE_TEST(testReadBadChannelListEmpty), MNE_TEST(testReadAsciiMatrixBasic), MNE_TEST(testReadAsciiMatrixNames), MNE_TEST(testReadAsciiMatrixValues), MNE_TEST(testProcessRawAveragesCovAndEvents), MNE_TEST(testProcessRawEventFilesAndDecimation), MNE_TEST(testProcessRawProjections), MNE_TEST(testProcessRawOptionsAndErrors), MNE_TEST(testProcessRawCompensation), MNE_TEST(testCompensateDataMatchesMnePython), MNE_TEST(testCompensateDataErrors), MNE_TEST(testInsert4DCompInvalidReference), MNE_TEST(testMarkAndClearBadChannels), MNE_TEST(testMarkBadChannelsJson), MNE_TEST(testRenameChannelsReversedAndInvalidAliases), MNE_TEST(testChangeBaselinesMatchesApplyBaseline), MNE_TEST(testDacqAnnotatorStimChannelMatchesFindEvents), MNE_TEST(testDacqAnnotatorEditsEvents), MNE_TEST(testDacqAnnotatorErrors), MNE_TEST(testFixStim14KeepsLowBits), MNE_TEST(testFixStim14Errors), MNE_TEST(testToggleSkipsMatchesMnePython), MNE_TEST(testAddToMeasInfoInsertsIntoMeasInfo), MNE_TEST(testAddToMeasInfoErrors), MNE_TEST(testMakeDerivationsMatchesMneC), MNE_TEST(testCreateCompDataMatchesMneC), MNE_TEST(testCreateCompDataErrors))

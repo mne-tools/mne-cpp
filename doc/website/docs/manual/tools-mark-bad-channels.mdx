@@ -8,14 +8,14 @@ sidebar_position: 16
 
 ## Overview
 
-`mne_mark_bad_channels` marks channels as bad in a FIFF measurement file. The bad channel names are read from a text file and stored in the FIFF file's bad channel list. This is useful for excluding noisy or broken channels from subsequent processing steps such as averaging, noise covariance estimation, and source localization.
+`mne_mark_bad_channels` **replaces the bad channel list in a FIFF file in place**. Keep a copy of the recording if you need the original list. The measurement samples stay unchanged.
 
 This is a C++ port of the original MNE-C tool by Matti Hämäläinen.
 
 ## Usage
 
 ```bash
-mne_mark_bad_channels [options]
+mne_mark_bad_channels --bad <file> --fif <file> [--json]
 ```
 
 ## Options
@@ -23,13 +23,15 @@ mne_mark_bad_channels [options]
 | Option | Description |
 |---|---|
 | `--bad <file>` | Text file listing bad channel names (one per line) |
-| `--fif <file>` | FIFF file to modify |
+| `--fif <file>` | Existing FIFF file to modify in place |
+| `--json` | Print the resulting list and count as JSON |
+| `--describe-json` | Print the command and result schemas without modifying a file |
 | `--help` | Print help |
 | `--version` | Print version |
 
 ## Description
 
-The bad channel file should contain one channel name per line. The channel names must match those in the FIFF measurement file exactly.
+Write one channel name per line. Leading and trailing whitespace, blank lines and lines beginning with `#` are ignored. Names must match the recording exactly. An unknown name aborts the update before any marks change. **An empty or comment-only file clears all marks.**
 
 ### Workflow Context
 
@@ -38,6 +40,13 @@ Bad channel marking is typically one of the first steps in an MEG/EEG processing
 ### Example
 
 ```bash
-# Mark channels listed in bad_channels.txt as bad in raw data
-mne_mark_bad_channels --bad bad_channels.txt --fif raw.fif
+mne_mark_bad_channels --bad bad_channels.txt --fif raw.fif --json
 ```
+
+For a list containing `EEG 003` and `EEG 002`, standard output contains a single object.
+
+```json
+{"file":"raw.fif","bad_file":"bad_channels.txt","bad_channels":["EEG 003","EEG 002"],"count":2}
+```
+
+Clearing the list returns an empty `bad_channels` array and a `count` of zero. On failure, check the nonzero exit status and read the final JSON error on standard error.
