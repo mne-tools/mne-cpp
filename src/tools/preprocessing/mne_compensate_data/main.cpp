@@ -31,6 +31,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <format>
 #include <string>
 #include <system_error>
 
@@ -54,33 +55,40 @@ int main(int argc, char* argv[])
     CommandLineParser parser("Apply CTF software compensation to raw FIFF data.\n\nSets the desired compensation grade (0-3).");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"in"}, "Input raw FIFF file.", "file", {}});
-    parser.add_option({{"out"}, "Output FIFF file.", "file", {}});
-    parser.add_option({{"grade"}, "Desired compensation grade (0, 1, 2, or 3).", "value", {}});
+    parser.add_option({{"in"}, "Input raw FIFF file.", "file", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"out"}, "Output FIFF file.", "file", {}, CommandLineValueInfo::output_file(true)});
+    parser.add_option({{"grade"}, "Desired compensation grade (0, 1, 2, or 3).", "value", {}, CommandLineValueInfo::integer(0, 3)});
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"input_grade", JSONObject{{"type", "integer"}}},
+                                                  {"output_grade", JSONObject{{"type", "integer"}}},
+                                                  {"channels", JSONObject{{"type", "integer"}}},
+                                                  {"first_sample", JSONObject{{"type", "integer"}}},
+                                                  {"last_sample", JSONObject{{"type", "integer"}}}}},
+                                      {"required", JSONArray{"file", "input_grade", "output_grade", "channels", "first_sample", "last_sample"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_compensate_data", PROGRAM_VERSION);
 
     const std::string inFile = parser.value("in");
     const std::string outFile = parser.value("out");
-    int grade = parser.is_set("grade") ? to_int(parser.value("grade")).value_or(0) : -1;
+    const int grade = to_int(parser.value("grade")).value_or(-1);
 
     if (inFile.empty()) {
-        Log::critical("--in is required.");
-        return 1;
+        return parser.fail("usage", "--in is required.");
     }
     if (outFile.empty()) {
-        Log::critical("--out is required.");
-        return 1;
+        return parser.fail("usage", "--out is required.");
     }
-    if (grade < 0) {
-        Log::critical("--grade is required (0, 1, 2, or 3).");
-        return 1;
+    if (grade < 0 || grade > 3) {
+        return parser.fail("usage", "--grade is required (0, 1, 2, or 3).");
     }
 
     // Open input file
     auto rawRead = read_raw_fif(path_from_utf8(inFile));
     if (!rawRead || rawRead->info.empty()) {
-        Log::critical("Cannot read raw data from: {}", inFile);
-        return 1;
+        return parser.fail("format", std::format("Cannot read raw data from: {}", inFile));
     }
     Raw& raw = *rawRead;
 
@@ -88,19 +96,29 @@ int main(int argc, char* argv[])
     Log::info("Current compensation grade: {}", currentComp);
     Log::info("Desired compensation grade: {}", grade);
 
+    const auto report = [&] {
+        parser.print_result(JSONObject{{"file", outFile},
+                                       {"input_grade", currentComp},
+                                       {"output_grade", grade},
+                                       {"channels", raw.info.nchan},
+                                       {"first_sample", raw.first_samp},
+                                       {"last_sample", raw.last_samp}});
+    };
     if (currentComp == grade) {
         Log::info("Data already at desired compensation grade. No changes needed.");
         // Just copy the file; an existing output file is left alone
         std::error_code error;
-        std::filesystem::copy_file(path_from_utf8(inFile), path_from_utf8(outFile), error);
+        if (!std::filesystem::copy_file(path_from_utf8(inFile), path_from_utf8(outFile), error)) {
+            return parser.fail("io", std::format("Cannot copy data to {}: {}", outFile, error.message()));
+        }
+        report();
         return 0;
     }
 
     // Make compensator matrix
     Compensation comp;
     if (!raw.info.make_compensator(currentComp, grade, comp)) {
-        Log::critical("Cannot create compensator from grade {} to {}", currentComp, grade);
-        return 1;
+        return parser.fail("format", std::format("Cannot create compensator from grade {} to {}", currentComp, grade));
     }
     Log::info("Compensation matrix created ({} -> {})", currentComp, grade);
 
@@ -109,8 +127,7 @@ int main(int argc, char* argv[])
     MatrixXd times;
 
     if (!raw.read_raw_segment(data, times)) {
-        Log::critical("Cannot read raw data segment");
-        return 1;
+        return parser.fail("format", "Cannot read raw data segment");
     }
     Log::info("Read {} channels x {} samples", static_cast<int>(data.rows()), static_cast<int>(data.cols()));
 
@@ -125,8 +142,7 @@ int main(int argc, char* argv[])
     Eigen::RowVectorXd cals;
     auto outStream = FIFFStream::start_writing_raw(path_from_utf8(outFile), raw.info, cals);
     if (!outStream) {
-        Log::critical("Cannot open output file: {}", outFile);
-        return 1;
+        return parser.fail("io", std::format("Cannot open output file: {}", outFile));
     }
     // The data keep their place in the recording, and so do the annotations
     fiff_int_t firstSample = raw.first_samp;
@@ -143,5 +159,6 @@ int main(int argc, char* argv[])
     outStream->finish_writing_raw(&raw.annotations, raw.info.meas_date);
     Log::info("Written compensated data to: {}", outFile);
 
+    report();
     return 0;
 }

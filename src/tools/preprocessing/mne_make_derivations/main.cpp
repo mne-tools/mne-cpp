@@ -31,6 +31,7 @@
 //=============================================================================================================
 
 #include <filesystem>
+#include <format>
 #include <string>
 #include <vector>
 
@@ -57,12 +58,12 @@ namespace
  * @param[in] path    The FIFF file.
  * @param[in] rules   The derivations.
  *
+ * @param[out] inputs  Columns of the written matrix.
+ * @param[out] outputs Rows of the written matrix.
  * @return Whether the file was written.
  */
-bool write_derivations(const std::filesystem::path& path, const std::vector<DerivationRule>& rules)
+bool write_derivations(const std::filesystem::path& path, const std::vector<DerivationRule>& rules, StringList& inputs, StringList& outputs)
 {
-    StringList outputs;
-    StringList inputs;
     std::vector<Eigen::Triplet<float>> triplets;
     outputs.reserve(rules.size());
     for (const DerivationRule& rule : rules) {
@@ -105,32 +106,45 @@ int main(int argc, char* argv[])
                              "  \"derived name\" = coeff1 * \"ch name1\" + coeff2 * \"ch name2\" - \"ch name3\" ...");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"in"}, "Input text derivation file.", "file", {}});
-    parser.add_option({{"out"}, "Output FIFF file.", "file", {}});
+    parser.add_option({{"in"}, "Input text derivation file.", "file", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"out"}, "Output FIFF file.", "file", {}, CommandLineValueInfo::output_file(true)});
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"inputs", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "string"}}}, {"minItems", 1}}},
+                                                  {"outputs", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "string"}}}, {"minItems", 1}}}}},
+                                      {"required", JSONArray{"file", "inputs", "outputs"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_make_derivations", PROGRAM_VERSION);
 
     const std::string inFile = parser.value("in");
     const std::string outFile = parser.value("out");
 
     if (inFile.empty()) {
-        Log::critical("--in is required.");
-        return 1;
+        return parser.fail("usage", "--in is required.");
     }
     if (outFile.empty()) {
-        Log::critical("--out is required.");
-        return 1;
+        return parser.fail("usage", "--out is required.");
     }
 
     const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(path_from_utf8(inFile));
     if (derivations.empty()) {
-        Log::critical("No derivations read from: {}", inFile);
-        return 1;
+        return parser.fail("format", std::format("No derivations read from: {}", inFile));
     }
     Log::info("Read {} derivation(s) from {}", derivations.size(), inFile);
-    if (!write_derivations(path_from_utf8(outFile), derivations)) {
-        Log::critical("Cannot write output file: {}", outFile);
-        return 1;
+    StringList inputs, outputs;
+    if (!write_derivations(path_from_utf8(outFile), derivations, inputs, outputs)) {
+        return parser.fail("io", std::format("Cannot write output file: {}", outFile));
     }
     Log::info("Written derivations to: {}", outFile);
+    JSONArray inputNames, outputNames;
+    for (const auto& channel : inputs)
+        inputNames.append(channel);
+    for (const auto& channel : outputs)
+        outputNames.append(channel);
+    parser.print_result(JSONObject{{"file", outFile},
+                                   {"inputs", inputNames},
+                                   {"outputs", outputNames}});
     return 0;
 }

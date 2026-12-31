@@ -187,7 +187,10 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
     tests = root / "src/tests"
     forward = tests / "test_tool_forward_surface/data"
     raw = str(forward / "fwd_meas.fif")
-    evoked = str(tests / "test_tool_preproc_helpers/data/evoked_nobase-ave.fif")
+    preproc = tests / "test_tool_preproc_helpers/data"
+    evoked = str(preproc / "evoked_nobase-ave.fif")
+    shutil.copyfile(preproc / "run1_raw.fif", work / "add-raw.fif")
+    shutil.copyfile(preproc / "skip_raw.fif", work / "skip-raw.fif")
     surfaces = work / "subjects/tiny/surf"
     surfaces.mkdir(parents=True)
     for hemi in ("lh", "rh"):
@@ -202,13 +205,18 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
     (work / "points.txt").write_text("0.01 -0.02 0.03\n", encoding="utf-8")
     (work / "empty.mna").write_text('{"mna_version":"1.0","name":"empty","pipeline":[]}', encoding="utf-8")
     return {
+        "mne_add_to_meas_info": ["--add", str(preproc / "meas_add.fif"), "--dest", "add-raw.fif"],
         "mne_average_forward_solutions": ["--fwd", str(forward / "fwd_a-fwd.fif"), "--fwd", str(forward / "fwd_b-fwd.fif"),
                                           "--weights", "1,3", "--out", "weighted-fwd.fif"],
+        "mne_change_baselines": ["--meas", evoked, "--bmin", "-0.05", "--bmax", "0", "--out", "baseline-ave.fif"],
         "mne_change_nave": ["--meas", evoked, "--nave", "17", "--out", "changed-ave.fif"],
         "mne_check_eeg_locations": ["--meas", raw],
         "mne_check_surface": ["--surf", str(forward / "sphere_fit.surf")],
         "mne_collect_transforms": ["--meas", raw, "--out", "collected-trans.fif"],
         "mne_compare_fif_files": ["--file1", raw, "--file2", "compare-raw.fif"],
+        "mne_compensate_data": ["--in", str(tests / "test_fwd_ctf_comp_python/data/ctf_grade3_raw.fif"),
+                                "--grade", "0", "--out", "ctf-raw.fif"],
+        "mne_cov2proj": ["--cov", str(preproc / "expected_run1-cov.fif"), "--nproj", "2", "--out", "cov-proj.fif"],
         "mne_evoked_data_summary": ["--meas", evoked],
         "mne_fit_sphere_to_surf": ["--surf", str(forward / "sphere_fit.surf"), "--out", "fit.txt"],
         "mne_forward_solution": ["--meg", "--eeg", "--accurate", "--src", str(forward / "fwd-src.fif"), "--meas", raw,
@@ -217,6 +225,7 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
         "mne_list_coil_def": ["--coildef", str(root / "resources/general/coilDefinitions/coil_def.dat")],
         "mne_list_proj": ["--meas", raw],
         "mne_list_source_space": ["--src", str(forward / "fwd-src.fif")],
+        "mne_make_derivations": ["--in", str(preproc / "derivations.txt"), "--out", "derivations.fif"],
         "mne_make_eeg_layout": ["--fif", raw, "--out", "eeg.lout"],
         "mne_make_morph_maps": ["--subjects_dir", str(forward / "subjects"), "--from", "from", "--to", "to",
                                 "--out", "from-to-morph.fif"],
@@ -232,6 +241,7 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
         "mne_sensor_locations": ["--meas", raw, "--out", "sensors.txt"],
         "mne_show_fiff": ["--in", raw],
         "mne_show_mna": ["empty.mna"],
+        "mne_toggle_skips": ["--raw", "skip-raw.fif"],
         "mne_transform_points": ["--trans", raw, "--from", "head", "--to", "device", "--in", "points.txt",
                                  "--out", "device.txt"],
         "mne_volume_source_space": ["--bem", str(forward / "vol_bem.fif"), "--grid", "20", "--mindist", "5",
@@ -245,6 +255,14 @@ def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Op
     lead_field = {"channels": 18, "sources": 8, "lead_field_columns": 24, "fiff_coord_frame": 4,
                   "fixed_orientation": False, "gradients": False}
     expected = {
+        "mne_add_to_meas_info": {"file": "add-raw.fif", "tags_added": 6},
+        "mne_change_baselines": {"file": "baseline-ave.fif", "start_s": -0.05, "end_s": 0, "samples_per_set": [11, 11]},
+        "mne_compensate_data": {"file": "ctf-raw.fif", "input_grade": 3, "output_grade": 0, "channels": 36,
+                                "first_sample": 0, "last_sample": 20},
+        "mne_cov2proj": {"file": "cov-proj.fif", "channels": 4, "projectors": 2, "fiff_kind": 1},
+        "mne_make_derivations": {"file": "derivations.fif", "inputs": ["EEG 001", "EEG 002", "EEG 003", "EEG 004"],
+                                 "outputs": ["bipolar 12", "weighted", "mean 34"]},
+        "mne_toggle_skips": {"file": "skip-raw.fif", "disabled": 1, "enabled": 0},
         "mne_average_forward_solutions": {"file": "weighted-fwd.fif", "weights": [0.25, 0.75], **lead_field},
         "mne_forward_solution": {"file": "sphere-fwd.fif", **lead_field},
         "mne_make_source_space": {"file": "tiny-oct-2-src.fif", "subject": "tiny", "surface": "white",
@@ -267,6 +285,12 @@ def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Op
     output = work / result["file"]
     if not output.is_file() or not output.stat().st_size:
         return f"missing or empty output: {output.name}"
+    if name == "mne_cov2proj":
+        # Descending numpy.linalg.eigvalsh on the MNE-Python noise covariance.
+        oracle = [4.384476741062258e-12, 4.189084052994179e-12]
+        if len(result["eigenvalues"]) != len(oracle) or any(
+                abs(x - y) > 1e-10 * y for x, y in zip(result["eigenvalues"], oracle)):
+            return "projectors do not correspond to the leading covariance eigenvalues"
     if name == "mne_fit_sphere_to_surf":
         fit = [*result["center_m"], result["radius_m"]]
         for line in (forward / "sphere_fit_reference.txt").read_text(encoding="utf-8").splitlines()[1:]:

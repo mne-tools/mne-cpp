@@ -23,6 +23,7 @@
 //=============================================================================================================
 
 #include <optional>
+#include <format>
 #include <string>
 
 //=============================================================================================================
@@ -46,20 +47,26 @@ int main(int argc, char* argv[])
                              "between active (skip) and inactive (unskip) states.");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"raw"}, "Input raw FIFF file (modified in-place).", "file", {}});
+    parser.add_option({{"raw"}, "Input raw FIFF file (modified in-place).", "file", {}, CommandLineValueInfo::output_file(true)});
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"disabled", JSONObject{{"type", "integer"}}},
+                                                  {"enabled", JSONObject{{"type", "integer"}}}}},
+                                      {"required", JSONArray{"file", "disabled", "enabled"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_toggle_skips", PROGRAM_VERSION);
 
     const std::string rawFile = parser.value("raw");
     if (rawFile.empty()) {
-        Log::critical("--raw is required.");
-        return 1;
+        return parser.fail("usage", "--raw is required.");
     }
 
     // Open file for update
     auto stream = FIFFStream::open_update(path_from_utf8(rawFile));
     if (!stream) {
-        Log::critical("Cannot open FIFF file for update: {}", rawFile);
-        return 1;
+        return parser.fail("io", std::format("Cannot open FIFF file for update: {}", rawFile));
     }
 
     // As MNE-C: a skip is turned off by renaming it FIFF_MNE_DATA_SKIP_NOP, which readers ignore, and on again
@@ -71,16 +78,20 @@ int main(int argc, char* argv[])
         }
         std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
         if (!tag) {
-            Log::critical("Cannot read the tag at position {}.", static_cast<long long>(entry.pos));
-            return 1;
+            return parser.fail("format", std::format("Cannot read the tag at position {}.", static_cast<long long>(entry.pos)));
         }
         const bool on = tag->kind == FIFF_DATA_SKIP;
         tag->kind = on ? FIFF_MNE_DATA_SKIP_NOP : FIFF_DATA_SKIP;
-        stream->write_tag(*tag, entry.pos);
+        if (stream->write_tag(*tag, entry.pos) != entry.pos) {
+            return parser.fail("io", std::format("Cannot update the skip at position {}.", static_cast<long long>(entry.pos)));
+        }
         ++(on ? turnedOff : turnedOn);
     }
     stream->close();
 
     Log::info("{} skips turned off, {} skips turned on in {}", turnedOff, turnedOn, rawFile);
+    parser.print_result(JSONObject{{"file", rawFile},
+                                   {"disabled", turnedOff},
+                                   {"enabled", turnedOn}});
     return 0;
 }

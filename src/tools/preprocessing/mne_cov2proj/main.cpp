@@ -18,20 +18,15 @@
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-#include <Eigen/Eigenvalues>
+#include <mne/math/math.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <format>
-#include <fstream>
+#include <algorithm>
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -40,7 +35,6 @@
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // STATIC DEFINITIONS
@@ -55,10 +49,20 @@ int main(int argc, char* argv[])
     CommandLineParser parser("Convert noise covariance eigenvectors to SSP projection operators.");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"cov"}, "Input noise covariance FIFF file.", "file", {}});
-    parser.add_option({{"raw"}, "Raw FIFF file (for channel info).", "file", {}});
-    parser.add_option({{"nproj"}, "Number of projectors to create.", "n", "5"});
-    parser.add_option({{"out"}, "Output projection FIFF file.", "file", {}});
+    parser.add_option({{"cov"}, "Input noise covariance FIFF file.", "file", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"raw"}, "Raw FIFF file (for channel info).", "file", {}, CommandLineValueInfo::input_file()});
+    parser.add_option({{"nproj"}, "Number of projectors to create.", "n", "5", CommandLineValueInfo::integer(1)});
+    parser.add_option({{"out"}, "Output projection FIFF file.", "file", {}, CommandLineValueInfo::output_file(true)});
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"channels", JSONObject{{"type", "integer"}}},
+                                                  {"projectors", JSONObject{{"type", "integer"}}},
+                                                  {"fiff_kind", JSONObject{{"type", "integer"}}},
+                                                  {"eigenvalues", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "number"}}}, {"minItems", 1}}}}},
+                                      {"required", JSONArray{"file", "channels", "projectors", "fiff_kind", "eigenvalues"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_cov2proj", PROGRAM_VERSION);
 
     const std::string covFile = parser.value("cov");
@@ -67,82 +71,81 @@ int main(int argc, char* argv[])
     int nProj = to_int(parser.value("nproj")).value_or(0);
 
     if (covFile.empty()) {
-        Log::critical("--cov is required.");
-        return 1;
+        return parser.fail("usage", "--cov is required.");
     }
     if (outFile.empty()) {
-        Log::critical("--out is required.");
-        return 1;
+        return parser.fail("usage", "--out is required.");
     }
 
-    // Read covariance
-    Covariance cov;
-    try {
-        cov = read_cov(path_from_utf8(covFile)).value();
-    } catch (const std::exception& error) {
-        Log::critical("Cannot read covariance from {}: {}", covFile, error.what());
-        return 1;
+    if (nProj <= 0) {
+        return parser.fail("usage", "--nproj must be a positive integer.");
     }
-    if (cov.empty()) {
-        Log::critical("Cannot read covariance from: {}", covFile);
-        return 1;
+    const auto read = read_cov(path_from_utf8(covFile));
+    if (!read) {
+        return parser.fail(read.error());
+    }
+    const Covariance& cov = *read;
+    if (cov.dim <= 0 || cov.data.rows() != cov.dim || cov.data.cols() != (cov.diag ? 1 : cov.dim) || !cov.data.allFinite()) {
+        return parser.fail("format", "Invalid covariance dimensions or non-finite entries.");
     }
     Log::info("Read covariance: {} x {} channels", cov.dim, cov.dim);
 
-    // Get channel names
     StringList chNames = cov.names;
     if (chNames.empty() && !rawFile.empty()) {
-        Raw raw = read_raw_fif(path_from_utf8(rawFile)).value();
-        chNames = raw.info.ch_names;
+        const auto raw = read_raw_fif(path_from_utf8(rawFile));
+        if (!raw) {
+            return parser.fail(raw.error());
+        }
+        chNames = raw->info.ch_names;
+    }
+    if (std::ssize(chNames) != cov.dim) {
+        return parser.fail("format", "Each covariance row needs one channel name in covariance order.");
     }
 
-    // Eigendecomposition of the covariance matrix
-    MatrixXd covMat = cov.data;
-    SelfAdjointEigenSolver<MatrixXd> eig(covMat);
-    if (eig.info() != Success) {
-        Log::critical("Eigendecomposition failed.");
-        return 1;
+    // FIFF stores diagonal covariances as a column. Expand only this case.
+    const auto n = static_cast<std::size_t>(cov.dim);
+    Matrix<double> diagonal;
+    if (cov.diag) {
+        diagonal = Matrix<double>(n, n);
+        for (std::size_t i = 0; i < n; ++i)
+            diagonal[i, i] = cov.data.data()[i];
     }
-
-    VectorXd eigenvalues = eig.eigenvalues();
-    MatrixXd eigenvectors = eig.eigenvectors();
-
-    Log::info("Eigenvalue range: {:g} .. {:g}", eigenvalues(0), eigenvalues(eigenvalues.size() - 1));
-
-    // Select the top nProj eigenvectors (largest eigenvalues = most noise)
-    int nEig = static_cast<int>(eigenvalues.size());
-    if (nProj > nEig)
-        nProj = nEig;
+    const MatrixView<const double> matrix(cov.diag ? diagonal.data_handle() : cov.data.data(), n, n);
+    Vector<double> eigenvalues(n);
+    Matrix<double> eigenvectors(n, n);
+    if (!linalg::eigh(matrix, eigenvalues.view(), eigenvectors.view())) {
+        return parser.fail("computation", "Eigendecomposition failed.");
+    }
+    Log::info("Eigenvalue range: {:g} .. {:g}", eigenvalues[0], eigenvalues[n - 1]);
+    nProj = std::min(nProj, static_cast<int>(cov.dim));
+    JSONArray selected;
 
     // Eigenvectors are in ascending order; take from the end
     std::vector<Projection> projs;
     for (int p = 0; p < nProj; ++p) {
-        int idx = nEig - 1 - p;
+        const auto idx = n - 1 - static_cast<std::size_t>(p);
+        selected.append(eigenvalues[idx]);
         Projection proj;
-        proj.kind = FIFFV_MNE_PROJ_ITEM_EEG_AVREF; // Generic projection
+        proj.kind = FIFFV_PROJ_ITEM_FIELD;
         proj.active = false;
-        proj.desc = std::format("Cov eigenvector #{} (eigenvalue={:.6g})", p + 1, eigenvalues(idx));
+        proj.desc = std::format("Cov eigenvector #{} (eigenvalue={:.6g})", p + 1, eigenvalues[idx]);
 
         // Build the named matrix for this projector
         proj.data.nrow = 1;
-        proj.data.ncol = nEig;
+        proj.data.ncol = cov.dim;
         proj.data.col_names = chNames;
-        proj.data.data = eigenvectors.col(idx).transpose();
+        proj.data.data.resize(1, cov.dim);
+        std::copy_n(eigenvectors.data_handle() + idx * n, n, proj.data.data.data());
 
         projs.push_back(proj);
 
-        Log::info("  Projector {}: eigenvalue = {:g}", p + 1, eigenvalues(idx));
+        Log::info("  Projector {}: eigenvalue = {:g}", p + 1, eigenvalues[idx]);
     }
 
     // Write projectors to file
-    if (!std::ofstream(path_from_utf8(outFile), std::ios::binary)) {
-        Log::critical("Cannot open output file: {}", outFile);
-        return 1;
-    }
     auto stream = FIFFStream::start_file(path_from_utf8(outFile));
     if (!stream) {
-        Log::critical("Cannot open output file: {}", outFile);
-        return 1;
+        return parser.fail("io", std::format("Cannot open output file: {}", outFile));
     }
 
     stream->start_block(FIFFB_MNE);
@@ -151,5 +154,10 @@ int main(int argc, char* argv[])
     stream->end_file();
 
     Log::info("Written {} projectors to: {}", nProj, outFile);
+    parser.print_result(JSONObject{{"file", outFile},
+                                   {"channels", cov.dim},
+                                   {"projectors", nProj},
+                                   {"fiff_kind", FIFFV_PROJ_ITEM_FIELD},
+                                   {"eigenvalues", selected}});
     return 0;
 }

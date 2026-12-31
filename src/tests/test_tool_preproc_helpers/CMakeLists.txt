@@ -28,6 +28,7 @@ foreach(CLI_TOOL IN ITEMS
     mne_add_to_meas_info
     mne_change_baselines
     mne_compensate_data
+    mne_cov2proj
     mne_create_comp_data
     mne_dacq_annotator
     mne_fix_stim14
