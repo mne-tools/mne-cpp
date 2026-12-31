@@ -46,12 +46,6 @@
 #include <mne/math/matrix.h>
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -240,7 +234,7 @@ struct DesignedFilter
     FilterFamily family = FilterFamily::FirWindow;      /**< The family (FirWindow for an FIR notch, Butterworth is never used for a notch). */
     bool notch = false;                                 /**< Whether it is a notch filter. */
     FilterPhase phase = FilterPhase::Zero;              /**< How it is applied. */
-    Eigen::RowVectorXd fir;                             /**< FIR: the impulse response as designed (applied twice for ZeroDouble). */
+    Vector<double> fir;                                 /**< FIR: the impulse response as designed (applied twice for ZeroDouble). */
     std::vector<IIRBiquad> sos;                         /**< IIR: the second-order sections. */
     ZeroPoleGain zpk;                                   /**< IIR: zeros, poles and gain (empty for a notch). */
     int order = 0;                                      /**< IIR: the order N (resolved for the automatic order); 2 per notch frequency. */

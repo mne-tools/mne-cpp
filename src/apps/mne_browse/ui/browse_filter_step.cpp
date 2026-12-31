@@ -339,7 +339,7 @@ void add_characteristics(SettingsForm& form, const std::string& prefix, const st
 JSONObject report_of(const DesignedFilter& f, bool coefficients)
 {
     const FilterCharacteristics c = filter_characteristics(f);
-    const auto array = [](const std::vector<double>& values) {
+    const auto array = [](std::span<const double> values) {
         JSONArray out;
         for (const double v : values) {
             out.append(v);
@@ -398,7 +398,7 @@ JSONObject report_of(const DesignedFilter& f, bool coefficients)
     }
     if (coefficients) {
         if (f.is_fir()) {
-            out.insert("coefficients", array(std::vector<double>(f.fir.data(), f.fir.data() + f.fir.size())));
+            out.insert("coefficients", array(f.fir.view()));
         } else {
             JSONArray sos;
             for (const IIRBiquad& s : f.sos) {

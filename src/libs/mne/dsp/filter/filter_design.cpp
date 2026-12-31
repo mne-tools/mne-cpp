@@ -38,6 +38,7 @@
 #include <numeric>
 #include <ranges>
 #include <span>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -71,28 +72,28 @@ double auto_upper_transition(double f, double nyquist)
 }
 
 /** H(e^{i w}) of an FIR filter at w = 2 pi f / sfreq. */
-Complex fir_dtft(const RowVectorXd& h, double frequency, double sfreq)
+Complex fir_dtft(VectorView<const double> h, double frequency, double sfreq)
 {
     const double w = 2.0 * kPi * frequency / sfreq;
     Complex sum(0.0, 0.0);
-    for (Index n = 0; n < h.size(); ++n) {
+    for (std::size_t n = 0; n < h.size(); ++n) {
         const double phase = -w * static_cast<double>(n);
-        sum += h(n) * Complex(std::cos(phase), std::sin(phase));
+        sum += h[n] * Complex(std::cos(phase), std::sin(phase));
     }
     return sum;
 }
 
 /** The group delay of an FIR filter at a frequency, Re(sum n h[n] z^-n / sum h[n] z^-n). */
-double fir_group_delay(const RowVectorXd& h, double frequency, double sfreq)
+double fir_group_delay(VectorView<const double> h, double frequency, double sfreq)
 {
     const double w = 2.0 * kPi * frequency / sfreq;
     Complex num(0.0, 0.0);
     Complex den(0.0, 0.0);
-    for (Index n = 0; n < h.size(); ++n) {
+    for (std::size_t n = 0; n < h.size(); ++n) {
         const double phase = -w * static_cast<double>(n);
         const Complex z(std::cos(phase), std::sin(phase));
-        num += static_cast<double>(n) * h(n) * z;
-        den += h(n) * z;
+        num += static_cast<double>(n) * h[n] * z;
+        den += h[n] * z;
     }
     return std::abs(den) > 0.0 ? (num / den).real() : 0.0;
 }
@@ -187,7 +188,11 @@ Index fir_length(double sfreq, double minTransition, int requested, FirDesign fi
     if (requested <= 0) {
         const double mult = firDesign == FirDesign::Firwin2 ? 2.0 : 1.0;
         const double seconds = window_length_factor(window, beta) * mult / minTransition;
-        n = std::max(static_cast<Index>(std::ceil(seconds * sfreq)), Index{1});
+        const double count = std::ceil(seconds * sfreq);
+        if (!std::isfinite(count) || count > std::numeric_limits<int>::max()) {
+            return 0;
+        }
+        n = std::max(static_cast<Index>(count), Index{1});
         if (firDesign == FirDesign::Firwin) {
             n += (n - 1) % 2;
         }
@@ -202,9 +207,12 @@ Index fir_length(double sfreq, double minTransition, int requested, FirDesign fi
 }
 
 /** The FIR filter of gain points in Hz, as mne.filter._construct_fir_filter, with MNE-Python's attenuation warning. */
-Expected<RowVectorXd> construct_fir(DesignedFilter& f, const std::vector<double>& freq, const std::vector<double>& gain, Index n, FirDesign firDesign,
-                                    FilterWindow window, double beta)
+Expected<Vector<double>> construct_fir(DesignedFilter& f, const std::vector<double>& freq, const std::vector<double>& gain, Index n, FirDesign firDesign,
+                                       FilterWindow window, double beta)
 {
+    if (n <= 0) {
+        return fail(ErrorCode::InvalidArgument, "the FIR length is out of range, increase the transition bandwidth");
+    }
     const double nyquist = f.sfreq / 2.0;
     std::vector<double> normalised;
     normalised.reserve(freq.size());
@@ -212,7 +220,7 @@ Expected<RowVectorXd> construct_fir(DesignedFilter& f, const std::vector<double>
         normalised.push_back(v / nyquist);
     }
     const Index taps = f.phase == FilterPhase::MinimumHalf ? 2 * n - 1 : n;
-    Expected<RowVectorXd> h = firDesign == FirDesign::Firwin ? firwin_steps(taps, normalised, gain, window, beta) : firwin2(taps, normalised, gain, window, beta);
+    Expected<Vector<double>> h = firDesign == FirDesign::Firwin ? firwin_steps(taps, normalised, gain, window, beta) : firwin2(taps, normalised, gain, window, beta);
     if (!h) {
         return h;
     }
@@ -418,10 +426,13 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
 {
     // Adapted from mne.filter.create_filter, _triage_filter_params and _construct_fir_filter (MNE-Python,
     // BSD-3-Clause)
-    if (!(sfreq > 0.0)) {
-        return fail(ErrorCode::InvalidArgument, "the sampling frequency must be positive");
+    if (!std::isfinite(sfreq) || sfreq <= 0.0) {
+        return fail(ErrorCode::InvalidArgument, "the sampling frequency must be finite and positive");
     }
     const double nyquist = sfreq / 2.0;
+    if (!std::isfinite(l_freq) || !std::isfinite(h_freq) || !std::isfinite(design.l_trans_bandwidth) || !std::isfinite(design.h_trans_bandwidth) || !std::isfinite(design.passband_ripple) || !std::isfinite(design.stopband_attenuation) || !std::isfinite(design.kaiser_beta)) {
+        return fail(ErrorCode::InvalidArgument, "filter edges, transition bandwidths, ripple, attenuation and Kaiser beta must be finite");
+    }
     const bool high = l_freq > 0.0;
     const bool low = h_freq > 0.0;
     if (!high && !low) {
@@ -617,11 +628,11 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
                 break;
         }
         const Index n = fir_length(sfreq, minTransition, design.length, design.fir_design, design.window, design.kaiser_beta, design.phase, gain.back());
-        Expected<RowVectorXd> h = construct_fir(f, freq, gain, n, design.fir_design, design.window, design.kaiser_beta);
+        Expected<Vector<double>> h = construct_fir(f, freq, gain, n, design.fir_design, design.window, design.kaiser_beta);
         if (!h) {
             return std::unexpected(h.error());
         }
-        f.fir = *h;
+        f.fir = std::move(*h);
     } else if (design.family == FilterFamily::FirEquiripple) {
         if (!(design.passband_ripple > 0.0) || !(design.stopband_attenuation > 0.0)) {
             return fail(ErrorCode::InvalidArgument, "the equiripple targets need a pass-band ripple and a stop-band attenuation above 0 dB");
@@ -633,7 +644,11 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
         if (n <= 0) {
             // Kaiser's estimate (Oppenheim and Schafer, eq. 7.117) for the narrowest transition
             const double dw = 2.0 * kPi * minTransition / sfreq;
-            n = static_cast<Index>(std::ceil((-10.0 * std::log10(deltaPass * deltaStop) - 13.0) / (2.324 * dw))) + 1;
+            const double estimate = std::ceil((-10.0 * std::log10(deltaPass * deltaStop) - 13.0) / (2.324 * dw));
+            if (!std::isfinite(estimate) || estimate >= std::numeric_limits<int>::max()) {
+                return fail(ErrorCode::InvalidArgument, "the equiripple FIR length is out of range, increase the transition bandwidth or relax the ripple specification");
+            }
+            n = static_cast<Index>(std::max(estimate, 2.0)) + 1;
         }
         n = std::max<Index>(n, 3);
         n += (n - 1) % 2;
@@ -666,7 +681,7 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
         const auto designAt = [&](Index taps) {
             return remez(static_cast<int>(design.phase == FilterPhase::MinimumHalf ? 2 * taps - 1 : taps), bands, desired, weight, sfreq);
         };
-        Expected<RowVectorXd> h = designAt(n);
+        Expected<Vector<double>> h = designAt(n);
         if (!h) {
             return std::unexpected(h.error());
         }
@@ -677,12 +692,13 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
             while (n < limit) {
                 DesignedFilter probe = f;
                 probe.phase = FilterPhase::Zero;
-                probe.fir = *h;
+                probe.fir = std::move(*h);
                 const FilterCharacteristics c = filter_characteristics(probe);
+                *h = std::move(probe.fir);
                 if (c.stopband_attenuation >= design.stopband_attenuation - 1e-9 && c.passband_ripple <= design.passband_ripple + 1e-9) {
                     break;
                 }
-                Expected<RowVectorXd> longer = designAt(n + 2);
+                Expected<Vector<double>> longer = designAt(n + 2);
                 if (!longer) {
                     break;
                 }
@@ -690,7 +706,7 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
                 h = std::move(longer);
             }
         }
-        f.fir = design.phase == FilterPhase::MinimumHalf ? minimum_phase(*h, true) : (design.phase == FilterPhase::Minimum ? minimum_phase(*h, false) : *h);
+        f.fir = design.phase == FilterPhase::MinimumHalf ? minimum_phase(*h, true) : (design.phase == FilterPhase::Minimum ? minimum_phase(*h, false) : std::move(*h));
     } else {
         const IirFamily family = iir_family_of(design.family);
         std::vector<double> wp;
@@ -745,7 +761,7 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
         }
     }
     if (f.is_fir()) {
-        if (samples > 0 && f.fir.size() > samples) {
+        if (samples > 0 && std::ssize(f.fir) > samples) {
             f.warnings.push_back(std::format("filter_length ({}) is longer than the signal ({}), distortion is likely. Reduce filter length or filter a longer signal.",
                                              f.fir.size(), samples));
         }
@@ -767,8 +783,8 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
 Expected<DesignedFilter> mne::create_notch_filter(double sfreq, const std::vector<double>& freqs, const NotchDesign& design, std::ptrdiff_t samples)
 {
     // Adapted from mne.filter.notch_filter (MNE-Python, BSD-3-Clause) and scipy.signal.iirnotch
-    if (!(sfreq > 0.0)) {
-        return fail(ErrorCode::InvalidArgument, "the sampling frequency must be positive");
+    if (!std::isfinite(sfreq) || sfreq <= 0.0) {
+        return fail(ErrorCode::InvalidArgument, "the sampling frequency must be finite and positive");
     }
     if (freqs.empty()) {
         return fail(ErrorCode::InvalidArgument, "no line frequency to remove");
@@ -777,6 +793,9 @@ Expected<DesignedFilter> mne::create_notch_filter(double sfreq, const std::vecto
     DesignedFilter f;
     f.sfreq = sfreq;
     f.band = FilterBand::BandStop;
+    if (!std::isfinite(design.trans_bandwidth) || !std::isfinite(design.notch_width) || !std::isfinite(design.quality) || !std::ranges::all_of(freqs, [](double hz) { return std::isfinite(hz); })) {
+        return fail(ErrorCode::InvalidArgument, "notch frequencies, widths and quality factor must be finite");
+    }
     f.notch = true;
     f.notch_design = design;
     f.notch_freqs = freqs;
@@ -832,12 +851,12 @@ Expected<DesignedFilter> mne::create_notch_filter(double sfreq, const std::vecto
         f.l_trans_bandwidth = tb2;
         f.h_trans_bandwidth = tb2;
         const Index n = fir_length(sfreq, tb2, design.length, FirDesign::Firwin, FilterWindow::Hamming, 0.0, design.phase, gain.back());
-        Expected<RowVectorXd> h = construct_fir(f, freq, gain, n, FirDesign::Firwin, FilterWindow::Hamming, 0.0);
+        Expected<Vector<double>> h = construct_fir(f, freq, gain, n, FirDesign::Firwin, FilterWindow::Hamming, 0.0);
         if (!h) {
             return std::unexpected(h.error());
         }
-        f.fir = *h;
-        if (samples > 0 && f.fir.size() > samples) {
+        f.fir = std::move(*h);
+        if (samples > 0 && std::ssize(f.fir) > samples) {
             f.warnings.push_back(std::format("filter_length ({}) is longer than the signal ({}), distortion is likely. Reduce filter length or filter a longer signal.",
                                              f.fir.size(), samples));
         }
@@ -950,19 +969,19 @@ Matrix<double> mne::apply_filter(const DesignedFilter& filter, MatrixView<const 
         return out;
     }
     // Adapted from mne.filter._overlap_add_filter (MNE-Python, BSD-3-Clause)
-    const RowVectorXd& h = filter.fir;
-    if (h.size() == 1) {
-        const double gain = filter.phase == FilterPhase::ZeroDouble ? h(0) * h(0) : h(0);
+    const auto taps = filter.fir.view();
+    if (taps.size() == 1) {
+        const double gain = filter.phase == FilterPhase::ZeroDouble ? taps[0] * taps[0] : taps[0];
         std::transform(data.data_handle(), data.data_handle() + data.size(), out.data_handle(), [gain](double value) { return gain * value; });
         return out;
     }
-    const auto nEdge = std::max<Index>(std::min(h.size(), static_cast<Index>(data.extent(1))) - 1, 0);
-    const std::span<const double> taps(h.data(), static_cast<std::size_t>(h.size()));
+    const auto last = std::ssize(taps) - 1;
+    const auto nEdge = std::max<Index>(std::min(last, static_cast<Index>(data.extent(1)) - 1), 0);
     if (filter.phase == FilterPhase::ZeroDouble) {
         const auto kernel = zero_double_kernel(taps);
-        detail::convolve_fir(data, out, kernel, nEdge, h.size() - 1);
+        detail::convolve_fir(data, out, kernel, nEdge, last);
     } else {
-        detail::convolve_fir(data, out, taps, nEdge, filter.phase == FilterPhase::Zero ? (h.size() - 1) / 2 : 0);
+        detail::convolve_fir(data, out, taps, nEdge, filter.phase == FilterPhase::Zero ? last / 2 : 0);
     }
     return out;
 }
@@ -1017,7 +1036,7 @@ FilterResponse mne::filter_frequency_response(const DesignedFilter& filter, std:
     }
     if (filter.is_fir() && std::has_single_bit(intervals)) {
         // Pad to a multiple of the grid length so every requested bin is an exact FFT bin.
-        const std::span<const double> taps(filter.fir.data(), static_cast<std::size_t>(filter.fir.size()));
+        const auto taps = filter.fir.view();
         const std::size_t nFft = std::bit_ceil(std::max(2 * intervals, taps.size()));
         const std::size_t stride = nFft / (2 * intervals);
         Eigen::FFT<double> fft;
@@ -1058,7 +1077,7 @@ ImpulseResponse mne::filter_impulse_response(const DesignedFilter& filter, std::
 {
     Vector<double> values;
     if (filter.is_fir()) {
-        const std::span<const double> taps(filter.fir.data(), static_cast<std::size_t>(filter.fir.size()));
+        const auto taps = filter.fir.view();
         if (filter.phase == FilterPhase::ZeroDouble) {
             values = zero_double_kernel(taps);
         } else {

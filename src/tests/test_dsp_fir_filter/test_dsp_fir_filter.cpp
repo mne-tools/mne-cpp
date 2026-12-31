@@ -157,8 +157,9 @@ void TestDspFIRFilter::response_matchesBinomialFilter()
     DesignedFilter filter;
     filter.sfreq = 64.0;
     filter.phase = FilterPhase::Linear;
-    filter.fir.resize(3);
-    filter.fir << 0.25, 0.5, 0.25;
+    filter.fir = mne::Vector<double>(3);
+    filter.fir[0] = filter.fir[2] = 0.25;
+    filter.fir[1] = 0.5;
     for (int points : {5, 6}) {
         const auto response = filter_frequency_response(filter, points);
         MNE_COMPARE(response.frequencies.size(), static_cast<std::size_t>(points));

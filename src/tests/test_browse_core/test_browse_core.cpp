@@ -199,9 +199,11 @@ void test_processing()
     }
     const Expected<RawFilterDesign> designed = design_raw_filter(sfreq, filter);
     CHECK(designed.has_value() && designed->band && designed->notch);
-    const Eigen::RowVectorXd kernel = designed->band->fir;
+    const auto kernel = designed->band->fir.view();
     CHECK(kernel.size() % 2 == 1 && kernel.size() > 1000);
-    CHECK((kernel - kernel.reverse()).cwiseAbs().maxCoeff() < 1e-15); // zero phase
+    for (std::size_t i = 0; i < kernel.size() / 2; ++i) {
+        CHECK(std::abs(kernel[i] - kernel[kernel.size() - i - 1]) < 1e-15); // zero phase
+    }
     CHECK(raw_filter_margin(sfreq, filter) == static_cast<int>(kernel.size() + designed->notch->fir.size()));
 
     // One bin spans multiple processing blocks, including both recording edges.

@@ -1661,8 +1661,8 @@ void BrowseCommands::add_filter_commands()
                                      JSONObject entry = report[key].to_object();
                                      if (designedPart.is_fir()) {
                                          JSONArray taps;
-                                         for (Eigen::Index i = 0; i < designedPart.fir.size(); ++i) {
-                                             taps.append(designedPart.fir(i));
+                                         for (double tap : designedPart.fir.view()) {
+                                             taps.append(tap);
                                          }
                                          entry.insert("coefficients", taps);
                                      } else {

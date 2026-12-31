@@ -81,7 +81,6 @@
 using namespace mne;
 using Eigen::Index;
 using Eigen::MatrixXd;
-using Eigen::RowVectorXd;
 using Eigen::VectorXd;
 
 //=============================================================================================================
@@ -611,11 +610,11 @@ public:
                                           0.0010071570004239663, 0.012470951287913394, 0.01855613231548543, 0.006627376422212158, -0.02329340536645523,
                                           -0.049455712137725115, -0.03772391187633951, 0.03272298086218374, 0.1464800707942032, 0.25320055954952214,
                                           0.296875};
-        Expected<RowVectorXd> h = firwin2(31, {0.0, 0.3, 0.3, 1.0}, {1.0, 1.0, 0.0, 0.0}, FilterWindow::Hamming);
+        Expected<Vector<double>> h = firwin2(31, {0.0, 0.3, 0.3, 1.0}, {1.0, 1.0, 0.0, 0.0}, FilterWindow::Hamming);
         MNE_VERIFY(h.has_value() && h->size() == 31);
         double error = 0.0;
         for (std::size_t i = 0; i < step.size(); ++i) {
-            error = std::max({error, std::abs((*h)(static_cast<Index>(i)) - step[i]), std::abs((*h)(30 - static_cast<Index>(i)) - step[i])});
+            error = std::max({error, std::abs((*h)[i] - step[i]), std::abs((*h)[30 - i] - step[i])});
         }
         MNE_VERIFY2(error < 1e-12, std::format("firwin2 with a step differs by {}", error));
         // signal.remez(20, [0, 0.2, 0.3, 0.5], [1, 0], fs=1): an even length (type II), symmetric
@@ -625,10 +624,17 @@ public:
         MNE_VERIFY(h.has_value() && h->size() == 20);
         error = 0.0;
         for (std::size_t i = 0; i < even.size(); ++i) {
-            error = std::max({error, std::abs((*h)(static_cast<Index>(i)) - even[i]), std::abs((*h)(19 - static_cast<Index>(i)) - even[i])});
+            error = std::max({error, std::abs((*h)[i] - even[i]), std::abs((*h)[19 - i] - even[i])});
         }
         MNE_VERIFY2(error < 1e-9, std::format("remez of even length differs by {}", error));
         // What scipy refuses
+        MNE_VERIFY(!remez(21, {0.0, 0.2, 0.3, 0.5}, {1.0, 0.0}, {1.0, 1.0}, 1.0, 25, 0));
+        MNE_VERIFY(!firwin_steps(31, {0.0, 0.2, 0.2, 1.0}, {1.0, 1.0, 0.0, 0.0}, FilterWindow::Hamming));
+        FilterDesign narrow;
+        narrow.h_trans_bandwidth = 1e-100;
+        MNE_VERIFY(!create_filter(100.0, 0.0, 10.0, narrow));
+        narrow.family = FilterFamily::FirEquiripple;
+        MNE_VERIFY(!create_filter(100.0, 0.0, 10.0, narrow));
         MNE_VERIFY(!remez(1, {0.0, 0.2, 0.3, 0.5}, {1.0, 0.0}, {1.0, 1.0}, 1.0).has_value());
         MNE_VERIFY(!remez(21, {0.0, 0.2, 0.3}, {1.0, 0.0}, {1.0, 1.0}, 1.0).has_value());
         MNE_VERIFY(!remez(21, {0.0, 0.3, 0.2, 0.5}, {1.0, 0.0}, {1.0, 1.0}, 1.0).has_value());
@@ -637,8 +643,9 @@ public:
         MNE_VERIFY(!firwin2(30, {0.0, 1.0}, {1.0, 1.0}, FilterWindow::Hamming).has_value());
         MNE_VERIFY(!firwin_steps(30, {0.0, 0.2, 0.3, 1.0}, {1.0, 1.0, 0.0, 0.0}, FilterWindow::Hamming).has_value());
         // Windows of no and of one sample (scipy.signal.get_window(..., 1) is [1.])
-        MNE_COMPARE(fir_window(FilterWindow::Hann, 0).size(), Index{0});
-        MNE_VERIFY(fir_window(FilterWindow::Blackman, 1).isApprox(RowVectorXd::Ones(1)));
+        MNE_COMPARE(fir_window(FilterWindow::Hann, 0).size(), std::size_t{0});
+        const auto single = fir_window(FilterWindow::Blackman, 1);
+        MNE_VERIFY(single.size() == 1 && single[0] == 1.0);
         // kaiser_attenuation inverts scipy.signal.kaiser_beta, also below 50 dB where kaiser_beta is not linear
         for (const double attenuation : {30.0, 45.0, 60.0}) {
             MNE_VERIFY2(std::abs(kaiser_attenuation(kaiser_beta(attenuation)) - attenuation) < 1e-9, std::format("{} dB", attenuation));
@@ -845,9 +852,10 @@ public:
 
         // Asymmetric taps expose time reversal and delay errors. Include a single sample, kernels
         // longer than the data and a partial final block after several complete FFT blocks.
-        design.fir.resize(5);
-        design.fir << 0.125, -0.25, 0.5, 0.75, -0.0625;
-        const Index last = design.fir.size() - 1;
+        constexpr std::array coefficients{0.125, -0.25, 0.5, 0.75, -0.0625};
+        design.fir = Vector<double>(coefficients.size());
+        std::ranges::copy(coefficients, design.fir.data_handle());
+        const Index last = std::ssize(design.fir) - 1;
         for (const Index n : {1, 3, 17, 32771}) {
             Matrix<double> data(2, n);
             for (Index t = 0; t < n; ++t) {
@@ -872,10 +880,10 @@ public:
                         for (Index k = 0; k <= last; ++k) {
                             if (phase == FilterPhase::ZeroDouble) {
                                 for (Index j = 0; j <= last; ++j) {
-                                    want[r, t] += design.fir(k) * design.fir(j) * sample(t - k + j);
+                                    want[r, t] += design.fir[k] * design.fir[j] * sample(t - k + j);
                                 }
                             } else {
-                                want[r, t] += design.fir(k) * sample(t - k + (phase == FilterPhase::Zero ? last / 2 : 0));
+                                want[r, t] += design.fir[k] * sample(t - k + (phase == FilterPhase::Zero ? last / 2 : 0));
                             }
                         }
                     }
@@ -894,7 +902,8 @@ public:
         // A one-tap FIR scales, twice for zero-double
         DesignedFilter gain;
         gain.sfreq = 100.0;
-        gain.fir = RowVectorXd::Constant(1, 0.5);
+        gain.fir = Vector<double>(1);
+        gain.fir[0] = 0.5;
         Matrix<double> data(2, 50);
         std::iota(data.data_handle(), data.data_handle() + data.size(), -50.0);
         const auto once = apply_filter(gain, data);
@@ -917,7 +926,9 @@ public:
         for (std::size_t i = 0; i < values.size() / 2; ++i) {
             MNE_VERIFY(std::abs(values[i] - values[values.size() - 1 - i]) < 1e-15);
         }
-        MNE_VERIFY(std::abs(std::accumulate(values.begin(), values.end(), 0.0) - f->fir.sum() * f->fir.sum()) < 1e-12);
+        const auto taps = f->fir.view();
+        const double dc = std::accumulate(taps.begin(), taps.end(), 0.0);
+        MNE_VERIFY(std::abs(std::accumulate(values.begin(), values.end(), 0.0) - dc * dc) < 1e-12);
         // A grid of fewer frequencies than taps (FFT longer than the grid) gives the exact response at its points
         const FilterResponse coarse = filter_frequency_response(*f, 9);
         for (std::size_t i = 0; i < coarse.frequencies.size(); ++i) {
@@ -932,9 +943,13 @@ private:
         double coefficientError = 0.0;
         if (entry.to_object().contains("fir")) {
             const VectorXd expected = vector_of(entry["fir"]);
-            MNE_VERIFY2(designed.is_fir() && designed.fir.size() == expected.size(),
+            MNE_VERIFY2(designed.is_fir() && std::ssize(designed.fir) == expected.size(),
                         std::format("{}: {} taps, MNE-Python {}", name, designed.fir.size(), expected.size()));
-            coefficientError = (designed.fir.transpose() - expected).cwiseAbs().maxCoeff() / expected.cwiseAbs().maxCoeff();
+            for (Index i = 0; i < expected.size(); ++i) {
+                MNE_VERIFY(std::isfinite(designed.fir[i]));
+                coefficientError = std::max(coefficientError, std::abs(designed.fir[i] - expected(i)));
+            }
+            coefficientError /= expected.cwiseAbs().maxCoeff();
             MNE_VERIFY2(coefficientError < tolerance.taps, std::format("{}: taps differ by {}", name, coefficientError));
         } else {
             const JSONArray& sections = entry["sos"].to_array();

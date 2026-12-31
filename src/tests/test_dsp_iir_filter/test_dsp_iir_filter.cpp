@@ -291,6 +291,17 @@ public:
             MNE_VERIFY(!filter_raw_in_place(input, 100, low, bad));
             MNE_VERIFY(data == samples);
         }
+        for (const double invalid : {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()}) {
+            auto bad = low;
+            bad.highpass = invalid;
+            MNE_VERIFY(!filter_raw_in_place(input, 100, bad, std::array{0}));
+            MNE_VERIFY(!filter_raw_in_place(input, invalid, low, std::array{0}));
+            MNE_VERIFY(!create_filter(100, 1, invalid, low.design));
+            bad = low;
+            bad.notch = {invalid};
+            MNE_VERIFY(!filter_raw_in_place(input, 100, bad, std::array{0}));
+            MNE_VERIFY(data == samples);
+        }
         MNE_VERIFY(filter_raw_in_place(input, 100, low, {}));
         MNE_VERIFY(!filter_raw_in_place(input, 40, low, std::array{0}));
         MNE_VERIFY(data == samples);

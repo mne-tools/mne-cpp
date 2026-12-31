@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cmath>
 #include <span>
 #include <string>
 #include <utility>
@@ -41,6 +42,9 @@ using namespace mne;
 
 Expected<RawFilterDesign> mne::design_raw_filter(double sfreq, const RawFilter& filter, std::ptrdiff_t samples)
 {
+    if (!std::isfinite(sfreq) || sfreq <= 0.0 || !std::isfinite(filter.highpass) || !std::isfinite(filter.lowpass)) {
+        return fail(ErrorCode::InvalidArgument, "the sampling frequency must be finite and positive and the filter edges must be finite");
+    }
     if (filter.highpass < 0.0 || filter.lowpass < 0.0) {
         return fail(ErrorCode::InvalidArgument, "the filter edges must not be negative");
     }

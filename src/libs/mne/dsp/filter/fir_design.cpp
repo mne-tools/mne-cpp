@@ -27,10 +27,13 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <limits>
 #include <numbers>
+#include <stdexcept>
 #include <vector>
 
 //=============================================================================================================
@@ -38,8 +41,6 @@
 //=============================================================================================================
 
 using namespace mne;
-using Eigen::Index;
-using Eigen::RowVectorXd;
 
 //=============================================================================================================
 // DEFINE LOCAL METHODS
@@ -64,14 +65,14 @@ double bessel_i0(double x)
 }
 
 /** scipy.signal.windows.general_cosine(length, a) with fftbins=False: sum of a[k] cos(k fac), fac = linspace(-pi, pi). */
-RowVectorXd general_cosine(Index length, const std::vector<double>& a)
+Vector<double> general_cosine(std::ptrdiff_t length, const std::vector<double>& a)
 {
-    RowVectorXd w = RowVectorXd::Zero(length);
+    Vector<double> w(length);
     const double step = length > 1 ? 2.0 * kPi / static_cast<double>(length - 1) : 0.0;
-    for (Index n = 0; n < length; ++n) {
+    for (std::ptrdiff_t n = 0; n < length; ++n) {
         const double fac = n == length - 1 && length > 1 ? kPi : -kPi + static_cast<double>(n) * step;
         for (std::size_t k = 0; k < a.size(); ++k) {
-            w(n) += a[k] * std::cos(static_cast<double>(k) * fac);
+            w[n] += a[k] * std::cos(static_cast<double>(k) * fac);
         }
     }
     return w;
@@ -503,13 +504,15 @@ std::string_view mne::filter_window_name(FilterWindow window)
 
 //=============================================================================================================
 
-RowVectorXd mne::fir_window(FilterWindow window, Index length, double beta)
+Vector<double> mne::fir_window(FilterWindow window, std::ptrdiff_t length, double beta)
 {
     if (length <= 0) {
-        return RowVectorXd();
+        return {};
     }
     if (length == 1) {
-        return RowVectorXd::Ones(1);
+        Vector<double> single(1);
+        single[0] = 1.0;
+        return single;
     }
     switch (window) {
         case FilterWindow::Hamming:
@@ -521,12 +524,12 @@ RowVectorXd mne::fir_window(FilterWindow window, Index length, double beta)
         case FilterWindow::Kaiser:
             break;
     }
-    RowVectorXd w(length);
+    Vector<double> w(length);
     const double alpha = static_cast<double>(length - 1) / 2.0;
     const double norm = bessel_i0(beta);
-    for (Index n = 0; n < length; ++n) {
+    for (std::ptrdiff_t n = 0; n < length; ++n) {
         const double r = (static_cast<double>(n) - alpha) / alpha;
-        w(n) = bessel_i0(beta * std::sqrt(std::max(1.0 - r * r, 0.0))) / norm;
+        w[n] = bessel_i0(beta * std::sqrt(std::max(1.0 - r * r, 0.0))) / norm;
     }
     return w;
 }
@@ -601,22 +604,30 @@ double mne::window_attenuation(FilterWindow window, double beta)
 
 //=============================================================================================================
 
-RowVectorXd mne::firwin(Index taps, double cutoff, FilterWindow window, double beta)
+Vector<double> mne::firwin(std::ptrdiff_t taps, double cutoff, FilterWindow window, double beta)
 {
-    // Adapted from scipy.signal.firwin (BSD-3-Clause), pass_zero=True, scale=True
-    const double alpha = 0.5 * static_cast<double>(taps - 1);
-    RowVectorXd h(taps);
-    for (Index n = 0; n < taps; ++n) {
-        const double x = cutoff * (static_cast<double>(n) - alpha);
-        h(n) = cutoff * (x == 0.0 ? 1.0 : std::sin(kPi * x) / (kPi * x));
+    // Adapted from scipy.signal.firwin (BSD-3-Clause), pass_zero=True, scale=True.
+    // Reuse the window's storage for the impulse response.
+    if (taps <= 0) {
+        return {};
     }
-    h = h.cwiseProduct(fir_window(window, taps, beta));
-    return h / h.sum();
+    const double alpha = 0.5 * static_cast<double>(taps - 1);
+    auto h = fir_window(window, taps, beta);
+    double dc = 0.0;
+    for (std::size_t n = 0; n < h.size(); ++n) {
+        const double x = cutoff * (static_cast<double>(n) - alpha);
+        h[n] *= cutoff * (x == 0.0 ? 1.0 : std::sin(kPi * x) / (kPi * x));
+        dc += h[n];
+    }
+    for (double& value : h.view()) {
+        value /= dc;
+    }
+    return h;
 }
 
 //=============================================================================================================
 
-Expected<RowVectorXd> mne::firwin_steps(Index taps, const std::vector<double>& freq, const std::vector<double>& gain, FilterWindow window, double beta)
+Expected<Vector<double>> mne::firwin_steps(std::ptrdiff_t taps, const std::vector<double>& freq, const std::vector<double>& gain, FilterWindow window, double beta)
 {
     // Adapted from mne.filter._firwin_design (MNE-Python, BSD-3-Clause)
     if (taps % 2 != 1) {
@@ -626,25 +637,35 @@ Expected<RowVectorXd> mne::firwin_steps(Index taps, const std::vector<double>& f
         return fail(ErrorCode::InvalidArgument, "the gain points must start at 0 Hz");
     }
     const double factor = window_length_factor(window, beta);
-    RowVectorXd h = RowVectorXd::Zero(taps);
+    Vector<double> h(taps);
     if (gain.back() == 1.0) {
-        h(taps / 2) = 1.0;
+        h[taps / 2] = 1.0;
     }
     double previousFreq = freq.back();
     double previousGain = gain.back();
     for (std::size_t i = freq.size() - 1; i-- > 0;) {
         if (gain[i] != previousGain) {
             const double transition = (previousFreq - freq[i]) / 2.0;
-            Index stepTaps = static_cast<Index>(std::nearbyint(factor / transition));
+            if (!(transition > 0) || !std::isfinite(transition)) {
+                return fail(ErrorCode::InvalidArgument, "the transition bandwidth must be positive and finite");
+            }
+            const double required = std::nearbyint(factor / transition);
+            if (!(required >= 0 && required < static_cast<double>(std::numeric_limits<std::ptrdiff_t>::max()))) {
+                return fail(ErrorCode::InvalidArgument, "the transition bandwidth requires an unrepresentable filter length");
+            }
+            auto stepTaps = static_cast<std::ptrdiff_t>(required);
             stepTaps += 1 - stepTaps % 2;
             if (stepTaps > taps) {
                 return fail(ErrorCode::InvalidArgument,
                             "the filter length {} is too short for a transition band of {:.4g} (relative to Nyquist), which requires {} taps", taps,
                             2.0 * transition, stepTaps);
             }
-            const RowVectorXd step = firwin(stepTaps, (previousFreq + freq[i]) / 2.0, window, beta);
-            const Index offset = (taps - stepTaps) / 2;
-            h.segment(offset, stepTaps) += (gain[i] == 0.0 ? -1.0 : 1.0) * step;
+            const auto step = firwin(stepTaps, (previousFreq + freq[i]) / 2.0, window, beta);
+            const auto offset = (h.size() - step.size()) / 2;
+            const double sign = gain[i] == 0.0 ? -1.0 : 1.0;
+            for (std::size_t n = 0; n < step.size(); ++n) {
+                h[offset + n] += sign * step[n];
+            }
         }
         previousGain = gain[i];
         previousFreq = freq[i];
@@ -654,7 +675,7 @@ Expected<RowVectorXd> mne::firwin_steps(Index taps, const std::vector<double>& f
 
 //=============================================================================================================
 
-Expected<RowVectorXd> mne::firwin2(Index taps, const std::vector<double>& freq, const std::vector<double>& gain, FilterWindow window, double beta)
+Expected<Vector<double>> mne::firwin2(std::ptrdiff_t taps, const std::vector<double>& freq, const std::vector<double>& gain, FilterWindow window, double beta)
 {
     // Adapted from scipy.signal.firwin2 (BSD-3-Clause) for fs = 2 and a symmetric response
     if (taps < 1 || freq.size() < 2 || freq.size() != gain.size() || freq.front() != 0.0 || freq.back() != 1.0) {
@@ -671,15 +692,14 @@ Expected<RowVectorXd> mne::firwin2(Index taps, const std::vector<double>& freq, 
             f[k + 1] += eps;
         }
     }
-    int power = 0;
-    while ((Index{1} << power) < taps) {
-        ++power;
+    const auto intervals = std::bit_ceil(static_cast<std::size_t>(taps));
+    if (intervals > std::numeric_limits<int>::max() / 2) {
+        return fail(ErrorCode::InvalidArgument, "firwin2 needs a shorter filter for the inverse FFT");
     }
-    const Index nFreqs = 1 + (Index{1} << power);
-    Eigen::RowVectorXcd fx(nFreqs);
+    std::vector<std::complex<double>> fx(intervals + 1);
     std::size_t k = 0;
-    for (Index i = 0; i < nFreqs; ++i) {
-        const double x = i == nFreqs - 1 ? 1.0 : static_cast<double>(i) * (1.0 / static_cast<double>(nFreqs - 1));
+    for (std::size_t i = 0; i <= intervals; ++i) {
+        const double x = static_cast<double>(i) / static_cast<double>(intervals);
         while (k + 2 < f.size() && x >= f[k + 1]) {
             ++k;
         }
@@ -687,19 +707,23 @@ Expected<RowVectorXd> mne::firwin2(Index taps, const std::vector<double>& freq, 
         const double slope = (gain[k + 1] - gain[k]) / (f[k + 1] - f[k]);
         const double g = x >= f[k + 1] ? gain[k + 1] : slope * (x - f[k]) + gain[k];
         const double phase = -static_cast<double>(taps - 1) / 2.0 * kPi * x;
-        fx(i) = g * std::complex<double>(std::cos(phase), std::sin(phase));
+        fx[i] = g * std::complex<double>(std::cos(phase), std::sin(phase));
     }
     Eigen::FFT<double> fft;
     fft.SetFlag(Eigen::FFT<double>::HalfSpectrum);
-    RowVectorXd full;
-    fft.inv(full, fx, 2 * (nFreqs - 1));
-    return full.head(taps).cwiseProduct(fir_window(window, taps, beta));
+    std::vector<double> full(2 * intervals);
+    fft.inv(full.data(), fx.data(), static_cast<std::ptrdiff_t>(full.size()));
+    auto h = fir_window(window, taps, beta);
+    for (std::size_t i = 0; i < h.size(); ++i) {
+        h[i] *= full[i];
+    }
+    return h;
 }
 
 //=============================================================================================================
 
-Expected<RowVectorXd> mne::remez(int taps, const std::vector<double>& bands, const std::vector<double>& desired, const std::vector<double>& weight, double fs,
-                                 int maxiter, int grid_density)
+Expected<Vector<double>> mne::remez(int taps, const std::vector<double>& bands, const std::vector<double>& desired, const std::vector<double>& weight, double fs,
+                                    int maxiter, int grid_density)
 {
     // Adapted from scipy.signal.remez and pre_remez of scipy/signal/_sigtoolsmodule.cc (BSD-3-Clause), type
     // "bandpass" (jtype 1): no differentiator or Hilbert transformer
@@ -729,6 +753,9 @@ Expected<RowVectorXd> mne::remez(int taps, const std::vector<double>& bands, con
 
     const int lgrid = grid_density;
     const int dimsize = static_cast<int>(std::ceil(taps / 2.0 + 2));
+    if (grid_density < 1 || grid_density > std::numeric_limits<int>::max() / dimsize) {
+        return fail(ErrorCode::InvalidArgument, "remez needs a positive grid density and a representable grid size");
+    }
     const int wrksize = grid_density * dimsize;
     const int nfilt = taps;
     std::vector<double> des(static_cast<std::size_t>(wrksize) + 1, 0.0);
@@ -818,62 +845,67 @@ Expected<RowVectorXd> mne::remez(int taps, const std::vector<double>& bands, con
     for (j = 1; j <= nfcns; ++j) {
         h[static_cast<std::size_t>(nfilt + 1 - j)] = h[static_cast<std::size_t>(j)];
     }
-    RowVectorXd out(taps);
-    for (int n = 0; n < taps; ++n) {
-        out(n) = h[static_cast<std::size_t>(n) + 1];
-    }
+    Vector<double> out(taps);
+    std::copy_n(h.begin() + 1, out.size(), out.data_handle());
     return out;
 }
 
 //=============================================================================================================
 
-RowVectorXd mne::minimum_phase(const RowVectorXd& h, bool half, Index n_fft)
+Vector<double> mne::minimum_phase(VectorView<const double> h, bool half, std::ptrdiff_t n_fft)
 {
-    // Adapted from scipy.signal.minimum_phase (BSD-3-Clause), method "homomorphic"
-    const Index taps = h.size();
+    // Adapted from scipy.signal.minimum_phase (BSD-3-Clause), method "homomorphic".
+    const auto taps = h.size();
     if (taps <= 2) {
-        return h;
+        Vector<double> copy(taps);
+        std::ranges::copy(h, copy.data_handle());
+        return copy;
     }
-    Index size = n_fft;
-    if (size <= 0) {
-        size = Index{1} << static_cast<int>(std::ceil(std::log2(2.0 * static_cast<double>(taps - 1) / 0.01)));
+    // The FFT backend takes int lengths. Bound the default 2^ceil(log2(200 * (taps - 1)))
+    // before forming the product or allocating the transform buffers.
+    constexpr auto maxLength = static_cast<std::size_t>(std::numeric_limits<int>::max());
+    if (taps > maxLength || (n_fft <= 0 && taps - 1 > std::bit_floor(maxLength) / 200) || n_fft > std::numeric_limits<int>::max()) {
+        throw std::length_error("minimum_phase exceeds the maximum FFT length");
     }
-    size = std::max(size, taps);
+    const auto size = n_fft <= 0 ? std::bit_ceil(200 * (taps - 1)) : std::max(taps, static_cast<std::size_t>(n_fft));
+    const auto length = static_cast<std::ptrdiff_t>(size);
     using Complex = std::complex<double>;
     Eigen::FFT<double> fft;
-    Eigen::VectorXcd padded = Eigen::VectorXcd::Zero(size);
-    padded.head(taps) = h.transpose().cast<Complex>();
-    Eigen::VectorXcd spectrum;
-    fft.fwd(spectrum, padded);
-    Eigen::VectorXd magnitude = spectrum.cwiseAbs();
+    // Reuse two workspaces throughout the four transforms.
+    std::vector<Complex> time(size), spectrum(size);
+    std::ranges::copy(h, time.begin());
+    fft.fwd(spectrum.data(), time.data(), length);
     double smallest = std::numeric_limits<double>::infinity();
-    for (Index k = 0; k < size; ++k) {
-        if (magnitude(k) > 0.0) {
-            smallest = std::min(smallest, magnitude(k));
+    for (auto& bin : spectrum) {
+        const double magnitude = std::abs(bin);
+        if (magnitude > 0.0) {
+            smallest = std::min(smallest, magnitude);
         }
+        bin = magnitude;
     }
+    Vector<double> result(half ? (taps + 1) / 2 : taps);
     if (!std::isfinite(smallest)) {
-        return RowVectorXd::Zero(half ? taps / 2 + taps % 2 : taps);
+        return result;
     }
-    magnitude.array() += 1e-7 * smallest;
-    Eigen::VectorXd logMagnitude = magnitude.array().log();
-    if (half) {
-        logMagnitude *= 0.5;
+    for (auto& bin : spectrum) {
+        bin = (half ? 0.5 : 1.0) * std::log(bin.real() + 1e-7 * smallest);
     }
-    Eigen::VectorXcd cepstrum;
-    fft.inv(cepstrum, logMagnitude.cast<Complex>().eval());
-    // lmin[n] = 2 u[n] - d[n]: weight 1 at 0, 2 below size / 2, 1 + (size odd) at size / 2, 0 above
-    Eigen::VectorXcd folded = Eigen::VectorXcd::Zero(size);
-    const Index stop = size / 2;
-    folded(0) = cepstrum(0).real();
-    for (Index k = 1; k < stop; ++k) {
-        folded(k) = 2.0 * cepstrum(k).real();
+    fft.inv(time.data(), spectrum.data(), length);
+    // Fold the real cepstrum onto positive quefrencies. Only even sizes have a Nyquist bin.
+    const auto stop = size / 2;
+    time[0] = time[0].real();
+    for (std::size_t k = 1; k < stop; ++k) {
+        time[k] = 2.0 * time[k].real();
     }
-    folded(stop) = static_cast<double>(1 + size % 2) * cepstrum(stop).real();
-    Eigen::VectorXcd logSpectrum;
-    fft.fwd(logSpectrum, folded);
-    Eigen::VectorXcd minimum;
-    fft.inv(minimum, logSpectrum.array().exp().matrix().eval());
-    const Index out = half ? taps / 2 + taps % 2 : taps;
-    return minimum.head(out).real().transpose();
+    time[stop] = static_cast<double>(1 + size % 2) * time[stop].real();
+    std::fill(time.begin() + static_cast<std::ptrdiff_t>(stop + 1), time.end(), Complex{});
+    fft.fwd(spectrum.data(), time.data(), length);
+    for (auto& bin : spectrum) {
+        bin = std::exp(bin);
+    }
+    fft.inv(time.data(), spectrum.data(), length);
+    for (std::size_t i = 0; i < result.size(); ++i) {
+        result[i] = time[i].real();
+    }
+    return result;
 }

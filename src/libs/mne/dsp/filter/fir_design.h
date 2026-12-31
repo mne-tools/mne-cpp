@@ -40,17 +40,13 @@
 
 #include <mne/base/error.h>
 #include <mne/dsp/dsp_global.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
 #include <string_view>
 #include <vector>
 
@@ -92,7 +88,7 @@ DSPSHARED_EXPORT std::string_view filter_window_name(FilterWindow window);
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Eigen::RowVectorXd fir_window(FilterWindow window, Eigen::Index length, double beta = 0.0);
+DSPSHARED_EXPORT Vector<double> fir_window(FilterWindow window, std::ptrdiff_t length, double beta = 0.0);
 
 /**
  * @return The beta of a Kaiser window for a stop-band attenuation of @p attenuation dB, as scipy.signal.kaiser_beta:
@@ -148,7 +144,7 @@ DSPSHARED_EXPORT double window_attenuation(FilterWindow window, double beta = 0.
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Eigen::RowVectorXd firwin(Eigen::Index taps, double cutoff, FilterWindow window, double beta = 0.0);
+DSPSHARED_EXPORT Vector<double> firwin(std::ptrdiff_t taps, double cutoff, FilterWindow window, double beta = 0.0);
 
 /**
  * The design "firwin" of mne.filter.create_filter (mne.filter._firwin_design): a gain of 0 or 1 between frequency
@@ -166,8 +162,8 @@ DSPSHARED_EXPORT Eigen::RowVectorXd firwin(Eigen::Index taps, double cutoff, Fil
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Expected<Eigen::RowVectorXd> firwin_steps(Eigen::Index taps, const std::vector<double>& freq, const std::vector<double>& gain,
-                                                           FilterWindow window, double beta = 0.0);
+DSPSHARED_EXPORT Expected<Vector<double>> firwin_steps(std::ptrdiff_t taps, const std::vector<double>& freq, const std::vector<double>& gain,
+                                                       FilterWindow window, double beta = 0.0);
 
 /**
  * The frequency-sampling design of scipy.signal.firwin2(taps, freq, gain, window=..., fs=2): the gain linearly
@@ -185,8 +181,8 @@ DSPSHARED_EXPORT Expected<Eigen::RowVectorXd> firwin_steps(Eigen::Index taps, co
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Expected<Eigen::RowVectorXd> firwin2(Eigen::Index taps, const std::vector<double>& freq, const std::vector<double>& gain,
-                                                      FilterWindow window, double beta = 0.0);
+DSPSHARED_EXPORT Expected<Vector<double>> firwin2(std::ptrdiff_t taps, const std::vector<double>& freq, const std::vector<double>& gain,
+                                                  FilterWindow window, double beta = 0.0);
 
 /**
  * The equiripple (minimax) linear-phase FIR filter of the Parks-McClellan algorithm, as scipy.signal.remez(taps,
@@ -201,15 +197,15 @@ DSPSHARED_EXPORT Expected<Eigen::RowVectorXd> firwin2(Eigen::Index taps, const s
  * @param[in] fs             The sampling frequency in Hz.
  * @param[in] maxiter        The most exchanges (scipy's 25). Like scipy, the coefficients of the last exchange are
  *                           returned when it is reached.
- * @param[in] grid_density   The density of the grid (scipy's 16).
+ * @param[in] grid_density   Positive grid density (scipy's 16).
  *
  * @return The impulse response, or InvalidArgument when the exchange does not converge ("Failure to converge", the
  *         deviation stopped growing) or the bands are too narrow for the grid.
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Expected<Eigen::RowVectorXd> remez(int taps, const std::vector<double>& bands, const std::vector<double>& desired,
-                                                    const std::vector<double>& weight, double fs = 1.0, int maxiter = 25, int grid_density = 16);
+DSPSHARED_EXPORT Expected<Vector<double>> remez(int taps, const std::vector<double>& bands, const std::vector<double>& desired,
+                                                const std::vector<double>& weight, double fs = 1.0, int maxiter = 25, int grid_density = 16);
 
 /**
  * The minimum-phase FIR filter of scipy.signal.minimum_phase(h, method="homomorphic", n_fft, half): the real cepstrum
@@ -223,10 +219,11 @@ DSPSHARED_EXPORT Expected<Eigen::RowVectorXd> remez(int taps, const std::vector<
  * @param[in] n_fft   The transform length; 0 for scipy's 2^ceil(log2(2 (taps - 1) / 0.01)).
  *
  * @return The minimum-phase impulse response.
+ * @throws std::length_error If the transform exceeds the supported FFT length.
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Eigen::RowVectorXd minimum_phase(const Eigen::RowVectorXd& h, bool half = true, Eigen::Index n_fft = 0);
+DSPSHARED_EXPORT Vector<double> minimum_phase(VectorView<const double> h, bool half = true, std::ptrdiff_t n_fft = 0);
 
 } // namespace mne
 
