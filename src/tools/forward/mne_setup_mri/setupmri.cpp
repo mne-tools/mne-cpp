@@ -268,8 +268,15 @@ bool SetupMri::processMriSet(const std::string& mriName)
             removeFile(dst);
             std::error_code ec;
             std::filesystem::create_symlink(path_from_utf8(src), path_from_utf8(dst), ec);
+#ifdef _WIN32
+            // Windows can deny symbolic links without Developer Mode. The subject's slices normally
+            // share a volume, so a hard link can expose the same bytes without duplicating the scan.
+            if (ec && std::filesystem::is_regular_file(path_from_utf8(src))) {
+                std::filesystem::create_hard_link(path_from_utf8(src), path_from_utf8(dst), ec);
+            }
+#endif
             if (ec) {
-                Log::warning("Could not create symbolic link: {} -> {}", dst, src);
+                Log::warning("Could not link {} to {}: {}", dst, src, ec.message());
             }
         }
 

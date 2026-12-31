@@ -514,7 +514,9 @@ void TestMneSetupMri::testCorSlices()
         MNE_VERIFY2(slices[k] == *slice, std::format("{}", k));
     }
     // The slices directory links the COR files, as the mne_setup_mri script does
-    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(subjectsDir + "/small/mri/cor-neuromag/slices/COR-001")));
+    const auto linkedSlice = mne::path_from_utf8(subjectsDir + "/small/mri/cor-neuromag/slices/COR-001");
+    MNE_VERIFY(std::filesystem::exists(linkedSlice));
+    MNE_VERIFY(std::filesystem::equivalent(linkedSlice, mne::path_from_utf8(corDir + "/COR-001")));
 
     // A truncated COR slice cannot be read
     MNE_VERIFY(mne::test::write_file(corDir + "/COR-100", "short"));
