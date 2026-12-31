@@ -26,6 +26,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <deque>
 #include <memory>
 #include <string>
@@ -38,6 +39,39 @@
 
 namespace mne
 {
+
+//=============================================================================================================
+/**
+ * @brief Operator monitor of the latest alpha power and frozen-baseline score.
+ * @since 3.0.0
+ */
+class ScanAlphaView : public ScanView
+{
+public:
+    /** Start with an empty gauge. @since 3.0.0 */
+    explicit ScanAlphaView(const viz::Theme& theme);
+
+    /** Apply a published alpha summary. Repeated versions never extend freshness. @since 3.0.0 */
+    void set_result(const JSONObject& summary, std::int64_t now_ms);
+
+    /** Withdraw the score after one second without an update. @since 3.0.0 */
+    void expire(std::int64_t now_ms);
+
+    /** Clear the gauge immediately, including on stop and connection loss. @since 3.0.0 */
+    void clear(std::string status);
+
+    std::string kind() const override;
+    JSONObject inspect() const override;
+
+protected:
+    void paint(viz::Canvas& canvas, const viz::Rect& area, const viz::ChromePainter& painter) override;
+
+private:
+    std::string m_status = "waiting";
+    JSONObject m_summary;
+    std::int64_t m_version = 0;
+    std::int64_t m_updated = 0;
+};
 
 //=============================================================================================================
 /**

@@ -387,6 +387,7 @@ public:
     void opensInItsHosts();
     void runsInAWorkbenchHost();
     void followsAnAgentStartFromWelcome();
+    void monitorsAlphaFeedback();
     void walksTheWorkflowOnTheSampleReplay();
     void changesANodeParameterFromItsPanel();
     void usesTheServicesOfItsHost();
@@ -993,6 +994,77 @@ void TestScanWindow::runsInAWorkbenchHost()
     MNE_COMPARE(run_scan_window(drawn, arguments), int(ScanExitSuccess));
     MNE_COMPARE(drawn.frames, std::int64_t{8});
     MNE_COMPARE(m_window->link().state(), ScanServiceLink::State::Connected);
+}
+
+//=============================================================================================================
+
+void TestScanWindow::monitorsAlphaFeedback()
+{
+    const auto theme = Theme::light();
+    ScanAlphaView view(theme);
+    JSONObject summary{{"name", "alpha"}, {"channel", "Oz"}, {"version", 1}, {"status", "feedback"}, {"sample", 274}, {"power_v2", 4e-12}, {"z_score", -1.0}};
+    view.set_result(summary, 10);
+    MNE_COMPARE(view.inspect()["level"].to_double(), 0.25);
+    view.set_result(summary, 1009);
+    MNE_COMPARE(view.inspect()["level"].to_double(), 0.25);
+    view.expire(1010);
+    view.set_result(summary, 1011);
+    MNE_VERIFY(view.inspect()["level"].is_null() && view.inspect()["status"].to_string() == "stale");
+    summary["version"] = 2;
+    summary["z_score"] = 3.0;
+    view.set_result(summary, 1100);
+    MNE_COMPARE(view.inspect()["level"].to_double(), 1.0);
+    summary["power_v2"] = -1;
+    view.set_result(summary, 1101);
+    MNE_VERIFY(view.inspect()["level"].is_null() && !view.inspect().contains("summary"));
+
+    ScanSession::Options service;
+    service.application = "test_scan_alpha";
+    ScanSession session(service);
+    const auto instance = session.open_control_channel();
+    MNE_VERIFY(instance);
+    ScanWindow::Options config;
+    config.service.instance = *instance;
+    config.resources = here() / ".." / "resources" / "mne_scan";
+    config.sample_data = m_dir.path();
+    ScanWindow window(config);
+    window.start();
+    const auto wait_for = [&](const std::function<bool()>& done) {
+        return pump(window, [&]() {
+            session.poll();
+            return done(); }, 30s);
+    };
+    MNE_VERIFY(wait_for([&]() { return window.commands().version() > 0; }));
+    const auto setup = config.resources / "setups" / "scan_alpha.mna";
+    MNE_VERIFY(window.link().call_now("setup.load", JSONObject{{"file", mne::utf8_from_path(setup)}}));
+    MNE_VERIFY(wait_for([&]() { return window.inspect()["state"].to_string() == "ready"; }));
+    MNE_VERIFY(window.link().call_now("scan.start"));
+    MNE_VERIFY(wait_for([&]() { return window.view("alpha") && window.view("alpha")->inspect()["level"].is_number(); }));
+    const auto result = window.view("alpha")->inspect();
+    MNE_COMPARE(result["summary"]["channel"].to_std_string(), std::string("EEG 002"));
+    MNE_VERIFY(result["summary"]["sample"].to_integer() >= 274);
+    const auto z = result["summary"]["z_score"].to_double();
+    MNE_COMPARE(result["level"].to_double(), std::clamp((z + 2.0) / 4.0, 0.0, 1.0));
+    const auto capture = [&](const char* name) {
+        const auto image = window.screenshot("alpha", 390, 240, 1.0);
+        MNE_VERIFY(image && drawn(*image));
+        const char* dir = std::getenv("MNE_SCAN_SCREENSHOT_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
+        if (dir && *dir) {
+            std::filesystem::create_directories(dir);
+            const auto png = png_of(*image, "MNE Scan");
+            std::ofstream file(std::filesystem::path(dir) / name, std::ios::binary);
+            file.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+            MNE_VERIFY(file.good());
+        }
+    };
+    window.set_dark(false);
+    capture("alpha_light.png");
+    window.set_dark(true);
+    capture("alpha_dark.png");
+    MNE_VERIFY(window.link().call_now("scan.stop"));
+    MNE_VERIFY(wait_for([&]() { return window.view("alpha") && window.view("alpha")->inspect()["status"].to_string() == "stopped"; }));
+    MNE_VERIFY(window.view("alpha")->inspect()["level"].is_null());
+    capture("alpha_stopped.png");
 }
 
 //=============================================================================================================
@@ -2114,4 +2186,4 @@ void TestScanWindow::filtersAListAsItIsTyped()
     MNE_VERIFY(!plain.handle_key(KeyEvent{}));
 }
 
-MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(followsAnAgentStartFromWelcome), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex), MNE_TEST(digitizesTheHeadInItsStep), MNE_TEST(keepsTheResultsOfAFinishedRun), MNE_TEST(measuresTheImpedancesOfTheDevice), MNE_TEST(projectsAVolumeEstimate), MNE_TEST(filtersAListAsItIsTyped))
+MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(followsAnAgentStartFromWelcome), MNE_TEST(monitorsAlphaFeedback), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex), MNE_TEST(digitizesTheHeadInItsStep), MNE_TEST(keepsTheResultsOfAFinishedRun), MNE_TEST(measuresTheImpedancesOfTheDevice), MNE_TEST(projectsAVolumeEstimate), MNE_TEST(filtersAListAsItIsTyped))

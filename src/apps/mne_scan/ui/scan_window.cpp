@@ -521,6 +521,7 @@ void ScanWindow::update(std::int64_t now_ms)
         m_host.menus_changed();
     }
     m_link.drain([this](const ScanServiceLink::Notification& notification) { on_notification(notification); });
+    refresh_alpha(now_ms);
     if (m_registryDirty && m_now - m_registryRequested > 300) {
         refresh_registry();
     }
@@ -1156,7 +1157,7 @@ void ScanWindow::go_to_step(const std::string& step)
         // The layout follows the streams: wait for the display rings of the setup while it runs
         const auto displays = std::ranges::count_if(m_setup["graph"]["nodes"].to_array(), [](const JSONValue& node) { return node["op_type"].to_string() == "display_output"; });
         const bool waiting = (m_serviceState == "running" || m_serviceState == "ready") && std::cmp_less(m_streams.size(), displays);
-        if (waiting || (main_stream() == nullptr && main_image_stream() == nullptr && result_node("image").empty())) {
+        if (waiting || (main_stream() == nullptr && main_image_stream() == nullptr && result_node("image").empty() && result_node("alpha").empty())) {
             update_inspector();
             update_chrome();
             return;

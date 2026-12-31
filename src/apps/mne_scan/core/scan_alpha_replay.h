@@ -69,6 +69,9 @@ private:
     std::int64_t m_lastVersion = 0;
 };
 
+/** Map a finite alpha z-score to [0,1], with the frozen baseline mean at the midpoint. @since 3.0.0 */
+[[nodiscard]] double scan_alpha_level(double score) noexcept;
+
 /** Offline alpha feedback simulation and timing report, with no access to devices or displays. @since 3.0.0 */
 [[nodiscard]] CommandEntry scan_alpha_replay_command();
 

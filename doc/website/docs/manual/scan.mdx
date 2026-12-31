@@ -72,8 +72,14 @@ panels of the instrument - **Sources**, **Pipeline**, **Events** and **Notes** -
 
 ## Try alpha feedback without hardware
 
-Open `resources/mne_scan/setups/scan_alpha.mna` with `setup.load`. This setup uses two synthetic EEG
-channels at 100 Hz. It never records, drives a display for a participant or sends a stimulus.
+Open `resources/mne_scan/setups/scan_alpha.mna` and choose **Record**. This starts two simulated EEG
+channels at 100 Hz. The setup has no recording node or participant output. Watch **Alpha feedback**
+below the raw traces. After calibration, the gauge shows how far the current 8–13 Hz power is from
+the baseline on **EEG 002**. The centre is the baseline mean. The ends are two standard deviations
+below and above it. The numeric z-score stays visible even beyond that range. The gauge clears on
+stop, a rejected window or loss of updates.
+
+For automation, load the same file with `setup.load` and follow these steps.
 
 1. Call `observe.result` with `{"node":"meter","name":"alpha"}`. Before `scan.start`, the status is
    `waiting` and the score is null.

@@ -235,6 +235,35 @@ ScanStreamData* ScanWindow::main_image_stream() const
 
 //=============================================================================================================
 
+void ScanWindow::refresh_alpha(std::int64_t now_ms)
+{
+    const auto tile = m_tileKinds.find("alpha");
+    if (tile == m_tileKinds.end() || tile->second != "alpha") {
+        return;
+    }
+    auto& alpha = static_cast<ScanAlphaView&>(*m_views.at(tile->first));
+    if (m_linkState != ScanServiceLink::State::Connected || m_serviceState != "running") {
+        m_lastAlpha = -1;
+        alpha.clear(m_linkState != ScanServiceLink::State::Connected ? "lost" : (m_serviceState == "stopped" ? "stopped" : "waiting"));
+        return;
+    }
+    // A failed request or a repeated version cannot leave an old reading visible.
+    alpha.expire(now_ms);
+    if (m_lastAlpha >= 0 && now_ms - m_lastAlpha < 125) {
+        return;
+    }
+    m_lastAlpha = now_ms;
+    call("observe.result", JSONObject{{"node", result_node("alpha")}, {"name", "alpha"}}, [this, now_ms](const JSONValue& result) {
+            // A setup change can replace the tile while the request is in flight.
+            if (m_lastAlpha == now_ms && m_now - now_ms < 1000 && m_serviceState == "running") {
+                if (const auto view = m_views.find("alpha"); view != m_views.end() && view->second->kind() == "alpha") {
+                    static_cast<ScanAlphaView&>(*view->second).set_result(result["summary"].to_object(), now_ms);
+                }
+            } }, true);
+}
+
+//=============================================================================================================
+
 void ScanWindow::fetch_results(std::int64_t now_ms)
 {
     if (m_setupName.empty() || (m_serviceState != "running" && m_serviceState != "stopped")) {
@@ -394,7 +423,7 @@ void ScanWindow::apply_result(const std::shared_ptr<ScanResultData>& result)
 
 std::string ScanWindow::result_node(std::string_view kind) const
 {
-    static const std::map<std::string, std::string, std::less<>> kTypes = {{"evoked", "evoked_stream"}, {"covariance", "covariance_stream"}, {"head_position", "head_position_stream"}, {"image", "mri_reconstruction_stream"}, {"network", "connectivity_stream"}, {"estimate", "source_estimate_stream"}};
+    static const std::map<std::string, std::string, std::less<>> kTypes = {{"alpha", "alpha_feedback"}, {"evoked", "evoked_stream"}, {"covariance", "covariance_stream"}, {"head_position", "head_position_stream"}, {"image", "mri_reconstruction_stream"}, {"network", "connectivity_stream"}, {"estimate", "source_estimate_stream"}};
     const auto type = kTypes.find(kind);
     if (type == kTypes.end()) {
         return {};
@@ -501,6 +530,7 @@ void ScanWindow::clear_tiles()
         m_workspace.remove_tile(id);
     }
     m_views.clear();
+    m_lastAlpha = -1;
     m_tileKinds.clear();
     m_tileConditions.clear();
     m_imageRevision.clear();
@@ -569,6 +599,13 @@ void ScanWindow::apply_layout(const std::string& modality)
             } else if (covariance) {
                 specs.push_back(TileSpec{"covariance", "covariance", "spectrum", DockSide::Bottom, 0, 0});
             }
+        }
+    }
+    if (!result_node("alpha").empty()) {
+        if (main_stream() == nullptr && main_image_stream() == nullptr && result_node("image").empty()) {
+            specs = {TileSpec{"alpha", "alpha", {}, DockSide::Center, 0, 0}};
+        } else {
+            specs.push_back(TileSpec{"alpha", "alpha", "raw", DockSide::Bottom, 0, 0});
         }
     }
     for (const TileSpec& spec : specs) {
@@ -752,6 +789,13 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         tile.short_title = "Blocks";
         tile.icon = Icon::Activity;
         tile.badge = "task blocks";
+    } else if (spec.kind == "alpha" && spec.id == "alpha" && !result_node("alpha").empty()) {
+        view = std::make_unique<ScanAlphaView>(m_theme);
+        tile.title = "Alpha feedback";
+        tile.short_title = "Alpha";
+        tile.icon = Icon::Activity;
+        tile.badge = "Operator preview";
+        tile.closable = false;
     } else if (spec.kind == "closed_loop") {
         auto loop = std::make_unique<ScanClosedLoopView>(m_theme);
         loop->set_loop(closed_loop_stages(), "Sequence feedback \xC2\xB7 flip angle and motion correction", 100.0);

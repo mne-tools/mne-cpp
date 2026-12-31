@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "scan_modality_views.h"
+#include "scan_alpha_replay.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -1565,4 +1566,147 @@ void ScanImpedanceView::paint(Canvas& canvas, const Rect& area, const ChromePain
         painter.text(Rect{plane[k].x - dot, plane[k].y - dot * 0.62, 2.0 * dot, dot * 0.7}, e.name, t.font(9.0, true), ink, Align::Center);
         painter.text(Rect{plane[k].x - dot, plane[k].y + dot * 0.02, 2.0 * dot, dot * 0.6}, std::format("{:.0f}", e.kohm), t.font(8.0), ink, Align::Center);
     }
+}
+
+//=============================================================================================================
+// ScanAlphaView
+//=============================================================================================================
+
+ScanAlphaView::ScanAlphaView(const Theme& theme)
+: ScanView(theme)
+{
+}
+
+//=============================================================================================================
+
+void ScanAlphaView::clear(std::string status)
+{
+    if (status == "stopped" || status == "lost") {
+        m_version = 0;
+    }
+    if (m_status != status || !m_summary.empty()) {
+        m_summary = {};
+        m_status = std::move(status);
+        changed();
+    }
+}
+
+//=============================================================================================================
+
+void ScanAlphaView::expire(std::int64_t now_ms)
+{
+    if (!m_summary.empty() && (now_ms < m_updated || now_ms - m_updated >= 1000)) {
+        clear("stale");
+    }
+}
+
+//=============================================================================================================
+
+void ScanAlphaView::set_result(const JSONObject& summary, std::int64_t now_ms)
+{
+    if (summary["status"].to_string() != "feedback") {
+        clear(summary["status"].to_std_string());
+        return;
+    }
+    const auto& score = summary["z_score"];
+    const auto& power = summary["power_v2"];
+    const auto version = summary["version"].to_integer();
+    if (summary["name"].to_string() != "alpha" || summary["channel"].to_string().empty() || !summary["sample"].is_integer() ||
+        summary["sample"].to_integer() < 0 || !summary["version"].is_integer() || version <= 0 ||
+        !score.is_number() || !std::isfinite(score.to_double()) || !power.is_number() || !std::isfinite(power.to_double() * 1e12) || power.to_double() < 0) {
+        clear("invalid");
+        return;
+    }
+    if (version < m_version) {
+        clear("stale");
+    } else if (version == m_version) {
+        expire(now_ms);
+    } else {
+        m_version = version;
+        m_updated = now_ms;
+        m_summary = summary;
+        m_status = "feedback";
+        changed();
+    }
+}
+
+//=============================================================================================================
+
+std::string ScanAlphaView::kind() const
+{
+    return "alpha";
+}
+
+//=============================================================================================================
+
+JSONObject ScanAlphaView::inspect() const
+{
+    auto json = ScanView::inspect();
+    json.insert("status", m_status);
+    json.insert("level", nullptr);
+    if (!m_summary.empty()) {
+        json.insert("summary", m_summary);
+        json.insert("level", scan_alpha_level(m_summary["z_score"].to_double()));
+    }
+    return json;
+}
+
+//=============================================================================================================
+
+void ScanAlphaView::paint(Canvas& canvas, const Rect& area, const ChromePainter& painter)
+{
+    if (m_summary.empty()) {
+        const auto empty = [&](const char* title, const char* text) {
+            scan_draw_empty(painter, area, Icon::Activity, title, text);
+        };
+        if (m_status == "waiting") {
+            empty("Waiting for EEG", "Start acquisition to measure alpha power.");
+        } else if (m_status == "calibrating") {
+            empty("Calibrating", "Collecting clean windows for the baseline.");
+        } else if (m_status == "stopped") {
+            empty("Acquisition stopped", "Start again to calibrate a new baseline.");
+        } else if (m_status == "zero_variance") {
+            empty("Flat baseline", "Check the EEG signal and restart calibration.");
+        } else if (m_status == "rejected") {
+            empty("Window rejected", "Check electrode contact and avoid movement.");
+        } else if (m_status == "gap") {
+            empty("Gap in EEG", "Waiting for clean data to recalibrate.");
+        } else {
+            empty("Feedback unavailable", "Check the EEG source and service connection.");
+        }
+        return;
+    }
+    const auto& t = theme();
+    const double z = m_summary["z_score"].to_double();
+    const double level = scan_alpha_level(z);
+    const auto center = area.center();
+    const double width = std::clamp(area.width - 44.0, 1.0, 440.0);
+    const auto label = [&](double y, const std::string& text, const Font& font, Color ink) {
+        const Rect row{center.x - width * 0.5, center.y + y - 18.0, width, 36.0};
+        painter.text(row, painter.elided(text, font, width), font, ink, Align::Center);
+    };
+    const bool compact = area.height < 172 || width < 140;
+    const auto caption = t.font(t.caption_font_size, true);
+    label(compact ? 0.0 : -22.0, std::format("z = {:+.2f}", z), t.font(compact ? 15.0 : 24.0, true), t.text);
+    if (compact) {
+        return;
+    }
+    label(-58.0, std::format("{}  ·  8–13 Hz", m_summary["channel"].to_string()), t.font(t.font_size, true), t.muted_text);
+    const Rect track{center.x - width * 0.5, center.y + 6, width, 10.0};
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::solid(t.is_dark ? t.border : t.separator));
+    canvas.draw_rounded_rect(track, 5.0, 5.0);
+    canvas.set_brush(Brush::solid(t.accent_foreground));
+    const double x = track.x + level * width;
+    if (level > 0) {
+        const double radius = std::min(5.0, level * width * 0.5);
+        canvas.draw_rounded_rect({track.x, track.y, level * width, track.height}, radius, radius);
+    }
+    canvas.set_brush(Brush::solid(t.text));
+    canvas.draw_rounded_rect({x - 2.0, track.y - 4.0, 4.0, 18.0}, 2.0, 2.0);
+    const Rect ticks{track.x, track.y + 17.0, width, 16.0};
+    painter.text(ticks, "−2", caption, t.muted_text, Align::Left | Align::VCenter);
+    painter.text(ticks, "Baseline", caption, t.muted_text, Align::Center);
+    painter.text(ticks, "+2", caption, t.muted_text, Align::Right | Align::VCenter);
+    label(64.0, std::format("{:.3g} µV²", m_summary["power_v2"].to_double() * 1e12), t.mono_font(t.font_size), t.text);
 }

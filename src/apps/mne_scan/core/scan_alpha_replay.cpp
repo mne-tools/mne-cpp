@@ -31,6 +31,13 @@ using namespace mne;
 
 //=============================================================================================================
 
+double mne::scan_alpha_level(double score) noexcept
+{
+    return std::clamp(0.5 + 0.25 * score, 0.0, 1.0);
+}
+
+//=============================================================================================================
+
 ScanAlphaReplay::ScanAlphaReplay(std::string referenceDomain, std::string channel)
 : m_referenceDomain(std::move(referenceDomain))
 , m_channel(std::move(channel))
@@ -80,7 +87,7 @@ std::optional<ScanFrameCorrelation::Record> ScanAlphaReplay::submit(const ScanEv
             source = Source::Gap;
         } else {
             source = Source::Ready;
-            request.visual = ScanFrameSchedule::Gauge{std::clamp(0.5 + 0.25 * score.to_double(), 0.0, 1.0), decided};
+            request.visual = ScanFrameSchedule::Gauge{scan_alpha_level(score.to_double()), decided};
         }
     }
     const auto frame = m_schedule.submit(submitted, source, request);

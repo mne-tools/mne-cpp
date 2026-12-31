@@ -11,6 +11,13 @@
     "sources": [{"id": "source", "type": "stream_source", "reference": true, "attributes": {"uri": "synthetic://?eeg=2&sfreq=100&seed=7"}}],
     "graph": {
       "nodes": [{
+        "id": "raw_view",
+        "op_type": "display_output",
+        "exec_mode": "stream",
+        "attributes": {"decimation": 1, "seconds": 10.0},
+        "inputs": [{"name": "in", "data_kind": "raw", "direction": "input", "source_node": "source", "source_port": "out"}],
+        "outputs": []
+      }, {
         "id": "meter",
         "op_type": "alpha_feedback",
         "exec_mode": "stream",

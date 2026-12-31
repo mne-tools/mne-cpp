@@ -373,6 +373,7 @@ private:
     // Views and layouts
     void attach_streams();
     void fetch_results(std::int64_t now_ms);
+    void refresh_alpha(std::int64_t now_ms);
     void apply_result(const std::shared_ptr<ScanResultData>& result);
     void apply_layout(const std::string& modality);
     void add_view(const std::string& kind, const std::string& target = {}, viz::DockSide side = viz::DockSide::Right);
@@ -458,6 +459,7 @@ private:
     std::int64_t m_now = 0;
     std::int64_t m_lastResults = 0;
     std::int64_t m_lastImages = 0;
+    std::int64_t m_lastAlpha = -1;
     std::int64_t m_lastRepaint = 0;
     std::int64_t m_lastQuality = 0;
     std::int64_t m_layoutChangedAt = -1;
