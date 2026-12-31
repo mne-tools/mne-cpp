@@ -9,6 +9,7 @@
     "window": "src/tests/workflows/mne-analyze/ssvep.json",
     "mixture": "src/tests/workflows/mne-analyze/ssvep-mixture.json",
     "speech": "src/tests/workflows/mne-analyze/speech-envelope.json",
+    "attention": "src/tests/workflows/mne-analyze/speech-attention.json",
     "retrieval": "src/tests/workflows/mne-analyze/image-retrieval.json"
   }},
   "steps": [
@@ -75,6 +76,33 @@
         {"kind": "value", "pointer": "/correlations/0", "equals": 0.35684406280673847, "abs_tol": 1e-10},
         {"kind": "value", "pointer": "/correlations/1", "equals": -0.5596579108479022, "abs_tol": 1e-10},
         {"kind": "value", "pointer": "/candidate", "equals": "A"}
+      ]
+    },
+    {
+      "id": "compare-attention-windows",
+      "goal": "Score two observation durations against NumPy, counting a flat EEG window as an abstention and preserving both class denominators",
+      "command": "analyze.decode.speech_envelope",
+      "params": {"file": "${data:attention}", "first_lag": 1, "last_lag": 1, "warmup": 1, "ridge": 2e-12},
+      "wait": true,
+      "expect": [
+        {"kind": "value", "pointer": "/attention", "length": 2},
+        {"kind": "value", "pointer": "/attention/0/duration_s", "equals": 0.5},
+        {"kind": "value", "pointer": "/attention/0/scored_samples", "equals": 3},
+        {"kind": "value", "pointer": "/attention/0/windows/0", "equals": 4},
+        {"kind": "value", "pointer": "/attention/0/windows/1", "equals": 2},
+        {"kind": "value", "pointer": "/attention/0/abstained/0", "equals": 1},
+        {"kind": "value", "pointer": "/attention/0/paired_windows", "equals": 5},
+        {"kind": "value", "pointer": "/attention/0/attended_r", "equals": 0.9907641932953064, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/attention/0/ignored_r", "equals": 0.6058299278033783, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/attention/0/shuffled_r", "equals": 0.5712015976946492, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/attention/0/balanced_accuracy", "equals": 0.75},
+        {"kind": "value", "pointer": "/attention/1/duration_s", "equals": 1},
+        {"kind": "value", "pointer": "/attention/1/scored_samples", "equals": 8},
+        {"kind": "value", "pointer": "/attention/1/paired_windows", "equals": 3},
+        {"kind": "value", "pointer": "/attention/1/attended_r", "equals": 0.6506269312934273, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/attention/1/ignored_r", "equals": 0.6355628525762311, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/attention/1/shuffled_r", "equals": -0.18013661372993336, "abs_tol": 1e-10},
+        {"kind": "value", "pointer": "/attention/1/balanced_accuracy", "equals": 0.75}
       ]
     },
     {

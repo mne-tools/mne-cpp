@@ -25,6 +25,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -32,6 +33,7 @@
 #include <optional>
 #include <span>
 #include <utility>
+#include <vector>
 
 namespace mne::detail
 {
@@ -59,6 +61,27 @@ public:
         double ridge = 0.0; /**< Positive penalty in squared sensor units, for a sum of squared errors. */
     };
 
+    /** Half-open interval on the sensor block clock. Candidate A is 0, B is 1. @since 3.0.0 */
+    struct AttentionInterval
+    {
+        std::size_t begin;
+        std::size_t end;
+        std::size_t attended;
+    };
+
+    /** Counts by true speaker and paired mean Pearson correlations for one observation duration. @since 3.0.0 */
+    struct AttentionScore
+    {
+        std::array<std::size_t, 2> windows{};
+        std::array<std::size_t, 2> correct{};
+        std::array<std::size_t, 2> abstained{};
+        std::size_t paired = 0;
+        double balancedAccuracy = 0.0;
+        double attended = 0.0;
+        double ignored = 0.0;
+        double shuffled = 0.0;
+    };
+
     /** Reconstruction in target units, indexed relative to the supplied sensor block. @since 3.0.0 */
     struct Prediction
     {
@@ -72,7 +95,84 @@ public:
             if (candidate.size() != blockSamples || firstSample > blockSamples || envelope.size() > blockSamples - firstSample || envelope.size() < 2) {
                 return std::nullopt;
             }
-            const auto y = candidate.subspan(firstSample, envelope.size());
+            return pearson(envelope.view(), candidate.subspan(firstSample, envelope.size()));
+        }
+
+        /**
+         * Score frozen predictions on ordered, disjoint labelled intervals. Each observation contains
+         * windowSamples sensor samples, including warmup and all lag context. Drop incomplete tails.
+         * The control pairs each prediction with the next window's attended audio, wrapping at the end.
+         * Correlation means share one denominator and exclude undefined triplets. Ties and undefined
+         * decisions count against recall. Both speakers need at least one full observation.
+         * @since 3.0.0
+         */
+        [[nodiscard]] std::optional<AttentionScore> attention(std::span<const double> a, std::span<const double> b,
+                                                              std::span<const AttentionInterval> intervals, std::size_t windowSamples) const
+        {
+            if (a.size() != blockSamples || b.size() != blockSamples || firstSample > blockSamples || envelope.size() > blockSamples - firstSample) {
+                return std::nullopt;
+            }
+            const auto trim = blockSamples - envelope.size();
+            if (windowSamples <= trim || windowSamples - trim < 3) {
+                return std::nullopt;
+            }
+            const auto count = windowSamples - trim;
+            struct Window
+            {
+                std::size_t begin;
+                std::size_t attended;
+            };
+            std::vector<Window> windows;
+            AttentionScore score;
+            std::size_t previousEnd = 0;
+            for (const auto& interval : intervals) {
+                if (interval.begin < previousEnd || interval.end > blockSamples || interval.begin >= interval.end || interval.attended > 1) {
+                    return std::nullopt;
+                }
+                previousEnd = interval.end;
+                for (auto begin = interval.begin; interval.end - begin >= windowSamples; begin += windowSamples) {
+                    windows.push_back({begin, interval.attended});
+                    ++score.windows[interval.attended];
+                }
+            }
+            if (!score.windows[0] || !score.windows[1]) {
+                return std::nullopt;
+            }
+            const std::array candidates{a, b};
+            for (std::size_t i = 0; i < windows.size(); ++i) {
+                const auto [begin, label] = windows[i];
+                const auto next = windows[(i + 1) % windows.size()];
+                const auto prediction = envelope.view().subspan(begin, count);
+                const auto target = pearson(prediction, candidates[label].subspan(firstSample + begin, count));
+                const auto other = pearson(prediction, candidates[1 - label].subspan(firstSample + begin, count));
+                const auto control = pearson(prediction, candidates[next.attended].subspan(firstSample + next.begin, count));
+                if (!target || !other || std::abs(*target - *other) < 1e-12) {
+                    ++score.abstained[label];
+                } else if (*target > *other) {
+                    ++score.correct[label];
+                }
+                if (target && other && control) {
+                    ++score.paired;
+                    score.attended += *target;
+                    score.ignored += *other;
+                    score.shuffled += *control;
+                }
+            }
+            if (score.paired) {
+                const auto paired = static_cast<double>(score.paired);
+                score.attended /= paired;
+                score.ignored /= paired;
+                score.shuffled /= paired;
+            }
+            for (std::size_t label = 0; label < 2; ++label) {
+                score.balancedAccuracy += 0.5 * static_cast<double>(score.correct[label]) / static_cast<double>(score.windows[label]);
+            }
+            return score;
+        }
+
+    private:
+        static std::optional<double> pearson(std::span<const double> x, std::span<const double> y)
+        {
             // Pearson r is invariant to independent positive gains. Scale by powers of two before
             // subtracting the anchors so even opposite large samples and tiny squared deviations fit.
             const auto scale = [](std::span<const double> samples) {
@@ -89,23 +189,23 @@ public:
                 const int exponent = std::clamp(-std::ilogb(peak), std::numeric_limits<double>::min_exponent - 1, std::numeric_limits<double>::max_exponent - 1);
                 return std::scalbn(1.0, exponent);
             };
-            const double sx = scale(envelope.view());
+            const double sx = scale(x);
             const double sy = scale(y);
             if (sx == 0.0 || sy == 0.0) {
                 return std::nullopt;
             }
             // Shift before averaging to preserve small fluctuations on a large fixed baseline.
-            const double x0 = sx * envelope[0], y0 = sy * y[0];
+            const double x0 = sx * x[0], y0 = sy * y[0];
             double mx = 0.0, my = 0.0;
             for (std::size_t i = 0; i < y.size(); ++i) {
-                mx += sx * envelope[i] - x0;
+                mx += sx * x[i] - x0;
                 my += sy * y[i] - y0;
             }
             mx /= static_cast<double>(y.size());
             my /= static_cast<double>(y.size());
             double xx = 0.0, yy = 0.0, xy = 0.0;
             for (std::size_t i = 0; i < y.size(); ++i) {
-                const double dx = (sx * envelope[i] - x0) - mx;
+                const double dx = (sx * x[i] - x0) - mx;
                 const double dy = (sy * y[i] - y0) - my;
                 xx += dx * dx;
                 yy += dy * dy;

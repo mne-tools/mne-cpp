@@ -1058,6 +1058,40 @@ Both formats use one row of finite samples per uniquely named channel, in `chann
 an absolute nonnegative sample number; returned intervals are half-open. Do not concatenate across a gap.
 Limits: 16 MiB per document, 128 channels, 16,384 samples per block and 256 channel-lag pairs for speech.
 
+### Compare attended speakers by observation duration
+
+Use **Envelope** with the [synthetic attention fixture](https://github.com/chdinh/mne-cpp/blob/staging/src/tests/workflows/mne-analyze/speech-attention.json).
+Set both lags to 1, warmup to 1 and ridge to `2e-12`. The held-out EEG follows the envelopes by one
+sample at 10 Hz. To score attention switches, this file adds a top-level `attention` object.
+
+```json
+{
+  "window_samples": [5, 10],
+  "intervals": [
+    {"begin": 26000, "end": 26020, "attended": "A"},
+    {"begin": 26020, "end": 26030, "attended": "B"}
+  ]
+}
+```
+
+Choose up to 32 increasing observation lengths before inspecting results. Label ordered, disjoint
+intervals on the held-out sample clock. Each length must yield a complete window for both speakers.
+Within each interval the evaluator starts at `begin`, takes consecutive disjoint windows and discards
+the incomplete tail. Each window includes its own warmup and lag context. At least three aligned
+samples must remain. At 0.5 s this example scores three samples per window. At 1 s it scores eight.
+
+The job returns `attention` rows in duration order in place of a single speaker choice. The summary
+shows the shortest duration. The arrays `windows`, `correct` and `abstained` use A, B order.
+Balanced accuracy averages the two speaker recalls. Ties and undefined correlations count as misses.
+Here, a flat EEG window triggers an abstention. At 0.5 s the recalls are 2/4 and 2/2, giving 75%.
+At 1 s they are 1/2 and 1/1, also giving 75%.
+
+Each row reports mean Pearson correlations with the attended and ignored envelopes. For a control,
+`shuffled_r` compares each reconstruction with the **next** window's attended audio, wrapping at
+the end. All three means use the same `paired_windows` with defined correlations. If none qualify,
+the means are null. This fixed cyclic shift checks sensitivity to alignment. It cannot establish
+statistical significance. The fixture uses simulated data only.
+
 ### Evaluate held-out image retrieval
 
 The job evaluates **supplied scores only**. It does not train a model, read neural signals or establish

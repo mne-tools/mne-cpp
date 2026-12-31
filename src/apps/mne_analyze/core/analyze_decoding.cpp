@@ -36,6 +36,7 @@
 #include <format>
 #include <limits>
 #include <set>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -255,12 +256,60 @@ CommandOutcome decode_ssvep(const JSONObject& input, const JSONObject& params, c
     return result;
 }
 
+CommandOutcome score_attention(const JSONValue& evaluation, const detail::SpeechEnvelopeDecoder::Prediction& decoded,
+                               std::span<const double> a, std::span<const double> b, const Block& test, double rate, JSONObject result)
+{
+    const auto& lengths = evaluation["window_samples"].to_array();
+    if (evaluation.to_object().size() != 2 || lengths.empty() || lengths.size() > 32) {
+        return invalid_data("Provide attention.intervals and 1 to 32 increasing window_samples lengths.");
+    }
+    std::vector<detail::SpeechEnvelopeDecoder::AttentionInterval> intervals;
+    auto previousEnd = test.begin;
+    for (const auto& interval : evaluation["intervals"].to_array()) {
+        const auto begin = interval["begin"].to_integer();
+        const auto end = interval["end"].to_integer();
+        const auto label = interval["attended"].to_string();
+        if (interval.to_object().size() != 3 || !interval["begin"].is_integer() || !interval["end"].is_integer() ||
+            begin < previousEnd || end <= begin || end > test.end() || (label != "A" && label != "B")) {
+            return invalid_data("Use ordered, disjoint [begin, end) intervals on the held-out sample clock with attended A or B.");
+        }
+        intervals.push_back({static_cast<std::size_t>(begin - test.begin), static_cast<std::size_t>(end - test.begin), label == "A" ? 0u : 1u});
+        previousEnd = end;
+    }
+    JSONArray scores;
+    int previous = 0;
+    for (const auto& length : lengths) {
+        if (!length.is_integer() || length.to_integer() <= previous || length.to_integer() > static_cast<std::int64_t>(decoded.blockSamples)) {
+            return invalid_data("Use increasing positive integer window_samples lengths within the held-out block.");
+        }
+        previous = length.to_int();
+        const auto score = decoded.attention(a, b, intervals, static_cast<std::size_t>(previous));
+        if (!score) {
+            return invalid_data("Each duration needs a complete window per speaker and at least three samples after warmup and lag trimming in every window.");
+        }
+        const auto counts = [](const auto& pair) {
+            return JSONArray{static_cast<int>(pair[0]), static_cast<int>(pair[1])};
+        };
+        const auto mean = [&](double value) {
+            return score->paired ? JSONValue(value) : JSONValue(nullptr);
+        };
+        const auto seconds = previous / rate;
+        if (!std::isfinite(seconds)) {
+            return invalid_data("The window duration in seconds exceeds the numeric range. Check sfreq in Hz.");
+        }
+        scores.append(JSONObject{{"window_samples", previous}, {"duration_s", seconds}, {"scored_samples", previous - static_cast<int>(decoded.blockSamples - decoded.envelope.size())}, {"windows", counts(score->windows)}, {"correct", counts(score->correct)}, {"abstained", counts(score->abstained)}, {"balanced_accuracy", score->balancedAccuracy}, {"paired_windows", static_cast<int>(score->paired)}, {"attended_r", mean(score->attended)}, {"ignored_r", mean(score->ignored)}, {"shuffled_r", mean(score->shuffled)}});
+    }
+    result.insert("attention", scores);
+    result.insert("summary", std::format("Balanced accuracy {:.1f}% at {:.3g} s", 100.0 * scores[0]["balanced_accuracy"].to_double(), scores[0]["duration_s"].to_double()));
+    return result;
+}
+
 CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, const viz::JobContext& job)
 {
     const auto& training = input["training"];
     const auto& heldOut = input["held_out"];
     const auto unit = input["unit"].to_string();
-    if (input.size() != 5 || input["schema"].to_string() != "mne-analyze/speech-envelope-1" || (unit != "V" && unit != "T" && unit != "T/m") ||
+    if (input.size() != (input.contains("attention") ? 6u : 5u) || input["schema"].to_string() != "mne-analyze/speech-envelope-1" || (unit != "V" && unit != "T" && unit != "T/m") ||
         training.to_object().size() != 4 || heldOut.to_object().size() != 4) {
         return invalid_data("Expected mne-analyze/speech-envelope-1 with one common sensor unit (V, T or T/m).");
     }
@@ -300,11 +349,6 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
     if (!decoded) {
         return invalid_data("The test block does not contain a complete lag window.");
     }
-    const auto a = decoded->correlation(numbers(candidates[0].to_array()));
-    const auto b = decoded->correlation(numbers(candidates[1].to_array()));
-    if (!a || !b) {
-        return invalid_data("Correlation needs at least two valid samples and nonconstant envelopes.");
-    }
     const auto begin = test->begin + static_cast<std::int64_t>(decoded->firstSample);
     const auto end = begin + static_cast<std::int64_t>(decoded->envelope.size());
     JSONArray envelope;
@@ -324,9 +368,22 @@ CommandOutcome decode_speech(const JSONObject& input, const JSONObject& params, 
                       {"warmup", warmup},
                       {"ridge", ridge},
                       {"lookahead_s", std::max(0, last) / rate},
-                      {"envelope", envelope},
-                      {"correlations", JSONArray{*a, *b}},
-                      {"candidate", tied ? JSONValue(nullptr) : JSONValue(*a > *b ? "A" : "B")}};
+                      {"envelope", envelope}};
+    const auto firstCandidate = numbers(candidates[0].to_array());
+    const auto secondCandidate = numbers(candidates[1].to_array());
+    if (input.contains("attention")) {
+        return score_attention(input["attention"], *decoded, firstCandidate, secondCandidate, *test, rate, std::move(result));
+    }
+    const auto a = decoded->correlation(firstCandidate);
+    const auto b = decoded->correlation(secondCandidate);
+    if (!a || !b) {
+        return invalid_data("Correlation needs at least two valid samples and nonconstant envelopes.");
+    }
+    const bool tied = std::abs(*a - *b) < 1e-12;
+    result.insert("summary", std::format("{} · r(A) {:.3f}, r(B) {:.3f}", tied ? "Tie" : (*a > *b ? "A" : "B"), *a, *b));
+    result.insert("correlations", JSONArray{*a, *b});
+    result.insert("candidate", tied ? JSONValue(nullptr) : JSONValue(*a > *b ? "A" : "B"));
+    return result;
 }
 } // namespace
 
@@ -356,7 +413,7 @@ void AnalyzeCommands::register_decoding_commands()
             entry.id = "analyze.decode.speech_envelope";
             entry.label = "Reconstruct speech envelope";
             entry.description = "Offline backward ridge model on separate training and held-out sensor blocks. Compare against two aligned envelopes. Positive lags use future samples.";
-            entry.result = analyze_result_schema("{job, label}; result: reconstructed envelope, original [begin, end), lookahead_s, correlations and candidate A, B or null.");
+            entry.result = analyze_result_schema("{job, label}; result: reconstructed envelope, original [begin, end), lookahead_s, correlations and candidate A, B or null. Optional attention intervals replace the global choice with balanced accuracy, counts and control correlations by duration.");
             entry.params = analyze_object_schema(JSONObject{{"file", file}, {"first_lag", integer("First lag", -16383, 16383)}, {"last_lag", integer("Last lag", -16383, 16383)}, {"warmup", integer("Warmup", 0, 16383)}, {"ridge", JSONObject{{"type", "number"}, {"title", "Ridge penalty"}, {"description", "Positive penalty in squared sensor units."}, {"exclusiveMinimum", 0}}}},
                                                  {"file", "first_lag", "last_lag", "ridge"});
             entry.examples = {JSONObject{{"file", "speech.json"}, {"first_lag", -1}, {"last_lag", 1}, {"warmup", 2}, {"ridge", 2.0}}};

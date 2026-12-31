@@ -202,6 +202,63 @@ public:
         MNE_VERIFY(!prediction.correlation(inverted));
     }
 
+    void attentionWindows()
+    {
+        // Each five-sample window loses one sample on either side. Values at those boundaries and
+        // in the gap must not enter the scores. Signs below give exact +/-1 Pearson correlations.
+        using Interval = SpeechEnvelopeDecoder::AttentionInterval;
+        const Interval intervals[]{{0, 10, 0}, {11, 27, 1}};
+        SpeechEnvelopeDecoder::Prediction prediction{1, 27, mne::Vector<double>(25)};
+        const auto nan = std::numeric_limits<double>::quiet_NaN();
+        std::ranges::fill(prediction.envelope.view(), nan);
+        std::array<double, 27> a, b;
+        a.fill(nan);
+        b.fill(nan);
+        const auto window = [&](std::size_t begin, double left, double right) {
+            for (std::size_t j = 0; j < 3; ++j) {
+                const auto x = 1.0 - static_cast<double>(j);
+                prediction.envelope[begin + j] = x;
+                a[begin + j + 1] = left * x;
+                b[begin + j + 1] = right * x;
+            }
+        };
+        window(0, 1, -1);
+        window(5, -1, 1);
+        window(11, 1, 1); // tie
+        window(16, -1, 1);
+        window(21, 0, 1); // constant distractor
+        const auto score = prediction.attention(a, b, intervals, 5);
+        MNE_VERIFY(score);
+        MNE_COMPARE(score->windows[0], 2u);
+        MNE_COMPARE(score->windows[1], 3u);
+        MNE_COMPARE(score->correct[0], 1u);
+        MNE_COMPARE(score->correct[1], 1u);
+        MNE_COMPARE(score->abstained[0], 0u);
+        MNE_COMPARE(score->abstained[1], 2u);
+        MNE_VERIFY(std::abs(score->balancedAccuracy - 5.0 / 12.0) < 1e-14);
+        MNE_COMPARE(score->paired, 4u);
+        MNE_VERIFY(std::abs(score->attended - 0.5) < 1e-14);
+        MNE_VERIFY(std::abs(score->ignored) < 1e-14);
+        MNE_VERIFY(std::abs(score->shuffled - 0.5) < 1e-14);
+
+        const Interval overlap[]{{0, 11, 0}, {10, 27, 1}};
+        const Interval beyond[]{{0, 10, 0}, {11, 28, 1}};
+        const Interval invalid[]{{0, 10, 0}, {11, 27, 2}};
+        MNE_VERIFY(!prediction.attention(a, b, overlap, 5));
+        MNE_VERIFY(!prediction.attention(a, b, beyond, 5));
+        MNE_VERIFY(!prediction.attention(a, b, invalid, 5));
+        MNE_VERIFY(!prediction.attention(a, b, intervals, 4));
+        MNE_VERIFY(!prediction.attention(a, b, intervals, 11));
+        MNE_VERIFY(!prediction.attention({}, b, intervals, 5));
+        a.fill(1.0);
+        const auto constant = prediction.attention(a, b, intervals, 5);
+        MNE_VERIFY(constant);
+        MNE_COMPARE(constant->paired, 0u);
+        MNE_COMPARE(constant->abstained[0], 2u);
+        MNE_COMPARE(constant->abstained[1], 3u);
+        MNE_COMPARE(constant->balancedAccuracy, 0.0);
+    }
+
     void envelopeInvalidInputs()
     {
         SpeechEnvelopeDecoder decoder;
@@ -458,4 +515,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs))
+MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs), MNE_TEST(attentionWindows))
