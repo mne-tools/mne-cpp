@@ -58,6 +58,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <format>
+#include <limits>
 #include <new>
 #include <string>
 #include <string_view>
@@ -74,23 +75,28 @@ namespace
 std::atomic<bool> g_countAllocations{false};
 std::atomic<std::uint64_t> g_allocations{0};
 
-void* countedAlloc(std::size_t size, std::size_t alignment)
+// Zero denotes ordinary new. Even a small explicit alignment selects the aligned delete overload.
+void* countedAlloc(std::size_t size, std::size_t alignment = 0) noexcept
 {
     if (g_countAllocations.load(std::memory_order_relaxed)) {
         g_allocations.fetch_add(1, std::memory_order_relaxed);
     }
     size = size == 0 ? 1 : size;
 #if defined(_WIN32)
-    // Default-aligned blocks must come from malloc: the DLLs free what they did not allocate with free().
-    void* p = alignment <= alignof(std::max_align_t) ? std::malloc(size) : _aligned_malloc(size, alignment);
+    // The Windows CRT requires matching malloc/free and _aligned_malloc/_aligned_free families.
+    return alignment == 0 ? std::malloc(size) : _aligned_malloc(size, alignment);
 #else
-    void* p = alignment <= alignof(std::max_align_t) ? std::malloc(size)
-                                                     : std::aligned_alloc(alignment, (size + alignment - 1) / alignment * alignment);
+    if (alignment <= alignof(std::max_align_t)) {
+        return std::malloc(size);
+    }
+    if (size > std::numeric_limits<std::size_t>::max() - (alignment - 1)) {
+        return nullptr;
+    }
+    return std::aligned_alloc(alignment, (size + (alignment - 1)) / alignment * alignment);
 #endif
-    return p;
 }
 
-void* countedAllocOrThrow(std::size_t size, std::size_t alignment)
+void* countedAllocOrThrow(std::size_t size, std::size_t alignment = 0)
 {
     void* p = countedAlloc(size, alignment);
     if (p == nullptr) {
@@ -116,11 +122,11 @@ void countedAlignedFree(void* p) noexcept
 
 void* operator new(std::size_t n)
 {
-    return countedAllocOrThrow(n, alignof(std::max_align_t));
+    return countedAllocOrThrow(n);
 }
 void* operator new[](std::size_t n)
 {
-    return countedAllocOrThrow(n, alignof(std::max_align_t));
+    return countedAllocOrThrow(n);
 }
 void* operator new(std::size_t n, std::align_val_t a)
 {
@@ -132,11 +138,11 @@ void* operator new[](std::size_t n, std::align_val_t a)
 }
 void* operator new(std::size_t n, const std::nothrow_t&) noexcept
 {
-    return countedAlloc(n, alignof(std::max_align_t));
+    return countedAlloc(n);
 }
 void* operator new[](std::size_t n, const std::nothrow_t&) noexcept
 {
-    return countedAlloc(n, alignof(std::max_align_t));
+    return countedAlloc(n);
 }
 void* operator new(std::size_t n, std::align_val_t a, const std::nothrow_t&) noexcept
 {
