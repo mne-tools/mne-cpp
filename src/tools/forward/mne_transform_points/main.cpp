@@ -75,12 +75,20 @@ int main(int argc, char* argv[])
     parser.add_help_option();
     parser.add_version_option();
 
-    parser.add_option({{"trans"}, "FIFF coordinate transform file.", "name", ""});
-    parser.add_option({{"in"}, "Input text file (one point per line: x y z).", "name", ""});
-    parser.add_option({{"out"}, "Output text file.", "name", ""});
-    parser.add_option({{"from"}, "Source frame name (head, mri, device).", "name", ""});
-    parser.add_option({{"to"}, "Target frame name (head, mri, device).", "name", ""});
+    auto frame = CommandLineValueInfo::one_of({"head", "mri", "device", "isotrak", "hpi"});
+    frame.required = true;
+    parser.add_option({{"trans"}, "FIFF coordinate transform file.", "name", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"in"}, "Input text file (one x y z point per line in metres).", "name", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"out"}, "Output text file (x y z in metres).", "name", {}, CommandLineValueInfo::output_file(true)});
+    parser.add_option({{"from"}, "Source frame (head, mri, device, isotrak, hpi).", "name", {}, frame});
+    parser.add_option({{"to"}, "Target frame (head, mri, device, isotrak, hpi).", "name", {}, frame});
 
+    const JSONObject frameSchema{{"type", "string"}, {"enum", JSONArray::from_string_list(frame.choices)}};
+    const JSONObject path{{"type", "string"}};
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties", JSONObject{{"trans", path}, {"in", path}, {"out", path}, {"from", frameSchema}, {"to", frameSchema}, {"from_id", JSONObject{{"type", "integer"}, {"description", "Applied source FIFF coordinate frame ID."}}}, {"to_id", JSONObject{{"type", "integer"}, {"description", "Applied destination FIFF coordinate frame ID."}}}, {"unit", JSONObject{{"type", "string"}, {"enum", JSONArray{"m"}}}}, {"points", JSONObject{{"type", "integer"}, {"minimum", 0}, {"description", "Number of transformed points written."}}}}},
+                                      {"required", JSONArray{"trans", "in", "out", "from", "to", "from_id", "to_id", "unit", "points"}}});
+    parser.set_effects({"observe", "write_file"});
     parser.process(argc, argv, "mne_transform_points", PROGRAM_VERSION);
 
     const std::string transName = parser.value("trans");
@@ -90,38 +98,37 @@ int main(int argc, char* argv[])
     const std::string toName = parser.value("to");
 
     if (transName.empty() || inName.empty() || outName.empty() || fromName.empty() || toName.empty()) {
-        Log::critical("All options --trans, --in, --out, --from, and --to are required.");
-        std::print("{}", parser.help_text("mne_transform_points"));
-        return 1;
+        if (!parser.json_output()) {
+            std::print("{}", parser.help_text("mne_transform_points"));
+        }
+        return parser.fail("usage", "All options --trans, --in, --out, --from, and --to are required.");
     }
 
     int fromFrame = frameFromName(fromName);
     int toFrame = frameFromName(toName);
 
     if (fromFrame < 0) {
-        Log::critical("Unknown source frame: {}", fromName);
-        return 1;
+        return parser.fail("usage", std::format("Unknown source frame: {}", fromName));
     }
     if (toFrame < 0) {
-        Log::critical("Unknown target frame: {}", toName);
-        return 1;
+        return parser.fail("usage", std::format("Unknown target frame: {}", toName));
     }
 
     // Read the transform between the requested frames (inverted if stored the other way round)
     const auto read = read_trans(path_from_utf8(transName), fromFrame, toFrame);
     if (!read) {
-        Log::critical("{}", read.error().what());
-        return 1;
+        return parser.fail(read.error());
     }
     const mne::Transform& trans = *read;
 
-    Log::info("Read transform: {} -> {}", std::string(mne::Transform::frame_name(trans.from)), std::string(mne::Transform::frame_name(trans.to)));
+    if (!parser.json_output()) {
+        Log::info("Read transform: {} -> {}", std::string(mne::Transform::frame_name(trans.from)), std::string(mne::Transform::frame_name(trans.to)));
+    }
 
     // Read input points
     std::ifstream inFile(path_from_utf8(inName));
     if (!inFile) {
-        Log::critical("Cannot open input file: {}", inName);
-        return 1;
+        return parser.fail("io", std::format("Cannot open input file: {}", inName));
     }
 
     std::vector<Vector3f> points;
@@ -132,20 +139,23 @@ int main(int argc, char* argv[])
             continue;
         const std::vector<std::string_view> parts = split_whitespace(line);
         if (parts.size() < 3) {
-            Log::critical("Invalid line in input file: {}", line);
-            return 1;
+            return parser.fail("format", std::format("Invalid line in input file: {}", line));
         }
         const std::optional<double> x = to_double(parts[0]);
         const std::optional<double> y = to_double(parts[1]);
         const std::optional<double> z = to_double(parts[2]);
         if (!x || !y || !z) {
-            Log::critical("Cannot parse coordinates: {}", line);
-            return 1;
+            return parser.fail("format", std::format("Cannot parse coordinates: {}", line));
         }
         points.emplace_back(static_cast<float>(*x), static_cast<float>(*y), static_cast<float>(*z));
     }
 
-    Log::info("Read {} points from {}", static_cast<long long>(points.size()), inName);
+    if (inFile.bad()) {
+        return parser.fail("io", std::format("Cannot read input file: {}", inName));
+    }
+    if (!parser.json_output()) {
+        Log::info("Read {} points from {}", static_cast<long long>(points.size()), inName);
+    }
 
     // Build matrix from points
     MatrixX3f rr(std::ssize(points), 3);
@@ -157,15 +167,21 @@ int main(int argc, char* argv[])
     // Write output
     std::ofstream outFile(path_from_utf8(outName));
     if (!outFile) {
-        Log::critical("Cannot open output file: {}", outName);
-        return 1;
+        return parser.fail("io", std::format("Cannot open output file: {}", outName));
     }
 
     for (Eigen::Index i = 0; i < transformed.rows(); ++i)
         outFile << std::format("{:.8f} {:.8f} {:.8f}\n", transformed(i, 0), transformed(i, 1), transformed(i, 2));
     outFile.close();
 
-    Log::info("Wrote {} transformed points to {}", static_cast<int>(transformed.rows()), outName);
+    if (!outFile) {
+        return parser.fail("io", std::format("Cannot write output file: {}", outName));
+    }
+    if (parser.json_output()) {
+        parser.print_result(JSONObject{{"trans", transName}, {"in", inName}, {"out", outName}, {"from", to_lower(fromName)}, {"to", to_lower(toName)}, {"from_id", trans.from}, {"to_id", trans.to}, {"unit", "m"}, {"points", points.size()}});
+    } else {
+        Log::info("Wrote {} transformed points to {}", static_cast<int>(transformed.rows()), outName);
+    }
 
     return 0;
 }

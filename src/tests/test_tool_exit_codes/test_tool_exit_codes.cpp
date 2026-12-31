@@ -57,6 +57,7 @@
 #include <optional>
 #include <regex>
 #include <set>
+#include <sstream>
 #include <system_error>
 #include <vector>
 #include <string>
@@ -355,6 +356,7 @@ public:
     void bundledCoilGeometry();
     void changeEvokedCount();
     void volumeTransformChain();
+    void transformPointsJson();
     void validFiffFileOperations();
 
 private:
@@ -1081,6 +1083,57 @@ void TestToolExitCodes::volumeTransformChain()
 
 //=============================================================================================================
 
+void TestToolExitCodes::transformPointsJson()
+{
+    const auto tool = findTool("mne_transform_points");
+    if (tool.empty()) {
+        MNE_SKIP("mne_transform_points not built");
+    }
+    const auto description = runToolCaptured(tool, {"--describe-json"});
+    MNE_VERIFY2(description.exitCode == 0, description.describe());
+    const auto schema = mne::JSONDocument::from_json(description.stdOut).object().value("result_schema");
+    MNE_COMPARE(schema["properties"]["points"]["type"].to_string(), std::string_view("integer"));
+    MNE_COMPARE(schema["properties"]["unit"]["enum"][0].to_string(), std::string_view("m"));
+
+    const std::string meas = MNE_CPP_SOURCE_DIR "/tests/test_tool_forward_surface/data/fwd_meas.fif";
+    const auto input = mne::utf8_from_path(m_tempDir.file_path("head-points.txt"));
+    const auto output = mne::utf8_from_path(m_tempDir.file_path("device-points.txt"));
+    const mne::StringList args{"--json", "--trans", meas, "--from", "HEAD", "--to", "device", "--in", input, "--out", output};
+    MNE_VERIFY(mne::test::write_file(input, "0 0 0\n1 2 invalid\n"));
+    const auto rejected = runToolCaptured(tool, args);
+    MNE_VERIFY2(rejected.failedCleanly(), rejected.describe());
+    MNE_VERIFY(rejected.stdOut.empty());
+    MNE_COMPARE(mne::JSONDocument::from_json(rejected.stdErr).object().value("code").to_string(), std::string_view("format"));
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(output)));
+
+    MNE_VERIFY(mne::test::write_file(input, "# x y z (m)\n0 0 0\n\n0.01 -0.02 0.03\n"));
+    const auto saved = runToolCaptured(tool, args);
+    MNE_VERIFY2(saved.exitCode == 0, saved.describe());
+    const auto result = mne::JSONDocument::from_json(saved.stdOut).object();
+    MNE_COMPARE(result.value("trans").to_string(), meas);
+    MNE_COMPARE(result.value("in").to_string(), input);
+    MNE_COMPARE(result.value("out").to_string(), output);
+    MNE_COMPARE(result.value("from").to_string(), std::string_view("head"));
+    MNE_COMPARE(result.value("to").to_string(), std::string_view("device"));
+    MNE_COMPARE(result.value("from_id").to_int(), 4);
+    MNE_COMPARE(result.value("to_id").to_int(), 1);
+    MNE_COMPARE(result.value("unit").to_string(), std::string_view("m"));
+    MNE_COMPARE(result.value("points").to_int(), 2);
+
+    // MNE-Python 1.13.2: apply_trans(invert_transform(read_info(meas)["dev_head_t"]), points), metres.
+    const auto text = mne::test::read_file(output);
+    MNE_VERIFY(text);
+    std::istringstream converted(*text);
+    double coordinate = 0.0;
+    for (double expected : {-0.001423537247, 0.010929793627, -0.064090159584, 0.010751122153, -0.014356885893, -0.039344232553}) {
+        MNE_VERIFY(converted >> coordinate);
+        MNE_VERIFY(std::abs(coordinate - expected) < 5e-8);
+    }
+    MNE_VERIFY((converted >> std::ws).eof());
+}
+
+//=============================================================================================================
+
 void TestToolExitCodes::validFiffFileOperations()
 {
     const std::string dataDir = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/";
@@ -1152,4 +1205,4 @@ void TestToolExitCodes::validFiffFileOperations()
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestToolExitCodes, MNE_TEST(everyToolHasContractRow), MNE_TEST_DATA(helpNamesTool), MNE_TEST_DATA(versionReportsRelease), MNE_TEST_DATA(unknownOptionFails), MNE_TEST_DATA(missingRequiredInputFails), MNE_TEST_DATA(missingOptionReportedBeforeFileAccess), MNE_TEST_DATA(nonexistentInputFileFails), MNE_TEST_DATA(rejectedFileOperations), MNE_TEST(invalidListSourceSpaceInputs), MNE_TEST(invalidCmneModes), MNE_TEST(projectorJsonDistinguishesEmptyFromError), MNE_TEST(bundledCoilGeometry), MNE_TEST(changeEvokedCount), MNE_TEST(volumeTransformChain), MNE_TEST(validFiffFileOperations))
+MNE_TEST_MAIN(TestToolExitCodes, MNE_TEST(everyToolHasContractRow), MNE_TEST_DATA(helpNamesTool), MNE_TEST_DATA(versionReportsRelease), MNE_TEST_DATA(unknownOptionFails), MNE_TEST_DATA(missingRequiredInputFails), MNE_TEST_DATA(missingOptionReportedBeforeFileAccess), MNE_TEST_DATA(nonexistentInputFileFails), MNE_TEST_DATA(rejectedFileOperations), MNE_TEST(invalidListSourceSpaceInputs), MNE_TEST(invalidCmneModes), MNE_TEST(projectorJsonDistinguishesEmptyFromError), MNE_TEST(bundledCoilGeometry), MNE_TEST(changeEvokedCount), MNE_TEST(volumeTransformChain), MNE_TEST(transformPointsJson), MNE_TEST(validFiffFileOperations))

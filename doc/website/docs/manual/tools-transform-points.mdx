@@ -22,10 +22,12 @@ mne_transform_points [options]
 | Option | Description |
 |---|---|
 | `--trans <name>` | FIFF coordinate transform file |
-| `--in <name>` | Input text file (one point per line: `x y z`) |
-| `--out <name>` | Output text file |
-| `--from <name>` | Source frame name (`head`, `mri`, `device`) |
-| `--to <name>` | Target frame name (`head`, `mri`, `device`) |
+| `--in <name>` | Input text file with one `x y z` point per line in metres |
+| `--out <name>` | Output text file in metres, in the same point order |
+| `--from <name>` | Source frame name (`head`, `mri`, `device`, `isotrak`, `hpi`) |
+| `--to <name>` | Target frame name (`head`, `mri`, `device`, `isotrak`, `hpi`) |
+| `--json` | Print a summary on stdout after writing the points |
+| `--describe-json` | Show the argument and result schemas |
 | `--help` | Print help |
 | `--version` | Print version |
 
@@ -36,10 +38,33 @@ mne_transform_points [options]
 mne_transform_points --trans sam-trans.fif --in points_mri.txt \
     --out points_head.txt --from mri --to head
 
-# Transform from head to device coordinates
-mne_transform_points --trans sam-trans.fif --in points_head.txt \
+# Use the inverse of the recording's device-to-head transform
+mne_transform_points --json --trans sample_audvis_raw.fif --in points_head.txt \
     --out points_dev.txt --from head --to device
 ```
+
+The FIFF file must contain the transform for the requested frame pair in either direction.
+The `mri` frame uses FreeSurfer surface RAS coordinates. Convert millimetres to metres before running the tool.
+
+With `--json`, the second example writes the same text file and reports the applied direction.
+For the two input points below, the summary is
+
+```json
+{
+  "trans": "sample_audvis_raw.fif",
+  "in": "points_head.txt",
+  "out": "points_dev.txt",
+  "from": "head",
+  "to": "device",
+  "from_id": 4,
+  "to_id": 1,
+  "unit": "m",
+  "points": 2
+}
+```
+
+`from_id` and `to_id` are FIFF coordinate frame codes. Blank lines and comments do not count as points.
+On failure, the tool exits with a nonzero status and writes a JSON error to stderr.
 
 ## Input Format
 
