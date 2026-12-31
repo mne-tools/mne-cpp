@@ -683,9 +683,19 @@ class ScenarioRun:
         if job is None:
             report.failures.append(f"{step['command']} returned no job to wait for")
             return None
-        status = self.call("app.job", {"job": str(job), "wait_s": min(3600, step.get("budget_s", 3600))}).get("result") or {}
+        reply = self.call("app.job", {"job": str(job), "wait_s": min(3600, step.get("budget_s", 3600))})
+        status = reply.get("result") or {}
         if status.get("state") != "done":
-            report.failures.append(f"the job of {step['command']} is {status.get('state')}: {describe(status.get('error') or status.get('message'))}")
+            error = reply.get("error") or status.get("error") or status.get("message")
+            # A long recovery hint can precede the cause in the serialized object. Keep them separate.
+            if isinstance(error, dict) and error.get("message"):
+                detail = f"{error.get('code', 'error')}: {error['message']}"
+                if error.get("hint"):
+                    detail += f" ({error['hint']})"
+            else:
+                detail = describe(error)
+            report.failures.append(f"the job of {step['command']} is {status.get('state', 'unavailable')}: {detail}")
+            return None
         return status.get("result")
 
     def wait_until(self, until: Dict[str, Any], seconds: float, report: StepReport) -> Any:

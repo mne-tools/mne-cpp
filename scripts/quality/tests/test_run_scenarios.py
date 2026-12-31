@@ -127,9 +127,9 @@ class TestChecks(unittest.TestCase):
             execute.assert_not_called()
 
     def test_substitute(self) -> None:
-        out = Path("/tmp/out")
+        out = Path(tempfile.gettempdir()).resolve() / "out"
         value = runner.substitute({"file": "${out}/a.fif", "raw": "${data:raw}"}, {"raw": "resources/data/x.fif"}, out)
-        self.assertEqual(value["file"], "/tmp/out/a.fif")
+        self.assertEqual(value["file"], str(out / "a.fif"))
         self.assertEqual(value["raw"], str(runner.REPO_ROOT / "resources/data/x.fif"))
 
 
@@ -329,6 +329,19 @@ class TestUserWindow(unittest.TestCase):
             self.assertEqual(run.run_step(step).failures, [])
             self.assertEqual(run.operator.calls, [("stimulation.confirm", {"max_rate_hz": 10})])  # type: ignore[union-attr]
             self.assertFalse(any(call[1] == "stimulation.confirm" for call in session.calls))
+
+    def test_failed_job_preserves_the_cause_after_a_long_hint(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            error = {"code": "invalid_params", "hint": "Check the sensor clock. " * 10, "message": "Overlapping queries"}
+            command = "analyze.decode.speech_envelope"
+            session = WindowSession(Path(folder), {command: {"result": {"job": "1"}}})
+            run = runner.ScenarioRun(self.SCENARIO, session, Path(folder), Path(folder))
+            for reply in ({"result": {"state": "failed", "error": error, "result": {"partial": True}}}, {"error": error}):
+                session.replies["app.job"] = reply
+                report = runner.StepReport("decode", "Score utterances", command)
+                self.assertIsNone(run.run_command({"command": command, "wait": True}, report))
+                self.assertIn("invalid_params: Overlapping queries", report.failures[0])
+                self.assertIn("Check the sensor clock.", report.failures[0])
 
     def test_a_step_that_changes_nothing_visible_fails(self) -> None:
         runner.VISIBLE_WAIT_S = 0.6
