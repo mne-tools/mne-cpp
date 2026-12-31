@@ -288,7 +288,7 @@ void TestToolInfoHelpers::testPrintTransformIdentity()
     mne::Transform t;
     t.from = FIFFV_COORD_MRI;
     t.to = FIFFV_COORD_HEAD;
-    t.trans = Matrix4f::Identity();
+    t.trans.setIdentity();
 
     // Should not crash, just prints to stdout
     printTransform(t);
@@ -299,7 +299,7 @@ void TestToolInfoHelpers::testPrintTransformDoesNotCrash()
     mne::Transform t;
     t.from = FIFFV_COORD_DEVICE;
     t.to = FIFFV_COORD_HEAD;
-    t.trans = Matrix4f::Zero();
+    t.trans.setZero();
     t.trans(0, 0) = 0.5f;
     t.trans(1, 1) = 0.5f;
     t.trans(2, 2) = 0.5f;

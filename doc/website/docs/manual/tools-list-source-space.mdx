@@ -28,12 +28,25 @@ mne_list_source_space [options]
 | `--vert <file>` | Output vertex file (text) |
 | `--all` | List all vertices (not just active) |
 | `--coord <name>` | Coordinate frame: `head` or `mri` (default: `mri`) |
+| `--trans <file>` | Matching FIFF coordinate transform, stored in either direction. |
+| `--json` | Print a structured summary to standard output. |
+| `--describe-json` | Print the input and result schemas and exit. |
 | `--help` | Print help |
 | `--version` | Print version |
 
 ## Description
 
 This tool reads a source space from a FIFF file created by `mne_make_source_space` and outputs the source point locations in the requested format. By default, only active (selected) source points are listed; use `--all` to include decimated vertices as well.
+
+Coordinates are in **millimetres**. The `mri` frame is FreeSurfer surface RAS. To change frames,
+provide the matching transform with `--trans` unless the source file already contains it. The tool
+transforms positions and rotates dipole normals. It stops before writing if it cannot resolve the
+requested frame.
+
+The JSON result contains `file`, `frame`, `unit` and a `spaces` array. Each entry gives the one-based
+space `index`, FIFF `id`, `type`, and counts of `vertices`, `active`, `listed` and `triangles`.
+Use `listed` to split the exported rows by space. The first column of `--vert` is the zero-based
+vertex number within that space. The first column of `--dip` numbers rows from one across all spaces.
 
 ### Workflow Context
 
@@ -45,6 +58,7 @@ This tool reads a source space from a FIFF file created by `mne_make_source_spac
 # List active source points as text
 mne_list_source_space --src my_source_space-src.fif --vert sources.txt
 
-# Export all vertices in head coordinates
-mne_list_source_space --src my_source_space-src.fif --pnt sources.pnt --all --coord head
+# Export all vertices in head coordinates and report counts for each hemisphere
+mne_list_source_space --src sample-oct-6-src.fif --trans all-trans.fif \
+  --pnt sources.pnt --all --coord head --json
 ```

@@ -15,14 +15,18 @@
 //=============================================================================================================
 
 #include "../common/mne_test.h"
+#include <mne/base/json.h>
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <chrono>
+#include <cmath>
+#include <fstream>
 #include <string>
 #include <filesystem>
 
@@ -95,6 +99,55 @@ public:
                    mne::to_lower(output).contains("point") ||
                    mne::to_lower(output).contains("4098"));
     }
+    void testHeadCoordinates()
+    {
+        const auto src = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
+        const auto trans = m_sResourcePath + "MEG/sample/all-trans.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(src)) || !std::filesystem::exists(mne::path_from_utf8(trans))) {
+            MNE_SKIP("Sample source space and transform required");
+        }
+        mne::TemporaryDirectory dir;
+        const auto vert = dir.file_path("sources.vert");
+        const auto dip = dir.file_path("sources.dip");
+        const auto invoke = [&](const mne::StringList& args) {
+            return mne::run_process(mne::path_from_utf8(m_sToolPath), args, {});
+        };
+        const auto missing = invoke({"--src", src, "--coord", "head", "--vert", mne::utf8_from_path(vert), "--json"});
+        MNE_VERIFY(missing.exit_code == 1 && missing.std_out.empty() && missing.std_err.contains("--trans"));
+        MNE_VERIFY(!std::filesystem::exists(vert));
+        const auto result = invoke({"--src", src, "--coord", "head", "--trans", trans, "--vert", mne::utf8_from_path(vert),
+                                    "--dip", mne::utf8_from_path(dip), "--json"});
+        MNE_VERIFY2(result.exit_code == 0, result.std_err);
+        const auto json = mne::JSONDocument::from_json(result.std_out);
+        MNE_VERIFY(json["frame"].to_string() == "head" && json["unit"].to_string() == "mm");
+        const auto spaces = json["spaces"].to_array();
+        MNE_COMPARE(spaces.size(), 2u);
+        MNE_COMPARE(spaces.at(0)["listed"].to_integer(), 4098);
+        MNE_COMPARE(spaces.at(1)["listed"].to_integer(), 4098);
+        // MNE-Python read_source_spaces and apply_trans on the first active vertex of each hemisphere.
+        // A vertex index is local to the hemisphere. The dipole number runs across both.
+        std::ifstream vertices(vert);
+        std::ifstream dipoles(dip);
+        for (int i = 1; i <= 8196; ++i) {
+            int vertex = 0, number = 0;
+            double x, y, z, dx, dy, dz, nx, ny, nz;
+            MNE_VERIFY(vertices >> vertex >> x >> y >> z);
+            MNE_VERIFY(dipoles >> number >> dx >> dy >> dz >> nx >> ny >> nz);
+            MNE_COMPARE(number, i);
+            MNE_VERIFY(std::abs(x - dx) <= 0.0006 && std::abs(y - dy) <= 0.0006 && std::abs(z - dz) <= 0.0006);
+            if (i == 1 || i == 4099) {
+                const bool left = i == 1;
+                MNE_COMPARE(vertex, left ? 14 : 30);
+                MNE_VERIFY(std::abs(x - (left ? -24.4344 : 9.9983)) < 0.0002);
+                MNE_VERIFY(std::abs(y - (left ? -51.9297 : -50.6788)) < 0.0002);
+                MNE_VERIFY(std::abs(z - (left ? 93.7268 : 94.0817)) < 0.0002);
+                MNE_VERIFY(std::abs(nx - (left ? 0.5626 : 0.2160)) < 0.0002);
+                MNE_VERIFY(std::abs(ny - (left ? -0.7456 : -0.2695)) < 0.0002);
+                MNE_VERIFY(std::abs(nz - (left ? 0.3571 : 0.9384)) < 0.0002);
+            }
+        }
+        MNE_VERIFY((vertices >> std::ws).eof() && (dipoles >> std::ws).eof());
+    }
 };
 
-MNE_TEST_MAIN(TestToolListSourceSpace, MNE_TEST(testHelp), MNE_TEST(testListOct6))
+MNE_TEST_MAIN(TestToolListSourceSpace, MNE_TEST(testHelp), MNE_TEST(testListOct6), MNE_TEST(testHeadCoordinates))

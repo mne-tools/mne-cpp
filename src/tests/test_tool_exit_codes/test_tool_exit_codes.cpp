@@ -1137,6 +1137,7 @@ void TestToolExitCodes::validFiffFileOperations()
             const std::string vertexFile = mne::utf8_from_path(m_tempDir.file_path("source-space.vert"));
             MNE_COMPARE(runTool(listSourceSpace,
                                 {"--src", outputFile, "--coord", "head",
+                                 "--trans", mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif",
                                  "--pnt", pointFile, "--dip", dipoleFile,
                                  "--vert", vertexFile}),
                         0);
