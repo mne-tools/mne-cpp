@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -188,6 +189,8 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
     forward = tests / "test_tool_forward_surface/data"
     raw = str(forward / "fwd_meas.fif")
     preproc = tests / "test_tool_preproc_helpers/data"
+    conversion = tests / "test_tool_conversion_extended/data"
+    (work / "epoch-events.txt").write_text("50 0 1\n110 0 1\n200 0 2\n", encoding="utf-8")
     evoked = str(preproc / "evoked_nobase-ave.fif")
     shutil.copyfile(preproc / "run1_raw.fif", work / "add-raw.fif")
     shutil.copyfile(preproc / "run1_raw.fif", work / "history-raw.fif")
@@ -229,6 +232,16 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
                                "--out", "events.eve"],
         "mne_evoked_data_summary": ["--meas", evoked],
         "mne_fit_sphere_to_surf": ["--surf", str(forward / "sphere_fit.surf"), "--out", "fit.txt"],
+        "mne_convert_ctf_markers": ["--ds", str(conversion / "synth.ds"), "--out", "ctf-events.txt"],
+        "mne_convert_lspcov": ["--meas", str(conversion / "lspcov-meas-raw.fif"),
+                               "--lspcov", str(conversion / "lspcov.lsp"),
+                               "--out", "converted-cov.fif", "--outasc", "converted.txt"],
+        "mne_ctf2fiff": ["--ds", str(conversion / "synth.ds"), "--out", "ctf-raw.fif"],
+        "mne_epochs2mat": ["--raw", str(preproc / "run1_raw.fif"), "--event", "epoch-events.txt",
+                           "--event-id", "1", "--out", "epochs", "--tmin", "-0.0125", "--tmax", "0.0125"],
+        "mne_eximia2fiff": ["--nxe", str(tests / "test_tool_data_pipeline/data/eximia.nxe"),
+                            "--out", "eximia-raw.fif"],
+        "mne_raw2mat": ["--raw", str(preproc / "run1_raw.fif"), "--from", "108", "--to", "112", "--out", "raw.mat"],
         "mne_fix_mag_coil_types": ["coil-raw.fif"],
         "mne_fix_stim14": ["fix-raw.fif"],
         "mne_forward_solution": ["--meg", "--eeg", "--accurate", "--src", str(forward / "fwd-src.fif"), "--meas", raw,
@@ -262,7 +275,7 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
 
 
 def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Optional[str]:
-    """Cross-check reported quantities against test_tool_forward_surface's MNE-Python and analytic fixtures."""
+    """Cross-check reported quantities against MNE-Python and analytic fixtures."""
     forward = Path(__file__).resolve().parents[1] / "src/tests/test_tool_forward_surface/data"
     lead_field = {"channels": 18, "sources": 8, "lead_field_columns": 24, "fiff_coord_frame": 4,
                   "fixed_orientation": False, "gradients": False}
@@ -273,6 +286,20 @@ def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Op
         "mne_copy_processing_history": {"file": "history-raw.fif"},
         "mne_create_comp_data": {"file": "ctf-comp.fif", "kind": 101, "calibrated": True, "rows": 2, "columns": 3},
         "mne_dacq_annotator": {"file": "events.eve", "written": True},
+        "mne_convert_ctf_markers": {"file": "ctf-events.txt", "sfreq_hz": 600, "samples_per_trial": 8,
+                                    "pretrigger_samples": 2, "event_samples": [5, 8, 10], "event_ids": [1, 2, 1]},
+        "mne_convert_lspcov": {"files": ["converted.txt", "converted-cov.fif"], "channels": 3,
+                               "channel_names": ["EEG 001", "EEG 002", "EEG 003"]},
+        "mne_ctf2fiff": {"file": "ctf-raw.fif", "channels": 7, "samples": 16, "sfreq_hz": 600,
+                         "trials": 2, "samples_per_trial": 8, "device_to_head_available": False},
+        # mne.Epochs uses even rounding at +/-2.5 samples, excludes the incomplete first epoch.
+        "mne_epochs2mat": {"directory": "epochs", "event_samples": [110], "skipped_samples": [50],
+                           "channels": 5, "samples_per_epoch": 5, "sfreq_hz": 200, "event_id": 1,
+                           "first_offset": -2, "last_offset": 2},
+        "mne_eximia2fiff": {"file": "eximia-raw.fif", "channels": 64, "samples": 100, "sfreq_hz": 1450,
+                            "digitization_points": 0, "trailing_bytes": 0},
+        "mne_raw2mat": {"file": "raw.mat", "channels": 5, "samples": 5, "sfreq_hz": 200,
+                        "first_sample": 108, "last_sample": 112},
         "mne_fix_mag_coil_types": {"files": [{"file": "coil-raw.fif", "magnetometers": 0, "magnes": 0, "cleared": 0}]},
         "mne_fix_stim14": {"files": [{"file": "fix-raw.fif", "bits_kept": 8, "ranges_fixed": 1, "samples_fixed": 20}]},
         "mne_change_baselines": {"file": "baseline-ave.fif", "start_s": -0.05, "end_s": 0, "samples_per_set": [11, 11]},
@@ -306,9 +333,27 @@ def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Op
         oracle = json.loads(oracle_path.read_text(encoding="utf-8"))["run1_events"]
         if [[event["sample"], event["before"], event["after"]] for event in result["events"]] != oracle:
             return "trigger positions or codes differ from MNE-Python find_events"
-    output = work / (result["files"][0]["file"] if "files" in result else result["file"])
-    if not output.is_file() or not output.stat().st_size:
-        return f"missing or empty output: {output.name}"
+    if name == "mne_epochs2mat" and [Path(f) for f in result["files"]] != [Path("epochs/epoch_001.mat")]:
+        return "expected exactly one MAT file for the selected, complete epoch"
+    for item in result["files"] if "files" in result else [result["file"]]:
+        output = work / (item["file"] if isinstance(item, dict) else item)
+        if not output.is_file() or not output.stat().st_size:
+            return f"missing or empty output: {output.name}"
+    if name in ("mne_convert_ctf_markers", "mne_convert_lspcov"):
+        oracle_path = forward.parents[1] / "test_tool_conversion_extended/data/conversion_oracle.json"
+        oracle = json.loads(oracle_path.read_text(encoding="utf-8"))
+        if name == "mne_convert_ctf_markers":
+            events = [[sample, 0, code] for sample, code in oracle["ctf_markers"]["events"]]
+            if [list(map(int, row.split())) for row in output.read_text().splitlines()] != events:
+                return "CTF event samples or codes differ from MNE-Python"
+        else:
+            matrix = [list(map(float, row.split())) for row in (work / result["files"][0]).read_text().splitlines()
+                      if not row.startswith("#")]
+            cov = oracle["lspcov"]["cov"]
+            if len(matrix) != len(cov) or any(
+                    len(row) != len(ref) or any(not math.isclose(x, y, rel_tol=1e-8) for x, y in zip(row, ref))
+                    for row, ref in zip(matrix, cov)):
+                return "LISP covariance differs from MNE-Python"
     if name == "mne_cov2proj":
         # Descending numpy.linalg.eigvalsh on the MNE-Python noise covariance.
         oracle = [4.384476741062258e-12, 4.189084052994179e-12]

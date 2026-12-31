@@ -37,6 +37,7 @@
 #include <iterator>
 #include <limits>
 #include <optional>
+#include <format>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -180,40 +181,47 @@ int main(int argc, char* argv[])
     CommandLineParser parser("Convert eXimia EEG (.nxe) data to FIFF format, as mne.io.read_raw_eximia reads it.");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"nxe"}, "eXimia .nxe data file.", "file", {}});
-    parser.add_option({{"dig"}, "eXimia digitizer text file (fiducials and EEG electrodes).", "file", {}});
-    parser.add_option({{"out"}, "Output FIFF file.", "file", {}});
+    parser.add_option({{"nxe"}, "eXimia .nxe data file.", "file", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"dig"}, "eXimia digitizer text file (fiducials and EEG electrodes).", "file", {}, CommandLineValueInfo::input_file()});
+    parser.add_option({{"out"}, "Output FIFF file.", "file", {}, CommandLineValueInfo::output_file(true)});
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"sfreq_hz", JSONObject{{"type", "number"}, {"x-unit", "Hz"}, {"exclusiveMinimum", 0}}},
+                                                  {"channels", JSONObject{{"type", "integer"}}},
+                                                  {"samples", JSONObject{{"type", "integer"}}},
+                                                  {"digitization_points", JSONObject{{"type", "integer"}}},
+                                                  {"trailing_bytes", JSONObject{{"type", "integer"}}}}},
+                                      {"required", JSONArray{"file", "sfreq_hz", "channels", "samples", "digitization_points", "trailing_bytes"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_eximia2fiff", PROGRAM_VERSION);
 
     const std::string nxeFile = parser.value("nxe");
     const std::string outFile = parser.value("out");
     if (nxeFile.empty()) {
-        Log::critical("eXimia .nxe file (--nxe) is required.");
-        return 1;
+        return parser.fail("usage", "eXimia .nxe file (--nxe) is required.");
     }
     if (outFile.empty()) {
-        Log::critical("Output file (--out) is required.");
-        return 1;
+        return parser.fail("usage", "Output file (--out) is required.");
     }
 
     std::ifstream nxe(mne::path_from_utf8(nxeFile), std::ios::binary);
     if (!nxe) {
-        Log::critical("Cannot open {}", nxeFile);
-        return 1;
+        return parser.fail("io", std::format("Cannot open {}", nxeFile));
     }
     const std::vector<char> bytes((std::istreambuf_iterator<char>(nxe)), std::istreambuf_iterator<char>());
     const std::int64_t frame = kChannels * static_cast<std::int64_t>(sizeof(std::int16_t));
     const std::int64_t nSamples = std::ssize(bytes) / frame;
     if (nSamples == 0) {
-        Log::critical("{} holds no complete sample of {} channels", nxeFile, kChannels);
-        return 1;
+        return parser.fail("format", std::format("{} holds no complete sample of {} channels", nxeFile, kChannels));
     }
     if (std::ssize(bytes) % frame != 0)
         Log::warning("{} ends with a partial sample; the file is likely truncated", nxeFile);
 
     Info info = eximiaInfo();
     if (parser.is_set("dig") && !readDigitizer(parser.value("dig"), info.dig))
-        return 1;
+        return parser.fail("format", std::format("Cannot read digitizer data: {}", parser.value("dig")));
 
     Eigen::MatrixXd data(kChannels, nSamples);
     for (std::int64_t s = 0; s < nSamples; ++s) {
@@ -227,19 +235,23 @@ int main(int argc, char* argv[])
     Eigen::RowVectorXd cals;
     auto stream = FIFFStream::start_writing_raw(mne::path_from_utf8(outFile), info, cals);
     if (!stream) {
-        Log::critical("Cannot open output: {}", outFile);
-        return 1;
+        return parser.fail("io", std::format("Cannot open output: {}", outFile));
     }
     constexpr std::int64_t kBuffer = 10000;
     for (std::int64_t start = 0; start < nSamples; start += kBuffer) {
         const std::int64_t n = std::min(kBuffer, nSamples - start);
         if (!stream->write_raw_buffer(data.middleCols(start, n), cals)) {
-            Log::critical("Writing {} failed", outFile);
-            return 1;
+            return parser.fail("io", std::format("Writing {} failed", outFile));
         }
     }
     stream->finish_writing_raw();
 
     Log::info("Converted {}: {} channels, {} samples at {:.0f} Hz -> {}", mne::utf8_from_path(mne::path_from_utf8(nxeFile).filename()), kChannels, static_cast<long long>(nSamples), kSfreq, outFile);
+    parser.print_result(JSONObject{{"file", outFile},
+                                   {"sfreq_hz", kSfreq},
+                                   {"channels", kChannels},
+                                   {"samples", static_cast<double>(nSamples)},
+                                   {"digitization_points", static_cast<int>(info.dig.size())},
+                                   {"trailing_bytes", static_cast<int>(std::ssize(bytes) % frame)}});
     return 0;
 }

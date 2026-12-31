@@ -184,17 +184,20 @@ static bool parseLspMatrix(std::istream& stream, MatrixXd& mat)
     // Parse rows: each row is ( num num num ... )
     while (true) {
         tok = parser.next();
-        if (tok.type == LspToken::EndOfFile || tok.type == LspToken::RightParen)
+        if (tok.type == LspToken::EndOfFile)
+            return false;
+        if (tok.type == LspToken::RightParen)
             break;
 
         if (tok.type == LspToken::LeftParen) {
             std::vector<double> row;
             while (true) {
                 tok = parser.next();
-                if (tok.type == LspToken::RightParen || tok.type == LspToken::EndOfFile)
+                if (tok.type == LspToken::RightParen)
                     break;
-                if (tok.type == LspToken::Number)
-                    row.push_back(tok.numVal);
+                if (tok.type != LspToken::Number || !std::isfinite(tok.numVal))
+                    return false;
+                row.push_back(tok.numVal);
             }
             rows.push_back(row);
         }
@@ -231,10 +234,18 @@ int main(int argc, char* argv[])
         "Port of the MNE-C mne_convert_lspcov utility.");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"lspcov"}, "Input LISP-format covariance file.", "file", {}});
-    parser.add_option({{"meas"}, "Measurement FIFF file (for channel names).", "file", {}});
-    parser.add_option({{"out"}, "Output FIFF covariance file.", "file", {}});
-    parser.add_option({{"outasc"}, "Output text (ASCII) covariance file.", "file", {}});
+    parser.add_option({{"lspcov"}, "Input LISP-format covariance file.", "file", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"meas"}, "Measurement FIFF file (for channel names).", "file", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"out"}, "Output FIFF covariance file.", "file", {}, CommandLineValueInfo::output_file()});
+    parser.add_option({{"outasc"}, "Output text (ASCII) covariance file.", "file", {}, CommandLineValueInfo::output_file()});
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"files", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "string"}}}, {"minItems", 1}}},
+                                                  {"channels", JSONObject{{"type", "integer"}}},
+                                                  {"channel_names", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "string"}}}, {"minItems", 1}}}}},
+                                      {"required", JSONArray{"files", "channels", "channel_names"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_convert_lspcov", PROGRAM_VERSION);
 
     const std::string lspcovFile = parser.value("lspcov");
@@ -243,16 +254,13 @@ int main(int argc, char* argv[])
     const std::string outascFile = parser.value("outasc");
 
     if (lspcovFile.empty()) {
-        Log::critical("--lspcov is required.");
-        return 1;
+        return parser.fail("usage", "--lspcov is required.");
     }
     if (measFile.empty()) {
-        Log::critical("--meas is required.");
-        return 1;
+        return parser.fail("usage", "--meas is required.");
     }
     if (outFile.empty() && outascFile.empty()) {
-        Log::critical("At least one of --out or --outasc is required.");
-        return 1;
+        return parser.fail("usage", "At least one of --out or --outasc is required.");
     }
 
     //=========================================================================
@@ -260,8 +268,7 @@ int main(int argc, char* argv[])
     //=========================================================================
     auto raw = read_raw_fif(mne::path_from_utf8(measFile));
     if (!raw || raw->info.empty()) {
-        Log::critical("Cannot read measurement info from: {}", measFile);
-        return 1;
+        return parser.fail("format", std::format("Cannot read measurement info from: {}", measFile));
     }
     const Info& info = raw->info;
 
@@ -273,26 +280,33 @@ int main(int argc, char* argv[])
     //=========================================================================
     std::ifstream lspStream(mne::path_from_utf8(lspcovFile));
     if (!lspStream) {
-        Log::critical("Cannot open LISP covariance file: {}", lspcovFile);
-        return 1;
+        return parser.fail("io", std::format("Cannot open LISP covariance file: {}", lspcovFile));
     }
 
     MatrixXd covMat;
     if (!parseLspMatrix(lspStream, covMat)) {
-        Log::critical("Failed to parse LISP covariance matrix from: {}", lspcovFile);
-        return 1;
+        return parser.fail("format", std::format("Failed to parse LISP covariance matrix from: {}", lspcovFile));
     }
     lspStream.close();
 
     Log::info("Parsed {}x{} matrix from LISP file", static_cast<int>(covMat.rows()), static_cast<int>(covMat.cols()));
 
+    if (!covMat.allFinite()) {
+        return parser.fail("format", "Non-finite entries in the covariance matrix.");
+    }
     if (covMat.rows() != nChan) {
-        Log::critical("Matrix dimension ({}) does not match channel count ({}).", static_cast<int>(covMat.rows()), nChan);
-        return 1;
+        return parser.fail("format", std::format("Matrix dimension ({}) does not match channel count ({}).", static_cast<int>(covMat.rows()), nChan));
+    }
+
+    if (!outFile.empty() && outFile == outascFile) {
+        return parser.fail("usage", "Choose distinct paths for the text and FIFF covariance files.");
     }
 
     // Symmetrize
-    covMat = (covMat + covMat.transpose()) / 2.0;
+    covMat = (0.5 * covMat + 0.5 * covMat.transpose()).eval();
+    JSONArray paths, names;
+    for (const auto& channel : info.chs)
+        names.append(channel.ch_name);
 
     //=========================================================================
     // Write ASCII output
@@ -300,8 +314,7 @@ int main(int argc, char* argv[])
     if (!outascFile.empty()) {
         std::ofstream out(mne::path_from_utf8(outascFile));
         if (!out) {
-            Log::critical("Cannot open output file: {}", outascFile);
-            return 1;
+            return parser.fail("io", std::format("Cannot open output file: {}", outascFile));
         }
         std::print(out, "# Covariance matrix converted from LISP format\n");
         std::print(out, "# Channels: {}\n", nChan);
@@ -314,6 +327,9 @@ int main(int argc, char* argv[])
             std::print(out, "\n");
         }
         out.close();
+        if (!out)
+            return parser.fail("io", std::format("Cannot write output file: {}", outascFile));
+        paths.append(outascFile);
         Log::info("Written ASCII covariance to: {}", outascFile);
     }
 
@@ -327,16 +343,6 @@ int main(int argc, char* argv[])
             chNames.push_back(info.chs[i].ch_name);
         }
 
-        // Store as lower triangle (packed)
-        int nTri = nChan * (nChan + 1) / 2;
-        VectorXd packedCov(nTri);
-        int idx = 0;
-        for (int i = 0; i < nChan; ++i) {
-            for (int j = 0; j <= i; ++j) {
-                packedCov(idx++) = covMat(i, j);
-            }
-        }
-
         Covariance cov;
         cov.kind = FIFFV_MNE_NOISE_COV;
         cov.diag = false;
@@ -346,12 +352,15 @@ int main(int argc, char* argv[])
         cov.nfree = 1;
 
         if (!write_cov(mne::path_from_utf8(outFile), cov)) {
-            Log::critical("Cannot write output file: {}", outFile);
-            return 1;
+            return parser.fail("io", std::format("Cannot write output file: {}", outFile));
         }
 
+        paths.append(outFile);
         Log::info("Written FIFF covariance to: {}", outFile);
     }
 
+    parser.print_result(JSONObject{{"files", paths},
+                                   {"channels", nChan},
+                                   {"channel_names", names}});
     return 0;
 }

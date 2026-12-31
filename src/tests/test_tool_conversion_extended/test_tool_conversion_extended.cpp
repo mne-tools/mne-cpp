@@ -375,6 +375,10 @@ void TestToolConversionExtended::testParseLspMatrix()
 
     std::istringstream invalidStream("((1 2 3) (4 5))\n");
     MNE_VERIFY(!parseLspMatrix(invalidStream, matrix));
+    std::istringstream incomplete("((1 2) (2 4)");
+    MNE_VERIFY(!parseLspMatrix(incomplete, matrix));
+    std::istringstream nonfinite("((nan))");
+    MNE_VERIFY(!parseLspMatrix(nonfinite, matrix));
 }
 
 void TestToolConversionExtended::testParseCtfMarkers()
@@ -874,6 +878,11 @@ void TestToolConversionExtended::testCtf2FiffErrors()
     MNE_VERIFY2(log.contains("No .meg4 file found"), log);
     MNE_COMPARE(runTool("mne_ctf2fiff", {"--ds", outPath("short.ds"), "--out", outPath("x.fif")}, &log), 1);
     MNE_VERIFY2(log.contains("Invalid res4 header"), log);
+    MNE_VERIFY(std::filesystem::remove(m_tempDir.file_path("short.ds/short.res4")));
+    MNE_VERIFY(mne::test::copy_file(dataPath("synth.ds/synth.res4"), outPath("short.ds/short.res4")));
+    std::filesystem::resize_file(m_tempDir.file_path("short.ds/short.meg4"), 32);
+    MNE_COMPARE(runTool("mne_ctf2fiff", {"--ds", outPath("short.ds"), "--out", outPath("x.fif")}, &log), 1);
+    MNE_VERIFY2(log.contains("Cannot read all calibrated samples"), log);
     MNE_VERIFY(!std::filesystem::exists(m_tempDir.file_path("x.fif")));
 
     // A file can disappear after .ds discovery. Exercise this without racing the child process.
@@ -915,6 +924,10 @@ void TestToolConversionExtended::testConvertCtfMarkersSfreqAndErrors()
     MNE_COMPARE(runTool("mne_convert_ctf_markers", {"--markers", continuous, "--sfreq", "1000", "--out", outPath("c-eve.txt")}), 0);
     const std::vector<std::array<int, 2>> events = readEventText(outPath("c-eve.txt"));
     MNE_VERIFY(events == (std::vector<std::array<int, 2>>{{250, 4}, {1004, 4}}));
+
+    MNE_COMPARE(runTool("mne_convert_ctf_markers", {"--markers", continuous, "--sfreq", "inf", "--out", outPath("x-eve.txt")}), 1);
+    MNE_COMPARE(runTool("mne_convert_ctf_markers", {"--markers", continuous, "--ds", dataPath("synth.ds"), "--out", outPath("x-eve.txt")}), 1);
+    MNE_VERIFY(!std::filesystem::exists(m_tempDir.file_path("x-eve.txt")));
 
     // Markers of a later trial need the samples per trial of --ds
     MNE_COMPARE(runTool("mne_convert_ctf_markers", {"--markers", dataPath("synth.ds/MarkerFile.mrk"), "--sfreq", "600", "--out", outPath("x-eve.txt")}),
@@ -1085,6 +1098,13 @@ void TestToolConversionExtended::testMatExportErrors()
     };
     MNE_COMPARE(exportEpochs(dir), 1);
     MNE_VERIFY2(log.contains("Cannot open event file") && log.contains("export.eve"), log);
+    MNE_VERIFY(std::filesystem::is_empty(mne::path_from_utf8(dir)));
+
+    MNE_VERIFY(writeText(events, "10 0 7\n20 0 invalid\n"));
+    MNE_COMPARE(exportEpochs(dir), 1);
+    MNE_VERIFY(writeText(events, "0 0 7\n15 0 8\n"));
+    MNE_COMPARE(exportEpochs(dir), 1);
+    MNE_VERIFY2(log.contains("No complete epochs"), log);
     MNE_VERIFY(std::filesystem::is_empty(mne::path_from_utf8(dir)));
 
     // Neither exporter may overwrite a directory or continue after the first failed write.

@@ -34,11 +34,14 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <limits>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <format>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -131,6 +134,16 @@ public:
         return m_stream != nullptr;
     }
 
+    bool failed() const
+    {
+        return m_failed;
+    }
+
+    std::uint64_t size() const
+    {
+        return m_stream->size();
+    }
+
     std::uint64_t pos() const
     {
         return m_stream->pos();
@@ -138,8 +151,10 @@ public:
 
     void seek(std::uint64_t position)
     {
-        if (!m_stream->seek(position))
+        if (!m_stream->seek(position)) {
+            m_failed = true;
             m_stream->seek(m_stream->size());
+        }
     }
 
     void skip(std::uint64_t bytes)
@@ -149,19 +164,23 @@ public:
 
     void readRaw(char* data, std::size_t bytes)
     {
-        m_stream->read(data, bytes);
+        if (m_stream->read(data, bytes) != bytes)
+            m_failed = true;
     }
 
     template<typename T>
     T read()
     {
         T value{};
-        if (!m_stream->read_big_endian(value))
+        if (!m_stream->read_big_endian(value)) {
+            m_failed = true;
             value = T{};
+        }
         return value;
     }
 
 private:
+    bool m_failed = false;
     std::unique_ptr<mne::FileByteStream> m_stream;
 };
 
@@ -193,7 +212,7 @@ static bool parseRes4(CtfDatasetInfo& info)
     ds.seek(CTF_RES4_RDLEN_OFFSET);
     const std::int32_t runDescLength = ds.read<std::int32_t>();
 
-    if (info.nChannels <= 0 || info.nSamples <= 0 || info.nTrials <= 0 || !(info.sfreq > 0.0)) {
+    if (info.nChannels <= 0 || info.nSamples <= 0 || info.nTrials <= 0 || !(info.sfreq > 0.0) || !std::isfinite(info.sfreq) || info.sfreq > std::numeric_limits<float>::max() || info.nSamples > std::numeric_limits<int>::max() / info.nTrials) {
         Log::critical("Invalid res4 header in {}: {} channels, {} samples/trial, {} trials, {} Hz", info.res4Path,
                       info.nChannels, info.nSamples, info.nTrials, info.sfreq);
         return false;
@@ -244,7 +263,7 @@ static bool parseRes4(CtfDatasetInfo& info)
         ds.seek(startPos + CTF_SENSOR_RECORD_SIZE);
     }
 
-    return true;
+    return !ds.failed();
 }
 
 //=============================================================================================================
@@ -264,6 +283,11 @@ static bool readMeg4Data(const CtfDatasetInfo& info, MatrixXd& data)
 
     int nChan = info.nChannels;
     int totalSamples = info.nSamples * info.nTrials;
+    const auto expected = 8ULL + static_cast<std::uint64_t>(nChan) * totalSamples * sizeof(std::int32_t);
+    if (ds.size() < expected) {
+        Log::critical("Incomplete CTF recording: {} bytes, expected at least {}.", ds.size(), expected);
+        return false;
+    }
     data.resize(nChan, totalSamples);
 
     // Read trial by trial
@@ -275,8 +299,12 @@ static bool readMeg4Data(const CtfDatasetInfo& info, MatrixXd& data)
             const CtfSensorInfo& sen = info.sensors[c];
 
             // Calibration as in MNE-C and MNE-Python: 1 / (properGain * qGain); the I/O gain is not applied
-            if (sen.properGain != 0.0 && sen.qGain != 0.0)
-                gainFactor = 1.0 / (sen.properGain * sen.qGain);
+            const double gain = sen.properGain * sen.qGain;
+            if (gain == 0 || !std::isfinite(gain)) {
+                Log::critical("Invalid CTF gain for channel {}.", c + 1);
+                return false;
+            }
+            gainFactor = 1.0 / gain;
 
             for (int s = 0; s < info.nSamples; ++s) {
                 double val = 0.0;
@@ -288,6 +316,8 @@ static bool readMeg4Data(const CtfDatasetInfo& info, MatrixXd& data)
         }
     }
 
+    if (ds.failed() || !data.allFinite() || data.cwiseAbs().maxCoeff() > std::numeric_limits<float>::max())
+        return false;
     Log::info("Read {} channels x {} samples", nChan, totalSamples);
     return true;
 }
@@ -388,28 +418,37 @@ int main(int argc, char* argv[])
     CommandLineParser parser("Convert CTF .ds MEG datasets to FIFF format.");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"ds"}, "Input CTF .ds directory.", "dir", {}});
-    parser.add_option({{"out"}, "Output FIFF file.", "file", {}});
+    parser.add_option({{"ds"}, "Input CTF .ds directory.", "dir", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"out"}, "Output FIFF file.", "file", {}, CommandLineValueInfo::output_file(true)});
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"channels", JSONObject{{"type", "integer"}}},
+                                                  {"samples", JSONObject{{"type", "integer"}}},
+                                                  {"sfreq_hz", JSONObject{{"type", "number"}, {"x-unit", "Hz"}, {"exclusiveMinimum", 0}}},
+                                                  {"trials", JSONObject{{"type", "integer"}}},
+                                                  {"samples_per_trial", JSONObject{{"type", "integer"}}},
+                                                  {"device_to_head_available", JSONObject{{"type", "boolean"}}}}},
+                                      {"required", JSONArray{"file", "channels", "samples", "sfreq_hz", "trials", "samples_per_trial", "device_to_head_available"}}});
+    parser.set_effects({"write_file"});
+
     parser.process(argc, argv, "mne_ctf2fiff", PROGRAM_VERSION);
 
     const std::string dsPath = parser.value("ds");
     const std::string outFile = parser.value("out");
 
     if (dsPath.empty()) {
-        Log::critical("--ds is required.");
-        return 1;
+        return parser.fail("usage", "--ds is required.");
     }
     if (outFile.empty()) {
-        Log::critical("--out is required.");
-        return 1;
+        return parser.fail("usage", "--out is required.");
     }
 
     // Locate res4 and meg4 files in .ds directory
     const std::filesystem::path dsDir = mne::path_from_utf8(dsPath);
     std::error_code dirError;
     if (!std::filesystem::is_directory(dsDir, dirError)) {
-        Log::critical("Dataset directory does not exist: {}", dsPath);
-        return 1;
+        return parser.fail("not_found", std::format("Dataset directory does not exist: {}", dsPath));
     }
 
     CtfDatasetInfo info;
@@ -418,15 +457,13 @@ int main(int argc, char* argv[])
     // Find res4 file
     info.res4Path = ctfFindFile(dsDir, ".res4");
     if (info.res4Path.empty()) {
-        Log::critical("No .res4 file found in {}", dsPath);
-        return 1;
+        return parser.fail("not_found", std::format("No .res4 file found in {}", dsPath));
     }
 
     // Find meg4 file
     info.meg4Path = ctfFindFile(dsDir, ".meg4");
     if (info.meg4Path.empty()) {
-        Log::critical("No .meg4 file found in {}", dsPath);
-        return 1;
+        return parser.fail("not_found", std::format("No .meg4 file found in {}", dsPath));
     }
 
     Log::info("CTF dataset: {}", dsPath);
@@ -435,12 +472,12 @@ int main(int argc, char* argv[])
 
     // Parse res4 header
     if (!parseRes4(info))
-        return 1;
+        return parser.fail("format", std::format("Invalid res4 header or sensor table in {}", info.res4Path));
 
     // Read meg4 data
     MatrixXd data;
     if (!readMeg4Data(info, data))
-        return 1;
+        return parser.fail("format", std::format("Cannot read all calibrated samples from {}", info.meg4Path));
 
     // Build Info
     int nChan = info.nChannels;
@@ -451,13 +488,8 @@ int main(int argc, char* argv[])
     fiffInfo.meas_date[0] = static_cast<fiff_int_t>(now.time_since_epoch().count());
     fiffInfo.meas_date[1] = 0;
 
-    // Set coordinate transform (CTF device -> head, identity for now)
-    mne::Transform devHeadTrans;
-    devHeadTrans.from = FIFFV_COORD_DEVICE;
-    devHeadTrans.to = FIFFV_COORD_HEAD;
-    devHeadTrans.trans = Matrix4f::Identity();
-    devHeadTrans.invtrans = Matrix4f::Identity();
-    fiffInfo.dev_head_t = devHeadTrans;
+    // The res4 coil positions are in CTF device coordinates. Without head
+    // localization there is no device-to-head transform to store.
 
     for (int c = 0; c < nChan; ++c) {
         ChannelInfo ch;
@@ -472,8 +504,7 @@ int main(int argc, char* argv[])
     Eigen::RowVectorXd cals;
     auto stream = FIFFStream::start_writing_raw(mne::path_from_utf8(outFile), fiffInfo, cals);
     if (!stream) {
-        Log::critical("Cannot open output: {}", outFile);
-        return 1;
+        return parser.fail("io", std::format("Cannot open output: {}", outFile));
     }
 
     const int nSamples = static_cast<int>(data.cols());
@@ -481,11 +512,19 @@ int main(int argc, char* argv[])
     for (int start = 0; start < nSamples; start += chunkSize) {
         int end = std::min(start + chunkSize, nSamples);
         MatrixXd chunk = data.block(0, start, nChan, end - start);
-        stream->write_raw_buffer(chunk);
+        if (!stream->write_raw_buffer(chunk))
+            return parser.fail("io", std::format("Cannot write raw data beginning at sample {}.", start));
     }
 
     stream->finish_writing_raw();
     Log::info("Written FIFF: {} ({} channels, {} samples, {:.1f} Hz)", outFile, nChan, nSamples, info.sfreq);
 
+    parser.print_result(JSONObject{{"file", outFile},
+                                   {"channels", nChan},
+                                   {"samples", nSamples},
+                                   {"sfreq_hz", info.sfreq},
+                                   {"trials", info.nTrials},
+                                   {"samples_per_trial", info.nSamples},
+                                   {"device_to_head_available", !fiffInfo.dev_head_t.empty()}});
     return 0;
 }
