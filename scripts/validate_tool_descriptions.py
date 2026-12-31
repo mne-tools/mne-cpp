@@ -196,6 +196,8 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
     (work / "points.txt").write_text("0.01 -0.02 0.03\n", encoding="utf-8")
     (work / "empty.mna").write_text('{"mna_version":"1.0","name":"empty","pipeline":[]}', encoding="utf-8")
     return {
+        "mne_average_forward_solutions": ["--fwd", str(forward / "fwd_a-fwd.fif"), "--fwd", str(forward / "fwd_b-fwd.fif"),
+                                          "--weights", "1,3", "--out", "weighted-fwd.fif"],
         "mne_change_nave": ["--meas", evoked, "--nave", "17", "--out", "changed-ave.fif"],
         "mne_check_eeg_locations": ["--meas", raw],
         "mne_check_surface": ["--surf", str(forward / "sphere_fit.surf")],
@@ -203,6 +205,8 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
         "mne_compare_fif_files": ["--file1", raw, "--file2", "compare-raw.fif"],
         "mne_evoked_data_summary": ["--meas", evoked],
         "mne_fit_sphere_to_surf": ["--surf", str(forward / "sphere_fit.surf"), "--out", "fit.txt"],
+        "mne_forward_solution": ["--meg", "--eeg", "--accurate", "--src", str(forward / "fwd-src.fif"), "--meas", raw,
+                                 "--notrans", "--origin", "0:0:40", "--eegrad", "90", "--mindist", "0", "--fwd", "sphere-fwd.fif"],
         "mne_list_bem": ["--bem", str(tests / "test_fwd_python/data/one-layer-bem.fif"), "--id", "1", "--out", "bem.txt"],
         "mne_list_coil_def": ["--coildef", str(root / "resources/general/coilDefinitions/coil_def.dat")],
         "mne_list_proj": ["--meas", raw],
@@ -210,6 +214,8 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
         "mne_make_eeg_layout": ["--fif", raw, "--out", "eeg.lout"],
         "mne_make_morph_maps": ["--subjects_dir", str(forward / "subjects"), "--from", "from", "--to", "to",
                                 "--out", "from-to-morph.fif"],
+        "mne_make_sphere_bem": ["--ico", "0", "--origin", "10,20,30", "--radii", "90,60,75",
+                                "--conductivity", "0.4,0.3,0.005", "--out", "shells-bem.fif"],
         "mne_mark_bad_channels": ["--fif", "mark-raw.fif", "--bad", "bad.txt"],
         "mne_morph_labels": ["--subjects_dir", str(forward / "subjects"), "--from", "from", "--to", "to",
                              "--hemi", "lh", "--label", str(forward / "lh.input.label"), "--out", "mapped-lh.label"],
@@ -228,7 +234,13 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
 def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Optional[str]:
     """Cross-check reported quantities against test_tool_forward_surface's MNE-Python and analytic fixtures."""
     forward = Path(__file__).resolve().parents[1] / "src/tests/test_tool_forward_surface/data"
+    lead_field = {"channels": 18, "sources": 8, "lead_field_columns": 24, "fiff_coord_frame": 4,
+                  "fixed_orientation": False, "gradients": False}
     expected = {
+        "mne_average_forward_solutions": {"file": "weighted-fwd.fif", "weights": [0.25, 0.75], **lead_field},
+        "mne_forward_solution": {"file": "sphere-fwd.fif", **lead_field},
+        "mne_make_sphere_bem": {"file": "shells-bem.fif", "vertices_per_shell": 12,
+                                "triangles_per_shell": 20, "fiff_coord_frame": 4},
         "mne_fit_sphere_to_surf": {"file": "fit.txt", "vertices": 642},
         "mne_morph_labels": {"file": "mapped-lh.label", "from": "from", "to": "to", "hemisphere": "lh",
                              "input_vertices": 40, "output_vertices": 40},
@@ -249,6 +261,15 @@ def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Op
         for line in (forward / "sphere_fit_reference.txt").read_text(encoding="utf-8").splitlines()[1:]:
             if any(abs(x - float(y)) >= 2e-4 for x, y in zip(fit, line.split())):
                 return "sphere center or radius differs from the reference by at least 0.2 mm"
+    if name == "mne_make_sphere_bem":
+        if any(abs(x - y) >= 1e-7 for x, y in zip(result["origin_m"], (0.01, 0.02, 0.03))):
+            return "incorrect sphere origin in head coordinates (m)"
+        shells = result["shells"]
+        if [shell["id"] for shell in shells] != [1, 3, 4]:
+            return "expected inner skull, outer skull and scalp in radius order"
+        for shell, radius, sigma in zip(shells, (0.060, 0.075, 0.090), (0.3, 0.005, 0.4)):
+            if abs(shell["radius_m"] - radius) >= 1e-7 or abs(shell["conductivity_s_per_m"] - sigma) >= 1e-7:
+                return "incorrect shell radius or conductivity pairing"
     if name == "mne_morph_labels":
         reference = (forward / "morphed-lh.label").read_text(encoding="utf-8").splitlines()[2:]
         mapped = output.read_text(encoding="utf-8").splitlines()[2:]

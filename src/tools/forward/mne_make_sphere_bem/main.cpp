@@ -32,7 +32,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <map>
+#include <format>
 #include <string>
 #include <utility>
 #include <vector>
@@ -116,28 +118,52 @@ int main(int argc, char* argv[])
     parser.add_help_option();
     parser.add_version_option();
 
-    parser.add_option({{"out"}, "Output BEM FIFF file.", "file", ""});
+    parser.add_option({{"out"}, "Output BEM FIFF file.", "file", "", CommandLineValueInfo::output_file(true)});
     parser.add_option({{"origin"}, "Sphere origin in mm (x,y,z).", "x,y,z", "0,0,40"});
     parser.add_option({{"radii"}, "Shell radii in mm.", "r1,r2,r3", "71,80,90"});
-    parser.add_option({{"conductivity"}, "Conductivities.", "s1,s2,s3", "0.33,0.0042,0.33"});
-    parser.add_option({{"ico"}, "Icosahedron subdivision level.", "n", "4"});
+    parser.add_option({{"conductivity"}, "Shell conductivities in S/m, paired with the radii in input order.", "s1,s2,s3", "0.33,0.0042,0.33"});
+    parser.add_option({{"ico"}, "Icosahedron subdivision level (0-7).", "n", "4", CommandLineValueInfo::integer(0, 7)});
+
+    const JSONObject shellSchema{{"type", "object"},
+                                 {"properties",
+                                  JSONObject{{"id", JSONObject{{"type", "integer"}}},
+                                             {"radius_m", JSONObject{{"type", "number"}, {"x-unit", "m"}}},
+                                             {"conductivity_s_per_m", JSONObject{{"type", "number"}, {"x-unit", "S/m"}}}}},
+                                 {"required", JSONArray{"id", "radius_m", "conductivity_s_per_m"}}};
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"origin_m", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "number"}}}, {"minItems", 3}, {"maxItems", 3}, {"x-unit", "m"}}},
+                                                  {"fiff_coord_frame", JSONObject{{"type", "integer"}}},
+                                                  {"vertices_per_shell", JSONObject{{"type", "integer"}}},
+                                                  {"triangles_per_shell", JSONObject{{"type", "integer"}}},
+                                                  {"shells", JSONObject{{"type", "array"}, {"items", shellSchema}}}}},
+                                      {"required", JSONArray{"file", "origin_m", "fiff_coord_frame", "vertices_per_shell", "triangles_per_shell", "shells"}}});
+    parser.set_effects({"write_file"});
 
     parser.process(argc, argv, "mne_make_sphere_bem", PROGRAM_VERSION);
 
     const std::string outFile = parser.value("out");
     const auto toFloat = [](const std::string& text) {
-        return static_cast<float>(to_double(text).value_or(0.0));
+        const auto value = to_double(trimmed(text));
+        if (!value || !std::isfinite(*value) || std::abs(*value) > std::numeric_limits<float>::max()) {
+            return std::numeric_limits<float>::quiet_NaN();
+        }
+        return static_cast<float>(*value);
     };
 
     // Parse origin
     const StringList originParts = split(parser.value("origin"), ',');
     if (originParts.size() != 3) {
-        Log::critical("--origin: need x,y,z");
-        return 1;
+        return parser.fail("usage", "--origin: need x,y,z");
     }
     Vector3f origin(toFloat(originParts[0]) / 1000.0f,
                     toFloat(originParts[1]) / 1000.0f,
                     toFloat(originParts[2]) / 1000.0f);
+
+    if (!origin.allFinite()) {
+        return parser.fail("usage", "--origin: need three finite coordinates in mm.");
+    }
 
     // Parse radii
     std::vector<float> radii;
@@ -149,15 +175,26 @@ int main(int argc, char* argv[])
     for (const std::string& p : split(parser.value("conductivity"), ','))
         sigmas.push_back(toFloat(p));
 
-    const int icoLevel = to_int(parser.value("ico")).value_or(0);
+    const int icoLevel = to_int(parser.value("ico")).value_or(-1);
+    if (icoLevel < 0 || icoLevel > 7) {
+        return parser.fail("usage", "--ico must be an integer from 0 to 7.");
+    }
 
     if (outFile.empty()) {
-        Log::critical("--out is required.");
-        return 1;
+        return parser.fail("usage", "--out is required.");
     }
     if (radii.size() != sigmas.size()) {
-        Log::critical("Number of radii ({}) must match number of conductivities ({})", static_cast<long long>(radii.size()), static_cast<long long>(sigmas.size()));
-        return 1;
+        return parser.fail("usage", std::format("Number of radii ({}) must match number of conductivities ({})", static_cast<long long>(radii.size()), static_cast<long long>(sigmas.size())));
+    }
+
+    if (radii.size() != 1 && radii.size() != 3) {
+        return parser.fail("usage", "Supply one or three shells with matching conductivities.");
+    }
+    const auto positive = [](float value) {
+        return std::isfinite(value) && value > 0;
+    };
+    if (!std::ranges::all_of(radii, positive) || !std::ranges::all_of(sigmas, positive)) {
+        return parser.fail("usage", "Shell radii (mm) and conductivities (S/m) must be finite and positive.");
     }
 
     // Create icosphere template
@@ -176,11 +213,16 @@ int main(int argc, char* argv[])
         sortIdx[i] = i;
     std::sort(sortIdx.begin(), sortIdx.end(), [&](std::size_t a, std::size_t b) { return radii[a] < radii[b]; });
 
+    JSONArray shells;
     for (std::size_t i = 0; i < radii.size(); ++i) {
         const std::size_t si = sortIdx[i];
         float radius = radii[si];
         float sigma = sigmas[si];
-        int surfId = (i < surfIds.size()) ? surfIds[i] : FIFFV_BEM_SURF_ID_BRAIN;
+        if (i > 0 && radius == radii[sortIdx[i - 1]]) {
+            return parser.fail("usage", "Shell radii must be distinct.");
+        }
+        const int surfId = surfIds[i];
+        shells.append(JSONObject{{"id", surfId}, {"radius_m", radius}, {"conductivity_s_per_m", sigma}});
 
         BEMSurface surf;
         surf.id = surfId;
@@ -207,10 +249,15 @@ int main(int argc, char* argv[])
 
     // Write BEM
     if (auto written = bem.write(path_from_utf8(outFile)); !written) {
-        Log::critical("{}", written.error().what());
-        return 1;
+        return parser.fail(written.error());
     }
     Log::info("Written spherical BEM model to: {}", outFile);
 
+    parser.print_result(JSONObject{{"file", outFile},
+                                   {"origin_m", JSONArray{origin(0), origin(1), origin(2)}},
+                                   {"fiff_coord_frame", FIFFV_COORD_HEAD},
+                                   {"vertices_per_shell", static_cast<int>(unitVerts.rows())},
+                                   {"triangles_per_shell", static_cast<int>(tris.rows())},
+                                   {"shells", shells}});
     return 0;
 }

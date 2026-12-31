@@ -613,6 +613,10 @@ void TestToolForwardSurface::testSphereArguments()
     MNE_COMPARE(run("mne_make_sphere_bem", args + mne::StringList{"--radii", "60,80"}), 1);
     MNE_VERIFY2(m_sLastOutput.contains("Number of radii (2) must match number of conductivities (3)"), m_sLastOutput);
     MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
+    for (const auto& invalid : std::vector<mne::StringList>{{"--origin", "a,0,0"}, {"--radii", "60,60,90"}, {"--radii", "-1,80,90"}, {"--conductivity", "0.3,nan,0.3"}}) {
+        MNE_COMPARE(run("mne_make_sphere_bem", args + invalid), 1);
+        MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
+    }
     MNE_COMPARE(run("mne_make_sphere_bem", {"--ico", "0", "--out", out + "/blocked.fif"}), 1);
     MNE_VERIFY2(m_sLastOutput.contains("cannot write") && m_sLastOutput.contains("blocked.fif"), m_sLastOutput);
     MNE_VERIFY(!std::filesystem::exists(fsPath(out)));
@@ -620,6 +624,10 @@ void TestToolForwardSurface::testSphereArguments()
     MNE_COMPARE(run("mne_make_sphere_bem", args + mne::StringList{"--origin", "10,20,30", "--radii", "90,60,75", "--conductivity", "0.4,0.3,0.005"}), 0);
     auto layers = mne::BEMSurfaceSet::read(fsPath(out));
     MNE_VERIFY(layers && layers->size() == 3);
+    const auto volume = mne::utf8_from_path(m_tempDir.file_path("head-src.fif"));
+    MNE_COMPARE(run("mne_volume_source_space", {"--bem", out, "--out", volume}), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("MRI coordinates"), m_sLastOutput);
+    MNE_VERIFY(!std::filesystem::exists(fsPath(volume)));
     constexpr std::array ids = {FIFFV_BEM_SURF_ID_BRAIN, FIFFV_BEM_SURF_ID_SKULL, FIFFV_BEM_SURF_ID_HEAD};
     constexpr std::array sigma = {0.3f, 0.005f, 0.4f};
     for (int i = 0; i < 3; ++i) {
@@ -875,6 +883,8 @@ void TestToolForwardSurface::testForwardSolutionOptions()
 {
     const mne::StringList base = {"--meg", "--src", dataFile("fwd-src.fif"), "--meas", dataFile("fwd_meas.fif"), "--fwd", mne::utf8_from_path(m_tempDir.file_path("opt-fwd.fif"))};
     const std::vector<std::pair<mne::StringList, std::string>> cases = {
+        {{"--notrans", "--trans", "other.txt"}, "Choose only one"},
+        {{"--notrans", "--origin", "nan:0:40"}, "Could not interpret the origin."},
         {{"--notrans", "--origin", "1:2"}, "Could not interpret the origin."},
         {{"--notrans", "--origin", "a:b:c"}, "Could not interpret the origin."},
         {{"--notrans", "--eeg", "--eegrad", "-5"}, "Radius must be a positive number."},
@@ -924,6 +934,22 @@ void TestToolForwardSurface::testAverageForward()
     MNE_COMPARE(run("mne_average_forward_solutions", {"--fwd", dataFile("fwd_a-fwd.fif"), "--fwd", dataFile("fwd_a-fwd.fif"), "--out", outEqual}), 0);
     compareForward(outEqual, dataFile("fwd_a-fwd.fif"), false);
 
+    // Gradients must be averaged with the lead field, never copied from the first input.
+    const std::string first = mne::utf8_from_path(m_tempDir.file_path("first-grad-fwd.fif"));
+    const std::string second = mne::utf8_from_path(m_tempDir.file_path("second-grad-fwd.fif"));
+    const std::string combined = mne::utf8_from_path(m_tempDir.file_path("avg-grad-fwd.fif"));
+    const mne::StringList gradArgs = {"--meg", "--fixed", "--grad", "--src", dataFile("fwd-src.fif"), "--meas", dataFile("fwd_meas.fif"), "--notrans"};
+    MNE_COMPARE(run("mne_forward_solution", gradArgs + mne::StringList{"--origin", "0:0:40", "--fwd", first}), 0);
+    MNE_COMPARE(run("mne_forward_solution", gradArgs + mne::StringList{"--origin", "5:0:40", "--fwd", second}), 0);
+    MNE_COMPARE(run("mne_average_forward_solutions", {"--fwd", first, "--fwd", second, "--weights", "1,3", "--out", combined}), 0);
+    const auto gradA = mne::Forward::read(fsPath(first));
+    const auto gradB = mne::Forward::read(fsPath(second));
+    const auto gradMean = mne::Forward::read(fsPath(combined));
+    MNE_VERIFY(gradA && gradB && gradMean);
+    MNE_VERIFY(!gradA->sol_grad.empty());
+    MNE_VERIFY(!gradA->sol_grad.data.isApprox(gradB->sol_grad.data, 1e-5));
+    MNE_VERIFY(gradMean->sol_grad.data.isApprox(0.25 * gradA->sol_grad.data + 0.75 * gradB->sol_grad.data, 1e-7));
+
     // A fixed-orientation solution has other dimensions
     const std::string fixed = mne::utf8_from_path(m_tempDir.file_path("avg-fixed-fwd.fif"));
     MNE_COMPARE(run("mne_forward_solution", {"--meg", "--eeg", "--accurate", "--fixed", "--src", dataFile("fwd-src.fif"), "--meas", dataFile("fwd_meas.fif"), "--notrans", "--origin", "0:0:40", "--fwd", fixed}),
@@ -933,6 +959,10 @@ void TestToolForwardSurface::testAverageForward()
     const std::vector<std::pair<mne::StringList, std::string>> cases = {
         {{"--fwd", a, "--out", out}, "At least 2 forward solutions are required."},
         {{"--fwd", a, "--fwd", a}, "--out is required."},
+        {{"--fwd", a, "--fwd", a, "--weights", "0,0", "--out", out}, "finite positive sum"},
+        {{"--fwd", a, "--fwd", a, "--weights", "1,-1", "--out", out}, "finite and nonnegative"},
+        {{"--fwd", a, "--fwd", a, "--weights", "1,bad", "--out", out}, "finite and nonnegative"},
+        {{"--fwd", a, "--fwd", a, "--weights", "1,nan", "--out", out}, "finite and nonnegative"},
         {{"--fwd", a, "--fwd", a, "--weights", "1,2,3", "--out", out}, "doesn't match number of files"},
         {{"--listfile", mne::utf8_from_path(m_tempDir.file_path("missing.txt")), "--out", out}, "Cannot open list file"},
         {{"--fwd", mne::utf8_from_path(m_tempDir.file_path("missing-fwd.fif")), "--fwd", a, "--out", out}, ""},
