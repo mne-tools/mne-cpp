@@ -29,11 +29,15 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cmath>
+#include <filesystem>
 #include <format>
 #include <fstream>
+#include <limits>
 #include <optional>
 #include <print>
 #include <string>
+#include <system_error>
 #include <vector>
 
 //=============================================================================================================
@@ -114,6 +118,12 @@ int main(int argc, char* argv[])
         return parser.fail("usage", std::format("Unknown target frame: {}", toName));
     }
 
+    const auto output = path_from_utf8(outName);
+    std::error_code error;
+    if (std::filesystem::equivalent(output, path_from_utf8(transName), error) || std::filesystem::equivalent(output, path_from_utf8(inName), error)) {
+        return parser.fail("usage", "The output would overwrite the transform or input points.", "Choose a separate file for --out.");
+    }
+
     // Read the transform between the requested frames (inverted if stored the other way round)
     const auto read = read_trans(path_from_utf8(transName), fromFrame, toFrame);
     if (!read) {
@@ -147,6 +157,12 @@ int main(int argc, char* argv[])
         if (!x || !y || !z) {
             return parser.fail("format", std::format("Cannot parse coordinates: {}", line));
         }
+        const auto valid = [](double value) {
+            return std::abs(value) <= std::numeric_limits<float>::max();
+        };
+        if (!valid(*x) || !valid(*y) || !valid(*z)) {
+            return parser.fail("format", std::format("Coordinates must be finite and in range: {}", line));
+        }
         points.emplace_back(static_cast<float>(*x), static_cast<float>(*y), static_cast<float>(*z));
     }
 
@@ -163,9 +179,12 @@ int main(int argc, char* argv[])
         rr.row(i) = points[static_cast<std::size_t>(i)].transpose();
 
     const MatrixX3f transformed = trans.apply_trans(rr);
+    if (!transformed.allFinite()) {
+        return parser.fail("format", "The transform produced non-finite coordinates.", "Check the transform and the input points in metres.");
+    }
 
     // Write output
-    std::ofstream outFile(path_from_utf8(outName));
+    std::ofstream outFile(output);
     if (!outFile) {
         return parser.fail("io", std::format("Cannot open output file: {}", outName));
     }

@@ -1106,7 +1106,14 @@ void TestToolExitCodes::transformPointsJson()
     MNE_COMPARE(mne::JSONDocument::from_json(rejected.stdErr).object().value("code").to_string(), std::string_view("format"));
     MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(output)));
 
+    MNE_VERIFY(mne::test::write_file(input, "0 1e100 0\n"));
+    MNE_VERIFY(runToolCaptured(tool, args).failedCleanly());
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(output)));
+
     MNE_VERIFY(mne::test::write_file(input, "# x y z (m)\n0 0 0\n\n0.01 -0.02 0.03\n"));
+    auto overwrite = args;
+    overwrite.back() = input;
+    MNE_VERIFY(runToolCaptured(tool, overwrite).failedCleanly());
     const auto saved = runToolCaptured(tool, args);
     MNE_VERIFY2(saved.exitCode == 0, saved.describe());
     const auto result = mne::JSONDocument::from_json(saved.stdOut).object();
