@@ -54,19 +54,19 @@ std::optional<ScanFrameSchedule::Time> ScanFrameCorrelation::Record::estimatedSa
         return std::nullopt;
     }
 
-    // ClockModel converts both indices to double and rounds the offset before adding the host anchor.
-    // Do not lose a sample or overflow an intermediate on malformed replay data.
-    constexpr std::uint64_t exactLimit = 1ULL << 53;
+    // Only the distance from the local anchor is converted to double.
     const auto sample = static_cast<std::uint64_t>(frame.sample);
-    if (sample > exactLimit || clock.anchorSample > exactLimit) {
+    const auto distance = sample >= clock.anchorSample ? sample - clock.anchorSample : clock.anchorSample - sample;
+    if (distance > (1ULL << 53)) {
         return std::nullopt;
     }
-    const double offset = (static_cast<double>(sample) - static_cast<double>(clock.anchorSample)) * 1e9 / rate;
+    const double offset = static_cast<double>(distance) * 1e9 / rate * (sample < clock.anchorSample ? -1 : 1);
     if (std::abs(offset) >= 0x1p63) {
         return std::nullopt;
     }
     const auto delta = std::llround(offset);
-    if (delta > std::numeric_limits<std::int64_t>::max() - clock.anchorHostNs || delta < clock.pipelineDelayNs - clock.anchorHostNs) {
+    const auto anchor = clock.anchorHostNs - clock.pipelineDelayNs;
+    if ((anchor > 0 && delta > std::numeric_limits<std::int64_t>::max() - anchor) || delta < -anchor) {
         return std::nullopt;
     }
     return ScanFrameSchedule::Time{std::chrono::nanoseconds{clock.physicalNs(sample)}};

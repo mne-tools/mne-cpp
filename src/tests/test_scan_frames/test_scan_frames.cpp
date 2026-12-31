@@ -271,6 +271,14 @@ public:
         auto record = pending.takeNext();
         MNE_VERIFY(record && record->timing.sampleClock && !record->estimatedSampleTime() && !record->measured && !record->marker);
         auto& clock = *record->timing.sampleClock;
+        clock.sfreq = 1000;
+        clock.anchorHostNs = 6'000'000;
+        clock.pipelineDelayNs = 500'000;
+        clock.anchorSample = (1ULL << 53) + 1;
+        record->frame.sample = clock.anchorSample - 1;
+        MNE_VERIFY(record->estimatedSampleTime() == Schedule::Time{4500us});
+        record->frame.sample = clock.anchorSample + 1;
+        MNE_VERIFY(record->estimatedSampleTime() == Schedule::Time{6500us});
         clock.sfreq = 1e-12;
         MNE_VERIFY(!record->estimatedSampleTime());
         clock.sfreq = 1000;

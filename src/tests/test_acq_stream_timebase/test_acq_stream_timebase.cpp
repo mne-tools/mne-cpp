@@ -26,6 +26,7 @@
 //=============================================================================================================
 
 #include <cmath>
+#include <limits>
 #include <vector>
 #include <cstdint>
 
@@ -96,6 +97,7 @@ public:
     void testVerifyRejectsInsufficientMarkers();
     void testVerifyFrequencyLockedSingleMarker();
     void testClockModelRoundTrip();
+    void testClockModelLargeCounters();
 };
 
 //=============================================================================================================
@@ -298,4 +300,40 @@ void TestStreamTimebase::testClockModelRoundTrip()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestStreamTimebase, MNE_TEST(testDomainId), MNE_TEST(testMapRequiresPhaseLock), MNE_TEST(testMapOnGridAndRounding), MNE_TEST(testMapBeforeStart), MNE_TEST(testMapRange), MNE_TEST(testVerifyPromotesDeclared), MNE_TEST(testVerifyDetectsDrift), MNE_TEST(testVerifyRejectsInsufficientMarkers), MNE_TEST(testVerifyFrequencyLockedSingleMarker), MNE_TEST(testClockModelRoundTrip))
+void TestStreamTimebase::testClockModelLargeCounters()
+{
+    constexpr auto maxSample = std::numeric_limits<std::uint64_t>::max();
+    constexpr auto maxTime = std::numeric_limits<std::int64_t>::max();
+    constexpr auto minTime = std::numeric_limits<std::int64_t>::min();
+    ClockModel clock;
+    clock.anchorSample = maxSample - 4;
+    clock.sfreq = 1000;
+    clock.anchorHostNs = maxTime - 5'000'000;
+    clock.pipelineDelayNs = 250'000;
+    // At 1 kHz each adjacent sample differs by exactly 1 ms. Neither anchor fits in double.
+    for (bool output : {false, true}) {
+        clock.output = output;
+        const auto t = maxTime - (output ? 4'750'000 : 5'250'000);
+        MNE_COMPARE(clock.physicalNs(maxSample - 5), t - 1'000'000);
+        MNE_COMPARE(clock.physicalNs(maxSample - 3), t + 1'000'000);
+        MNE_COMPARE(clock.sampleAt(t - 500'001), maxSample - 5);
+        MNE_COMPARE(clock.sampleAt(t - 500'000), maxSample - 4);
+        MNE_COMPARE(clock.sampleAt(t + 499'999), maxSample - 4);
+        MNE_COMPARE(clock.sampleAt(t + 500'000), maxSample - 3);
+        MNE_COMPARE(clock.sampleAt(maxTime), maxSample);
+    }
+    MNE_COMPARE(clock.physicalNs(0), minTime);
+    clock.anchorSample = 0;
+    MNE_COMPARE(clock.physicalNs(5), maxTime);
+    MNE_COMPARE(clock.sampleAt(minTime), std::uint64_t{0});
+    // 2^63 ns / 2^30 ns per sample = 2^33 samples, crossing the signed timestamp boundary.
+    clock.anchorHostNs = minTime;
+    clock.pipelineDelayNs = 0;
+    clock.sfreq = 1e9 / 0x1p30;
+    MNE_COMPARE(clock.sampleAt(0), 1ULL << 33);
+    MNE_COMPARE(clock.physicalNs(1ULL << 33), std::int64_t{0});
+}
+
+//=============================================================================================================
+
+MNE_TEST_MAIN(TestStreamTimebase, MNE_TEST(testDomainId), MNE_TEST(testMapRequiresPhaseLock), MNE_TEST(testMapOnGridAndRounding), MNE_TEST(testMapBeforeStart), MNE_TEST(testMapRange), MNE_TEST(testVerifyPromotesDeclared), MNE_TEST(testVerifyDetectsDrift), MNE_TEST(testVerifyRejectsInsufficientMarkers), MNE_TEST(testVerifyFrequencyLockedSingleMarker), MNE_TEST(testClockModelRoundTrip), MNE_TEST(testClockModelLargeCounters))
