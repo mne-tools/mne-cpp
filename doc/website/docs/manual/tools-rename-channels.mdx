@@ -38,7 +38,7 @@ Work on a copy of the recording. The tool edits channel records in place, includ
 old_name:new_name[:kind]
 ```
 
-The optional `kind` is a numeric FIFF channel type code. A positive code replaces the current kind. The `--revert` flag swaps the names and still applies the supplied kind. Keep names within 15 bytes to avoid truncation.
+The optional `kind` is a numeric FIFF channel type code. A positive code replaces the current kind. The `--revert` flag swaps the names and still applies the supplied kind. Keep names within 15 bytes to avoid truncation. List each source once. If two different channels would end up with the same name, the tool rejects the entire edit.
 
 ### Example
 

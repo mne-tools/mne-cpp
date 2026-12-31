@@ -2801,6 +2801,10 @@ public:
         reject(args, "io");
         MNE_VERIFY(mne::test::write_file(alias, "EEG 001:Cz\nSTI 014:Trigger:bad\n"));
         reject(args, "format");
+        for (const auto* invalid : {":Cz\n", "EEG 001:Cz:2:extra\n", "EEG 001:Cz\nEEG 001:Fz\n", "EEG 001:STI 014\n", "EEG 001:Cz\nSTI 014:Cz\n"}) {
+            MNE_VERIFY(mne::test::write_file(alias, invalid));
+            reject(args, "format");
+        }
 
         MNE_VERIFY(mne::test::write_file(alias, std::format("EOG 001:EEG 001:{}\nUnused:Absent\n", FIFFV_EOG_CH)));
         const auto result = invokeTool("mne_rename_channels", args + mne::StringList{"--reverse"});

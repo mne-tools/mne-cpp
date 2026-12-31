@@ -32,6 +32,7 @@
 #include <print>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -114,6 +115,9 @@ static std::vector<ChannelAlias> readAliases(const std::string& filename, bool r
         if (parts.size() < 2) {
             return fail(ErrorCode::Format, std::format("Alias line should contain a colon: {}", line));
         }
+        if (parts.size() > 3) {
+            return fail(ErrorCode::Format, std::format("Expected old:new[:kind], got {}", line));
+        }
 
         ChannelAlias a;
         if (reverse) {
@@ -133,6 +137,9 @@ static std::vector<ChannelAlias> readAliases(const std::string& filename, bool r
             a.toKind = *kind;
         }
 
+        if (a.from.empty() || std::ranges::find(aliases, a.from, &ChannelAlias::from) != aliases.end()) {
+            return fail(ErrorCode::Format, std::format("Missing or repeated source channel in alias: {}", line));
+        }
         if (a.to.empty()) {
             return fail(ErrorCode::Format, std::format("Destination name missing (from = {})", a.from));
         }
@@ -216,6 +223,7 @@ int main(int argc, char* argv[])
 
     // Validate all affected records before writing the first one.
     std::vector<std::pair<fiff_long_t, ChannelInfo>> edits;
+    std::unordered_map<std::string, std::string> originalNames;
     JSONArray changes;
     for (const auto& entry : stream.dir()) {
         if (entry.kind != FIFF_CH_INFO) {
@@ -227,6 +235,12 @@ int main(int argc, char* argv[])
         }
         auto ch = tag->to_ch_info();
         const auto alias = std::ranges::find(aliases, ch.ch_name, &ChannelAlias::from);
+        const auto& finalName = alias == aliases.end() ? ch.ch_name : alias->to;
+        const auto [previous, inserted] = originalNames.try_emplace(finalName, ch.ch_name);
+        if (!inserted && previous->second != ch.ch_name) {
+            return parser.fail("format", std::format("Both {} and {} would be named {}.", previous->second, ch.ch_name, finalName),
+                               "Choose unique destination names within the 15-byte FIFF limit.");
+        }
         if (alias == aliases.end()) {
             continue;
         }
