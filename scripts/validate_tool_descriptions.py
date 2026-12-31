@@ -188,6 +188,12 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
     forward = tests / "test_tool_forward_surface/data"
     raw = str(forward / "fwd_meas.fif")
     evoked = str(tests / "test_tool_preproc_helpers/data/evoked_nobase-ave.fif")
+    surfaces = work / "subjects/tiny/surf"
+    surfaces.mkdir(parents=True)
+    for hemi in ("lh", "rh"):
+        shutil.copyfile(tests / f"test_tool_screenshot_regression/data/subjects/tiny/surf/{hemi}.white",
+                        surfaces / f"{hemi}.white")
+        shutil.copyfile(forward / f"subjects/from/surf/{hemi}.sphere.reg", surfaces / f"{hemi}.sphere")
     shutil.copyfile(raw, work / "compare-raw.fif")
     shutil.copyfile(raw, work / "mark-raw.fif")
     shutil.copyfile(raw, work / "rename-raw.fif")
@@ -214,6 +220,8 @@ def result_cases(work: Path) -> Dict[str, List[str]]:
         "mne_make_eeg_layout": ["--fif", raw, "--out", "eeg.lout"],
         "mne_make_morph_maps": ["--subjects_dir", str(forward / "subjects"), "--from", "from", "--to", "to",
                                 "--out", "from-to-morph.fif"],
+        "mne_make_source_space": ["--subjects_dir", "subjects", "--subject", "tiny", "--surf", "white",
+                                  "--oct", "2", "--src", "tiny-oct-2-src.fif"],
         "mne_make_sphere_bem": ["--ico", "0", "--origin", "10,20,30", "--radii", "90,60,75",
                                 "--conductivity", "0.4,0.3,0.005", "--out", "shells-bem.fif"],
         "mne_mark_bad_channels": ["--fif", "mark-raw.fif", "--bad", "bad.txt"],
@@ -239,6 +247,9 @@ def check_scientific_result(name: str, result: Dict[str, Any], work: Path) -> Op
     expected = {
         "mne_average_forward_solutions": {"file": "weighted-fwd.fif", "weights": [0.25, 0.75], **lead_field},
         "mne_forward_solution": {"file": "sphere-fwd.fif", **lead_field},
+        "mne_make_source_space": {"file": "tiny-oct-2-src.fif", "subject": "tiny", "surface": "white",
+                                  "selection": "oct-2", "fiff_coord_frame": 5, "left_sources": 18, "right_sources": 18,
+                                  "left_triangles": 32, "right_triangles": 32},
         "mne_make_sphere_bem": {"file": "shells-bem.fif", "vertices_per_shell": 12,
                                 "triangles_per_shell": 20, "fiff_coord_frame": 4},
         "mne_fit_sphere_to_surf": {"file": "fit.txt", "vertices": 642},

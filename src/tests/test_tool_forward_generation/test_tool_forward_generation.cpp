@@ -14,11 +14,6 @@
 // Include tool sources
 //=============================================================================================================
 
-// --- mne_make_source_space ---
-#define main _make_src_main_unused
-#include "../../tools/forward/mne_make_source_space/main.cpp"
-#undef main
-
 // --- mne_make_sphere_bem ---
 #define main _sphere_bem_main_unused
 #include "../../tools/forward/mne_make_sphere_bem/main.cpp"
@@ -30,11 +25,16 @@
 
 #include "../common/mne_test.h"
 #include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
+#include <mne/fwd/source_space/source_space_setup.h>
+#include <mne/fwd/source_space/source_spaces.h>
+#include <mne/fwd/surface/mesh_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <filesystem>
 #include <vector>
 #include <string>
 #include <cmath>
@@ -46,7 +46,7 @@ class TestToolForwardGeneration
 public:
     void initTestCase();
 
-    // --- makeIcosahedron tests ---
+    // --- read_ico tests ---
     void testIcosahedronGrade0();
     void testIcosahedronGrade1();
     void testIcosahedronGrade2();
@@ -72,32 +72,55 @@ public:
     void cleanupTestCase();
 
 private:
-    std::string m_sResourcePath;
+    TemporaryDirectory m_subjects;
+
+    Expected<SourceSpaces> selectIco(int grade) const
+    {
+        SourceSpaceSetup setup;
+        setup.spacing = {SourceSpacing::Kind::Ico, grade};
+        setup.patch_info = false;
+        return setup_source_space(m_subjects.path(), "tiny", setup);
+    }
 };
 
 //=============================================================================================================
 
 void TestToolForwardGeneration::initTestCase()
 {
-    std::string binDir = mne::utf8_from_path(mne::executable_dir());
-    m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
+    MNE_VERIFY(m_subjects.is_valid());
+    const auto surf = m_subjects.file_path("tiny/surf");
+    std::filesystem::create_directories(surf);
+    for (const auto& h : StringList{"lh", "rh"}) {
+        const auto sphere = path_from_utf8(std::string(TOOL_DATA_DIR "/subjects/to/surf/") + h + ".sphere.reg");
+        MNE_VERIFY(std::filesystem::copy_file(sphere, surf / (h + ".sphere")));
+        MNE_VERIFY(std::filesystem::copy_file(sphere, surf / (h + ".white")));
+    }
 }
 
 //=============================================================================================================
-// makeIcosahedron tests
+// read_ico tests
 //=============================================================================================================
+
+static bool read_ico(int grade, MatrixX3f& verts)
+{
+    const auto surface = MeshSurface::read_bem_surface(resource_path("general/surf2bem/icos.fif"), 9000 + grade, false);
+    if (!surface)
+        return false;
+    verts = surface->rr;
+    return true;
+}
 
 void TestToolForwardGeneration::testIcosahedronGrade0()
 {
     MatrixX3f verts;
-    MNE_VERIFY(makeIcosahedron(0, verts));
+    MNE_VERIFY(read_ico(0, verts));
     MNE_COMPARE(verts.rows(), (Eigen::Index)12); // Base icosahedron
 }
 
 void TestToolForwardGeneration::testIcosahedronGrade1()
 {
     MatrixX3f verts;
-    MNE_VERIFY(makeIcosahedron(1, verts));
+    MNE_VERIFY(read_ico(1, verts));
     // After 1 subdivision: 12 + 30 = 42 vertices
     MNE_COMPARE(verts.rows(), (Eigen::Index)42);
 }
@@ -105,7 +128,7 @@ void TestToolForwardGeneration::testIcosahedronGrade1()
 void TestToolForwardGeneration::testIcosahedronGrade2()
 {
     MatrixX3f verts;
-    MNE_VERIFY(makeIcosahedron(2, verts));
+    MNE_VERIFY(read_ico(2, verts));
     // After 2 subdivisions: 162 vertices
     MNE_COMPARE(verts.rows(), (Eigen::Index)162);
 }
@@ -113,7 +136,7 @@ void TestToolForwardGeneration::testIcosahedronGrade2()
 void TestToolForwardGeneration::testIcosahedronGrade3()
 {
     MatrixX3f verts;
-    MNE_VERIFY(makeIcosahedron(3, verts));
+    MNE_VERIFY(read_ico(3, verts));
     // After 3 subdivisions: 642 vertices
     MNE_COMPARE(verts.rows(), (Eigen::Index)642);
 }
@@ -121,7 +144,7 @@ void TestToolForwardGeneration::testIcosahedronGrade3()
 void TestToolForwardGeneration::testIcosahedronGrade4()
 {
     MatrixX3f verts;
-    MNE_VERIFY(makeIcosahedron(4, verts));
+    MNE_VERIFY(read_ico(4, verts));
     // After 4 subdivisions: 2562 vertices
     MNE_COMPARE(verts.rows(), (Eigen::Index)2562);
 }
@@ -129,7 +152,7 @@ void TestToolForwardGeneration::testIcosahedronGrade4()
 void TestToolForwardGeneration::testIcosahedronOnUnitSphere()
 {
     MatrixX3f verts;
-    MNE_VERIFY(makeIcosahedron(2, verts));
+    MNE_VERIFY(read_ico(2, verts));
 
     // All vertices should be on the unit sphere
     for (int i = 0; i < verts.rows(); i++) {
@@ -143,7 +166,7 @@ void TestToolForwardGeneration::testIcosahedronVertexCount()
     // Formula: V = 10 * 4^grade + 2
     for (int grade = 0; grade <= 4; grade++) {
         MatrixX3f verts;
-        MNE_VERIFY(makeIcosahedron(grade, verts));
+        MNE_VERIFY(read_ico(grade, verts));
         int expected = 10 * (int)std::pow(4, grade) + 2;
         MNE_COMPARE(verts.rows(), (Eigen::Index)expected);
     }
@@ -155,63 +178,42 @@ void TestToolForwardGeneration::testIcosahedronVertexCount()
 
 void TestToolForwardGeneration::testSelectVerticesIcoBasic()
 {
-    // Create a surface and icosphere, select vertices
-    MatrixX3f surfVerts;
-    MNE_VERIFY(makeIcosahedron(3, surfVerts)); // 642 surface vertices
-
-    MatrixX3f icoVerts;
-    MNE_VERIFY(makeIcosahedron(1, icoVerts)); // 42 ico points
-
-    VectorXi inuse;
-    std::vector<VertexIndex> vertno;
-    int nSelected = selectVerticesIco(surfVerts, icoVerts, inuse, vertno);
-
-    MNE_VERIFY(nSelected > 0);
-    MNE_VERIFY(nSelected <= icoVerts.rows());
-    MNE_COMPARE(std::ssize(vertno), (Eigen::Index)nSelected);
-    MNE_COMPARE(inuse.size(), surfVerts.rows());
+    const auto spaces = selectIco(1);
+    MNE_VERIFY2(spaces.has_value(), spaces.error().what());
+    MNE_COMPARE(spaces->size(), 2);
+    for (int h = 0; h < spaces->size(); ++h) {
+        const auto& space = (*spaces)[h];
+        MNE_COMPARE(space.nuse, 42);
+        MNE_COMPARE(space.nuse_tri, 80);
+        MNE_COMPARE(std::ssize(space.vertno), space.nuse);
+        MNE_COMPARE(space.inuse.size(), space.np);
+    }
 }
 
 void TestToolForwardGeneration::testSelectVerticesIcoCount()
 {
-    MatrixX3f surfVerts;
-    MNE_VERIFY(makeIcosahedron(4, surfVerts)); // 2562 surface vertices
-
-    MatrixX3f icoVerts;
-    MNE_VERIFY(makeIcosahedron(2, icoVerts)); // 162 ico points
-
-    VectorXi inuse;
-    std::vector<VertexIndex> vertno;
-    int nSelected = selectVerticesIco(surfVerts, icoVerts, inuse, vertno);
-
-    // Should select roughly as many as ico points
-    MNE_VERIFY(nSelected >= icoVerts.rows() * 0.8); // Some may overlap
-    MNE_VERIFY(nSelected <= icoVerts.rows());
+    const auto spaces = selectIco(2);
+    MNE_VERIFY2(spaces.has_value(), spaces.error().what());
+    MNE_COMPARE(spaces->size(), 2);
+    for (int h = 0; h < spaces->size(); ++h) {
+        MNE_COMPARE((*spaces)[h].nuse, 162);
+        MNE_COMPARE((*spaces)[h].nuse_tri, 320);
+    }
 }
 
 void TestToolForwardGeneration::testSelectVerticesIcoInuseVector()
 {
-    MatrixX3f surfVerts;
-    MNE_VERIFY(makeIcosahedron(3, surfVerts));
-
-    MatrixX3f icoVerts;
-    MNE_VERIFY(makeIcosahedron(0, icoVerts)); // 12 ico points
-
-    VectorXi inuse;
-    std::vector<VertexIndex> vertno;
-    int nSelected = selectVerticesIco(surfVerts, icoVerts, inuse, vertno);
-
-    // inuse should be binary (0 or 1)
-    for (int i = 0; i < inuse.size(); i++) {
-        MNE_VERIFY(inuse(i) == 0 || inuse(i) == 1);
-    }
-
-    // Sum of inuse should equal nSelected
-    MNE_COMPARE(inuse.sum(), nSelected);
-
-    // vertno entries should correspond to 1s in inuse
-    for (const VertexIndex vertex : vertno) {
-        MNE_COMPARE(inuse(vertex.value()), 1);
+    const auto spaces = selectIco(0);
+    MNE_VERIFY2(spaces.has_value(), spaces.error().what());
+    MNE_COMPARE(spaces->size(), 2);
+    for (int h = 0; h < spaces->size(); ++h) {
+        const auto& space = (*spaces)[h];
+        MNE_COMPARE(space.nuse, 12);
+        for (int i = 0; i < space.inuse.size(); ++i)
+            MNE_VERIFY(space.inuse(i) == 0 || space.inuse(i) == 1);
+        MNE_COMPARE(space.inuse.sum(), space.nuse);
+        for (const VertexIndex vertex : space.vertno)
+            MNE_COMPARE(space.inuse(vertex.value()), 1);
     }
 }
 

@@ -15,6 +15,7 @@ set(SOURCES
 )
 
 add_executable(${PROJECT_NAME} ${SOURCES})
+target_compile_definitions(${PROJECT_NAME} PRIVATE TOOL_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_tool_forward_surface/data")
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_base

@@ -2626,18 +2626,45 @@ public:
     // mne_make_source_space — create source space from FreeSurfer surface
     //=========================================================================================================
 
-    void testMakeSourceSpace()
+    void checkSourceSpace(const std::string& method, int expected)
     {
         if (!toolExists("mne_make_source_space"))
             MNE_SKIP("mne_make_source_space not found");
-        std::string surfDir = m_sResourcePath + "subjects/sample/surf/";
-        if (!std::filesystem::exists(mne::path_from_utf8(surfDir + "lh.white")))
-            MNE_SKIP("FreeSurfer surfaces not available");
-
-        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_src.fif"));
-        std::string output = runTool("mne_make_source_space", {"--subject", "sample", "--subjects_dir", m_sResourcePath + "subjects", "--surf", "white", "--ico", "3", "--src", outPath}, 180000);
-        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        std::string subjects = m_sResourcePath + "subjects";
+        const std::string outPath = mne::utf8_from_path(m_tempDir.file_path(method + "-3-src.fif"));
+        auto generate = [&] {
+            return runToolExitCode("mne_make_source_space", {"--subject", "sample", "--subjects_dir", subjects, "--surf", "white", "--" + method, "3", "--src", outPath}, 180000);
+        };
+        // The small test-data checkout has only the cortical surfaces. Require a clear
+        // failure there, then exercise the actual mapping with paired surfaces.
+        if (!std::filesystem::exists(mne::path_from_utf8(subjects + "/sample/surf/lh.sphere"))) {
+            MNE_COMPARE(generate(), 1);
+            MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(outPath)));
+            subjects = m_sResourcePath + "../MNE-sample-data/subjects";
+            if (!std::filesystem::exists(mne::path_from_utf8(subjects + "/sample/surf/lh.sphere"))) {
+                subjects = mne::utf8_from_path(m_tempDir.file_path(method));
+                const auto surf = mne::path_from_utf8(subjects + "/sample/surf");
+                std::filesystem::create_directories(surf);
+                for (const auto& h : mne::StringList{"lh", "rh"}) {
+                    const auto sphere = mne::path_from_utf8(std::string(TOOL_DATA_DIR "/../../test_tool_forward_surface/data/subjects/to/surf/") + h + ".sphere.reg");
+                    MNE_VERIFY(std::filesystem::copy_file(sphere, surf / (h + ".sphere")));
+                    MNE_VERIFY(std::filesystem::copy_file(sphere, surf / (h + ".white")));
+                }
+            }
+        }
+        MNE_COMPARE(generate(), 0);
         MNE_VERIFY(mne::test::file_size(outPath) > 100);
+        const auto spaces = mne::SourceSpaces::read(mne::path_from_utf8(outPath), false);
+        MNE_VERIFY(spaces && spaces->size() == 2);
+        for (int h = 0; h < 2; ++h) {
+            MNE_COMPARE((*spaces)[h].nuse, expected);
+            MNE_COMPARE((*spaces)[h].nuse_tri, 2 * expected - 4);
+        }
+    }
+
+    void testMakeSourceSpace()
+    {
+        checkSourceSpace("ico", 642);
     }
 
     //=========================================================================================================
@@ -3013,16 +3040,7 @@ public:
 
     void testMakeSourceSpaceOct()
     {
-        if (!toolExists("mne_make_source_space"))
-            MNE_SKIP("mne_make_source_space not found");
-        std::string surfDir = m_sResourcePath + "subjects/sample/surf/";
-        if (!std::filesystem::exists(mne::path_from_utf8(surfDir + "lh.white")))
-            MNE_SKIP("FreeSurfer surfaces not available");
-
-        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_src_oct.fif"));
-        std::string output = runTool("mne_make_source_space", {"--subject", "sample", "--subjects_dir", m_sResourcePath + "subjects", "--surf", "white", "--oct", "3", "--src", outPath}, 180000);
-        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
-        MNE_VERIFY(mne::test::file_size(outPath) > 100);
+        checkSourceSpace("oct", 66);
     }
 
     //=========================================================================================================

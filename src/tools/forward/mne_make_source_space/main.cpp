@@ -35,14 +35,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <limits>
-#include <map>
-#include <print>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -60,144 +57,6 @@ using namespace mne;
 //=============================================================================================================
 
 #define PROGRAM_VERSION MNE_CPP_VERSION
-
-//=============================================================================================================
-/**
- * @brief Build an icosahedron and subdivide it to the given grade.
- *
- * Grade 0 = 12 vertices (base icosahedron)
- * Grade n = each triangle subdivided 4^n times
- *
- * For negative grade, use octahedron subdivision instead (oct grade = -ico_grade).
- *
- * @param[in]  grade   Subdivision grade (1-7 for ico, negative for oct).
- * @param[out] verts   Vertex positions on the unit sphere.
- * @return true on success.
- */
-static bool makeIcosahedron(int grade, MatrixX3f& verts)
-{
-    // Golden ratio
-    const float phi = (1.0f + std::sqrt(5.0f)) / 2.0f;
-
-    // Base icosahedron vertices (12 vertices)
-    std::vector<Vector3f> icoVerts = {
-        Vector3f(-1, phi, 0), Vector3f(1, phi, 0),
-        Vector3f(-1, -phi, 0), Vector3f(1, -phi, 0),
-        Vector3f(0, -1, phi), Vector3f(0, 1, phi),
-        Vector3f(0, -1, -phi), Vector3f(0, 1, -phi),
-        Vector3f(phi, 0, -1), Vector3f(phi, 0, 1),
-        Vector3f(-phi, 0, -1), Vector3f(-phi, 0, 1)};
-
-    // Normalize to unit sphere
-    for (auto& v : icoVerts)
-        v.normalize();
-
-    // Base icosahedron triangles (20 faces)
-    std::vector<Vector3i> icoFaces = {
-        Vector3i(0, 11, 5), Vector3i(0, 5, 1), Vector3i(0, 1, 7),
-        Vector3i(0, 7, 10), Vector3i(0, 10, 11), Vector3i(1, 5, 9),
-        Vector3i(5, 11, 4), Vector3i(11, 10, 2), Vector3i(10, 7, 6),
-        Vector3i(7, 1, 8), Vector3i(3, 9, 4), Vector3i(3, 4, 2),
-        Vector3i(3, 2, 6), Vector3i(3, 6, 8), Vector3i(3, 8, 9),
-        Vector3i(4, 9, 5), Vector3i(2, 4, 11), Vector3i(6, 2, 10),
-        Vector3i(8, 6, 7), Vector3i(9, 8, 1)};
-
-    // Subdivide
-    for (int g = 0; g < std::abs(grade); ++g) {
-        std::vector<Vector3f> newVerts = icoVerts;
-        std::vector<Vector3i> newFaces;
-        std::map<std::pair<int, int>, int> edgeMidpoint;
-
-        auto getMidpoint = [&](int v0, int v1) -> int {
-            const auto key = std::make_pair(std::min(v0, v1), std::max(v0, v1));
-            if (const auto it = edgeMidpoint.find(key); it != edgeMidpoint.end())
-                return it->second;
-            Vector3f mid = (newVerts[static_cast<std::size_t>(v0)] + newVerts[static_cast<std::size_t>(v1)]).normalized();
-            const auto idx = static_cast<int>(newVerts.size());
-            newVerts.push_back(mid);
-            edgeMidpoint[key] = idx;
-            return idx;
-        };
-
-        for (const auto& f : icoFaces) {
-            int a = getMidpoint(f(0), f(1));
-            int b = getMidpoint(f(1), f(2));
-            int c = getMidpoint(f(2), f(0));
-
-            newFaces.emplace_back(f(0), a, c);
-            newFaces.emplace_back(a, f(1), b);
-            newFaces.emplace_back(c, b, f(2));
-            newFaces.emplace_back(a, b, c);
-        }
-
-        icoVerts = newVerts;
-        icoFaces = newFaces;
-    }
-
-    // Copy to output
-    verts.resize(std::ssize(icoVerts), 3);
-    for (std::size_t i = 0; i < icoVerts.size(); ++i) {
-        verts.row(static_cast<Eigen::Index>(i)) = icoVerts[i].transpose();
-    }
-
-    Log::info("  Icosahedron grade {}: {} vertices", std::abs(grade), static_cast<int>(verts.rows()));
-    return true;
-}
-
-//=============================================================================================================
-/**
- * @brief Select source vertices on a surface by finding the nearest surface
- *        vertex to each icosahedron point.
- *
- * @param[in]  surfVerts   The high-resolution surface vertices (np x 3).
- * @param[in]  icoVerts    Icosahedron vertices on unit sphere (nico x 3).
- * @param[out] inuse       Binary vector (np): 1 = selected, 0 = not.
- * @param[out] vertno      Indices of the selected vertices.
- * @return Number of selected vertices.
- */
-static int selectVerticesIco(const MatrixX3f& surfVerts,
-                             const MatrixX3f& icoVerts,
-                             VectorXi& inuse,
-                             std::vector<VertexIndex>& vertno)
-{
-    const auto np = static_cast<int>(surfVerts.rows());
-    const auto nico = static_cast<int>(icoVerts.rows());
-
-    // Normalize surface vertices to the unit sphere
-    MatrixX3f surfNorm(np, 3);
-    for (int i = 0; i < np; ++i) {
-        surfNorm.row(i) = surfVerts.row(i).normalized();
-    }
-
-    inuse = VectorXi::Zero(np);
-
-    // For each icosahedron point, find the closest surface vertex
-    for (int k = 0; k < nico; ++k) {
-        float minDist = std::numeric_limits<float>::max();
-        int minIdx = 0;
-
-        for (int i = 0; i < np; ++i) {
-            float dist = (surfNorm.row(i) - icoVerts.row(k)).squaredNorm();
-            if (dist < minDist) {
-                minDist = dist;
-                minIdx = i;
-            }
-        }
-        inuse(minIdx) = 1;
-    }
-
-    // Collect selected vertex indices
-    int nuse = inuse.sum();
-    vertno.clear();
-    vertno.reserve(static_cast<std::size_t>(nuse));
-    for (int i = 0; i < np; ++i) {
-        if (inuse(i)) {
-            vertno.emplace_back(i);
-        }
-    }
-
-    return nuse;
-}
 
 //=============================================================================================================
 /**
@@ -329,7 +188,7 @@ int main(int argc, char* argv[])
         "Create cortical source spaces from FreeSurfer surfaces.\n"
         "Port of the original MNE-C mne_make_source_space by Matti Hamalainen.\n\n"
         "Reads FreeSurfer surface meshes for left and right hemispheres,\n"
-        "subsamples them using icosahedron or spacing-based decimation,\n"
+        "uses lh.sphere and rh.sphere for --ico or --oct,\n"
         "and writes the resulting source space to a FIFF file.\n\n"
         "Requires --surf and a decimation method (--ico, --oct, --spacing, or --all).\n"
         "Subject defaults to $SUBJECT environment variable if --subject is not given.");
@@ -340,13 +199,12 @@ int main(int argc, char* argv[])
     parser.add_option({{"subject"}, "Name of the FreeSurfer subject.", "name", ""});
 
     // --subjects_dir: Subjects directory (default: $SUBJECTS_DIR)
-    parser.add_option({{"subjects_dir"}, "FreeSurfer subjects directory (default: $SUBJECTS_DIR).", "dir", ""});
+    parser.add_option({{"subjects_dir"}, "FreeSurfer subjects directory (default: $SUBJECTS_DIR).", "dir", "", CommandLineValueInfo::input_file()});
 
     // --surf: FreeSurferSurface name(s) (required, matching SVN MNE-C)
     parser.add_option({{"surf"},
-                       "FreeSurferSurface name to use (e.g., white, pial). "
-                       "For multiple surfaces, separate with colons (e.g., white:pial).",
-                       "names",
+                       "FreeSurfer surface name (e.g., white or pial).",
+                       "name",
                        ""});
 
     // --ico: Icosahedron subdivision grade
@@ -354,19 +212,34 @@ int main(int argc, char* argv[])
                        "Icosahedron subdivision grade for downsampling (1-7).\n"
                        "Grade 1 = 42 vertices, 2 = 162, 3 = 642, 4 = 2562, 5 = 10242, 6 = 40962, 7 = 163842.",
                        "grade",
-                       ""});
+                       "",
+                       CommandLineValueInfo::integer(1, 7)});
 
     // --oct: Octahedron subdivision grade
-    parser.add_option({{"oct"}, "Octahedron subdivision grade (stored as negative ico grade internally).", "grade", ""});
+    parser.add_option({{"oct"}, "Octahedron subdivision grade (1-7).", "grade", "", CommandLineValueInfo::integer(1, 7)});
 
     // --spacing: Approximate spacing in mm
-    parser.add_option({{"spacing"}, "Approximate source space spacing in mm (alternative to --ico/--oct).", "dist", ""});
+    parser.add_option({{"spacing"}, "Minimum Euclidean separation in mm (greedy, in mesh vertex order).", "dist", "", CommandLineValueInfo::number(0)});
 
     // --all: Use all surface vertices
     parser.add_option({{"all"}, "Use all surface vertices (no decimation).", "", ""});
 
     // --src: Output file name
-    parser.add_option({{"src"}, "Output source space file (default: <subject>-<ico/spacing>-src.fif).", "file", ""});
+    parser.add_option({{"src"}, "Output source space file (default: <subject>-<selection>-src.fif).", "file", "", CommandLineValueInfo::output_file()});
+
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties",
+                                       JSONObject{{"file", JSONObject{{"type", "string"}}},
+                                                  {"subject", JSONObject{{"type", "string"}}},
+                                                  {"surface", JSONObject{{"type", "string"}}},
+                                                  {"selection", JSONObject{{"type", "string"}}},
+                                                  {"fiff_coord_frame", JSONObject{{"type", "integer"}}},
+                                                  {"left_sources", JSONObject{{"type", "integer"}}},
+                                                  {"right_sources", JSONObject{{"type", "integer"}}},
+                                                  {"left_triangles", JSONObject{{"type", "integer"}}},
+                                                  {"right_triangles", JSONObject{{"type", "integer"}}}}},
+                                      {"required", JSONArray{"file", "subject", "surface", "selection", "fiff_coord_frame", "left_sources", "right_sources", "left_triangles", "right_triangles"}}});
+    parser.set_effects({"write_file"});
 
     parser.process(argc, argv, "mne_make_source_space", PROGRAM_VERSION);
 
@@ -383,9 +256,7 @@ int main(int argc, char* argv[])
         // Fall back to $SUBJECT environment variable (matching SVN MNE-C)
         const std::string envSubject = envValue("SUBJECT");
         if (envSubject.empty()) {
-            Log::critical("Error: --subject option is required (or set $SUBJECT).");
-            std::print("{}", parser.help_text("mne_make_source_space"));
-            return 1;
+            return parser.fail("usage", "Error: --subject option is required (or set $SUBJECT).");
         }
         Log::info("Using subject from $SUBJECT: {}", envSubject);
     }
@@ -398,140 +269,80 @@ int main(int argc, char* argv[])
     } else {
         subjectsDir = envValue("SUBJECTS_DIR");
         if (subjectsDir.empty()) {
-            Log::critical("Error: SUBJECTS_DIR not set. Use --subjects_dir.");
-            return 1;
+            return parser.fail("usage", "Error: SUBJECTS_DIR not set. Use --subjects_dir.");
         }
     }
 
     // --surf is required (matching SVN MNE-C)
     if (!parser.is_set("surf")) {
-        Log::critical("Error: --surf option is required.");
-        std::print("{}", parser.help_text("mne_make_source_space"));
-        return 1;
+        return parser.fail("usage", "Error: --surf option is required.");
     }
     const std::string surfName = parser.value("surf");
 
-    // Determine decimation method (must be explicitly specified)
-    enum DecimMethod
-    {
-        ICO,
-        SPACING,
-        ALL
-    } decimMethod;
-    int icoGrade = 0;
-    float spacing = 0.0f;
-
-    if (parser.is_set("all")) {
-        decimMethod = ALL;
-    } else if (parser.is_set("spacing")) {
-        decimMethod = SPACING;
-        spacing = static_cast<float>(to_double(parser.value("spacing")).value_or(0.0));
-        if (spacing <= 0.0f) {
-            Log::critical("Error: --spacing must be a positive number.");
-            return 1;
-        }
-    } else if (parser.is_set("ico") || parser.is_set("oct")) {
-        decimMethod = ICO;
-        if (parser.is_set("ico")) {
-            icoGrade = to_int(parser.value("ico")).value_or(0);
-        } else {
-            icoGrade = to_int(parser.value("oct")).value_or(0);
-        }
-        if (icoGrade < 1 || icoGrade > 7) {
-            Log::critical("Error: --ico/--oct grade should be between 1 and 7.");
-            return 1;
-        }
-    } else {
-        Log::critical("Error: A decimation method is required (--ico, --oct, --spacing, or --all).");
-        std::print("{}", parser.help_text("mne_make_source_space"));
-        return 1;
+    const int choices = parser.is_set("all") + parser.is_set("spacing") + parser.is_set("ico") + parser.is_set("oct");
+    if (choices != 1) {
+        return parser.fail("usage", "Choose exactly one of --ico, --oct, --spacing or --all.");
     }
 
-    // Determine output file name
-    std::string srcName;
-    if (parser.is_set("src")) {
-        srcName = parser.value("src");
+    SourceSpaces spaces;
+    std::string tag;
+    if (parser.is_set("spacing")) {
+        const auto value = to_double(parser.value("spacing"));
+        if (!value || !std::isfinite(*value) || *value <= 0 || *value > std::numeric_limits<float>::max()) {
+            return parser.fail("usage", "Error: --spacing must be a positive number.");
+        }
+        const float spacing = static_cast<float>(*value);
+        if (spacing / 1000.0f == 0) {
+            return parser.fail("usage", "--spacing is too small to represent in meters.");
+        }
+        tag = std::format("spacing-{}", spacing);
+        for (const std::string& hemi : StringList{"lh", "rh"}) {
+            const std::string surfPath = std::format("{}/{}/surf/{}.{}", subjectsDir, subject, hemi, surfName);
+            FreeSurferSurface surf;
+            if (!FreeSurferSurface::read(path_from_utf8(surfPath), surf) || !surf.rr().allFinite()) {
+                return parser.fail("format", std::format("Could not read finite surface coordinates from {}", surfPath));
+            }
+            VectorXi inuse;
+            std::vector<VertexIndex> vertno;
+            if (selectVerticesSpacing(surf.rr(), spacing, inuse, vertno) == 0) {
+                return parser.fail("format", std::format("No vertices selected for {}", hemi));
+            }
+            spaces.append(buildHemisphere(surf, inuse, vertno, hemi == "lh" ? FIFFV_MNE_SURF_LEFT_HEMI : FIFFV_MNE_SURF_RIGHT_HEMI));
+        }
     } else {
-        std::string tag;
-        if (decimMethod == ICO)
-            tag = std::format("ico-{}", icoGrade);
-        else if (decimMethod == SPACING)
-            tag = std::format("spacing-{}", static_cast<int>(spacing));
-        else
+        // Match MNE-Python: select vertices on each hemisphere's sphere, then take
+        // their locations and normals from the requested cortical surface.
+        SourceSpaceSetup setup;
+        setup.surface = surfName;
+        setup.patch_info = false;
+        if (parser.is_set("all")) {
+            setup.spacing.kind = SourceSpacing::Kind::All;
             tag = "all";
-
-        srcName = subjectsDir + "/" + subject + "/bem/" + subject + "-" + tag + "-src.fif";
-    }
-
-    //=========================================================================================================
-    // Build icosahedron for decimation (if needed)
-    //=========================================================================================================
-
-    MatrixX3f icoVerts;
-    if (decimMethod == ICO) {
-        Log::info("\nBuilding icosahedron with grade {} for decimation...", icoGrade);
-        if (!makeIcosahedron(icoGrade, icoVerts)) {
-            Log::critical("Error: Failed to build icosahedron.");
-            return 1;
-        }
-    }
-
-    //=========================================================================================================
-    // Process each hemisphere
-    //=========================================================================================================
-
-    const StringList hemiNames = {"lh", "rh"};
-    int hemiIds[2] = {FIFFV_MNE_SURF_LEFT_HEMI, FIFFV_MNE_SURF_RIGHT_HEMI};
-
-    std::vector<SourceSpaceHemisphere> hemispheres;
-
-    for (int h = 0; h < 2; ++h) {
-        Log::info("\n========================================");
-        Log::info("Processing {} hemisphere...", hemiNames[static_cast<std::size_t>(h)]);
-
-        // Read FreeSurfer surface
-        const std::string surfPath = std::format("{}/{}/surf/{}.{}", subjectsDir, subject, hemiNames[static_cast<std::size_t>(h)], surfName);
-
-        Log::info("Reading surface from {}...", surfPath);
-
-        FreeSurferSurface surf;
-        if (!FreeSurferSurface::read(path_from_utf8(surfPath), surf)) {
-            Log::critical("Error: Could not read surface {}", surfPath);
-            return 1;
-        }
-
-        Log::info("  FreeSurferSurface: {} vertices, {} triangles", static_cast<int>(surf.rr().rows()), static_cast<int>(surf.tris().rows()));
-
-        // Select source vertices
-        VectorXi inuse;
-        std::vector<VertexIndex> vertno;
-        int nuse;
-
-        if (decimMethod == ALL) {
-            Log::info("  Using all vertices.");
-            const auto np = static_cast<int>(surf.rr().rows());
-            inuse = VectorXi::Ones(np);
-            vertno = index_range<VertexIndex>(np);
-            nuse = np;
-        } else if (decimMethod == ICO) {
-            Log::info("  Decimating with icosahedron grade {}...", icoGrade);
-            nuse = selectVerticesIco(surf.rr(), icoVerts, inuse, vertno);
         } else {
-            Log::info("  Decimating with spacing {:.1f} mm...", spacing);
-            nuse = selectVerticesSpacing(surf.rr(), spacing, inuse, vertno);
+            const std::string method = parser.is_set("oct") ? "oct" : "ico";
+            const int grade = to_int(parser.value(method)).value_or(0);
+            if (grade < 1 || grade > 7) {
+                return parser.fail("usage", "Error: --ico/--oct grade should be between 1 and 7.");
+            }
+            setup.spacing.kind = method == "oct" ? SourceSpacing::Kind::Oct : SourceSpacing::Kind::Ico;
+            setup.spacing.grade = grade;
+            tag = std::format("{}-{}", method, grade);
         }
-
-        Log::info("  Selected {} source locations.", nuse);
-
-        if (nuse == 0) {
-            Log::critical("Error: No vertices selected for {}", hemiNames[static_cast<std::size_t>(h)]);
-            return 1;
+        auto result = setup_source_space(path_from_utf8(subjectsDir), subject, setup);
+        if (!result) {
+            return parser.fail(result.error());
         }
-
-        // Build hemisphere
-        SourceSpaceHemisphere hemi = buildHemisphere(surf, inuse, vertno, hemiIds[h]);
-        hemispheres.push_back(hemi);
+        spaces = std::move(*result);
+        const int expected = setup.spacing.sources_per_hemisphere();
+        for (int h = 0; h < spaces.size(); ++h) {
+            if (spaces[h].nuse <= 0 || (expected && spaces[h].nuse != expected)) {
+                return parser.fail("format", "Incomplete source selection. Check the cortical surface and sphere geometry.");
+            }
+        }
     }
+
+    const std::string srcName = parser.is_set("src") ? parser.value("src")
+                                                     : std::format("{}/{}/bem/{}-{}-src.fif", subjectsDir, subject, subject, tag);
 
     //=========================================================================================================
     // Write source space
@@ -548,30 +359,34 @@ int main(int argc, char* argv[])
 
     auto pStream = FIFFStream::start_file(srcPath);
     if (!pStream) {
-        Log::critical("Error: Could not open output file {}", srcName);
-        return 1;
+        return parser.fail("io", std::format("Error: Could not open output file {}", srcName));
     }
     pStream->start_block(FIFFB_MNE);
-    for (const SourceSpaceHemisphere& hemisphere : hemispheres) {
-        pStream->start_block(FIFFB_MNE_SOURCE_SPACE);
-        hemisphere.writeToStream(*pStream);
-        pStream->end_block(FIFFB_MNE_SOURCE_SPACE);
-    }
+    spaces.write_to_stream(*pStream);
     pStream->end_block(FIFFB_MNE);
     pStream->end_file();
 
     // Summary
     Log::info("\nSource space created successfully:");
-    for (std::size_t h = 0; h < hemispheres.size(); ++h) {
-        if (hemispheres[h].nuse_tri > 0) {
-            Log::info("  {} hemisphere: {} of {} vertices selected, {} use triangles", h == 0 ? "Left" : "Right", hemispheres[h].nuse, hemispheres[h].np, hemispheres[h].nuse_tri);
+    for (int h = 0; h < spaces.size(); ++h) {
+        if (spaces[h].nuse_tri > 0) {
+            Log::info("  {} hemisphere: {} of {} vertices selected, {} use triangles", h == 0 ? "Left" : "Right", spaces[h].nuse, spaces[h].np, spaces[h].nuse_tri);
         } else {
-            Log::info("  {} hemisphere: {} of {} vertices selected", h == 0 ? "Left" : "Right", hemispheres[h].nuse, hemispheres[h].np);
+            Log::info("  {} hemisphere: {} of {} vertices selected", h == 0 ? "Left" : "Right", spaces[h].nuse, spaces[h].np);
         }
     }
     Log::info("\nOutput: {}", srcName);
     Log::info("\nYou can now use mne_forward_solution to compute forward solutions");
     Log::info("using this source space.\n");
 
+    parser.print_result(JSONObject{{"file", srcName},
+                                   {"subject", subject},
+                                   {"surface", surfName},
+                                   {"selection", tag},
+                                   {"fiff_coord_frame", spaces[0].coord_frame},
+                                   {"left_sources", spaces[0].nuse},
+                                   {"right_sources", spaces[1].nuse},
+                                   {"left_triangles", spaces[0].nuse_tri},
+                                   {"right_triangles", spaces[1].nuse_tri}});
     return 0;
 }

@@ -573,6 +573,41 @@ void TestToolForwardSurface::testSurfaceSpacing()
     MNE_VERIFY2(m_sLastOutput.contains("Could not open output file"), m_sLastOutput);
     MNE_VERIFY(std::filesystem::is_directory(fsPath(subjects)));
     MNE_COMPARE(run("mne_make_source_space", {"--surf", "white", "--spacing", "33"}, env), 0);
+    MNE_COMPARE(run("mne_make_source_space", {"--surf", "white", "--oct", "2"}, env), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("lh.sphere"), m_sLastOutput);
+    MNE_COMPARE(run("mne_make_source_space", {"--surf", "white", "--oct", "2", "--ico", "1"}, env), 1);
+    MNE_VERIFY2(m_sLastOutput.contains("exactly one"), m_sLastOutput);
+    for (const auto& hemi : mne::StringList{"lh", "rh"}) {
+        MNE_VERIFY(mne::test::copy_file(dataFile("subjects/from/surf/" + hemi + ".sphere.reg"), subjects + "/tiny/surf/" + hemi + ".sphere"));
+    }
+    // mne.setup_source_space("tiny", spacing, add_dist=False) on the paired ico-3 spheres
+    // and ellipsoid white surfaces. A white-surface nearest neighbour is not a sphere match.
+    const std::array<std::array<std::vector<int>, 2>, 2> reference = {{{{{44, 53, 70, 88, 117, 138, 144, 153, 213, 290, 296, 358, 405, 422, 481, 514, 580, 627},
+                                                                         {86, 116, 185, 198, 202, 249, 294, 316, 366, 386, 421, 438, 489, 509, 533, 575, 605, 635}}},
+                                                                       {{{3, 6, 42, 55, 59, 65, 92, 122, 141, 148, 158, 160, 179, 213, 229, 241, 263, 276, 290, 298, 304, 314, 329, 334, 356, 374, 387, 406, 410, 415, 429, 452, 478, 491, 497, 525, 535, 572, 580, 591, 608, 627},
+                                                                         {2, 10, 27, 35, 57, 85, 91, 118, 125, 136, 170, 179, 191, 198, 200, 219, 238, 253, 265, 286, 302, 308, 328, 354, 386, 403, 414, 433, 447, 469, 489, 516, 534, 555, 561, 569, 581, 587, 598, 608, 632, 635}}}}};
+    for (std::size_t method = 0; method < reference.size(); ++method) {
+        const std::string option = method == 0 ? "oct" : "ico";
+        const std::string grade = method == 0 ? "2" : "1";
+        MNE_COMPARE(run("mne_make_source_space", {"--surf", "white", "--" + option, grade}, env), 0);
+        const auto mapped = mne::SourceSpaces::read(fsPath(subjects + "/tiny/bem/tiny-" + option + "-" + grade + "-src.fif"), false);
+        MNE_VERIFY2(mapped && mapped->size() == 2, m_sLastOutput);
+        for (int h = 0; h < 2; ++h) {
+            const auto& hemisphere = (*mapped)[h];
+            const auto& expected = reference[method][static_cast<std::size_t>(h)];
+            MNE_COMPARE(hemisphere.coord_frame, FIFFV_COORD_MRI);
+            MNE_COMPARE(hemisphere.nuse_tri, method == 0 ? 32 : 80);
+            MNE_COMPARE(hemisphere.vertno.size(), expected.size());
+            const auto white = mne::FreeSurferSurface::read_geometry(fsPath(subjects + (h == 0 ? "/tiny/surf/lh.white" : "/tiny/surf/rh.white")));
+            MNE_VERIFY(white);
+            for (std::size_t i = 0; i < expected.size(); ++i) {
+                MNE_COMPARE(hemisphere.vertno[i].value(), expected[i]);
+                for (int axis = 0; axis < 3; ++axis)
+                    MNE_VERIFY(std::abs(hemisphere.rr(expected[i], axis) - 1e-3 * white->rr_mm(expected[i], axis)) < 1e-8);
+            }
+        }
+    }
+
     // Greedy Euclidean separation >= 33 mm in the original ico-3 vertex order,
     // independently computed in mm on the two translated ellipsoids.
     constexpr std::array selected = {0, 2, 4, 6, 9, 33, 138, 242, 566};
