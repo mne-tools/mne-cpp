@@ -25,6 +25,7 @@
 #include "info_base.h"
 
 #include "channel_name.h"
+#include "constants.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 

@@ -18,6 +18,7 @@
 #include "bad_channels_maxwell.h"
 
 #include <mne/base/log.h>
+#include <mne/core/constants.h>
 #include <mne/dsp/filter/fir_filter.h>
 
 //=============================================================================================================

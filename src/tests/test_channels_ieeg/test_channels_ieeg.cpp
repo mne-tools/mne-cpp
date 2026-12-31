@@ -22,6 +22,7 @@
 #include <mne/channels/ieeg/ieeg_implantation.h>
 #include <mne/channels/ieeg/ieeg_surface_map.h>
 #include <mne/dsp/eeg_reference.h>
+#include <mne/core/constants.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================

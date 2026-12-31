@@ -17,6 +17,7 @@
 #include "iir_filter.h"
 
 #include <mne/base/log.h>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -30,6 +31,7 @@
 #include <array>
 #include <iterator>
 #include <span>
+#include <stdexcept>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -275,13 +277,17 @@ void IIRFilter::runSection(const IIRBiquad& bq, double* data, std::ptrdiff_t sam
 
 IIRStreamFilter::IIRStreamFilter(const std::vector<IIRBiquad>& sos, int channels)
 : m_sos(sos)
-, m_state(static_cast<std::size_t>(std::max(channels, 0)), 2 * sos.size())
+, m_channels(static_cast<std::size_t>(std::max(channels, 0)))
 {
+    if (m_channels && sos.size() > m_state.max_size() / m_channels) {
+        throw std::length_error("IIR state exceeds the maximum number of delay pairs");
+    }
+    m_state.resize(m_channels * sos.size());
 }
 
 bool IIRStreamFilter::process(MatrixView<double> block) noexcept MNE_NONBLOCKING
 {
-    if (block.extent(0) != m_state.extent(0)) {
+    if (block.extent(0) != m_channels) {
         return false;
     }
     if (block.empty()) {
@@ -291,7 +297,8 @@ bool IIRStreamFilter::process(MatrixView<double> block) noexcept MNE_NONBLOCKING
     const auto stride = static_cast<std::ptrdiff_t>(block.stride(1));
     for (std::size_t c = 0; c < block.extent(0); ++c) {
         for (std::size_t k = 0; k < m_sos.size(); ++k) {
-            IIRFilter::runSection(m_sos[k], &block[c, 0], samples, stride, m_state[c, 2 * k], m_state[c, 2 * k + 1]);
+            Delay& delay = m_state[c * m_sos.size() + k];
+            IIRFilter::runSection(m_sos[k], &block[c, 0], samples, stride, delay.s1, delay.s2);
         }
     }
     return true;
@@ -299,12 +306,12 @@ bool IIRStreamFilter::process(MatrixView<double> block) noexcept MNE_NONBLOCKING
 
 void IIRStreamFilter::reset() noexcept MNE_NONBLOCKING
 {
-    std::fill_n(m_state.data_handle(), m_state.size(), 0.0);
+    std::fill(m_state.begin(), m_state.end(), Delay{});
 }
 
 int IIRStreamFilter::channels() const noexcept
 {
-    return static_cast<int>(m_state.extent(0));
+    return static_cast<int>(m_channels);
 }
 
 //=============================================================================================================

@@ -23,6 +23,7 @@
 #include "covariance_stream.h"
 
 #include <mne/base/log.h>
+#include <mne/core/constants.h>
 
 //=============================================================================================================
 // STL INCLUDES

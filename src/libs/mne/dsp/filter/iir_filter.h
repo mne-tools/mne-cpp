@@ -38,7 +38,7 @@
 
 #include <mne/base/realtime.h>
 #include <mne/dsp/dsp_global.h>
-#include <mne/math/matrix.h>
+#include <mne/math/math_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -230,7 +230,13 @@ public:
 
 private:
     std::vector<IIRBiquad> m_sos;
-    Matrix<double> m_state; /**< channels x (2 * sections): s1, s2 of each section. */
+    struct Delay
+    {
+        double s1 = 0.0;
+        double s2 = 0.0;
+    };
+    std::size_t m_channels;
+    std::vector<Delay> m_state; /**< One delay pair per section, contiguous within each channel. */
 };
 
 //=============================================================================================================

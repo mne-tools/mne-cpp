@@ -30,6 +30,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/channel_info.h>
+#include <mne/core/constants.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================
