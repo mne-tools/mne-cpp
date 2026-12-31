@@ -1617,13 +1617,16 @@ void ScanAlphaView::set_result(const JSONObject& summary, std::int64_t now_ms)
         clear("invalid");
         return;
     }
-    if (version < m_version) {
+    // Account for time already elapsed before the service answered. Round up to milliseconds
+    // and measure from the request to avoid extending the deadline by the round trip.
+    const auto age = summary["age_ns"].to_integer();
+    if ((summary.contains("age_ns") && !summary["age_ns"].is_integer()) || age < 0 || age >= 1'000'000'000 || version < m_version) {
         clear("stale");
     } else if (version == m_version) {
         expire(now_ms);
     } else {
         m_version = version;
-        m_updated = now_ms;
+        m_updated = now_ms - (age + 999'999) / 1'000'000;
         m_summary = summary;
         m_status = "feedback";
         changed();

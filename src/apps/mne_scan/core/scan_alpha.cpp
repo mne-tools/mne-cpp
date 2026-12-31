@@ -101,13 +101,15 @@ public:
             reset();
             return std::unexpected(EngineErrorCode::InvalidParameter);
         }
+        const auto started = m_ticks();
+        const auto last = static_cast<std::int64_t>(block.first_sample()) + (block.samples() - 1);
         const double* data = block.data().data();
         for (Eigen::Index i = 0; i < block.samples(); ++i) {
             m_samples[static_cast<std::size_t>(i)] = data[i * m_iChannels + m_iPick];
         }
         m_kernel->process(static_cast<std::int64_t>(block.first_sample()), std::span(m_samples.data(), static_cast<std::size_t>(block.samples())),
-                          [this](Alpha::Update update) noexcept {
-                              m_latest.back() = update;
+                          [this, started, last](Alpha::Update update) noexcept {
+                              m_latest.back() = {update, started, last - update.sample};
                               m_latest.publish(m_ticks());
                           });
         return {};
@@ -119,7 +121,7 @@ public:
             m_kernel->reset();
         }
         if (m_latest.version() != 0) {
-            m_latest.back() = {-1, Alpha::Status::Gap};
+            m_latest.back() = {};
             m_latest.publish();
         }
     }
@@ -134,17 +136,27 @@ public:
         if (name != "alpha") {
             return engine_error(EngineErrorCode::UnknownData, "alpha_feedback publishes only alpha");
         }
-        Alpha::Update update{-1, Alpha::Status::Gap};
+        Publication publication;
         std::uint64_t written = 0;
-        const auto version = m_latest.read(update, &written);
+        const auto version = m_latest.read(publication, &written);
+        const auto& update = publication.update;
         JSONObject result{{"name", "alpha"}, {"kind", "other"}, {"version", version}, {"sample", update.sample}, {"channel", m_channel}, {"sfreq", m_dRate}, {"window", m_iWindow}, {"hop", m_iWindow / 4}, {"status", "waiting"}, {"power_v2", nullptr}, {"z_score", nullptr}};
         if (update.sample < 0) {
             return result;
         }
         const auto now = m_ticks();
+        result.insert("block_tail_samples", publication.tail);
+        result.insert("window_span_ns", static_cast<std::int64_t>(std::llround((m_iWindow - 1) * 1e9 / m_dRate)));
+        if (written >= publication.started) {
+            result.insert("block_to_update_ns", CycleClock::to_nanoseconds(written - publication.started).count());
+        }
+        const auto age = now >= written ? CycleClock::to_nanoseconds(now - written) : std::chrono::nanoseconds::max();
+        if (now >= written) {
+            result.insert("age_ns", age.count());
+        }
         if (m_runEnded.load()) {
             result.insert("status", "stopped");
-        } else if (now < written || CycleClock::to_nanoseconds(now - written) >= std::chrono::seconds(1)) {
+        } else if (written < publication.started || age >= std::chrono::seconds(1)) {
             result.insert("status", "stale");
         } else if (update.status == Alpha::Status::Gap) {
             result.insert("status", "gap");
@@ -172,7 +184,13 @@ private:
     int m_iWindow = 0;
     std::vector<double> m_samples;
     std::optional<Alpha> m_kernel;
-    LatestValue<Alpha::Update> m_latest{{-1, Alpha::Status::Gap}};
+    struct Publication
+    {
+        Alpha::Update update{-1, Alpha::Status::Gap};
+        std::uint64_t started = 0;
+        std::int64_t tail = 0;
+    };
+    LatestValue<Publication> m_latest{Publication{}};
 };
 
 } // namespace

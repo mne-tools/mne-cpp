@@ -1014,8 +1014,14 @@ void TestScanWindow::monitorsAlphaFeedback()
     summary["z_score"] = 3.0;
     view.set_result(summary, 1100);
     MNE_COMPARE(view.inspect()["level"].to_double(), 1.0);
-    summary["power_v2"] = -1;
+    summary["version"] = 3;
+    summary["age_ns"] = 999'000'000;
     view.set_result(summary, 1101);
+    MNE_VERIFY(view.inspect()["level"].is_number());
+    view.expire(1102);
+    MNE_VERIFY(view.inspect()["level"].is_null());
+    summary["power_v2"] = -1;
+    view.set_result(summary, 1103);
     MNE_VERIFY(view.inspect()["level"].is_null() && !view.inspect().contains("summary"));
 
     ScanSession::Options service;

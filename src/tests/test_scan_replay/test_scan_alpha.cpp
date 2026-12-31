@@ -99,6 +99,7 @@ class TestScanAlpha
 {
 public:
     void replaysEveryHop();
+    void timesBlockUpdates();
     void blanksAndRecalibrates();
     void observesSyntheticSession();
 };
@@ -135,6 +136,13 @@ void TestScanAlpha::replaysEveryHop()
                 continue;
             }
             const int hop = (count - 100) / 25;
+            // Each update's own completing block determines the tail, even on subsequent reads.
+            const int end = 99 + hop * 25;
+            const int blockEnd = std::min(400, (end / block + 1) * block) - 1;
+            MNE_COMPARE((*result)["block_tail_samples"].to_integer(-1), blockEnd - end);
+            MNE_COMPARE((*result)["block_to_update_ns"].to_integer(-1), 0);
+            MNE_COMPARE((*result)["age_ns"].to_integer(-1), 0);
+            MNE_COMPARE((*result)["window_span_ns"].to_integer(), 990000000);
             MNE_COMPARE((*result)["version"].to_integer(), hop + 1);
             MNE_COMPARE((*result)["sample"].to_integer(), 99 + hop * 25);
             MNE_VERIFY(std::abs((*result)["power_v2"].to_double() / power[hop] - 1.0) < 1e-10);
@@ -147,6 +155,35 @@ void TestScanAlpha::replaysEveryHop()
             }
         }
     }
+}
+
+//=============================================================================================================
+
+void TestScanAlpha::timesBlockUpdates()
+{
+    const std::atomic<bool> ended{false};
+    NodeRegistry nodes;
+    // One block start, two publications, then three reads. The last read regresses behind publication.
+    static constexpr std::array<std::uint64_t, 6> times{1000, 1300, 2000, 2500, 3000, 1900};
+    static std::size_t next = 0;
+    next = 0;
+    register_scan_alpha(nodes, ended, []() noexcept MNE_NONBLOCKING { return next < times.size() ? times[next++] : 0; });
+    const auto sink = nodes.create("alpha_feedback", JSONObject{{"channel", "Oz"}});
+    MNE_VERIFY(sink);
+    const std::array inputs{SignalInfo{.channels = 2, .sfreq = 100.0, .info = eeg_info()}};
+    MNE_VERIFY((*sink)->prepare(inputs, 130));
+    const auto data = recording();
+    const std::array block{BlockView(data.data(), 2, 130, 0, 100.0)};
+    MNE_VERIFY((*sink)->process(block, {}));
+    for (const int age : {500, 1000}) {
+        const auto result = (*sink)->result_summary("alpha").value();
+        MNE_COMPARE(result["sample"].to_integer(), 124);
+        MNE_COMPARE(result["block_tail_samples"].to_integer(), 5);
+        MNE_COMPARE(result["block_to_update_ns"].to_integer(), std::llround(1000 * CycleClock::ns_per_tick()));
+        MNE_COMPARE(result["age_ns"].to_integer(), std::llround(age * CycleClock::ns_per_tick()));
+    }
+    const auto invalid = (*sink)->result_summary("alpha").value();
+    MNE_VERIFY(invalid["status"].to_string() == "stale" && !invalid.contains("age_ns"));
 }
 
 //=============================================================================================================
@@ -177,6 +214,7 @@ void TestScanAlpha::blanksAndRecalibrates()
     MNE_VERIFY(summary()["z_score"].is_number());
     ticks += static_cast<std::uint64_t>(2e9 / CycleClock::ns_per_tick());
     MNE_COMPARE(summary()["status"].to_string(), "stale");
+    MNE_VERIFY(std::abs(summary()["age_ns"].to_double() - 2e9) <= CycleClock::ns_per_tick() + 1);
     MNE_VERIFY(summary()["z_score"].is_null() && summary()["power_v2"].is_null());
     MNE_VERIFY(feed(start + 400, 25));
     MNE_VERIFY(summary()["z_score"].is_number());
@@ -250,4 +288,4 @@ void TestScanAlpha::observesSyntheticSession()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestScanAlpha, MNE_TEST(replaysEveryHop), MNE_TEST(blanksAndRecalibrates), MNE_TEST(observesSyntheticSession))
+MNE_TEST_MAIN(TestScanAlpha, MNE_TEST(replaysEveryHop), MNE_TEST(timesBlockUpdates), MNE_TEST(blanksAndRecalibrates), MNE_TEST(observesSyntheticSession))

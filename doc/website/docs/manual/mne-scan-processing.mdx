@@ -70,7 +70,13 @@ Use `z_score` only for `status: "feedback"`. Otherwise it is `null`: while waiti
 variance, on rejection (flat window, nonfinite sample or magnitude above 100 µV), on a sample gap, on stop or
 when no update has arrived for one second. Invalid samples blank immediately and reject overlapping windows;
 a gap restarts calibration. Check status even if `version` has not changed: a result can expire between reads.
-This is an operator observation, not a participant display.
+To trace delays, read the timing fields for the same published version. At 100 Hz,
+`window_span_ns` is 990,000,000 ns between the first and last samples. `block_tail_samples` counts
+additional samples in the block that completed the update. Divide it by `sfreq` for seconds.
+`block_to_update_ns` measures host processing from entry into the meter's block computation to the
+update, including earlier hops in that block. `age_ns` measures time from publication to the service
+query. A backwards cycle counter suppresses the affected timing and blanks feedback. These estimates
+exclude transmission to the operator window, rendering and physical display latency.
 
 ## Differences to the 2.x plugins
 
