@@ -176,6 +176,32 @@ public:
         MNE_VERIFY(std::abs(shorter->envelope[1] + 5.0 / 3.0) < 1e-12);
     }
 
+    void envelopeCorrelationScaleAndSupport()
+    {
+        // On the aligned support, [1, 0, -1] and [1, -1, 0] are centred, with dot product 1
+        // and squared norms 2. Neither gain nor the discarded samples should affect r = 1/2.
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        SpeechEnvelopeDecoder::Prediction prediction{1, 5, mne::Vector<double>(3)};
+        for (double gain : {0x1p-600, 0x1p1023}) {
+            prediction.envelope[0] = gain;
+            prediction.envelope[1] = 0.0;
+            prediction.envelope[2] = -gain;
+            for (double audio : {0x1p-600, 0x1p1023}) {
+                const double candidate[]{nan, audio, -audio, 0.0, nan};
+                const auto score = prediction.correlation(candidate);
+                MNE_VERIFY(score && std::abs(*score - 0.5) < 1e-14);
+            }
+        }
+        // Three adjacent representable values at a large DC offset. The anchor preserves both steps.
+        const double offset = 0x1p600;
+        const double step = 0x1p548;
+        const double inverted[]{nan, offset, offset + step, offset + 2.0 * step, nan};
+        const auto score = prediction.correlation(inverted);
+        MNE_VERIFY(score && std::abs(*score + 1.0) < 1e-14);
+        prediction.envelope[1] = std::numeric_limits<double>::infinity();
+        MNE_VERIFY(!prediction.correlation(inverted));
+    }
+
     void envelopeInvalidInputs()
     {
         SpeechEnvelopeDecoder decoder;
@@ -432,4 +458,4 @@ public:
     }
 };
 
-MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeInvalidInputs))
+MNE_TEST_MAIN(TestMLLDA, MNE_TEST(imbalancedBatch), MNE_TEST(frozenScoring), MNE_TEST(weightedDrift), MNE_TEST(delayedLabelsAndReplay), MNE_TEST(binaryRecalibration), MNE_TEST(failedUpdatesAreAtomic), MNE_TEST(invalidCalibrationAndPrediction), MNE_TEST(envelopeHeldOutBlock), MNE_TEST(envelopeLagSignAndRidge), MNE_TEST(envelopeCorrelationScaleAndSupport), MNE_TEST(envelopeInvalidInputs))

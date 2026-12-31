@@ -28,6 +28,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <span>
 #include <utility>
@@ -72,18 +73,40 @@ public:
                 return std::nullopt;
             }
             const auto y = candidate.subspan(firstSample, envelope.size());
+            // Pearson r is invariant to independent positive gains. Scale by powers of two before
+            // subtracting the anchors so even opposite large samples and tiny squared deviations fit.
+            const auto scale = [](std::span<const double> samples) {
+                double peak = 0.0;
+                for (double sample : samples) {
+                    if (!std::isfinite(sample)) {
+                        return 0.0;
+                    }
+                    peak = std::max(peak, std::abs(sample));
+                }
+                if (peak == 0.0) {
+                    return 0.0;
+                }
+                const int exponent = std::clamp(-std::ilogb(peak), std::numeric_limits<double>::min_exponent - 1, std::numeric_limits<double>::max_exponent - 1);
+                return std::scalbn(1.0, exponent);
+            };
+            const double sx = scale(envelope.view());
+            const double sy = scale(y);
+            if (sx == 0.0 || sy == 0.0) {
+                return std::nullopt;
+            }
             // Shift before averaging to preserve small fluctuations on a large fixed baseline.
+            const double x0 = sx * envelope[0], y0 = sy * y[0];
             double mx = 0.0, my = 0.0;
             for (std::size_t i = 0; i < y.size(); ++i) {
-                mx += envelope[i] - envelope[0];
-                my += y[i] - y[0];
+                mx += sx * envelope[i] - x0;
+                my += sy * y[i] - y0;
             }
             mx /= static_cast<double>(y.size());
             my /= static_cast<double>(y.size());
             double xx = 0.0, yy = 0.0, xy = 0.0;
             for (std::size_t i = 0; i < y.size(); ++i) {
-                const double dx = (envelope[i] - envelope[0]) - mx;
-                const double dy = (y[i] - y[0]) - my;
+                const double dx = (sx * envelope[i] - x0) - mx;
+                const double dy = (sy * y[i] - y0) - my;
                 xx += dx * dx;
                 yy += dy * dy;
                 xy += dx * dy;
