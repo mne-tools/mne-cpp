@@ -41,6 +41,7 @@ set(SOURCES
   filter/filter_kernel.cpp
   filter/filter_kernel_file.cpp
   filter/fir_design.cpp
+  filter/fir_convolution_p.h
   filter/fir_filter.cpp
   filter/fir_stream_filter.cpp
   filter/iir_design.cpp

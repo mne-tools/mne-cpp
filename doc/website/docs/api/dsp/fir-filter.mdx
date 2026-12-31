@@ -164,7 +164,7 @@ With `dLFreq` above `dHFreq` it is the band-stop of create_filter(l_freq &gt; h_
 
 ### filterData(matData, dSFreq, dLFreq, dHFreq)
 
-Filters every row like `mne.filter.filter_data` with its FIR defaults: the designMne kernel applied by overlap-add with zero phase, each row padded by reflecting it about its end samples ("reflect_limited").
+Filters every row like `mne.filter.filter_data` with its FIR defaults: the designMne kernel applied by overlap-save with zero phase, each row padded by reflecting it about its end samples ("reflect_limited").
 
 **Parameters:**
 
@@ -206,7 +206,7 @@ Designs the zero-phase FIR band-stop filter of `mne.filter.notch_filter` with it
 
 ### notchData(matData, dSFreq, freqs)
 
-Filters every row like `mne.filter.notch_filter` with its FIR defaults: the designMneNotch kernel applied by overlap-add with zero phase and "reflect_limited" padding.
+Filters every row like `mne.filter.notch_filter` with its FIR defaults: the designMneNotch kernel applied by overlap-save with zero phase and "reflect_limited" padding.
 
 **Parameters:**
 
@@ -229,7 +229,7 @@ Filters every row like `mne.filter.notch_filter` with its FIR defaults: the desi
 
 Filters every row with an odd-length zero-phase kernel, e.g.
 
-of `designMne()` or `designMneNotch()`, as `filterData()` does: overlap-add with "reflect_limited" padding of min(length of `h`, samples) - 1.
+of `designMne()` or `designMneNotch()`, as `filterData()` does: overlap-save with "reflect_limited" padding of min(length of `h`, samples) - 1.
 
 **Parameters:**
 

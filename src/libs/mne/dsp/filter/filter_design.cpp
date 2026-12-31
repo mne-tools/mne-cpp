@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "filter_design.h"
+#include "fir_convolution_p.h"
 #include <mne/math/math_global.h>
 
 //=============================================================================================================
@@ -243,40 +244,6 @@ Expected<RowVectorXd> construct_fir(DesignedFilter& f, const std::vector<double>
                                          attenuation));
     }
     return h;
-}
-
-/** Odd-reflection padding and convolution of every row, as mne.filter._overlap_add_filter. */
-MatrixXd overlap_add(const MatrixXd& data, std::span<const double> h, Index nEdge, Index shift)
-{
-    const Index nTimes = data.cols();
-    const Index nH = std::ssize(h);
-    const Index nExt = nTimes + 2 * nEdge;
-    Index nFft = 1;
-    while (nFft < nExt + nH - 1) {
-        nFft <<= 1;
-    }
-    Eigen::FFT<double> fft;
-    RowVectorXd hPadded = RowVectorXd::Zero(nFft);
-    std::ranges::copy(h, hPadded.data());
-    Eigen::RowVectorXcd hSpec;
-    fft.fwd(hSpec, hPadded);
-    MatrixXd out(data.rows(), nTimes);
-    RowVectorXd ext = RowVectorXd::Zero(nFft);
-    Eigen::RowVectorXcd spec;
-    RowVectorXd conv;
-    for (Index r = 0; r < data.rows(); ++r) {
-        ext.setZero();
-        for (Index i = 0; i < nEdge; ++i) {
-            ext(i) = 2.0 * data(r, 0) - data(r, nEdge - i);
-            ext(nEdge + nTimes + i) = 2.0 * data(r, nTimes - 1) - data(r, nTimes - 2 - i);
-        }
-        ext.segment(nEdge, nTimes) = data.row(r);
-        fft.fwd(spec, ext);
-        spec = spec.cwiseProduct(hSpec);
-        fft.inv(conv, spec);
-        out.row(r) = conv.segment(nEdge + shift, nTimes);
-    }
-    return out;
 }
 
 /** Whether a frequency lies in one of the bands (ends included, to a relative tolerance). */
@@ -908,6 +875,55 @@ Expected<DesignedFilter> mne::create_notch_filter(double sfreq, const std::vecto
 
 //=============================================================================================================
 
+MatrixXd mne::detail::convolve_fir(const MatrixXd& data, std::span<const double> taps, Index edge, Index delay)
+{
+    const Index n = data.cols();
+    if (taps.empty()) {
+        return MatrixXd::Zero(data.rows(), n);
+    }
+    const Index history = std::ssize(taps) - 1;
+    // Overlap-save: output [first, first + count) needs just count + history inputs starting
+    // at first + delay - history. Circular wrap affects only the discarded history samples.
+    // Bound the working set on long recordings and keep at least 3/4 of each full block.
+    const Index limit = std::max<Index>(16384, 4 * history);
+    const Index size = static_cast<Index>(std::bit_ceil(static_cast<std::size_t>(std::max<Index>(4, std::min(n + history, limit)))));
+    Eigen::FFT<double> fft;
+    fft.SetFlag(Eigen::FFT<double>::HalfSpectrum);
+    RowVectorXd input = RowVectorXd::Zero(size);
+    std::ranges::copy(taps, input.data());
+    Eigen::RowVectorXcd kernel;
+    fft.fwd(kernel, input);
+    MatrixXd out(data.rows(), n);
+    Eigen::RowVectorXcd spectrum;
+    RowVectorXd filtered;
+    for (Index first = 0; first < n; first += size - history) {
+        const Index count = std::min(size - history, n - first);
+        const Index from = first + delay - history;
+        const Index to = first + delay + count;
+        const Index begin = std::max<Index>(0, from);
+        const Index end = std::min(n, to);
+        for (Index r = 0; r < data.rows(); ++r) {
+            // MNE-Python reflect_limited: reflect only available samples, then pad with zeros.
+            input.head(begin - from).setZero();
+            input.segment(begin - from, end - begin) = data.row(r).segment(begin, end - begin);
+            input.tail(size - (end - from)).setZero();
+            for (Index i = std::max(-edge, from); i < 0; ++i) {
+                input(i - from) = 2.0 * data(r, 0) - data(r, -i);
+            }
+            for (Index i = n; i < std::min(n + edge, to); ++i) {
+                input(i - from) = 2.0 * data(r, n - 1) - data(r, 2 * n - 2 - i);
+            }
+            fft.fwd(spectrum, input);
+            spectrum.array() *= kernel.array();
+            fft.inv(filtered, spectrum, size);
+            out.row(r).segment(first, count) = filtered.segment(history, count);
+        }
+    }
+    return out;
+}
+
+//=============================================================================================================
+
 MatrixXd mne::apply_filter(const DesignedFilter& filter, const MatrixXd& data)
 {
     if (data.cols() == 0 || data.rows() == 0) {
@@ -939,9 +955,9 @@ MatrixXd mne::apply_filter(const DesignedFilter& filter, const MatrixXd& data)
     const std::span<const double> taps(h.data(), static_cast<std::size_t>(h.size()));
     if (filter.phase == FilterPhase::ZeroDouble) {
         const auto kernel = zero_double_kernel(taps);
-        return overlap_add(data, kernel, nEdge, h.size() - 1);
+        return detail::convolve_fir(data, kernel, nEdge, h.size() - 1);
     }
-    return overlap_add(data, taps, nEdge, filter.phase == FilterPhase::Zero ? (h.size() - 1) / 2 : 0);
+    return detail::convolve_fir(data, taps, nEdge, filter.phase == FilterPhase::Zero ? (h.size() - 1) / 2 : 0);
 }
 
 //=============================================================================================================
@@ -1052,7 +1068,7 @@ ImpulseResponse mne::filter_impulse_response(const DesignedFilter& filter, std::
             IIRFilter::runSection(section, values.data_handle(), std::ssize(values), 1, s1, s2);
         }
         if (is_zero_phase(filter.phase)) {
-            // IFFT of |H|²: negative lags wrap to the end of the padded autocorrelation.
+            // IFFT of |H|Â²: negative lags wrap to the end of the padded autocorrelation.
             const std::size_t nFft = std::bit_ceil(2 * length);
             std::vector<double> padded(nFft);
             std::ranges::copy(values.view(), padded.begin());

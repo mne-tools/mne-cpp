@@ -823,6 +823,55 @@ public:
         }
     }
 
+    void fir_matchesDirectConvolution()
+    {
+        DesignedFilter design;
+        MNE_VERIFY(apply_filter(design, MatrixXd::Ones(2, 3)).isZero());
+
+        // Asymmetric taps expose time reversal and delay errors. Include a single sample, kernels
+        // longer than the data and a partial final block after several complete FFT blocks.
+        design.fir.resize(5);
+        design.fir << 0.125, -0.25, 0.5, 0.75, -0.0625;
+        const Index last = design.fir.size() - 1;
+        for (const Index n : {1, 3, 17, 32771}) {
+            MatrixXd data(2, n);
+            for (Index t = 0; t < n; ++t) {
+                data(0, t) = std::sin(0.13 * static_cast<double>(t));
+                data(1, t) = static_cast<double>(t % 23) / 23.0;
+            }
+            for (const FilterPhase phase : {FilterPhase::Linear, FilterPhase::Zero, FilterPhase::ZeroDouble}) {
+                design.phase = phase;
+                const MatrixXd got = apply_filter(design, data);
+                MatrixXd want = MatrixXd::Zero(2, n);
+                for (Index r = 0; r < data.rows(); ++r) {
+                    const auto sample = [&](Index t) {
+                        if (t <= -n || t >= 2 * n - 1) {
+                            return 0.0;
+                        }
+                        if (t < 0) {
+                            return 2.0 * data(r, 0) - data(r, -t);
+                        }
+                        return t < n ? data(r, t) : 2.0 * data(r, n - 1) - data(r, 2 * n - 2 - t);
+                    };
+                    for (Index t = 0; t < n; ++t) {
+                        for (Index k = 0; k <= last; ++k) {
+                            if (phase == FilterPhase::ZeroDouble) {
+                                for (Index j = 0; j <= last; ++j) {
+                                    want(r, t) += design.fir(k) * design.fir(j) * sample(t - k + j);
+                                }
+                            } else {
+                                want(r, t) += design.fir(k) * sample(t - k + (phase == FilterPhase::Zero ? last / 2 : 0));
+                            }
+                        }
+                    }
+                }
+                MNE_VERIFY((got - want).cwiseAbs().maxCoeff() < 1e-12);
+            }
+        }
+    }
+
+    //=============================================================================================================
+
     void responses_ofSpecialFilters()
     {
         // A one-tap FIR scales, twice for zero-double
@@ -943,4 +992,5 @@ MNE_TEST_MAIN(TestDspFilterDesign,
               MNE_TEST(stopBandEdges_ofChebyshevII),
               MNE_TEST(designErrors_sayWhy),
               MNE_TEST(descriptions_nameTheDesign),
+              MNE_TEST(fir_matchesDirectConvolution),
               MNE_TEST(responses_ofSpecialFilters))

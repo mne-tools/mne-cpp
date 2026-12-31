@@ -183,7 +183,7 @@ public:
     //=========================================================================================================
     /**
      * Filters every row like @c mne.filter.filter_data with its FIR defaults: the designMne
-     * kernel applied by overlap-add with zero phase, each row padded by reflecting it about
+     * kernel applied by overlap-save with zero phase, each row padded by reflecting it about
      * its end samples ("reflect_limited").
      *
      * @param[in] matData   Data, one row per channel.
@@ -213,7 +213,7 @@ public:
     //=========================================================================================================
     /**
      * Filters every row like @c mne.filter.notch_filter with its FIR defaults: the designMneNotch kernel
-     * applied by overlap-add with zero phase and "reflect_limited" padding.
+     * applied by overlap-save with zero phase and "reflect_limited" padding.
      *
      * @param[in] matData   Data, one row per channel.
      * @param[in] dSFreq    Sampling frequency in Hz.
@@ -228,7 +228,7 @@ public:
     //=========================================================================================================
     /**
      * Filters every row with an odd-length zero-phase kernel, e.g. of designMne() or designMneNotch(), as
-     * filterData() does: overlap-add with "reflect_limited" padding of min(length of @p h, samples) - 1.
+     * filterData() does: overlap-save with "reflect_limited" padding of min(length of @p h, samples) - 1.
      *
      * @param[in] matData   Data, one row per channel.
      * @param[in] h         The odd-length (centred) impulse response.
@@ -281,7 +281,7 @@ private:
     /** The firwin design of mne.filter._firwin_design (Hamming) from piecewise-constant gain points up to Nyquist. */
     static Eigen::RowVectorXd firwinGains(double nyquist, const std::vector<double>& freq, const std::vector<double>& gain, int nTaps);
 
-    /** Zero-phase overlap-add of an odd-length (centred) h with nEdge samples of reflect_limited padding. */
+    /** Zero-phase overlap-save of an odd-length (centred) h with nEdge samples of reflect_limited padding. */
     static Eigen::MatrixXd overlapAddZeroPhase(const Eigen::MatrixXd& matData, const Eigen::RowVectorXd& h, Eigen::Index nEdge);
 };
 

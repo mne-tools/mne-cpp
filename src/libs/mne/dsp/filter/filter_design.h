@@ -16,7 +16,7 @@
  * |---|---|
  * | create_filter() | mne.filter.create_filter(None, sfreq, l_freq, h_freq, filter_length, l_trans_bandwidth, h_trans_bandwidth, method, iir_params, phase, fir_window, fir_design); FIR equiripple by scipy.signal.remez |
  * | create_notch_filter() | the filter of mne.filter.notch_filter(method="fir", notch_widths, trans_bandwidth, phase); scipy.signal.iirnotch(f, Q) per line frequency |
- * | apply_filter() | mne.filter.filter_data / notch_filter with that filter: overlap-add with "reflect_limited" padding (FIR), sosfiltfilt with padlen (IIR zero phase) or sosfilt (IIR forward) |
+ * | apply_filter() | mne.filter.filter_data / notch_filter with that filter: overlap-save with "reflect_limited" padding (FIR), sosfiltfilt with padlen (IIR zero phase) or sosfilt (IIR forward) |
  * | filter_characteristics() | measured with scipy.signal.freqz / sosfreqz and group_delay on a grid of 16385 frequencies from 0 to Nyquist |
  *
  * The edges follow mne.filter.create_filter: @c l_freq is the high-pass edge, @c h_freq the low-pass edge; both
@@ -304,7 +304,7 @@ DSPSHARED_EXPORT Expected<DesignedFilter> create_notch_filter(double sfreq, cons
 
 //=============================================================================================================
 /**
- * Filters every row of @p data with @p filter as MNE-Python applies it: FIR by overlap-add of the rows padded by
+ * Filters every row of @p data with @p filter as MNE-Python applies it: FIR by overlap-save of the rows padded by
  * odd reflection about their end samples ("reflect_limited", min(taps, samples) - 1 on each side), with the delay
  * removed for the zero phases and h convolved with its reverse for "zero-double"; IIR forward and backward
  * (sosfiltfilt, padded by padlen samples of odd reflection) or forward (sosfilt from rest).

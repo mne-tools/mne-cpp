@@ -2860,7 +2860,7 @@ reject)` does for one data matrix.
 - **filter_type_index** `[fn]` in [FilterKernel](/docs/api/dsp/filter-kernel)
 - **filter_types** `[var]` in [FilterKernel](/docs/api/dsp/filter-kernel) — [`Vector`](/docs/api/math/vector) of possible filter design types.
 - **filterBadChannels** `[fn]` in [GeometryInfo](/docs/api/viz/geometry-info) — filterBadChannels Filters bad channels from distance table.
-- **filterData** `[fn]` in [FIRFilter](/docs/api/dsp/fir-filter) — Filters every row like `mne.filter.filter_data` with its FIR defaults: the designMne kernel applied by overlap-add with zero phase, each row padded by reflecting it about its end samples ("reflect_limited").
+- **filterData** `[fn]` in [FIRFilter](/docs/api/dsp/fir-filter) — Filters every row like `mne.filter.filter_data` with its FIR defaults: the designMne kernel applied by overlap-save with zero phase, each row padded by reflecting it about its end samples ("reflect_limited").
 - **filterDataZeroDouble** `[fn]` in [FIRFilter](/docs/api/dsp/fir-filter) — Band-pass every row like `mne.filter.filter_data`(x, sfreq, l_freq, h_freq, None, "10s", 0.5, 0.5, phase="zero-double", fir_window=..., fir_design="firwin2"): Hann for MNE-Python's ECG and EOG event detection, Hamming for the data filter of compute_proj_ecg / compute_proj_eog.
 - **filtered** `[fn]` in [SweepBuffer](/docs/api/viz/sweep-buffer)
 - **filtering** `[fn]` in [RawDisplayBuffer](/docs/api/engine/raw-display-buffer)
@@ -5397,7 +5397,7 @@ h_freq, measure): the sources correlated with each EOG channel (band-pass `l_fre
 - **notch_design** `[var]` in [RawFilter](/docs/api/dsp/raw-filter) — The method and parameters of the notch filter.
 - **notch_freqs** `[var]` in [DesignedFilter](/docs/api/dsp/designed-filter) — The line frequencies of a notch in Hz.
 - **notch_width** `[var]` in [NotchDesign](/docs/api/dsp/notch-design) — FIR: width of each stop band in Hz; 0 for f / 200 (MNE-Python's default).
-- **notchData** `[fn]` in [FIRFilter](/docs/api/dsp/fir-filter) — Filters every row like `mne.filter.notch_filter` with its FIR defaults: the designMneNotch kernel applied by overlap-add with zero phase and "reflect_limited" padding.
+- **notchData** `[fn]` in [FIRFilter](/docs/api/dsp/fir-filter) — Filters every row like `mne.filter.notch_filter` with its FIR defaults: the designMneNotch kernel applied by overlap-save with zero phase and "reflect_limited" padding.
 - **notchFrequencies** `[fn]` in [UniversalBrainPreprocessor](/docs/api/dsp/universal-brain-preprocessor)
 - **note_recent** `[fn]` in [ApplicationSession](/docs/api/viz/application-session)
 - **note_used** `[fn]` in [CommandPalette](/docs/api/viz/command-palette) — Records that an entry ran, so it comes first next time.

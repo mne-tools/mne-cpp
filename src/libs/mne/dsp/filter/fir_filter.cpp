@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "fir_filter.h"
+#include "fir_convolution_p.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -32,6 +33,7 @@
 #include <complex>
 #include <format>
 #include <numbers>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -367,35 +369,5 @@ MatrixXd FIRFilter::overlapAddZeroPhase(const MatrixXd& matData, const RowVector
     if (nTimes == 0 || nH == 1) {
         return matData * (nH == 1 ? h(0) : 1.0);
     }
-    const Index nExt = nTimes + 2 * nEdge;
-    // A power of two keeps kissfft fast; any length >= nExt + nH - 1 gives the same linear convolution
-    Index nFft = 1;
-    while (nFft < nExt + nH - 1)
-        nFft <<= 1;
-
-    FFT<double> fft;
-    RowVectorXd hPadded = RowVectorXd::Zero(nFft);
-    hPadded.head(nH) = h;
-    RowVectorXcd hSpec;
-    fft.fwd(hSpec, hPadded);
-
-    MatrixXd out(matData.rows(), nTimes);
-    RowVectorXd ext = RowVectorXd::Zero(nFft);
-    RowVectorXcd spec;
-    RowVectorXd conv;
-    for (Index r = 0; r < matData.rows(); ++r) {
-        const RowVectorXd x = matData.row(r);
-        // "reflect_limited" = odd reflection about the end samples (nEdge < nTimes, so no zero part)
-        ext.setZero();
-        for (Index i = 0; i < nEdge; ++i) {
-            ext(i) = 2.0 * x(0) - x(nEdge - i);
-            ext(nEdge + nTimes + i) = 2.0 * x(nTimes - 1) - x(nTimes - 2 - i);
-        }
-        ext.segment(nEdge, nTimes) = x;
-        fft.fwd(spec, ext);
-        spec = spec.cwiseProduct(hSpec);
-        fft.inv(conv, spec);
-        out.row(r) = conv.segment(nEdge + (nH - 1) / 2, nTimes);
-    }
-    return out;
+    return mne::detail::convolve_fir(matData, std::span<const double>(h.data(), static_cast<std::size_t>(nH)), nEdge, (nH - 1) / 2);
 }
