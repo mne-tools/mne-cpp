@@ -72,7 +72,7 @@ if(MNE_TEST_SKIPPED)
 endif()
 
 add_executable(${PROJECT_NAME} test_analyze_headless.cpp)
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_engine mne_inv mne_fwd mne_dsp mne_io mne_core mne_base Eigen3::Eigen)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_engine mne_inv mne_fwd mne_dsp mne_math mne_io mne_core mne_base Eigen3::Eigen)
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ANALYZE_EXECUTABLE="$<TARGET_FILE:mne_analyze>"
                                                    ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_analyze_core/data/analyze_oracle.json"
                                                    ANATOMY_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_fwd_anatomy_setup/data/anatomy_oracle.json"

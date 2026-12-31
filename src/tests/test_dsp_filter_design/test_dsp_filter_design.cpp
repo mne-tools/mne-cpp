@@ -133,23 +133,33 @@ NotchDesign notch_of(const JSONValue& design)
 }
 
 /** The largest relative deviation of @p data from the statistics of the oracle (sum, sum of squares, samples). */
-double deviation(const MatrixXd& data, const JSONValue& expected, int stride)
+double deviation(const Matrix<double>& data, const JSONValue& expected, int stride)
 {
     const JSONArray& shape = expected["shape"].to_array();
-    if (data.rows() != shape[0].to_integer() || data.cols() != shape[1].to_integer() || !data.allFinite()) {
+    if (std::cmp_not_equal(data.extent(0), shape[0].to_integer()) || std::cmp_not_equal(data.extent(1), shape[1].to_integer())) {
         return std::numeric_limits<double>::infinity();
     }
     const VectorXd sums = vector_of(expected["sum"]);
     const VectorXd squares = vector_of(expected["sum_squares"]);
     double worst = 0.0;
-    for (Index r = 0; r < data.rows(); ++r) {
-        const double scale = std::sqrt(squares(r) * static_cast<double>(data.cols()));
-        worst = std::max(worst, std::abs(data.row(r).sum() - sums(r)) / scale);
-        worst = std::max(worst, std::abs(data.row(r).squaredNorm() / squares(r) - 1.0));
+    for (std::size_t r = 0; r < data.extent(0); ++r) {
+        const double scale = std::sqrt(squares(r) * static_cast<double>(data.extent(1)));
+        double sum = 0.0;
+        double square = 0.0;
+        for (std::size_t t = 0; t < data.extent(1); ++t) {
+            const double value = data[r, t];
+            if (!std::isfinite(value)) {
+                return std::numeric_limits<double>::infinity();
+            }
+            sum += value;
+            square += value * value;
+        }
+        worst = std::max(worst, std::abs(sum - sums(r)) / scale);
+        worst = std::max(worst, std::abs(square / squares(r) - 1.0));
         const VectorXd trace = vector_of(expected["traces"][static_cast<std::size_t>(r)]);
         const double largest = trace.cwiseAbs().maxCoeff();
         for (Index i = 0; i < trace.size(); ++i) {
-            worst = std::max(worst, std::abs(data(r, i * stride) - trace(i)) / largest);
+            worst = std::max(worst, std::abs(data[r, i * stride] - trace(i)) / largest);
         }
     }
     return worst;
@@ -315,9 +325,11 @@ public:
             picks.push_back(recording->info.channelIndex(channel.to_std_string()));
             MNE_VERIFY(picks.back() >= 0);
         }
-        MatrixXd x(static_cast<Index>(picks.size()), all.cols());
-        for (std::size_t k = 0; k < picks.size(); ++k) {
-            x.row(static_cast<Index>(k)) = all.row(picks[k]);
+        Matrix<double> x(picks.size(), all.cols());
+        for (Index t = 0; t < all.cols(); ++t) {
+            for (std::size_t k = 0; k < picks.size(); ++k) {
+                x[k, t] = all(picks[k], t);
+            }
         }
         const int stride = static_cast<int>(raw["stride"].to_integer());
         for (const JSONValue& entry : raw["cases"].to_array()) {
@@ -826,7 +838,10 @@ public:
     void fir_matchesDirectConvolution()
     {
         DesignedFilter design;
-        MNE_VERIFY(apply_filter(design, MatrixXd::Ones(2, 3)).isZero());
+        Matrix<double> ones(2, 3);
+        std::fill_n(ones.data_handle(), ones.size(), 1.0);
+        const auto zero = apply_filter(design, ones);
+        MNE_COMPARE(zero.norm(), 0.0);
 
         // Asymmetric taps expose time reversal and delay errors. Include a single sample, kernels
         // longer than the data and a partial final block after several complete FFT blocks.
@@ -834,38 +849,40 @@ public:
         design.fir << 0.125, -0.25, 0.5, 0.75, -0.0625;
         const Index last = design.fir.size() - 1;
         for (const Index n : {1, 3, 17, 32771}) {
-            MatrixXd data(2, n);
+            Matrix<double> data(2, n);
             for (Index t = 0; t < n; ++t) {
-                data(0, t) = std::sin(0.13 * static_cast<double>(t));
-                data(1, t) = static_cast<double>(t % 23) / 23.0;
+                data[0, t] = std::sin(0.13 * static_cast<double>(t));
+                data[1, t] = static_cast<double>(t % 23) / 23.0;
             }
             for (const FilterPhase phase : {FilterPhase::Linear, FilterPhase::Zero, FilterPhase::ZeroDouble}) {
                 design.phase = phase;
-                const MatrixXd got = apply_filter(design, data);
-                MatrixXd want = MatrixXd::Zero(2, n);
-                for (Index r = 0; r < data.rows(); ++r) {
+                const auto got = apply_filter(design, data);
+                Matrix<double> want(2, n);
+                for (std::size_t r = 0; r < data.extent(0); ++r) {
                     const auto sample = [&](Index t) {
                         if (t <= -n || t >= 2 * n - 1) {
                             return 0.0;
                         }
                         if (t < 0) {
-                            return 2.0 * data(r, 0) - data(r, -t);
+                            return 2.0 * data[r, 0] - data[r, -t];
                         }
-                        return t < n ? data(r, t) : 2.0 * data(r, n - 1) - data(r, 2 * n - 2 - t);
+                        return t < n ? data[r, t] : 2.0 * data[r, n - 1] - data[r, 2 * n - 2 - t];
                     };
                     for (Index t = 0; t < n; ++t) {
                         for (Index k = 0; k <= last; ++k) {
                             if (phase == FilterPhase::ZeroDouble) {
                                 for (Index j = 0; j <= last; ++j) {
-                                    want(r, t) += design.fir(k) * design.fir(j) * sample(t - k + j);
+                                    want[r, t] += design.fir(k) * design.fir(j) * sample(t - k + j);
                                 }
                             } else {
-                                want(r, t) += design.fir(k) * sample(t - k + (phase == FilterPhase::Zero ? last / 2 : 0));
+                                want[r, t] += design.fir(k) * sample(t - k + (phase == FilterPhase::Zero ? last / 2 : 0));
                             }
                         }
                     }
                 }
-                MNE_VERIFY((got - want).cwiseAbs().maxCoeff() < 1e-12);
+                for (std::size_t i = 0; i < want.size(); ++i) {
+                    MNE_VERIFY(std::abs(got.data_handle()[i] - want.data_handle()[i]) < 1e-12);
+                }
             }
         }
     }
@@ -878,10 +895,15 @@ public:
         DesignedFilter gain;
         gain.sfreq = 100.0;
         gain.fir = RowVectorXd::Constant(1, 0.5);
-        const MatrixXd data = MatrixXd::Random(2, 50);
-        MNE_VERIFY(apply_filter(gain, data).isApprox(0.5 * data));
+        Matrix<double> data(2, 50);
+        std::iota(data.data_handle(), data.data_handle() + data.size(), -50.0);
+        const auto once = apply_filter(gain, data);
         gain.phase = FilterPhase::ZeroDouble;
-        MNE_VERIFY(apply_filter(gain, data).isApprox(0.25 * data));
+        const auto twice = apply_filter(gain, data);
+        for (std::size_t i = 0; i < data.size(); ++i) {
+            MNE_COMPARE(once.data_handle()[i], 0.5 * data.data_handle()[i]);
+            MNE_COMPARE(twice.data_handle()[i], 0.25 * data.data_handle()[i]);
+        }
         // Zero-double: the impulse response is h convolved with its reverse, symmetric about 0 and summing to H(0)^2
         FilterDesign design;
         design.phase = FilterPhase::ZeroDouble;

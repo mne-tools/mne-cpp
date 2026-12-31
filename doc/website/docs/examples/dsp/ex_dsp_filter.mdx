@@ -356,15 +356,16 @@ int main()
 
     //! [apply_filter_usage]
     const int samples = 6000;
-    MatrixXd mixed(1, samples);
+    mne::Matrix<double> mixed(1, samples);
     for (int t = 0; t < samples; ++t) {
-        mixed(0, t) = std::sin(2.0 * kPi * 10.0 * t / sfreq) + std::sin(2.0 * kPi * 60.0 * t / sfreq);
+        mixed[0, t] = std::sin(2.0 * kPi * 10.0 * t / sfreq) + std::sin(2.0 * kPi * 60.0 * t / sfreq);
     }
-    const MatrixXd clean = apply_filter(*notch, apply_filter(*bandPass, mixed)); // as raw.filter then raw.notch_filter
+    const auto filteredBand = apply_filter(*bandPass, mixed);
+    const auto clean = apply_filter(*notch, filteredBand);
     //! [apply_filter_usage]
     double cleanError = 0.0;
     for (int t = 2000; t < 4000; ++t) {
-        cleanError = std::max(cleanError, std::fabs(clean(0, t) - std::sin(2.0 * kPi * 10.0 * t / sfreq)));
+        cleanError = std::max(cleanError, std::fabs(clean[0, t] - std::sin(2.0 * kPi * 10.0 * t / sfreq)));
     }
     ok &= expect(cleanError < 0.01, std::format("band-pass and notch keep 10 Hz and remove 60 Hz (max error {:g})", cleanError));
 

@@ -1571,13 +1571,17 @@ void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
     CHECK(is_open(client, filteredId));
     Eigen::MatrixXd expected = data;
     {
-        Eigen::MatrixXd block(static_cast<Eigen::Index>(picks.size()), data.cols());
-        for (std::size_t k = 0; k < picks.size(); ++k) {
-            block.row(static_cast<Eigen::Index>(k)) = data.row(picks[k]);
+        Matrix<double> block(picks.size(), data.cols());
+        for (Eigen::Index t = 0; t < data.cols(); ++t) {
+            for (std::size_t k = 0; k < picks.size(); ++k) {
+                block[k, t] = data(picks[k], t);
+            }
         }
         block = filter_raw(block, info.sfreq, RawFilter{.highpass = 1.0, .lowpass = 40.0, .notch = {}, .active = true});
-        for (std::size_t k = 0; k < picks.size(); ++k) {
-            expected.row(picks[k]) = block.row(static_cast<Eigen::Index>(k));
+        for (Eigen::Index t = 0; t < data.cols(); ++t) {
+            for (std::size_t k = 0; k < picks.size(); ++k) {
+                expected(picks[k], t) = block[k, t];
+            }
         }
     }
     const double filterError = raw_difference(dir / "trunc_filt_raw.fif", expected, picks);
@@ -1636,14 +1640,18 @@ void check_preprocess(ControlClient& client, const std::filesystem::path& dir)
         settings.lowpass = 40.0;
         settings.design.window = FilterWindow::Blackman;
         settings.design.phase = FilterPhase::Minimum;
-        Eigen::MatrixXd block(static_cast<Eigen::Index>(picks.size()), data.cols());
-        for (std::size_t k = 0; k < picks.size(); ++k) {
-            block.row(static_cast<Eigen::Index>(k)) = data.row(picks[k]);
+        Matrix<double> block(picks.size(), data.cols());
+        for (Eigen::Index t = 0; t < data.cols(); ++t) {
+            for (std::size_t k = 0; k < picks.size(); ++k) {
+                block[k, t] = data(picks[k], t);
+            }
         }
         block = filter_raw(block, info.sfreq, settings);
         Eigen::MatrixXd minimumExpected = data;
-        for (std::size_t k = 0; k < picks.size(); ++k) {
-            minimumExpected.row(picks[k]) = block.row(static_cast<Eigen::Index>(k));
+        for (Eigen::Index t = 0; t < data.cols(); ++t) {
+            for (std::size_t k = 0; k < picks.size(); ++k) {
+                minimumExpected(picks[k], t) = block[k, t];
+            }
         }
         CHECK(raw_difference(dir / "trunc_min_raw.fif", minimumExpected, picks) < 1e-6);
     }

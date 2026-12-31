@@ -20,6 +20,7 @@
 #include <mne/dsp/filter/filter_design.h>
 #include <mne/dsp/filter/iir_design.h>
 #include <mne/dsp/filter/iir_filter.h>
+#include <mne/dsp/raw_filter.h>
 #include <mne/math/matrix.h>
 
 //=============================================================================================================
@@ -246,6 +247,66 @@ public:
         MNE_COMPARE(filtered.extent(1), 0u);
     }
 
+    void nativeDesignedFilters()
+    {
+        // A unit impulse and a constant channel, interleaved by sample. For y=(x+y_prev)/2
+        // the causal impulse decays by halves. With no padding the forward-backward passes
+        // start at steady state, so the first pass gives 1, 1/2, 1/4, 1/8.
+        constexpr std::array samples{1.0, -2.0, 0.0, -2.0, 0.0, -2.0, 0.0, -2.0};
+        const MatrixView<const double> input(samples.data(), 2, 4);
+        DesignedFilter design;
+        design.sos = {{0.5, 0, 0, -0.5, 0}};
+        design.phase = FilterPhase::Forward;
+        const auto causal = apply_filter(design, input);
+        design.phase = FilterPhase::Zero;
+        const auto zero = apply_filter(design, input);
+        constexpr std::array both{43.0 / 64, 11.0 / 32, 3.0 / 16, 1.0 / 8};
+        for (std::size_t t = 0; t < 4; ++t) {
+            const double impulse = std::ldexp(0.5, -static_cast<int>(t));
+            MNE_COMPARE((causal[0, t]), impulse);
+            MNE_COMPARE((causal[1, t]), -2.0 * (1.0 - impulse));
+            MNE_COMPARE((zero[0, t]), both[t]);
+            MNE_COMPARE((zero[1, t]), -2.0);
+        }
+        const Matrix<double> noRows(0, 4);
+        const Matrix<double> noSamples(3, 0);
+        MNE_COMPARE(apply_filter(design, noRows).extent(1), 4U);
+        MNE_COMPARE(apply_filter(design, noSamples).extent(0), 3U);
+    }
+
+    void selectedRawChannels()
+    {
+        // A first-order Butterworth at fs/4 has H(z)=(1+z^-1)/2.
+        RawFilter low;
+        low.lowpass = 25.0;
+        low.design.family = FilterFamily::Butterworth;
+        low.design.phase = FilterPhase::Forward;
+        low.design.order = 1;
+        constexpr std::array data{2.0, 7.0, -4.0, 0.0, 0.0, 4.0, -2.0, 9.0, 2.0, 4.0, 9.0, 6.0};
+        auto samples = data;
+        const MatrixView<double> input(samples.data(), 3, 4);
+        const auto all = filter_raw(input, 100, low);
+        MNE_VERIFY(data == samples);
+        for (const auto& bad : {std::array{1, -1}, std::array{0, 3}, std::array{2, 2}}) {
+            MNE_VERIFY(!filter_raw_in_place(input, 100, low, bad));
+            MNE_VERIFY(data == samples);
+        }
+        MNE_VERIFY(filter_raw_in_place(input, 100, low, {}));
+        MNE_VERIFY(!filter_raw_in_place(input, 40, low, std::array{0}));
+        MNE_VERIFY(data == samples);
+        const auto design = filter_raw_in_place(input, 100, low, std::array{2, 0});
+        MNE_VERIFY(design && design->band && !design->notch);
+        for (std::size_t i = 0; i < samples.size(); ++i) {
+            const double expected = 0.5 * (data[i] + (i < 3 ? 0.0 : data[i - 3]));
+            MNE_VERIFY(std::abs(all.data_handle()[i] - expected) < 1e-14);
+            if (i % 3 == 1) {
+                MNE_COMPARE(samples[i], data[i]); // Preserve the trigger row bit for bit.
+            } else {
+                MNE_VERIFY(std::abs(samples[i] - expected) < 1e-14);
+            }
+        }
+    }
+
     void finiteImpulseAndChannelOrder()
     {
         // y[t] = (x[t] + y[t-1]) / 2. At rest an impulse gives 1/2, 1/4, 1/8, 1/16.
@@ -443,6 +504,8 @@ MNE_TEST_MAIN(TestDspIIRFilter,
               MNE_TEST(applySos_lengthPreserved),
               MNE_TEST(applyZeroPhase_lengthPreserved),
               MNE_TEST(applyZeroPhaseMatrix_dimensionsPreserved),
+              MNE_TEST(nativeDesignedFilters),
+              MNE_TEST(selectedRawChannels),
               MNE_TEST(finiteImpulseAndChannelOrder),
               MNE_TEST(lpFilter_passbandAttenuatesStopband),
               MNE_TEST(hpFilter_passbandAttenuatesStopband),

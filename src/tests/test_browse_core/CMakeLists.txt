@@ -21,7 +21,7 @@ if(MNE_TEST_SKIPPED)
 endif()
 
 add_executable(${PROJECT_NAME} test_browse_core.cpp)
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_browse_ui)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_browse_ui mne_math)
 target_compile_definitions(${PROJECT_NAME} PRIVATE DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
     ANNOTATIONS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_io_annotations_python/data")
 

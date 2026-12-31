@@ -26,6 +26,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_core
     mne_base
     Eigen3::Eigen)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_math)
 if(TARGET mne_ml_onnx)
     # As in Analyze and Scan, the shared SDK keeps the frozen probe private.
     if(BUILD_SHARED_LIBS)

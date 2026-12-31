@@ -45,7 +45,6 @@
 
 using namespace mne;
 using Eigen::Index;
-using Eigen::MatrixXd;
 using Eigen::RowVectorXd;
 
 //=============================================================================================================
@@ -415,7 +414,7 @@ std::string_view mne::notch_method_name(NotchMethod method)
 
 //=============================================================================================================
 
-Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double h_freq, const FilterDesign& design, Index samples)
+Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double h_freq, const FilterDesign& design, std::ptrdiff_t samples)
 {
     // Adapted from mne.filter.create_filter, _triage_filter_params and _construct_fir_filter (MNE-Python,
     // BSD-3-Clause)
@@ -765,7 +764,7 @@ Expected<DesignedFilter> mne::create_filter(double sfreq, double l_freq, double 
 
 //=============================================================================================================
 
-Expected<DesignedFilter> mne::create_notch_filter(double sfreq, const std::vector<double>& freqs, const NotchDesign& design, Index samples)
+Expected<DesignedFilter> mne::create_notch_filter(double sfreq, const std::vector<double>& freqs, const NotchDesign& design, std::ptrdiff_t samples)
 {
     // Adapted from mne.filter.notch_filter (MNE-Python, BSD-3-Clause) and scipy.signal.iirnotch
     if (!(sfreq > 0.0)) {
@@ -928,43 +927,42 @@ void mne::detail::convolve_fir(MatrixView<const double> data, MatrixView<double>
 
 //=============================================================================================================
 
-MatrixXd mne::apply_filter(const DesignedFilter& filter, const MatrixXd& data)
+Matrix<double> mne::apply_filter(const DesignedFilter& filter, MatrixView<const double> data)
 {
-    if (data.cols() == 0 || data.rows() == 0) {
-        return data;
+    Matrix<double> out(data.extent(0), data.extent(1));
+    if (out.size() == 0) {
+        return out;
     }
     if (!filter.is_fir()) {
-        MatrixXd filtered = data;
-        static_assert(!MatrixXd::IsRowMajor);
-        MatrixView<double> samples(filtered.data(), filtered.rows(), filtered.cols());
+        std::copy_n(data.data_handle(), data.size(), out.data_handle());
         if (is_zero_phase(filter.phase)) {
-            iir_filter_data(samples, filter.sos, filter.padlen);
+            iir_filter_data(out, filter.sos, filter.padlen);
         } else {
-            for (Index r = 0; r < filtered.rows(); ++r) {
+            for (std::size_t channel = 0; channel < out.extent(0); ++channel) {
                 for (const auto& section : filter.sos) {
                     double s1 = 0.0;
                     double s2 = 0.0;
-                    IIRFilter::runSection(section, &filtered(r, 0), filtered.cols(), filtered.outerStride(), s1, s2);
+                    IIRFilter::runSection(section, &out[channel, 0], static_cast<std::ptrdiff_t>(out.extent(1)),
+                                          static_cast<std::ptrdiff_t>(out.extent(0)), s1, s2);
                 }
             }
         }
-        return filtered;
+        return out;
     }
     // Adapted from mne.filter._overlap_add_filter (MNE-Python, BSD-3-Clause)
     const RowVectorXd& h = filter.fir;
     if (h.size() == 1) {
-        return data * (filter.phase == FilterPhase::ZeroDouble ? h(0) * h(0) : h(0));
+        const double gain = filter.phase == FilterPhase::ZeroDouble ? h(0) * h(0) : h(0);
+        std::transform(data.data_handle(), data.data_handle() + data.size(), out.data_handle(), [gain](double value) { return gain * value; });
+        return out;
     }
-    const Index nEdge = std::max<Index>(std::min<Index>(h.size(), data.cols()) - 1, 0);
+    const auto nEdge = std::max<Index>(std::min(h.size(), static_cast<Index>(data.extent(1))) - 1, 0);
     const std::span<const double> taps(h.data(), static_cast<std::size_t>(h.size()));
-    MatrixXd out(data.rows(), data.cols());
-    const MatrixView<const double> input(data.data(), data.rows(), data.cols());
-    const MatrixView<double> output(out.data(), out.rows(), out.cols());
     if (filter.phase == FilterPhase::ZeroDouble) {
         const auto kernel = zero_double_kernel(taps);
-        detail::convolve_fir(input, output, kernel, nEdge, h.size() - 1);
+        detail::convolve_fir(data, out, kernel, nEdge, h.size() - 1);
     } else {
-        detail::convolve_fir(input, output, taps, nEdge, filter.phase == FilterPhase::Zero ? (h.size() - 1) / 2 : 0);
+        detail::convolve_fir(data, out, taps, nEdge, filter.phase == FilterPhase::Zero ? (h.size() - 1) / 2 : 0);
     }
     return out;
 }

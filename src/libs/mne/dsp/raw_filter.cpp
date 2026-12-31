@@ -23,21 +23,23 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <span>
 #include <string>
 #include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
-using namespace Eigen;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-Expected<RawFilterDesign> mne::design_raw_filter(double sfreq, const RawFilter& filter, Index samples)
+Expected<RawFilterDesign> mne::design_raw_filter(double sfreq, const RawFilter& filter, std::ptrdiff_t samples)
 {
     if (filter.highpass < 0.0 || filter.lowpass < 0.0) {
         return fail(ErrorCode::InvalidArgument, "the filter edges must not be negative");
@@ -62,20 +64,62 @@ Expected<RawFilterDesign> mne::design_raw_filter(double sfreq, const RawFilter& 
 
 //=============================================================================================================
 
-MatrixXd mne::filter_raw(const MatrixXd& data, double sfreq, const RawFilter& filter)
+Matrix<double> mne::filter_raw(MatrixView<const double> data, double sfreq, const RawFilter& filter)
 {
-    Expected<RawFilterDesign> designed = design_raw_filter(sfreq, filter, data.cols());
-    if (!designed) {
-        return data;
+    const auto designed = design_raw_filter(sfreq, filter, static_cast<std::ptrdiff_t>(data.extent(1)));
+    if (designed && designed->band) {
+        auto out = apply_filter(*designed->band, data);
+        if (designed->notch) {
+            return apply_filter(*designed->notch, out);
+        }
+        return out;
     }
-    MatrixXd out = data;
-    if (designed->band) {
-        out = apply_filter(*designed->band, out);
+    if (designed && designed->notch) {
+        return apply_filter(*designed->notch, data);
     }
-    if (designed->notch) {
-        out = apply_filter(*designed->notch, out);
+    Matrix<double> out(data.extent(0), data.extent(1));
+    if (out.size() != 0) {
+        std::copy_n(data.data_handle(), data.size(), out.data_handle());
     }
     return out;
+}
+
+//=============================================================================================================
+
+Expected<RawFilterDesign> mne::filter_raw_in_place(MatrixView<double> data, double sfreq, const RawFilter& filter, std::span<const int> picks)
+{
+    auto design = design_raw_filter(sfreq, filter, static_cast<std::ptrdiff_t>(data.extent(1)));
+    if (!design || picks.empty()) {
+        return design;
+    }
+    std::vector<bool> selected(data.extent(0));
+    for (const int pick : picks) {
+        if (pick < 0 || static_cast<std::size_t>(pick) >= selected.size() || selected[pick]) {
+            return fail(ErrorCode::InvalidArgument, "channel index {} is out of range or repeated", pick);
+        }
+        selected[pick] = true;
+    }
+    if (!design->band && !design->notch) {
+        return design;
+    }
+    Matrix<double> block(picks.size(), data.extent(1));
+    for (std::size_t t = 0; t < data.extent(1); ++t) {
+        for (std::size_t k = 0; k < picks.size(); ++k) {
+            block[k, t] = data[static_cast<std::size_t>(picks[k]), t];
+        }
+    }
+    if (design->band) {
+        block = apply_filter(*design->band, block);
+    }
+    if (design->notch) {
+        block = apply_filter(*design->notch, block);
+    }
+    for (std::size_t t = 0; t < data.extent(1); ++t) {
+        for (std::size_t k = 0; k < picks.size(); ++k) {
+            data[static_cast<std::size_t>(picks[k]), t] = block[k, t];
+        }
+    }
+    return design;
 }
 
 //=============================================================================================================

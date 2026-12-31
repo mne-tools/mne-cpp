@@ -120,9 +120,12 @@ public:
         pool.parallel_for(0, workers, [&](std::size_t worker) {
             const Index end = static_cast<Index>((worker + 1) * m_picks.size() / workers);
             for (Index row = static_cast<Index>(worker * m_picks.size() / workers); row < end; row += batch) {
-                MatrixXd block(std::min(batch, end - row), width);
-                for (Index i = 0; i < block.rows(); ++i) {
-                    block.row(i) = m_data.row(m_picks[static_cast<std::size_t>(row + i)]).segment(from - before, width);
+                mne::Matrix<double> block(std::min(batch, end - row), width);
+                const auto* picks = m_picks.data() + row;
+                for (Index t = 0; t < width; ++t) {
+                    for (std::size_t i = 0; i < block.extent(0); ++i) {
+                        block[i, t] = m_data(picks[i], from - before + t);
+                    }
                 }
                 if (m_design.band) {
                     block = apply_filter(*m_design.band, block);
@@ -130,8 +133,10 @@ public:
                 if (m_design.notch) {
                     block = apply_filter(*m_design.notch, block);
                 }
-                for (Index i = 0; i < block.rows(); ++i) {
-                    out.row(m_picks[static_cast<std::size_t>(row + i)]) = block.row(i).segment(before, out.cols());
+                for (Index t = 0; t < out.cols(); ++t) {
+                    for (std::size_t i = 0; i < block.extent(0); ++i) {
+                        out(picks[i], t) = block[i, before + t];
+                    }
                 }
             }
         });

@@ -21,6 +21,7 @@ endif()
 add_executable(${PROJECT_NAME} test_dsp_filter_design.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_dsp
+  mne_math
   mne_io
   mne_core
   mne_base

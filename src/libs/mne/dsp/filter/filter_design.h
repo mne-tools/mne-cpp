@@ -282,7 +282,7 @@ struct DesignedFilter
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Expected<DesignedFilter> create_filter(double sfreq, double l_freq, double h_freq, const FilterDesign& design, Eigen::Index samples = 0);
+DSPSHARED_EXPORT Expected<DesignedFilter> create_filter(double sfreq, double l_freq, double h_freq, const FilterDesign& design, std::ptrdiff_t samples = 0);
 
 //=============================================================================================================
 /**
@@ -300,7 +300,7 @@ DSPSHARED_EXPORT Expected<DesignedFilter> create_filter(double sfreq, double l_f
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Expected<DesignedFilter> create_notch_filter(double sfreq, const std::vector<double>& freqs, const NotchDesign& design, Eigen::Index samples = 0);
+DSPSHARED_EXPORT Expected<DesignedFilter> create_notch_filter(double sfreq, const std::vector<double>& freqs, const NotchDesign& design, std::ptrdiff_t samples = 0);
 
 //=============================================================================================================
 /**
@@ -312,11 +312,11 @@ DSPSHARED_EXPORT Expected<DesignedFilter> create_notch_filter(double sfreq, cons
  * @param[in] filter   The filter.
  * @param[in] data     The data, one row per channel.
  *
- * @return The filtered data.
+ * @return An independent channels-by-samples matrix in the input units. The input is unchanged.
  *
  * @since 3.0.0
  */
-DSPSHARED_EXPORT Eigen::MatrixXd apply_filter(const DesignedFilter& filter, const Eigen::MatrixXd& data);
+[[nodiscard]] DSPSHARED_EXPORT Matrix<double> apply_filter(const DesignedFilter& filter, MatrixView<const double> data);
 
 //=============================================================================================================
 /**

@@ -393,32 +393,24 @@ void AnalyzeCommands::register_preprocess_commands()
                 return std::unexpected(recording.error());
             }
             const double sfreq = recording->info.sfreq;
-            if (const std::string problem = raw_filter_problem(sfreq, settings); !problem.empty()) {
-                return std::unexpected(CommandError{"invalid_params", problem, "keep the band and the notches below the Nyquist frequency of the recording"});
-            }
             const std::vector<int> picks = data_channel_picks(recording->info, true);
-            MatrixXd block(static_cast<Index>(picks.size()), recording->data.cols());
-            for (std::size_t k = 0; k < picks.size(); ++k) {
-                block.row(static_cast<Index>(k)) = recording->data.row(picks[k]);
-            }
             if (job.cancelled()) {
                 return std::unexpected(cancelled_error());
             }
             job.progress(0.3, "Filtering");
             JSONObject result{{"method", method}, {"channels", static_cast<std::int64_t>(picks.size())}};
-            block = filter_raw(block, sfreq, settings);
-            if (const Expected<RawFilterDesign> designed = design_raw_filter(sfreq, settings); designed) {
-                if (designed->band && designed->band->is_fir()) {
-                    result.insert("length", static_cast<std::int64_t>(designed->band->fir.size()));
-                } else if (designed->band) {
-                    result.insert("padlen", designed->band->padlen);
-                }
-                result.insert("design", designed->band ? describe_filter(*designed->band) : std::string());
-                result.insert("notch_design", designed->notch ? describe_filter(*designed->notch) : std::string());
+            auto& data = recording->data;
+            const auto designed = filter_raw_in_place(MatrixView<double>(data.data(), data.rows(), data.cols()), sfreq, settings, picks);
+            if (!designed) {
+                return std::unexpected(CommandError{"invalid_params", designed.error().what(), "keep the band and the notches below the Nyquist frequency of the recording"});
             }
-            for (std::size_t k = 0; k < picks.size(); ++k) {
-                recording->data.row(picks[k]) = block.row(static_cast<Index>(k));
+            if (designed->band && designed->band->is_fir()) {
+                result.insert("length", static_cast<std::int64_t>(designed->band->fir.size()));
+            } else if (designed->band) {
+                result.insert("padlen", designed->band->padlen);
             }
+            result.insert("design", designed->band ? describe_filter(*designed->band) : std::string());
+            result.insert("notch_design", designed->notch ? describe_filter(*designed->notch) : std::string());
             const bool bandStop = settings.highpass > 0.0 && settings.lowpass > 0.0 && settings.highpass > settings.lowpass;
             if (settings.highpass > 0.0 && !bandStop) {
                 recording->info.highpass = static_cast<float>(std::max<double>(recording->info.highpass, settings.highpass));

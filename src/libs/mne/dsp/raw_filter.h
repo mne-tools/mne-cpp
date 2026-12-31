@@ -29,18 +29,15 @@
 #include "filter/filter_design.h"
 
 #include <mne/base/error.h>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include <mne/math/matrix.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -117,13 +114,13 @@ struct RawFilterDesign
  *
  * @since 3.0.0
  */
-[[nodiscard]] DSPSHARED_EXPORT Expected<RawFilterDesign> design_raw_filter(double sfreq, const RawFilter& filter, Eigen::Index samples = 0);
+[[nodiscard]] DSPSHARED_EXPORT Expected<RawFilterDesign> design_raw_filter(double sfreq, const RawFilter& filter, std::ptrdiff_t samples = 0);
 
 //=============================================================================================================
 /**
  * @return The rows of @p data filtered as raw.filter(highpass, lowpass, ...) followed by raw.notch_filter(notch, ...)
  *         do with the designs of @p filter (apply_filter()); the filter is applied whether it is active or not; an
- *         empty filter, or one that cannot be realised (raw_filter_problem()), returns the data.
+ *         empty filter, or one that cannot be realised (raw_filter_problem()), returns an unchanged copy.
  *
  * @param[in] data      Data, one row per channel.
  * @param[in] sfreq     Sampling frequency in Hz.
@@ -131,7 +128,22 @@ struct RawFilterDesign
  *
  * @since 3.0.0
  */
-[[nodiscard]] DSPSHARED_EXPORT Eigen::MatrixXd filter_raw(const Eigen::MatrixXd& data, double sfreq, const RawFilter& filter);
+[[nodiscard]] DSPSHARED_EXPORT Matrix<double> filter_raw(MatrixView<const double> data, double sfreq, const RawFilter& filter);
+
+//=============================================================================================================
+/**
+ * Design the raw filters once and apply them to selected channels, leaving other rows untouched.
+ * This offline operation allocates temporary storage for the selected rows.
+ *
+ * @param[in,out] data    Channels by samples, in the original signal units.
+ * @param[in] sfreq       Sampling frequency in Hz.
+ * @param[in] filter      Band and notch settings, as for filter_raw().
+ * @param[in] picks       Unique zero-based channel indices. An empty selection changes nothing.
+ *
+ * @return The applied design including warnings. Invalid rows or settings return an error before any write.
+ * @since 3.0.0
+ */
+[[nodiscard]] DSPSHARED_EXPORT Expected<RawFilterDesign> filter_raw_in_place(MatrixView<double> data, double sfreq, const RawFilter& filter, std::span<const int> picks);
 
 //=============================================================================================================
 /**

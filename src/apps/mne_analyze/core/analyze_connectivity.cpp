@@ -296,17 +296,10 @@ Expected<AnalyzeLabelEpochs> mne::analyze_label_epochs(const AnalyzeLabelEpochsR
         RawFilter band;
         band.highpass = request.l_freq;
         band.lowpass = request.h_freq;
-        if (Expected<RawFilterDesign> designed = design_raw_filter(static_cast<double>(read->info.sfreq), band, data.cols()); !designed) {
+        const auto picks = data_channel_picks(read->info, true);
+        const auto designed = filter_raw_in_place(MatrixView<double>(data.data(), data.rows(), data.cols()), read->info.sfreq, band, picks);
+        if (!designed) {
             return std::unexpected(designed.error());
-        }
-        const std::vector<int> picks = data_channel_picks(read->info, true);
-        Eigen::MatrixXd block(std::ssize(picks), data.cols());
-        for (std::size_t k = 0; k < picks.size(); ++k) {
-            block.row(static_cast<Eigen::Index>(k)) = data.row(picks[k]);
-        }
-        block = filter_raw(block, static_cast<double>(read->info.sfreq), band);
-        for (std::size_t k = 0; k < picks.size(); ++k) {
-            data.row(picks[k]) = block.row(static_cast<Eigen::Index>(k));
         }
     }
     // As mne.Epochs(proj=True): the projectors of the recording are applied

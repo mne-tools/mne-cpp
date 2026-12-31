@@ -183,16 +183,16 @@ void TestDspFIRFilter::response_matchesBinomialFilter()
     const auto response = filter_frequency_response(filter, 5);
     MNE_COMPARE(response.magnitude[2], 0.25);
     MNE_COMPARE(response.delay[2], 0.0);
-    MatrixXd signal = MatrixXd::Zero(1, 17);
-    signal(0, 8) = 1.0;
-    const MatrixXd filtered = apply_filter(filter, signal);
+    mne::Matrix<double> signal(1, 17);
+    signal[0, 8] = 1.0;
+    const auto filtered = apply_filter(filter, signal);
     constexpr double weights[] = {1, 4, 6, 4, 1};
     MNE_COMPARE(impulse.values.size(), 5u);
     MNE_COMPARE(impulse.times.size(), 5u);
     for (int i = 0; i < 5; ++i) {
         MNE_COMPARE(impulse.times[i], (i - 2) / 64.0);
         MNE_COMPARE(impulse.values[i], weights[i] / 16.0);
-        MNE_VERIFY(std::abs(filtered(0, 6 + i) - weights[i] / 16.0) < 1e-14);
+        MNE_VERIFY(std::abs(filtered[0, 6 + i] - weights[i] / 16.0) < 1e-14);
     }
 }
 

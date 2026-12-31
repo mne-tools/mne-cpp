@@ -13,6 +13,7 @@ set(MNE_LIBS_REQUIRED
   mne_base
   mne_core
   mne_dsp
+  mne_math
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

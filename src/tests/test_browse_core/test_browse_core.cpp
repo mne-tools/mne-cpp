@@ -190,12 +190,13 @@ void test_processing()
     }
     RawFilter filter{.highpass = 1.0, .lowpass = 40.0, .notch = {60.0}, .active = true};
     CHECK(raw_filter_problem(sfreq, filter).empty());
-    const Eigen::MatrixXd filtered = filter_raw(data, sfreq, filter);
-    const Eigen::Index mid = n / 4;
-    const Eigen::Index len = n / 2;
-    CHECK((filtered.row(0).segment(mid, len) - data.row(0).segment(mid, len)).cwiseAbs().maxCoeff() < 0.01);
-    CHECK(filtered.row(1).segment(mid, len).cwiseAbs().maxCoeff() < 0.01);
-    CHECK(filtered.row(2).segment(mid, len).cwiseAbs().maxCoeff() < 0.01);
+    const MatrixView<const double> inputSamples(data.data(), data.rows(), data.cols());
+    const auto filtered = filter_raw(inputSamples, sfreq, filter);
+    for (int k = n / 4; k < 3 * n / 4; ++k) {
+        CHECK(std::abs(filtered[0, k] - data(0, k)) < 0.01);
+        CHECK(std::abs(filtered[1, k]) < 0.01);
+        CHECK(std::abs(filtered[2, k]) < 0.01);
+    }
     const Expected<RawFilterDesign> designed = design_raw_filter(sfreq, filter);
     CHECK(designed.has_value() && designed->band && designed->notch);
     const Eigen::RowVectorXd kernel = designed->band->fir;
@@ -233,14 +234,16 @@ void test_processing()
     bandStop.highpass = 40.0;
     bandStop.lowpass = 10.0;
     CHECK(raw_filter_problem(sfreq, bandStop).empty());
-    Eigen::MatrixXd tones(2, n);
+    Matrix<double> tones(2, n);
     for (int k = 0; k < n; ++k) {
-        tones(0, k) = std::sin(2.0 * std::numbers::pi * 5.0 * k / sfreq);
-        tones(1, k) = std::sin(2.0 * std::numbers::pi * 25.0 * k / sfreq);
+        tones[0, k] = std::sin(2.0 * std::numbers::pi * 5.0 * k / sfreq);
+        tones[1, k] = std::sin(2.0 * std::numbers::pi * 25.0 * k / sfreq);
     }
-    const Eigen::MatrixXd withoutBand = filter_raw(tones, sfreq, bandStop);
-    CHECK((withoutBand.row(0).segment(mid, len) - tones.row(0).segment(mid, len)).cwiseAbs().maxCoeff() < 0.01);
-    CHECK(withoutBand.row(1).segment(mid, len).cwiseAbs().maxCoeff() < 0.01);
+    const auto withoutBand = filter_raw(tones, sfreq, bandStop);
+    for (int k = n / 4; k < 3 * n / 4; ++k) {
+        CHECK(std::abs(withoutBand[0, k] - tones[0, k]) < 0.01);
+        CHECK(std::abs(withoutBand[1, k]) < 0.01);
+    }
 
     // An IIR design: a causal Butterworth delays, so its margin covers three times its ringing
     RawFilter iir = filter;
@@ -258,8 +261,8 @@ void test_processing()
     CHECK(!raw_filter_problem(sfreq, RawFilter{.lowpass = 600.0}).empty());
     CHECK(!raw_filter_problem(sfreq, RawFilter{.notch = {700.0}}).empty());
     CHECK(raw_filter_problem(sfreq, RawFilter{}).empty());
-    const Eigen::MatrixXd unchanged = filter_raw(data, sfreq, RawFilter{});
-    CHECK(unchanged == data);
+    const auto unchanged = filter_raw(inputSamples, sfreq, RawFilter{});
+    CHECK(unchanged.size() == inputSamples.size() && std::equal(data.data(), data.data() + data.size(), unchanged.data_handle()));
 
     // Fixed-length events as mne.make_fixed_length_events: start, step and the last full segment
     const Eigen::MatrixXi events = fixed_length_events(100, 1099, 100.0, 7, 0.0, std::nullopt, 2.0);
@@ -640,7 +643,7 @@ void test_commands(const std::filesystem::path& dir)
     const auto filtered_data = [&session]() {
         Eigen::MatrixXd reference = session.data();
         const auto picks = data_channel_picks(session.info(), true);
-        reference(picks, Eigen::placeholders::all) = filter_raw(session.data()(picks, Eigen::placeholders::all), session.sfreq(), session.filter());
+        CHECK(filter_raw_in_place(MatrixView<double>(reference.data(), reference.rows(), reference.cols()), session.sfreq(), session.filter(), picks));
         return reference;
     };
 
