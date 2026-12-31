@@ -25,18 +25,20 @@ mne_rename_channels [options]
 | `--fif <name>` | FIFF file to modify **(required)** |
 | `--alias <name>` | Alias file with channel name mappings **(required)** |
 | `--revert, --reverse` | Swap old and new names (reverse the mapping) |
+| `--json` | Print a structured summary of the edits |
+| `--describe-json` | Show the options, file effects and result schema without editing a file |
 | `--help` | Print help |
 | `--version` | Print version |
 
 ## Description
 
-This utility opens a FIFF file for in-place modification and renames channels based on an alias mapping file. Each line of the alias file has the format:
+Work on a copy of the recording. The tool edits channel records in place, including when you use `--json`. Use one mapping per line in a UTF-8 text file.
 
 ```
 old_name:new_name[:kind]
 ```
 
-Where `kind` is an optional channel type code. The `--revert` flag swaps the old and new names, which is useful for undoing a previous rename operation.
+The optional `kind` is a numeric FIFF channel type code. A positive code replaces the current kind. The `--revert` flag swaps the names and still applies the supplied kind. Keep names within 15 bytes to avoid truncation.
 
 ### Example
 
@@ -47,3 +49,17 @@ mne_rename_channels --fif raw.fif --alias channel_aliases.txt
 # Revert a previous rename
 mne_rename_channels --fif raw.fif --alias channel_aliases.txt --revert
 ```
+
+### Structured results
+
+With `EEG 001:Cz` in `channel_aliases.txt` and one matching EEG channel, the command below prints one JSON object on standard output.
+
+```bash
+mne_rename_channels --fif copy_raw.fif --alias channel_aliases.txt --json
+```
+
+```json
+{"file":"copy_raw.fif","alias":"channel_aliases.txt","reverse":false,"alias_count":1,"change_count":1,"changes":[{"from":"EEG 001","to":"Cz","from_kind":2,"to_kind":2}]}
+```
+
+`alias_count` counts mappings read. `change_count` counts matching channel records in file order. If nothing matches, the command succeeds with an empty `changes` array and leaves the file unchanged. On failure it exits with a nonzero status and writes an error object to standard error. Invalid mappings are rejected before the recording is opened for editing.

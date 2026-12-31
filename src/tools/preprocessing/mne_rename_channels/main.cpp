@@ -25,12 +25,14 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <fstream>
 #include <optional>
 #include <print>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -84,45 +86,33 @@ static std::string explainKind(int kind)
 
 //=============================================================================================================
 
-// Byte length of the first @p maxUnits UTF-16 code units of the UTF-8 @p text, never splitting a character
-static std::size_t utf16Prefix(std::string_view text, std::size_t maxUnits)
+static std::vector<ChannelAlias> readAliases(const std::string& filename, bool reverse, std::optional<Error>* error = nullptr)
 {
-    std::size_t bytes = 0;
-    std::size_t units = 0;
-    while (bytes < text.size()) {
-        const auto lead = static_cast<unsigned char>(text[bytes]);
-        const std::size_t length = lead < 0x80 ? 1 : lead < 0xE0 ? 2
-            : lead < 0xF0                                        ? 3
-                                                                 : 4;
-        const std::size_t width = length == 4 ? 2 : 1;
-        if (units + width > maxUnits)
-            break;
-        units += width;
-        bytes += length;
-    }
-    return std::min(bytes, text.size());
-}
-
-//=============================================================================================================
-
-static std::vector<ChannelAlias> readAliases(const std::string& filename, bool reverse)
-{
+    const auto fail = [error](ErrorCode code, const std::string& message) {
+        if (error) {
+            error->emplace(code, message);
+        } else {
+            Log::critical("{}", message);
+        }
+        return std::vector<ChannelAlias>{};
+    };
     std::vector<ChannelAlias> aliases;
     std::ifstream file(path_from_utf8(filename));
     if (!file) {
-        Log::critical("Cannot open alias file: {}", filename);
-        return aliases;
+        return fail(ErrorCode::Io, std::format("Cannot open alias file: {}", filename));
     }
     std::string raw;
     while (std::getline(file, raw)) {
         const std::string_view line = trimmed(raw);
         if (line.empty() || line.starts_with('#'))
             continue;
+        if (line.contains('\0') || !is_utf8(line)) {
+            return fail(ErrorCode::Format, "Channel aliases must be UTF-8 text without embedded nulls.");
+        }
 
         const StringList parts = split(line, ':');
         if (parts.size() < 2) {
-            Log::critical("Alias line should contain a colon: {}", line);
-            return {};
+            return fail(ErrorCode::Format, std::format("Alias line should contain a colon: {}", line));
         }
 
         ChannelAlias a;
@@ -138,24 +128,29 @@ static std::vector<ChannelAlias> readAliases(const std::string& filename, bool r
         if (parts.size() >= 3) {
             const std::optional<int> kind = to_int(trimmed(parts[2]));
             if (!kind) {
-                Log::critical("Cannot interpret new kind: {}", parts[2]);
-                return {};
+                return fail(ErrorCode::Format, std::format("Cannot interpret new kind: {}", parts[2]));
             }
             a.toKind = *kind;
         }
 
         if (a.to.empty()) {
-            Log::critical("Destination name missing (from = {})", a.from);
-            return {};
+            return fail(ErrorCode::Format, std::format("Destination name missing (from = {})", a.from));
         }
 
-        // Truncate to 15 chars (FIFF channel name limit)
-        if (const std::size_t prefix = utf16Prefix(a.to, 15); prefix < a.to.size()) {
+        // The fixed FIFF field holds 15 bytes plus a terminator. Keep the reported and written names identical.
+        if (a.to.size() > 15) {
+            std::size_t prefix = 15;
+            while (prefix && (static_cast<unsigned char>(a.to[prefix]) & 0xC0) == 0x80) {
+                --prefix;
+            }
             a.to.resize(prefix);
             Log::warning("Warning: name truncated to <{}>", a.to);
         }
 
         aliases.push_back(a);
+    }
+    if (file.bad()) {
+        return fail(ErrorCode::Io, std::format("Cannot read alias file: {}", filename));
     }
     return aliases;
 }
@@ -167,19 +162,30 @@ int main(int argc, char* argv[])
     CommandLineParser parser("Give new names to selected channels in a FIFF file.");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"fif"}, "FIFF file to modify.", "name", {}});
-    parser.add_option({{"alias"}, "Alias file (<old>:<new>[:<kind>]).", "name", {}});
+    parser.add_option({{"fif"}, "FIFF file to modify in place.", "name", {}, CommandLineValueInfo::input_file(true)});
+    parser.add_option({{"alias"}, "Alias file (<old>:<new>[:<kind>]).", "name", {}, CommandLineValueInfo::input_file(true)});
     parser.add_option({{"revert", "reverse"}, "Swap old/new in the alias file.", {}, {}});
+    const JSONObject text{{"type", "string"}};
+    const JSONObject kind{{"type", "integer"}, {"description", "FIFF channel kind code."}};
+    const JSONObject count{{"type", "integer"}, {"minimum", 0}};
+    const JSONObject change{{"type", "object"},
+                            {"properties", JSONObject{{"from", text}, {"to", text}, {"from_kind", kind}, {"to_kind", kind}}},
+                            {"required", JSONArray{"from", "to", "from_kind", "to_kind"}}};
+    parser.add_json_option(JSONObject{{"type", "object"},
+                                      {"properties", JSONObject{{"file", text}, {"alias", text}, {"reverse", JSONObject{{"type", "boolean"}}}, {"alias_count", count}, {"change_count", count}, {"changes", JSONObject{{"type", "array"}, {"items", change}}}}},
+                                      {"required", JSONArray{"file", "alias", "reverse", "alias_count", "change_count", "changes"}}});
+    parser.set_effects({"write_file"});
     parser.process(argc, argv, "mne_rename_channels", PROGRAM_VERSION);
 
     const std::string fifName = parser.value("fif");
     const std::string aliasName = parser.value("alias");
-    bool reverse = parser.is_set("revert");
+    const bool reverse = parser.is_set("revert");
 
     if (fifName.empty() || aliasName.empty()) {
-        Log::critical("Both --fif and --alias are required.");
-        std::print("{}", parser.help_text("mne_rename_channels"));
-        return 1;
+        if (!parser.json_output()) {
+            std::print("{}", parser.help_text("mne_rename_channels"));
+        }
+        return parser.fail("usage", "Both --fif and --alias are required.");
     }
 
     Log::info("fif file   : {}", fifName);
@@ -187,48 +193,69 @@ int main(int argc, char* argv[])
     if (reverse)
         Log::info("Exchange the roles of old and new channel names in the alias file");
 
-    const std::vector<ChannelAlias> aliases = readAliases(aliasName, reverse);
+    std::optional<Error> error;
+    const auto aliases = readAliases(aliasName, reverse, &error);
+    if (error) {
+        return parser.fail(*error);
+    }
     if (aliases.empty()) {
-        Log::critical("No aliases read.");
-        return 1;
+        return parser.fail("format", "No aliases read.", "Provide at least one old:new mapping in the alias file.");
     }
     Log::info("{} aliases read from {}", static_cast<long long>(aliases.size()), aliasName);
 
-    // Open FIFF file for in-place update
-    auto stream = FIFFStream::open_update(path_from_utf8(fifName));
-    if (!stream) {
-        Log::critical("Cannot open file for update: {}", fifName);
-        return 1;
+    // Fixed-size edits do not move tags. Preserve the directory, even when no aliases match.
+    auto bytes = FileByteStream::open(path_from_utf8(fifName), FileByteStream::Mode::ReadWrite);
+    if (!bytes) {
+        return parser.fail("io", std::format("Cannot open file for update: {}", fifName));
+    }
+    auto& file = *bytes;
+    FIFFStream stream(std::move(bytes), fifName);
+    if (!stream.open()) {
+        return parser.fail("format", std::format("Cannot read FIFF directory: {}", fifName));
     }
 
-    int nMod = 0;
-    for (int k = 0; k < stream->nent(); k++) {
-        if (stream->dir()[k].kind == FIFF_CH_INFO) {
-            std::optional<FIFFTag> tag;
-            tag = stream->read_tag(stream->dir()[k].pos);
-            ChannelInfo ch = tag->to_ch_info();
-
-            for (const ChannelAlias& a : aliases) {
-                if (ch.ch_name == a.from) {
-                    std::string line = std::format("{} -> {}", ch.ch_name, a.to);
-                    nMod++;
-                    ch.ch_name = a.to;
-                    if (a.toKind > 0) {
-                        line += std::format(" ({} -> {})", explainKind(ch.kind), explainKind(a.toKind));
-                        ch.kind = a.toKind;
-                    }
-                    Log::info("{}", line);
-                    stream->byte_stream().seek(stream->dir()[k].pos);
-                    stream->write_ch_info(ch);
-                    break;
-                }
-            }
+    // Validate all affected records before writing the first one.
+    std::vector<std::pair<fiff_long_t, ChannelInfo>> edits;
+    JSONArray changes;
+    for (const auto& entry : stream.dir()) {
+        if (entry.kind != FIFF_CH_INFO) {
+            continue;
+        }
+        const auto tag = stream.read_tag(entry.pos);
+        if (!tag || tag->kind != FIFF_CH_INFO || tag->type != FIFFT_CH_INFO_STRUCT || tag->size() != FIFFTag::ch_info_struct_size) {
+            return parser.fail("format", std::format("Invalid FIFF channel record at byte {}.", entry.pos));
+        }
+        auto ch = tag->to_ch_info();
+        const auto alias = std::ranges::find(aliases, ch.ch_name, &ChannelAlias::from);
+        if (alias == aliases.end()) {
+            continue;
+        }
+        if (tag->next != FIFFV_NEXT_SEQ) {
+            return parser.fail("unsupported", std::format("Cannot replace a nonsequential channel record for {} in place.", ch.ch_name));
+        }
+        const int newKind = alias->toKind > 0 ? alias->toKind : ch.kind;
+        if (parser.json_output()) {
+            changes.append(JSONObject{{"from", ch.ch_name}, {"to", alias->to}, {"from_kind", ch.kind}, {"to_kind", newKind}});
+        } else if (alias->toKind > 0) {
+            Log::info("{} -> {} ({} -> {})", ch.ch_name, alias->to, explainKind(ch.kind), explainKind(newKind));
+        } else {
+            Log::info("{} -> {}", ch.ch_name, alias->to);
+        }
+        ch.ch_name = alias->to;
+        ch.kind = newKind;
+        edits.emplace_back(entry.pos, std::move(ch));
+    }
+    for (const auto& [pos, ch] : edits) {
+        if (!file.seek(pos) || stream.write_ch_info(ch) != pos || file.pos() != static_cast<std::uint64_t>(pos) + FIFFTag::storage_size() + FIFFTag::ch_info_struct_size) {
+            return parser.fail("io", std::format("Cannot update channel {} in {}.", ch.ch_name, fifName));
         }
     }
-
-    stream->close();
-    Log::info("{} changes done", nMod);
+    if (!edits.empty() && !file.flush()) {
+        return parser.fail("io", std::format("Cannot save channel changes in {}.", fifName));
+    }
+    stream.close();
+    Log::info("{} changes done", edits.size());
     Log::info("{} processed.", fifName);
-
+    parser.print_result(JSONObject{{"file", fifName}, {"alias", aliasName}, {"reverse", reverse}, {"alias_count", static_cast<std::int64_t>(aliases.size())}, {"change_count", static_cast<std::int64_t>(edits.size())}, {"changes", std::move(changes)}});
     return 0;
 }
